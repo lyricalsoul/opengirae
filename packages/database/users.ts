@@ -465,12 +465,14 @@ export class UsersDB {
   static mergeUsers = maybeTransaction('mergeUsers', async (client, mainUserId: number, secondaryUserId: number) => {
     // snapshot everything mergeUsers is about to touch on the secondary side, BEFORE any
     // mutation - this is what UsersDB.undoLastMergeForUser rebuilds the account from later.
-    const [secondaryUser] = await client.select().from(users).where(eq(users.id, secondaryUserId));
+    // locked first (in id order, so two merges can't deadlock): a concurrent spend must not land between this read and the credit below.
+    const lockedUsers = await client.select().from(users).where(inArray(users.id, [mainUserId, secondaryUserId])).orderBy(users.id).for('update');
+    const secondaryUser = lockedUsers.find(u => u.id === secondaryUserId);
     // a second concurrent merge of the same secondary would otherwise log a snapshot-less 'users.merge' row that /unlink then picks first and chokes on
     if (!secondaryUser) throw new Error(`mergeUsers: secondary user ${secondaryUserId} no longer exists`);
-    const [secondaryProfile] = await client.select().from(userProfiles).where(eq(userProfiles.userId, secondaryUserId));
+    const [secondaryProfile] = await client.select().from(userProfiles).where(eq(userProfiles.userId, secondaryUserId)).for('update');
     const [mainProfile] = await client.select().from(userProfiles).where(eq(userProfiles.userId, mainUserId));
-    const secondaryCardsSnapshot = await client.select({ cardId: userCards.cardId, count: userCards.count, tradable: userCards.tradable }).from(userCards).where(eq(userCards.userId, secondaryUserId));
+    const secondaryCardsSnapshot = await client.select({ cardId: userCards.cardId, count: userCards.count, tradable: userCards.tradable }).from(userCards).where(eq(userCards.userId, secondaryUserId)).for('update');
     const secondaryWishlistSnapshot = await client.select({ cardId: wishlist.cardId, position: wishlist.position }).from(wishlist).where(eq(wishlist.userId, secondaryUserId));
     const secondaryBoughtSnapshot = await client.select({ itemId: boughtItems.itemId, boughtAt: boughtItems.boughtAt }).from(boughtItems).where(eq(boughtItems.userId, secondaryUserId));
     const secondaryDrawHistoryIds = (await client.select({ id: cardDrawHistory.id }).from(cardDrawHistory).where(eq(cardDrawHistory.userId, secondaryUserId))).map(r => r.id);
