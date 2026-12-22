@@ -2,7 +2,7 @@ import { Command, QuickView } from '@girae/common/commands'
 import { reply } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import { CardsDB } from '@girae/database/cards'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { AUTOTROCA_BULK_QUICKVIEW, autotrocaContent, autotrocaBulkButton } from '../../services/cards/autotroca'
 
 export default class AutotrocaCommand extends Command {
@@ -13,7 +13,7 @@ export default class AutotrocaCommand extends Command {
   }
 
   static override async execute(ctx: IncomingCommand) {
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     const enabled = !user.makeCardsTradeableByDefault
@@ -25,7 +25,7 @@ export default class AutotrocaCommand extends Command {
   }
 
   @QuickView({ name: AUTOTROCA_BULK_QUICKVIEW })
-  static async applyToExistingCards(arg: string, clickerUserId: string, platform: 'telegram' | 'discord'): Promise<string> {
+  static async applyToExistingCards(arg: string, clickerUserId: string, platform: Platform): Promise<string> {
     const tradable = arg === 'true'
     const user = await UsersDB.getUserByPlatformAccount(platform, clickerUserId)
     if (!user) return 'Erro ao atualizar seus cards.'

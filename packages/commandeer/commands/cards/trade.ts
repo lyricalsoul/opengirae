@@ -9,7 +9,7 @@ import { DEFAULT_AVATAR_URL } from '@girae/database/constants'
 import { getBotUsername, tg } from '../../services/botInfo'
 import { lockKey, tryAcquireLock } from '../../services/cards/tradeLock'
 import { rawClient } from '@girae/common/queue'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { error } from '@girae/common/logger'
@@ -73,7 +73,7 @@ export async function getActiveTradeSide(telegramId: string): Promise<{ workflow
   return { workflowID, state, side }
 }
 
-export async function modifyTradeOffer(telegramId: string, platform: 'telegram' | 'discord', cardId: number, action: 'add' | 'remove'): Promise<string> {
+export async function modifyTradeOffer(telegramId: string, platform: Platform, cardId: number, action: 'add' | 'remove'): Promise<string> {
   const active = await getActiveTradeSide(telegramId)
   if (!active) return 'Você não está em uma troca de cartas...'
   const { workflowID, state, side } = active
@@ -176,14 +176,14 @@ export default class TradeCommand extends Command {
       return
     }
 
-    const proposerUser = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const proposerUser = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!proposerUser) return
     if (proposerUser.isBanned) {
       await reply(ctx, 'Esse usuário está banido de usar a Giraê e não pode realizar trocas de cartas.')
       return
     }
 
-    const targetUser = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', targetTelegramId)
+    const targetUser = await UsersDB.getUserByPlatformAccount(ctx.message.platform, targetTelegramId)
     if (!targetUser) {
       await reply(ctx, 'O usuário mencionado nunca usou a bot! Talvez você marcou a pessoa errada?')
       return
@@ -423,7 +423,7 @@ export default class TradeCommand extends Command {
   }
 
   @QuickView({ name: 'tradeCard' })
-  static async tradeCard(arg: string, clickerUserId: string, platform: 'telegram' | 'discord'): Promise<string> {
+  static async tradeCard(arg: string, clickerUserId: string, platform: Platform): Promise<string> {
     const sep = arg.indexOf(':')
     const action = arg.slice(0, sep)
     const cardId = parseInt(arg.slice(sep + 1), 10)

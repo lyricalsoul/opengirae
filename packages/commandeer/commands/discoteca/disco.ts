@@ -5,7 +5,7 @@ import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { EMOJI } from '../../constants'
 import { loadArtistCollection, ARTIST_FILTERS } from '../../services/discoteca/artistCollection'
 import { buildFilterArg, filterAdviceText, filterButtonsRow, parseFilterArg } from '@girae/common/utilities/pageFilters'
@@ -110,7 +110,7 @@ export async function resolveEntryMedia(platform: string, entry: EntryDetails): 
 }
 
 export async function showEntry(ctx: IncomingCommand, entry: EntryDetails) {
-  const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+  const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
   const [owned, genres, linkedSingles, cardLine] = await Promise.all([
     user ? DiscotecaDB.getUserDiscoteca(user.id, entry.id) : null,
     DiscotecaDB.getGenresForEntry(entry.id),
@@ -176,7 +176,7 @@ async function resolveDiscoArtist(raw: string): Promise<{ ok: true; artist: Arti
   return artist ? { ok: true, artist } : { ok: false, message: 'Não encontrei esse artista.' }
 }
 
-async function renderArtistCollectionPage(rawArg: string, page: number, viewerTelegramId: string, platform: 'telegram' | 'discord') {
+async function renderArtistCollectionPage(rawArg: string, page: number, viewerTelegramId: string, platform: Platform) {
   const loaded = await loadArtistCollection(rawArg, viewerTelegramId, platform)
   if (!loaded) return null
   const { artist, entries, owned, total, active, rest } = loaded
@@ -215,7 +215,7 @@ export default class DiscoCommand extends Command {
       if (!resolved.ok) { await reply(ctx, resolved.message); return }
 
       const arg = buildFilterArg([], String(resolved.artist.id))
-      const page = await renderArtistCollectionPage(arg, 0, ctx.message.author.id, ctx.message.platform as 'telegram' | 'discord')
+      const page = await renderArtistCollectionPage(arg, 0, ctx.message.author.id, ctx.message.platform)
       if (!page) return
 
       const navRow = pageNavRow('discoArtist', arg, 0, page.hasNext, page.totalPages)
@@ -230,7 +230,7 @@ export default class DiscoCommand extends Command {
       return
     }
 
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     const hasAny = await DiscotecaDB.hasAnyUserDiscoteca(user.id)
@@ -250,7 +250,7 @@ export default class DiscoCommand extends Command {
   }
 
   @Page({ name: 'discoArtist', restricted: true })
-  static async discoArtistPage(arg: string, page: number, authorId: string, platform: 'telegram' | 'discord') {
+  static async discoArtistPage(arg: string, page: number, authorId: string, platform: Platform) {
     return renderArtistCollectionPage(arg, page, authorId, platform)
   }
 }

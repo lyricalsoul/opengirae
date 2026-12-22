@@ -27,7 +27,7 @@ export default class ReembolsarCommand extends Command {
   @DBOS.workflow()
   @CommandArgument([{ name: 'itemId', type: CommandArgumentType.NUMBER, nullable: true, description: 'ID do item comprado' }])
   static override async execute(ctx: IncomingCommand, args: { itemId?: number }) {
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     const refundable = await VanitiesDB.getRefundableItems(user.id)

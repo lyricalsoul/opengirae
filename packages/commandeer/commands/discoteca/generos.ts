@@ -6,7 +6,7 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { renderEntryLine, renderCollectionMarker } from './disco'
 import { buildFilterArg, parseFilterArg, filterAdviceText, filterButtonsRow } from '@girae/common/utilities/pageFilters'
 import { entryFilterConditions, ENTRY_FILTERS } from '../../services/discoteca/entryFilters'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 
 const PAGE_SIZE = 20
 type Subcategory = NonNullable<Awaited<ReturnType<typeof DiscotecaDB.getSubcategory>>>
@@ -62,7 +62,7 @@ export default class GenerosCommand extends Command {
 
   @CommandArgument([{ name: 'genre', type: CommandArgumentType.DISCOTECA_SUBCATEGORY, nullable: true }])
   static override async execute(ctx: IncomingCommand, args: { genre?: Subcategory }) {
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
 
     if (args.genre) {
       const arg = buildFilterArg([], String(args.genre.id))
@@ -91,7 +91,7 @@ export default class GenerosCommand extends Command {
   }
 
   @Page({ name: 'generosEntries', restricted: true })
-  static async generosEntriesPage(arg: string, page: number, authorId: string, platform: 'telegram' | 'discord') {
+  static async generosEntriesPage(arg: string, page: number, authorId: string, platform: Platform) {
     const { rest } = parseFilterArg(arg)
     const user = await UsersDB.getUserByPlatformAccount(platform, authorId)
     return renderGenreEntriesPage(parseInt(rest, 10), user?.id ?? 0, page, arg)

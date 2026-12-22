@@ -22,7 +22,7 @@ export default class ClearWishlistCommand extends Command {
   @DBOS.workflow()
   @CommandArgument([{ name: 'cardsRaw', type: CommandArgumentType.STRING, nullable: true }])
   static override async execute(ctx: IncomingCommand, args: { cardsRaw?: string }) {
-    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!viewer) return
 
     if (!args.cardsRaw) {

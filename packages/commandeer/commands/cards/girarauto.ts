@@ -32,7 +32,7 @@ export default class GirarAutoCommand extends Command {
   static override async execute(ctx: IncomingCommand) {
     const authorId = ctx.message.author.id;
     const chatId = ctx.message.chat.id;
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', authorId);
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, authorId);
     if (!user) return;
 
     const remaining = user.maxDraws - user.usedDraws;

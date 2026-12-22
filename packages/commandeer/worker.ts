@@ -5,7 +5,7 @@ import { executeCommand } from './services/commands'
 import { DBOS } from '@girae/common/dbos'
 import { info, error } from '@girae/common/logger'
 import { findQuickView, findPage } from './loaders/commands'
-import type { PendingResponse } from '@girae/common/commands/types'
+import type { PendingResponse, Platform } from '@girae/common/commands/types'
 import { pageNavSteps, reply, SLOW_SEND_PRIORITY } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { uploadFromUrl } from '@girae/common/utilities/storage'
@@ -137,7 +137,7 @@ pageWorker.on('failed', (job, err) => {
 export const uploadWorker = new Worker(UPLOAD_QUEUE_NAME, async (job) => {
   const { userId, cardId, photoUrl, isVideo, ctx } = job.data as {
     userId: number; cardId: number; photoUrl: string; isVideo: boolean
-    ctx: { platform: 'telegram' | 'discord'; authorId: string; authorName: string; chatId: string; threadId?: string }
+    ctx: { platform: Platform; authorId: string; authorName: string; chatId: string; threadId?: string }
   }
 
   const cdnUrl = await uploadFromUrl(photoUrl, 'cativeiro', isVideo)

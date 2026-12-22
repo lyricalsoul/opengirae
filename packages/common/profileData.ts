@@ -1,3 +1,4 @@
+import type { Platform } from './commands/types'
 import { UsersDB } from '@girae/database/users'
 import { CardsDB } from '@girae/database/cards'
 import { VanitiesDB } from '@girae/database/vanities'
@@ -6,7 +7,7 @@ import { DEFAULT_AVATAR_URL } from '@girae/database/constants'
 import { resolveDisplayEmoji } from './utilities/customEmoji'
 
 export async function buildProfileData(
-  platform: 'telegram' | 'discord',
+  platform: Platform,
   telegramId: string,
   overrides?: Partial<Pick<DittoProfileData, 'avatarURL' | 'backgroundURL' | 'stickerURL' | 'bio' | 'favoriteColor' | 'hideEmojis'>> & { favoriteCardColor?: string | null }
 ): Promise<DittoProfileData | null> {

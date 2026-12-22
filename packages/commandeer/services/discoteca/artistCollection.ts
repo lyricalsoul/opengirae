@@ -1,3 +1,4 @@
+import type { Platform } from '@girae/common/commands/types'
 import { DiscotecaDB } from '@girae/database/discoteca'
 import { UsersDB } from '@girae/database/users'
 import { applyFilters, parseFilterArg, type FilterDef } from '@girae/common/utilities/pageFilters'
@@ -14,7 +15,7 @@ export const ARTIST_FILTERS: FilterDef<ArtistEntryRow>[] = [
   { id: '5', emoji: '🥇', description: 'com raridade lendária', match: e => e.rarityName === 'Lendário' },
 ]
 
-export async function loadArtistCollection(rawArg: string, viewerTelegramId: string, platform: 'telegram' | 'discord') {
+export async function loadArtistCollection(rawArg: string, viewerTelegramId: string, platform: Platform) {
   const { active, rest } = parseFilterArg(rawArg)
   const artistId = parseInt(rest, 10)
 

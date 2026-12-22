@@ -5,7 +5,7 @@ import { UsersDB } from '@girae/database/users'
 import { AuctionsDB, computeMinimumBid } from '@girae/database/auctions'
 import { resolveCardByIdOrName } from '../../services/commandArguments'
 import { getBotUsername } from '../../services/botInfo'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { EMOJI } from '../../constants'
@@ -127,7 +127,7 @@ export default class LeilaoCommand extends Command {
     }
     const card = outcome.value as { id: number; name: string; rarityEmoji: string; imageUrl: string | null; subcategoryName: string | null }
 
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     const preview = await AuctionsDB.previewAuctionTerms(card.id)
@@ -182,7 +182,7 @@ export default class LeilaoCommand extends Command {
   }
 
   private static async handleCancel(ctx: IncomingCommand, idRaw?: string) {
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     let id: number
@@ -240,7 +240,7 @@ export default class LeilaoCommand extends Command {
     const auctionId = parseInt(auctionIdRaw ?? '', 10)
     if (!auctionIdRaw || isNaN(auctionId)) { await reply(ctx, 'Uso: `/leilao lance <ID do leilão> [valor]`'); return }
 
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     const details = await AuctionsDB.getAuction(auctionId)
@@ -252,7 +252,7 @@ export default class LeilaoCommand extends Command {
     const noAmountGiven = amountRaw === undefined
 
     // click-restriction alone doesn't say who's being asked in a group chat, so name them.
-    const bidderMention = mention(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id, user.displayName)
+    const bidderMention = mention(ctx.message.platform, ctx.message.author.id, user.displayName)
 
     let amount: number
     let alreadyConfirmed = false
@@ -340,8 +340,8 @@ export default class LeilaoCommand extends Command {
     if (auction.currentBidderId !== null) {
       const bidder = await UsersDB.getUserById(auction.currentBidderId)
       const bidderName = bidder?.displayName ?? 'alguém'
-      const platformId = await UsersDB.getPlatformIdForUser(auction.currentBidderId, ctx.message.platform as 'telegram' | 'discord')
-      const bidderDisplay = platformId ? mention(ctx.message.platform as 'telegram' | 'discord', platformId, bidderName) : `**${escapeMarkdown(bidderName)}**`
+      const platformId = await UsersDB.getPlatformIdForUser(auction.currentBidderId, ctx.message.platform)
+      const bidderDisplay = platformId ? mention(ctx.message.platform, platformId, bidderName) : `**${escapeMarkdown(bidderName)}**`
       topBidderLine = `🏆 **Maior licitante**: \`${auction.currentBidderId}\`. ${bidderDisplay}`
     }
 
@@ -365,7 +365,7 @@ export default class LeilaoCommand extends Command {
 
     let buttons: { text: string; runCommand: { name: string; args: string[] } }[] | undefined
     if (auction.status === 'active') {
-      const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+      const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
       const minimum = computeMinimumBid(auction)
       // omit the button entirely rather than let it lead to a predictable placeBid failure (no money, own auction).
       if (user && user.id !== auction.sellerId && user.coins >= minimum) {
@@ -377,7 +377,7 @@ export default class LeilaoCommand extends Command {
   }
 
   private static async handleWish(ctx: IncomingCommand, tokens: string[]) {
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     if (tokens.length === 0) {
@@ -446,7 +446,7 @@ export default class LeilaoCommand extends Command {
   }
 
   @Page({ name: 'leilaoWish', restricted: true })
-  static async leilaoWishPage(arg: string, page: number, authorId: string, platform: 'telegram' | 'discord') {
+  static async leilaoWishPage(arg: string, page: number, authorId: string, platform: Platform) {
     const viewer = await UsersDB.getUserByPlatformAccount(platform, authorId)
     if (!viewer) return null
     return renderWishPage(arg, page, viewer)

@@ -47,7 +47,7 @@ export default class MergeArtistsCommand extends Command {
       return
     }
 
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     await DiscotecaDB.mergeArtists(args.source.id, args.target.id)

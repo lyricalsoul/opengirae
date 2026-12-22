@@ -7,7 +7,7 @@ export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 type CardDetails = NonNullable<Awaited<ReturnType<typeof CardsDB.getCardWithDetails>>>
 
 export async function cativeiroEligibilityGuard(card: CardDetails, ctx: IncomingCommand): Promise<boolean | string> {
-  const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+  const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
   if (!user) return false
 
   const owned = await CardsDB.getUserCard(user.id, card.id)

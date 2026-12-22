@@ -20,7 +20,7 @@ export default class EmojicardCommand extends Command {
     { name: 'emoji', type: CommandArgumentType.EMOJI, guard: validateCustomEmoji },
   ])
   static override async execute(ctx: IncomingCommand, args: { card: CardDetails; emoji: string }) {
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     const emoji = args.emoji.trim()
@@ -36,7 +36,7 @@ export default class EmojicardCommand extends Command {
   @Subcommand({ name: 'remover', description: 'Remove o emoji personalizado de um card' })
   @CommandArgument([{ name: 'card', type: CommandArgumentType.CARD }])
   static async remover(ctx: IncomingCommand, args: { card: CardDetails }) {
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     const result = await CardsDB.clearUserCardCustomEmoji(user.id, args.card.id)

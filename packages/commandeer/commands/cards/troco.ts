@@ -3,7 +3,7 @@ import { reply, pageNavRow, toPageButton } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import { CardsDB } from '@girae/database/cards'
 import { resolveCardByIdOrName } from '../../services/commandArguments'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { EMOJI, cativeiroEmoji } from '../../constants'
 import { applyFilters, filterAdviceText, filterButtonsRow, parseFilterArg, buildFilterArg, type FilterDef } from '@girae/common/utilities/pageFilters'
@@ -101,7 +101,7 @@ async function replyTradableList(ctx: IncomingCommand, viewer: { id: number }) {
   let target = viewer
   const replyToId = ctx.message.replyTo?.author.id
   if (replyToId) {
-    const replyTarget = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', replyToId)
+    const replyTarget = await UsersDB.getUserByPlatformAccount(ctx.message.platform, replyToId)
     if (!replyTarget) {
       await reply(ctx, 'Esse usuário nunca usou a bot!')
       return
@@ -137,7 +137,7 @@ export default class TrocoCommand extends Command {
 
   @CommandArgument([{ name: 'cardsRaw', type: CommandArgumentType.STRING, nullable: true, description: 'ID(s) ou nome do card' }])
   static override async execute(ctx: IncomingCommand, args: { cardsRaw?: string }) {
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     if (!args.cardsRaw) {
@@ -194,7 +194,7 @@ export default class TrocoCommand extends Command {
   }
 
   @Page({ name: 'troco' })
-  static async trocoListPage(arg: string, page: number, authorId: string, platform: 'telegram' | 'discord') {
+  static async trocoListPage(arg: string, page: number, authorId: string, platform: Platform) {
     const { rest } = parseFilterArg(arg)
     const target = await UsersDB.getUserById(parseInt(rest, 10))
     if (!target) return null

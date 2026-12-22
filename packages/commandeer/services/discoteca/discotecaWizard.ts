@@ -224,7 +224,7 @@ async function runConfirmLoop(
 }
 
 async function getStaffUser(ctx: IncomingCommand) {
-  return UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+  return UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
 }
 
 async function artistCardLine(artist: Artist): Promise<string> {

@@ -1,3 +1,4 @@
+import type { Platform } from '@girae/common/commands/types'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { parseFilterArg, type FilterDef } from '@girae/common/utilities/pageFilters'
@@ -14,7 +15,7 @@ export const FILTERS: FilterDef<CardRow>[] = [
 
 const RARITY_NAME_BY_FILTER_ID: Record<string, string> = { '3': 'Comum', '4': 'Raro', '5': 'Lendário' }
 
-export async function loadSubcategoryCollection(rawArg: string, viewerTelegramId: string, platform: 'telegram' | 'discord', page: number, pageSize: number) {
+export async function loadSubcategoryCollection(rawArg: string, viewerTelegramId: string, platform: Platform, page: number, pageSize: number) {
   const { active, rest } = parseFilterArg(rawArg)
   const subcategoryId = parseInt(rest, 10)
 

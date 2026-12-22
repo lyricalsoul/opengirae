@@ -15,7 +15,7 @@ export default class LeilaoCancelarCommand extends Command {
 
   @CommandArgument([{ name: 'auctionId', type: CommandArgumentType.NUMBER, description: 'ID do leilão' }])
   static override async execute(ctx: IncomingCommand, args: { auctionId: number }) {
-    const admin = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const admin = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!admin) return
 
     const result = await AuctionsDB.cancelAuction(args.auctionId, admin.id, { asAdmin: true })

@@ -22,7 +22,7 @@ export default class HtrocaCommand extends Command {
 
   @CommandArgument([{ name: 'target', type: CommandArgumentType.USER_MENTION }])
   static override async execute(ctx: IncomingCommand, args: { target: string }) {
-    const target = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', args.target)
+    const target = await UsersDB.getUserByPlatformAccount(ctx.message.platform, args.target)
     if (!target) {
       await reply(ctx, 'Não encontrei esse usuário. Ele já usou a bot?')
       return

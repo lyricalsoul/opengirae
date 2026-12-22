@@ -47,7 +47,7 @@ export default class MergeCardsCommand extends Command {
       return
     }
 
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     await CardsDB.mergeCards(args.source.id, args.target.id)

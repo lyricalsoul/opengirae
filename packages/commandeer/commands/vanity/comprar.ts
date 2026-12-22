@@ -7,7 +7,7 @@ import { EconomyDB } from '@girae/database/economy'
 import { reply, deleteMsg } from '@girae/common/dbos/messaging'
 import { buildProfileData } from '@girae/common/profileData'
 import { generateProfileImage } from '@girae/common/ditto'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 
 const TYPE_LABEL = { background: 'papel de parede', sticker: 'sticker' } as const
@@ -30,7 +30,7 @@ export default class ComprarCommand extends Command {
       return
     }
 
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     if (await VanitiesDB.hasBought(user.id, item.id)) {
@@ -39,7 +39,7 @@ export default class ComprarCommand extends Command {
     }
 
     const overrides = item.type === 'background' ? { backgroundURL: item.itemURL } : { stickerURL: item.itemURL }
-    const profileData = await buildProfileData(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id, overrides)
+    const profileData = await buildProfileData(ctx.message.platform, ctx.message.author.id, overrides)
     const preview = profileData ? await generateProfileImage(profileData, ['preview']) : null
     const confirmPrice = await EconomyDB.applyInflation(item.price)
 
@@ -75,7 +75,7 @@ export default class ComprarCommand extends Command {
   }
 
   @QuickView({ name: 'equip' })
-  static async equip(arg: string, clickerUserId: string, platform: 'telegram' | 'discord'): Promise<string> {
+  static async equip(arg: string, clickerUserId: string, platform: Platform): Promise<string> {
     const [type, itemIdStr] = arg.split(':') as ['background' | 'sticker', string]
     const itemId = parseInt(itemIdStr ?? '', 10)
     if ((type !== 'background' && type !== 'sticker') || isNaN(itemId)) return 'Erro ao equipar.'

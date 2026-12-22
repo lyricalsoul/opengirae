@@ -1,3 +1,4 @@
+import type { Platform } from './commands/types'
 import { error, warn } from "./logger"
 import { DEFAULT_BACKGROUND_URL } from "@girae/database/constants"
 import { VanitiesDB } from "@girae/database/vanities"
@@ -169,7 +170,7 @@ export async function generateWishlistImage(cards: DittoWishlistCard[]): Promise
 }
 
 export async function renderProfile(
-  platform: 'telegram' | 'discord',
+  platform: Platform,
   telegramId: string,
   overrides?: { backgroundId?: number; stickerId?: number; bio?: string; favoriteColor?: string; favoriteCardColor?: string | null; hideEmojis?: boolean },
 ): Promise<{ url: string } | null> {
@@ -191,7 +192,7 @@ export async function renderProfile(
   return generateProfileImage(profileData)
 }
 
-export async function previewItem(platform: 'telegram' | 'discord', telegramId: string, itemId: number): Promise<{ url: string } | null> {
+export async function previewItem(platform: Platform, telegramId: string, itemId: number): Promise<{ url: string } | null> {
   const item = await VanitiesDB.getStoreItemById(itemId)
   if (!item || item.type === 'profile') return null
 

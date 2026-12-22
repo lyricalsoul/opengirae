@@ -14,7 +14,7 @@ export default class CardsLinkCommand extends Command {
 
   static override async execute(ctx: IncomingCommand) {
     const botUsername = await getBotUsername()
-    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!viewer) return
 
     const replyToId = ctx.message.replyTo?.author.id
@@ -23,7 +23,7 @@ export default class CardsLinkCommand extends Command {
       return
     }
 
-    const target = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', replyToId)
+    const target = await UsersDB.getUserByPlatformAccount(ctx.message.platform, replyToId)
     if (!target) {
       await reply(ctx, 'Esse usuário nunca usou a bot!')
       return

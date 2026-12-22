@@ -17,7 +17,7 @@ export default class TrocoCatCommand extends Command {
 
   @CommandArgument([{ name: 'subcategory', type: CommandArgumentType.SUBCATEGORY, description: 'ID ou nome da coleção' }])
   static override async execute(ctx: IncomingCommand, args: { subcategory: Subcategory }) {
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     const cardIds = await CardsDB.setSubcategoryCardsTradable(user.id, args.subcategory.id, true)

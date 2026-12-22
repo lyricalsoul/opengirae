@@ -17,7 +17,7 @@ export default class WishlistCategoryCommand extends Command {
 
   @CommandArgument([{ name: 'subcategory', type: CommandArgumentType.SUBCATEGORY, description: 'ID ou nome da subcategoria' }])
   static override async execute(ctx: IncomingCommand, args: { subcategory: Subcategory }) {
-    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!viewer) return
 
     const cardsInSubcategory = await CardsDB.getCardsInSubcategoryForUser(args.subcategory.id, viewer.id)

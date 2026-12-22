@@ -1,6 +1,6 @@
 import { Command, Subcommand, Page } from '@girae/common/commands'
 import { reply, pageNavRow } from '@girae/common/dbos/messaging'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { UsersDB } from '@girae/database/users'
 import { RankDB, type RankEntry, type CativeiroRankEntry, type RankPosition } from '@girae/database/rank'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
@@ -21,7 +21,7 @@ const RANK_META: Record<RankType, { title: string; emoji: string; suffix: (v: nu
 
 type PrivacyRow = { userId: number; displayName: string; privacyMode: boolean; platformId: string | null }
 
-function nameFor(row: PrivacyRow, viewerId: number, platform: 'telegram' | 'discord'): string {
+function nameFor(row: PrivacyRow, viewerId: number, platform: Platform): string {
   const inner = UsersDB.isViewable(viewerId, { id: row.userId, privacyMode: row.privacyMode }) && row.platformId
     ? mention(platform, row.platformId, row.displayName)
     : escapeMarkdown(row.displayName)
@@ -32,7 +32,7 @@ function marker(position: number): string {
   return `${position}.`
 }
 
-async function renderPage(type: RankType, page: number, viewerTelegramId: string, platform: 'telegram' | 'discord') {
+async function renderPage(type: RankType, page: number, viewerTelegramId: string, platform: Platform) {
   const viewer = await UsersDB.getUserByPlatformAccount(platform, viewerTelegramId)
   if (!viewer) return null
 
@@ -125,7 +125,7 @@ export default class RankCommand extends Command {
   }
 
   static async showPage(type: RankType, ctx: IncomingCommand) {
-    const platform = ctx.message.platform as 'telegram' | 'discord'
+    const platform = ctx.message.platform
     const page = await renderPage(type, 0, ctx.message.author.id, platform)
     if (!page) return
 
@@ -137,7 +137,7 @@ export default class RankCommand extends Command {
   }
 
   @Page({ name: 'rank', restricted: true })
-  static async rankPage(arg: string, page: number, authorId: string, platform: 'telegram' | 'discord') {
+  static async rankPage(arg: string, page: number, authorId: string, platform: Platform) {
     return renderPage(arg as RankType, page, authorId, platform)
   }
 }

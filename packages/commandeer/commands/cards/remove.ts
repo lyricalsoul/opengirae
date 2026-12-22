@@ -32,7 +32,7 @@ export default class RemoveCommand extends Command {
         return
       }
       const card = outcome.value as { id: number; name: string; imageUrl: string | null }
-      const message = await modifyTradeOffer(ctx.message.author.id, ctx.message.platform as 'telegram' | 'discord', card.id, 'remove')
+      const message = await modifyTradeOffer(ctx.message.author.id, ctx.message.platform, card.id, 'remove')
       await reply(ctx, { content: message, photoUrl: card.imageUrl ?? undefined })
       return
     }
@@ -61,7 +61,7 @@ export default class RemoveCommand extends Command {
         failed.push(`\`${id}\`: não encontrei esse card.`)
         continue
       }
-      const message = await modifyTradeOffer(ctx.message.author.id, ctx.message.platform as 'telegram' | 'discord', id, 'remove')
+      const message = await modifyTradeOffer(ctx.message.author.id, ctx.message.platform, id, 'remove')
       if (message === 'Carta removida.') removed.push(`${card.rarityEmoji} \`${card.id}\`. **${escapeMarkdown(card.name)}**`)
       else failed.push(`${card.rarityEmoji} \`${card.id}\`. **${escapeMarkdown(card.name)}**: ${message}`)
     }

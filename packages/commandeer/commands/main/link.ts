@@ -53,7 +53,7 @@ export default class LinkCommand extends Command {
 }
 
 async function startLink(ctx: IncomingCommand) {
-  const platform = ctx.message.platform as 'telegram' | 'discord'
+  const platform = ctx.message.platform
   const initiator = await UsersDB.getUserByPlatformAccount(platform, ctx.message.author.id)
   if (!initiator) return
 
@@ -90,7 +90,7 @@ async function startLink(ctx: IncomingCommand) {
 }
 
 async function redeemCode(ctx: IncomingCommand, code: string) {
-  const platform = ctx.message.platform as 'telegram' | 'discord'
+  const platform = ctx.message.platform
   const redeemer = await UsersDB.getUserByPlatformAccount(platform, ctx.message.author.id)
   if (!redeemer) return
 

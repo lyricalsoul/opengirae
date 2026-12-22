@@ -42,7 +42,7 @@ export async function executeCommand(cmd: IncomingCommand) {
   }
 
   const user = await UsersDB.ensureUser({
-    platform: cmd.message.platform as 'telegram' | 'discord',
+    platform: cmd.message.platform,
     platformId: cmd.message.author.id,
     displayName: cmd.message.author.name,
     avatarUrl: cmd.message.author.avatarUrl,

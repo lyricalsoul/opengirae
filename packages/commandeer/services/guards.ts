@@ -10,14 +10,14 @@ export const guards: Record<string, Guard> = {
   isAdmin: async (cmd) => {
     if (cmd.message.chat.id == STAFF_GROUP_CHAT_ID) return true
 
-    const user = await getUserByPlatformAccountCached(cmd.message.platform as 'telegram' | 'discord', cmd.message.author.id)
+    const user = await getUserByPlatformAccountCached(cmd.message.platform, cmd.message.author.id)
     if (!user?.isAdmin) {
       return false
     }
     return true
   },
   isSpecial: async (cmd) => {
-    const user = await getUserByPlatformAccountCached(cmd.message.platform as 'telegram' | 'discord', cmd.message.author.id)
+    const user = await getUserByPlatformAccountCached(cmd.message.platform, cmd.message.author.id)
     return !!user?.specialUser
   },
   // unlike isAdmin, ignores the isAdmin flag entirely - only the physical staff chat passes.

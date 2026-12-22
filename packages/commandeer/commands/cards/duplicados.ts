@@ -40,7 +40,7 @@ export default class DuplicadosCommand extends Command {
   }
 
   static override async execute(ctx: IncomingCommand) {
-    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!viewer) return
 
     const page = await renderPage(String(viewer.id), 0)

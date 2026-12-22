@@ -4,7 +4,7 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 
 // shared by /dar and /tirar to resolve both the staff member and the target user.
 export async function resolveStaffAndTarget(ctx: IncomingCommand, targetPlatformId: string) {
-  const platform = ctx.message.platform as 'telegram' | 'discord'
+  const platform = ctx.message.platform
 
   const staff = await UsersDB.getUserByPlatformAccount(platform, ctx.message.author.id)
   if (!staff) return null

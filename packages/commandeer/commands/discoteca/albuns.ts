@@ -3,7 +3,7 @@ import { reply, pageNavRow, toPageButton } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import { showEntry, renderEntriesByTypePage, type EntryDetails } from './disco'
 import { buildFilterArg } from '@girae/common/utilities/pageFilters'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 
 export default class AlbunsCommand extends Command {
   static override info = {
@@ -20,7 +20,7 @@ export default class AlbunsCommand extends Command {
       return
     }
 
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     const arg = buildFilterArg([], '')
     const page = await renderEntriesByTypePage('album', user?.id ?? 0, 0, arg)
     const navRow = pageNavRow('albuns', arg, 0, page.hasNext, page.totalPages)
@@ -34,7 +34,7 @@ export default class AlbunsCommand extends Command {
   }
 
   @Page({ name: 'albuns', restricted: true })
-  static async albunsPage(arg: string, page: number, authorId: string, platform: 'telegram' | 'discord') {
+  static async albunsPage(arg: string, page: number, authorId: string, platform: Platform) {
     const user = await UsersDB.getUserByPlatformAccount(platform, authorId)
     return renderEntriesByTypePage('album', user?.id ?? 0, page, arg)
   }

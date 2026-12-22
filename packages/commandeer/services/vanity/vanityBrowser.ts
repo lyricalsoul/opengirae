@@ -1,3 +1,4 @@
+import type { Platform } from '@girae/common/commands/types'
 import { VanitiesDB } from '@girae/database/vanities'
 import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
@@ -19,7 +20,7 @@ function filtersFor(ownedIds: Set<number>): FilterDef<StoreItemRow>[] {
   ]
 }
 
-export async function renderVanityBrowsePage(rawArg: string, page: number, viewerTelegramId: string, platform: 'telegram' | 'discord') {
+export async function renderVanityBrowsePage(rawArg: string, page: number, viewerTelegramId: string, platform: Platform) {
   const { active, rest } = parseFilterArg(rawArg)
   const type = rest as VanityType
 

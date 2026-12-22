@@ -45,14 +45,14 @@ export default class SimpleTradeCommand extends Command {
       return
     }
 
-    const proposerUser = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const proposerUser = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!proposerUser) return
     if (proposerUser.isBanned) {
       await reply(ctx, 'Esse usuário está banido de usar a Giraê e não pode realizar trocas de cartas.')
       return
     }
 
-    const targetUser = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', targetTelegramId)
+    const targetUser = await UsersDB.getUserByPlatformAccount(ctx.message.platform, targetTelegramId)
     if (!targetUser) {
       await reply(ctx, 'O usuário mencionado nunca usou a bot! Talvez você marcou a pessoa errada?')
       return

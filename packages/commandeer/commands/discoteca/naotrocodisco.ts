@@ -17,7 +17,7 @@ export default class NaoTrocoDiscoCommand extends Command {
 
   @CommandArgument([{ name: 'entriesRaw', type: CommandArgumentType.STRING, description: 'ID(s) ou nome do álbum/single' }])
   static override async execute(ctx: IncomingCommand, args: { entriesRaw: string }) {
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     const tokens = args.entriesRaw.split(/\s+/).filter(Boolean)

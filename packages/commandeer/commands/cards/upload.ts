@@ -4,7 +4,7 @@ import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
 import { uploadQueue } from '@girae/common/queue'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { buildCtx } from '../../services/syntheticCtx'
@@ -25,7 +25,7 @@ const UPLOAD_JOB_OPTIONS = { attempts: 3, backoff: { type: 'exponential', delay:
 async function postDecisionMessage(
   submission: Submission, card: CardDetails | undefined,
   verb: 'aprovou' | 'rejeitou', hashtagPrefix: 'APROVAÇÃO' | 'REJEIÇÃO',
-  reviewerName: string, clickerUserId: string, platform: 'telegram' | 'discord',
+  reviewerName: string, clickerUserId: string, platform: Platform,
 ) {
   const isVideo = submission.mediaType === 'video'
   const emoji = isVideo ? '🎥' : '🖼️'
@@ -74,7 +74,7 @@ export default class UploadCommand extends Command {
 
     const isVideo = isVideoLike(source)
 
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     await uploadQueue.add('processUpload', {
@@ -95,7 +95,7 @@ export default class UploadCommand extends Command {
   }
 
   @QuickView({ name: 'cativeiroApprove' })
-  static async cativeiroApprove(arg: string, clickerUserId: string, platform: 'telegram' | 'discord'): Promise<string> {
+  static async cativeiroApprove(arg: string, clickerUserId: string, platform: Platform): Promise<string> {
     const submissionId = parseInt(arg, 10)
     if (isNaN(submissionId)) return 'Erro ao processar.'
 
@@ -127,7 +127,7 @@ export default class UploadCommand extends Command {
   }
 
   @QuickView({ name: 'cativeiroReject' })
-  static async cativeiroReject(arg: string, clickerUserId: string, platform: 'telegram' | 'discord'): Promise<string> {
+  static async cativeiroReject(arg: string, clickerUserId: string, platform: Platform): Promise<string> {
     const submissionId = parseInt(arg, 10)
     if (isNaN(submissionId)) return 'Erro ao processar.'
 

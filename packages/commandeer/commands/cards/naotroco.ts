@@ -18,7 +18,7 @@ export default class NaoTrocoCommand extends Command {
 
   @CommandArgument([{ name: 'cardsRaw', type: CommandArgumentType.STRING, description: 'ID(s) ou nome do card' }])
   static override async execute(ctx: IncomingCommand, args: { cardsRaw: string }) {
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     const tokens = args.cardsRaw.split(/\s+/).filter(Boolean)

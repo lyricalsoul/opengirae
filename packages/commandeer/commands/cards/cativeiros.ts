@@ -2,7 +2,7 @@ import { Command, Page } from '@girae/common/commands'
 import { reply, pageNavRow } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { generateWishlistImage } from '@girae/common/ditto'
 import { cativeiroEmoji } from '../../constants'
@@ -10,7 +10,7 @@ import { resolveDisplayEmoji } from '@girae/common/utilities/customEmoji'
 
 const PAGE_SIZE = 10
 
-export async function renderPage(viewerUserIdArg: string, page: number, platform: 'telegram' | 'discord') {
+export async function renderPage(viewerUserIdArg: string, page: number, platform: Platform) {
   const viewerId = parseInt(viewerUserIdArg, 10)
   const viewer = await UsersDB.getUserById(viewerId)
   if (!viewer) return null
@@ -58,10 +58,10 @@ export default class CativeirosCommand extends Command {
   }
 
   static override async execute(ctx: IncomingCommand) {
-    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!viewer) return
 
-    const platform = ctx.message.platform as 'telegram' | 'discord'
+    const platform = ctx.message.platform
     const page = await renderPage(String(viewer.id), 0, platform)
     if (!page) return
 
@@ -70,7 +70,7 @@ export default class CativeirosCommand extends Command {
   }
 
   @Page({ name: 'cativeiros', restricted: true })
-  static async cativeirosPage(arg: string, page: number, _authorId: string, platform: 'telegram' | 'discord') {
+  static async cativeirosPage(arg: string, page: number, _authorId: string, platform: Platform) {
     return renderPage(arg, page, platform)
   }
 }

@@ -11,7 +11,7 @@ export async function resolveDonationParties(ctx: IncomingCommand, targetPlatfor
     return null
   }
 
-  const platform = ctx.message.platform as 'telegram' | 'discord'
+  const platform = ctx.message.platform
   const donor = await UsersDB.getUserByPlatformAccount(platform, ctx.message.author.id)
   if (!donor) return null
   if (donor.isBanned) {

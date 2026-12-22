@@ -22,7 +22,7 @@ export default class SetApelidoCardCommand extends Command {
   static override async execute(ctx: IncomingCommand, args: { card: NonNullable<Awaited<ReturnType<typeof CardsDB.getCardWithDetails>>>; alias: string }) {
     const { card, alias } = args
 
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     await CardsDB.addCardAlias(card.id, alias)

@@ -1,7 +1,7 @@
 import { Command, Page, CommandArgument, CommandArgumentType } from '@girae/common/commands'
 import { reply, toPageButton, pageNavRow } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { EMOJI, cativeiroEmoji } from '../../constants'
 import { buildFilterArg, filterAdviceText, filterButtonsRow } from '@girae/common/utilities/pageFilters'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
@@ -10,7 +10,7 @@ import { FALLBACK_IMAGE } from './card'
 import { UsersDB } from '@girae/database/users'
 import { attemptSubcategoryCompletionReward } from '../../services/cards/collectionCompletion'
 
-async function renderPage(rawArg: string, page: number, viewerTelegramId: string, platform: 'telegram' | 'discord') {
+async function renderPage(rawArg: string, page: number, viewerTelegramId: string, platform: Platform) {
   const loaded = await loadSubcategoryCollection(rawArg, viewerTelegramId, platform, page, 1)
   if (!loaded) return null
   const { subcategory, category, rows, totalCards, userOwnedCards, pct, filteredTotal, active, rest } = loaded
@@ -59,7 +59,7 @@ export default class CollectionImageCommand extends Command {
   @CommandArgument([{ name: 'subcategory', type: CommandArgumentType.SUBCATEGORY, description: 'ID ou nome da subcategoria' }])
   static override async execute(ctx: IncomingCommand, args: { subcategory: NonNullable<Awaited<ReturnType<typeof CardsDB.getSubcategory>>> }) {
     const arg = buildFilterArg([], String(args.subcategory.id))
-    const page = await renderPage(arg, 0, ctx.message.author.id, ctx.message.platform as 'telegram' | 'discord')
+    const page = await renderPage(arg, 0, ctx.message.author.id, ctx.message.platform)
     if (!page) return
 
     const navRow = pageNavRow('clcimg', arg, 0, page.hasNext, page.totalPages)
@@ -73,14 +73,14 @@ export default class CollectionImageCommand extends Command {
     })
 
     // backfill for a subcategory completed before this feature shipped - idempotent, safe on every view.
-    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (viewer) {
-      await attemptSubcategoryCompletionReward(viewer.id, args.subcategory.id, ctx.message.author.id, ctx.message.author.name, ctx.message.platform as 'telegram' | 'discord')
+      await attemptSubcategoryCompletionReward(viewer.id, args.subcategory.id, ctx.message.author.id, ctx.message.author.name, ctx.message.platform)
     }
   }
 
   @Page({ name: 'clcimg', restricted: true })
-  static async clcimgPage(arg: string, page: number, authorId: string, platform: 'telegram' | 'discord') {
+  static async clcimgPage(arg: string, page: number, authorId: string, platform: Platform) {
     return renderPage(arg, page, authorId, platform)
   }
 }

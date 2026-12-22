@@ -2,7 +2,7 @@ import { Command, Page } from '@girae/common/commands'
 import { reply, toPageButton, pageNavRow } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { EMOJI, cativeiroEmoji } from '../../constants'
 import { applyFilters, filterAdviceText, filterButtonsRow, parseFilterArg, buildFilterArg, type FilterDef } from '@girae/common/utilities/pageFilters'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
@@ -38,7 +38,7 @@ async function resolveFavoriteCardMedia(userId: number, favoriteCardId: number |
   return { photoUrl, isVideo: owned?.customMediaType === 'video' }
 }
 
-export async function renderPage(rawArg: string, page: number, viewerTelegramId: string, platform: 'telegram' | 'discord') {
+export async function renderPage(rawArg: string, page: number, viewerTelegramId: string, platform: Platform) {
   const { active, rest } = parseFilterArg(rawArg)
   const selectedCategoryId = rest ? parseInt(rest, 10) : undefined
 
@@ -111,7 +111,7 @@ export default class CardsListCommand extends Command {
   }
 
   static override async execute(ctx: IncomingCommand) {
-    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!viewer) return
 
     const cardCount = await CardsDB.getUserCardsCount(viewer.id)
@@ -120,7 +120,7 @@ export default class CardsListCommand extends Command {
       return
     }
 
-    const page = await renderPage('', 0, ctx.message.author.id, ctx.message.platform as 'telegram' | 'discord')
+    const page = await renderPage('', 0, ctx.message.author.id, ctx.message.platform)
     if (!page) return
 
     const navRow = pageNavRow('cts', '', 0, page.hasNext, page.totalPages)
@@ -136,7 +136,7 @@ export default class CardsListCommand extends Command {
   }
 
   @Page({ name: 'cts', restricted: true })
-  static async ctsPage(arg: string, page: number, authorId: string, platform: 'telegram' | 'discord') {
+  static async ctsPage(arg: string, page: number, authorId: string, platform: Platform) {
     return renderPage(arg, page, authorId, platform)
   }
 }

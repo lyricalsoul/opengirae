@@ -2,7 +2,7 @@ import { Command, Page } from '@girae/common/commands'
 import { reply, pageNavRow } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { resolveSubcategoryByIdOrName } from '../../services/commandArguments'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { EMOJI } from '../../constants'
@@ -12,7 +12,7 @@ const PAGE_SIZE = 10
 // caption cap is 1024 chars - same overflow guard as cts.ts
 const MAX_CONTENT_LENGTH_FOR_PHOTO = 950
 
-export async function renderPage(page: number, viewerTelegramId: string, platform: 'telegram' | 'discord') {
+export async function renderPage(page: number, viewerTelegramId: string, platform: Platform) {
   const viewer = await UsersDB.getUserByPlatformAccount(platform, viewerTelegramId)
   if (!viewer) return null
 
@@ -45,12 +45,12 @@ export default class QueroCommand extends Command {
   }
 
   static override async execute(ctx: IncomingCommand) {
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     const rawArgs = ctx.args.join(' ').trim()
     if (!rawArgs) {
-      const page = await renderPage(0, ctx.message.author.id, ctx.message.platform as 'telegram' | 'discord')
+      const page = await renderPage(0, ctx.message.author.id, ctx.message.platform)
       if (!page) return
 
       const navRow = pageNavRow('quero', '', 0, page.hasNext, page.totalPages)
@@ -129,7 +129,7 @@ export default class QueroCommand extends Command {
   }
 
   @Page({ name: 'quero', restricted: true })
-  static async queroListPage(arg: string, page: number, authorId: string, platform: 'telegram' | 'discord') {
+  static async queroListPage(arg: string, page: number, authorId: string, platform: Platform) {
     return renderPage(page, authorId, platform)
   }
 }

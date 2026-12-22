@@ -37,7 +37,7 @@ export async function renderCardSearchResults(query: string, page: number) {
 
 async function showCard(ctx: IncomingCommand, card: CardDetails) {
   const activeTradePromise = getActiveTradeSide(ctx.message.author.id)
-  const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+  const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
   const [owned, tags, activeAuction] = await Promise.all([
     user ? CardsDB.getUserCard(user.id, card.id) : null,
     CardsDB.getSecondarySubcategoryNames(card.id),

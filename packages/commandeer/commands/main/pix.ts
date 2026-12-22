@@ -35,7 +35,7 @@ export default class PixCommand extends Command {
       return
     }
 
-    const platform = ctx.message.platform as 'telegram' | 'discord'
+    const platform = ctx.message.platform
     const sender = await UsersDB.getUserByPlatformAccount(platform, ctx.message.author.id)
     if (!sender) return
     if (sender.isBanned) {

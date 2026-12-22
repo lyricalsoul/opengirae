@@ -2,7 +2,7 @@ import { Command, Page } from '@girae/common/commands'
 import { reply, pageNavRow } from '@girae/common/dbos/messaging'
 import { DiscotecaDB } from '@girae/database/discoteca'
 import { UsersDB } from '@girae/database/users'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { EMOJI } from '../../constants'
 import { resolveDiscotecaEntryByIdOrName } from '../../services/commandArguments'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
@@ -47,13 +47,13 @@ export default class WishDiscoCommand extends Command {
   }
 
   static override async execute(ctx: IncomingCommand) {
-    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!viewer) return
 
     const replyToId = ctx.message.replyTo?.author.id
 
     if (replyToId) {
-      const target = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', replyToId)
+      const target = await UsersDB.getUserByPlatformAccount(ctx.message.platform, replyToId)
       if (!target) {
         await reply(ctx, 'Esse usuário nunca usou a bot!')
         return
@@ -100,7 +100,7 @@ export default class WishDiscoCommand extends Command {
   }
 
   @Page({ name: 'wishdisco' })
-  static async wishdiscoPage(arg: string, page: number, authorId: string, platform: 'telegram' | 'discord') {
+  static async wishdiscoPage(arg: string, page: number, authorId: string, platform: Platform) {
     const targetUserId = parseInt(arg, 10)
     const target = await UsersDB.getUserById(targetUserId)
     if (!target) return null

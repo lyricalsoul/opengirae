@@ -31,10 +31,10 @@ export default class HipotecaCommand extends Command {
   @DBOS.workflow()
   @CommandArgument([{ name: 'target', type: CommandArgumentType.USER_MENTION }])
   static override async execute(ctx: IncomingCommand, args: { target: string }) {
-    const staff = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const staff = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!staff) return
 
-    const target = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', args.target)
+    const target = await UsersDB.getUserByPlatformAccount(ctx.message.platform, args.target)
     if (!target) {
       await reply(ctx, 'Não encontrei esse usuário. Ele já usou a bot?')
       return

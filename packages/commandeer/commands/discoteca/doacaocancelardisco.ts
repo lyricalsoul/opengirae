@@ -30,7 +30,7 @@ export default class DoacaoCancelarDiscoCommand extends Command {
   @DBOS.workflow()
   @CommandArgument([{ name: 'auditLogId', type: CommandArgumentType.NUMBER, description: 'ID do log de auditoria da doação' }])
   static override async execute(ctx: IncomingCommand, args: { auditLogId: number }) {
-    const admin = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const admin = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!admin) return
 
     await reply(ctx, {

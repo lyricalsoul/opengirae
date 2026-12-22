@@ -16,7 +16,7 @@ export default class FavAlbumCommand extends Command {
 
   @CommandArgument([{ name: 'album', type: CommandArgumentType.DISCOTECA_ENTRY, entryType: 'album', description: 'ID ou nome do álbum' }])
   static override async execute(ctx: IncomingCommand, args: { album: EntryDetails }) {
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     const owned = await DiscotecaDB.getUserDiscoteca(user.id, args.album.id)

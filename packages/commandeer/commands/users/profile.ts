@@ -24,7 +24,7 @@ export default class ProfileCommand extends Command {
   static override async execute(ctx: IncomingCommand, args: { target?: string }) {
     const targetTelegramId = args.target ?? ctx.message.author.id
 
-    const profileRow = await UsersDB.getUserProfileByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', targetTelegramId)
+    const profileRow = await UsersDB.getUserProfileByPlatformAccount(ctx.message.platform, targetTelegramId)
     const user = profileRow?.users
     const profile = profileRow?.user_profiles
     if (!user || !profile) {
@@ -33,7 +33,7 @@ export default class ProfileCommand extends Command {
     }
 
     if (targetTelegramId !== ctx.message.author.id) {
-      const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+      const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
       if (!viewer) return
       if (!UsersDB.isViewable(viewer.id, user)) {
         await reply(ctx, 'Esse usuário ativou o modo privado e não é possível ver o perfil dele. 🔒')
@@ -46,7 +46,7 @@ export default class ProfileCommand extends Command {
     const refreshedUser = ctx.message.platform === 'telegram' ? await refreshAvatar(tg, targetTelegramId, user.displayName) : null
     const avatarUrl = refreshedUser?.avatarUrl || user.avatarUrl || DEFAULT_AVATAR_URL
 
-    const profileData = await buildProfileData(ctx.message.platform as 'telegram' | 'discord', targetTelegramId, { avatarURL: avatarUrl })
+    const profileData = await buildProfileData(ctx.message.platform, targetTelegramId, { avatarURL: avatarUrl })
     const image = profileData ? await generateProfileImage(profileData) : null
 
     const favCardText = favoriteCard
@@ -93,7 +93,7 @@ export default class ProfileCommand extends Command {
   @Subcommand({ name: 'emo', description: 'Ativa ou desativa os emojis do seu perfil', aliases: ['emoji', 'emojis'] })
   @CommandArgument([{ name: 'enabled', type: CommandArgumentType.BOOLEAN, description: 'Ativar ou desativar' }])
   static async toggleEmojis(ctx: IncomingCommand, args: { enabled: boolean }) {
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
     const hide = !args.enabled

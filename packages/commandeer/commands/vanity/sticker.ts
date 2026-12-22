@@ -3,14 +3,14 @@ import { reply, toPageButton, pageNavRow } from '@girae/common/dbos/messaging'
 import { VanitiesDB } from '@girae/database/vanities'
 import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { buildFilterArg } from '@girae/common/utilities/pageFilters'
 import { renderVanityBrowsePage } from '../../services/vanity/vanityBrowser'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 
 type VanityItem = NonNullable<Awaited<ReturnType<typeof VanitiesDB.getStoreItemById>>>
 
-async function renderItem(item: VanityItem, viewerTelegramId: string, platform: 'telegram' | 'discord') {
+async function renderItem(item: VanityItem, viewerTelegramId: string, platform: Platform) {
   const [user, displayPrice] = await Promise.all([
     UsersDB.getUserByPlatformAccount(platform, viewerTelegramId),
     EconomyDB.applyInflation(item.price),
@@ -40,7 +40,7 @@ export default class StickerCommand extends Command {
   static override async execute(ctx: IncomingCommand, args: { item?: VanityItem }) {
     if (!args.item) {
       const arg = buildFilterArg([], 'sticker')
-      const page = await renderVanityBrowsePage(arg, 0, ctx.message.author.id, ctx.message.platform as 'telegram' | 'discord')
+      const page = await renderVanityBrowsePage(arg, 0, ctx.message.author.id, ctx.message.platform)
       const navRow = pageNavRow('vanities', arg, 0, page.hasNext, page.totalPages)
       await reply(ctx, {
         content: page.content,
@@ -52,7 +52,7 @@ export default class StickerCommand extends Command {
       return
     }
 
-    const view = await renderItem(args.item, ctx.message.author.id, ctx.message.platform as 'telegram' | 'discord')
+    const view = await renderItem(args.item, ctx.message.author.id, ctx.message.platform)
     await reply(ctx, { content: view.content, photoUrl: view.photoUrl, buttons: [view.button] })
   }
 }

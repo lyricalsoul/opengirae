@@ -21,7 +21,7 @@ export default class RepCommand extends Command {
       return
     }
 
-    const giver = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const giver = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!giver) return
 
     if (giver.hasGivenRepToday) {
@@ -29,7 +29,7 @@ export default class RepCommand extends Command {
       return
     }
 
-    const target = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', targetPlatformId)
+    const target = await UsersDB.getUserByPlatformAccount(ctx.message.platform, targetPlatformId)
     if (!target) {
       await reply(ctx, 'O usuário mencionado nunca usou a bot! Talvez você marcou a pessoa errada?')
       return

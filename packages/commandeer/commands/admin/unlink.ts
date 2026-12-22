@@ -95,7 +95,7 @@ async function runUnlinkAllExcept(
     return
   }
 
-  const platform = ctx.message.platform as 'telegram' | 'discord'
+  const platform = ctx.message.platform
   const result = await UsersDB.unlinkAllExcept(platform, targetPlatformId)
 
   if (!result.ok) {

@@ -327,7 +327,7 @@ async function parseUserMention(raw: string | undefined, ctx: IncomingCommand): 
     const user = await UsersDB.getUserByUsername(username)
     if (!user) return { ok: false, message: `Não encontrei o usuário @${escapeMarkdown(username)}.` }
 
-    const platformId = await UsersDB.getPlatformIdForUser(user.id, ctx.message.platform as 'telegram' | 'discord')
+    const platformId = await UsersDB.getPlatformIdForUser(user.id, ctx.message.platform)
     return platformId
       ? { ok: true, value: platformId }
       : { ok: false, message: `@${escapeMarkdown(username)} não tem uma conta vinculada nesta plataforma.` }
@@ -339,7 +339,7 @@ async function parseUserMention(raw: string | undefined, ctx: IncomingCommand): 
     const user = await UsersDB.getUserById(parseInt(raw, 10))
     if (!user) return { ok: false, message: `Não encontrei o usuário com ID ${raw}.` }
 
-    const platformId = await UsersDB.getPlatformIdForUser(user.id, ctx.message.platform as 'telegram' | 'discord')
+    const platformId = await UsersDB.getPlatformIdForUser(user.id, ctx.message.platform)
     return platformId
       ? { ok: true, value: platformId }
       : { ok: false, message: `O usuário ${raw} não tem uma conta vinculada nesta plataforma.` }

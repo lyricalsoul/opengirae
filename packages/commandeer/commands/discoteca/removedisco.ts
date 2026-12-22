@@ -32,7 +32,7 @@ export default class RemoveDiscoCommand extends Command {
         return
       }
       const entry = outcome.value as { id: number; name: string; artworkUrl: string | null }
-      const message = await modifyTradeOffer(ctx.message.author.id, ctx.message.platform as 'telegram' | 'discord', entry.id, 'remove')
+      const message = await modifyTradeOffer(ctx.message.author.id, ctx.message.platform, entry.id, 'remove')
       await reply(ctx, { content: message, photoUrl: entry.artworkUrl ?? undefined })
       return
     }
@@ -62,7 +62,7 @@ export default class RemoveDiscoCommand extends Command {
         continue
       }
       const icon = entry.type === 'album' ? '💽' : '🎵'
-      const message = await modifyTradeOffer(ctx.message.author.id, ctx.message.platform as 'telegram' | 'discord', id, 'remove')
+      const message = await modifyTradeOffer(ctx.message.author.id, ctx.message.platform, id, 'remove')
       if (message === 'Item removido.') removed.push(`${icon} \`${entry.id}\`. **${escapeMarkdown(entry.name)}**`)
       else failed.push(`${icon} \`${entry.id}\`. **${escapeMarkdown(entry.name)}**: ${message}`)
     }

@@ -72,7 +72,7 @@ export default class ClearCommand extends Command {
       return;
     }
 
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id);
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id);
     const pendingSubmission = user ? await CardsDB.getPendingCativeiroSubmissionForUser(user.id) : undefined;
 
     if (!pendingSubmission) {

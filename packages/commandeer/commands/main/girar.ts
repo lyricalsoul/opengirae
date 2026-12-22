@@ -60,7 +60,7 @@ export default class GirarCommand extends Command {
       if (!claimed) return;
     }
 
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id);
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id);
     if (!user) {
       await releaseGirar(authorId, chatId);
       return;
@@ -203,7 +203,7 @@ ${category.emoji} _${subcategoryNames}_
   static async all(ctx: IncomingCommand) {
     const authorId = ctx.message.author.id;
     const chatId = ctx.message.chat.id;
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', authorId);
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, authorId);
     if (!user) return;
 
     if (user.usedDraws >= user.maxDraws) {

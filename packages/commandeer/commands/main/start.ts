@@ -43,7 +43,7 @@ export default class StartCommand extends Command {
 
     if (/^[A-Z0-9]{6}$/i.test(payload)) {
       const userLink = await UsersDB.ensureUser({
-        platform: ctx.message.platform as 'telegram' | 'discord',
+        platform: ctx.message.platform,
         platformId: ctx.message.author.id,
         displayName: ctx.message.author.name,
         avatarUrl: ctx.message.author.avatarUrl
