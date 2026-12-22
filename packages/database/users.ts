@@ -178,7 +178,7 @@ export class UsersDB {
     return await client
       .select()
       .from(users)
-      .where(ilike(users.username, username))
+      .where(eq(sql`lower(${users.username})`, username.toLowerCase()))
       .limit(1)
       .then(rows => rows[0]);
   })
