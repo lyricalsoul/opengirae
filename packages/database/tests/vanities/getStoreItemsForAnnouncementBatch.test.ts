@@ -1,5 +1,5 @@
 import { test, expect, describe, afterAll } from "bun:test";
-import { TestFixtures } from "@girae/tests";
+import { TestFixtures, futureCutoff } from "@girae/tests";
 import { VanitiesDB } from "../../vanities";
 
 describe("VanitiesDB.getStoreItemsForAnnouncementBatch", () => {
@@ -12,7 +12,7 @@ describe("VanitiesDB.getStoreItemsForAnnouncementBatch", () => {
       Array.from({ length: 3 }, (_, i) => fx.storeItem({ title: `Test Batch Sticker ${Date.now()}-${i}`, type: 'sticker' })),
     );
     const ids = items.map(i => i.id).sort((a, b) => a - b);
-    const cutoff = new Date();
+    const cutoff = futureCutoff();
     const schedTime = new Date();
 
     await VanitiesDB.claimUnannouncedStoreItems('sticker', schedTime, cutoff, ids);
