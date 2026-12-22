@@ -21,11 +21,12 @@ export class PromoDB {
 
   // expired/already-redeemed/maxed-out are expected outcomes, not bugs - returned, not thrown.
   static consumeCode = maybeTransaction('consumeCode', async (client, codeStr: string, userId: number) => {
-    const code = await client.select().from(promoCodes).where(eq(promoCodes.code, codeStr.toUpperCase())).limit(1).then(rows => rows[0]);
+    // the row lock makes redemptions of one code take turns, so the checks below can't both pass for the last use
+    const [code] = await client.select().from(promoCodes).where(eq(promoCodes.code, codeStr.toUpperCase())).limit(1).for('update');
     if (!code) return { ok: false as const, reason: 'not_found' as const };
     if (new Date() > code.expiresAt) return { ok: false as const, reason: 'expired' as const };
 
-    const row = await client.select().from(promoCodeRedemptions).where(and(eq(promoCodeRedemptions.userId, userId), eq(promoCodeRedemptions.promoCodeId, code.id))).limit(1).then(rows => rows[0]);
+    const [row] = await client.select().from(promoCodeRedemptions).where(and(eq(promoCodeRedemptions.userId, userId), eq(promoCodeRedemptions.promoCodeId, code.id))).limit(1);
     if (row) return { ok: false as const, reason: 'already_redeemed' as const };
 
     if (code.maxUses) {
