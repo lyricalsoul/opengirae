@@ -50,7 +50,11 @@ export default class MergeCardsCommand extends Command {
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
-    await CardsDB.mergeCards(args.source.id, args.target.id)
+    const merged = await CardsDB.mergeCards(args.source.id, args.target.id)
+    if (!merged.ok) {
+      await reply(ctx, { content: '❌ Não dá pra juntar agora: um mesmo usuário está leiloando os dois cards. Encerre um dos leilões e tente de novo.', editMessageId: confirmedMessageId })
+      return
+    }
     await AuditDB.log(user.id, 'card.merge', {
       sourceCardId: args.source.id, sourceName: args.source.name,
       targetCardId: args.target.id, targetName: args.target.name,

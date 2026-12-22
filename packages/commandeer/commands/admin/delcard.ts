@@ -1,3 +1,4 @@
+import { isForeignKeyViolation } from '@girae/database/errors';
 import { Command, CommandArgument, CommandArgumentType } from '@girae/common/commands'
 import { DBOS } from '@dbos-inc/dbos-sdk'
 import { CardsDB } from '@girae/database/cards'
@@ -41,14 +42,14 @@ export default class DeleteCardCommand extends Command {
     if (!user) return
 
     const deleted = await CardsDB.deleteCard(card.id).then(() => true).catch((e) => {
-      if (e?.code === '23503') return false // someone already owns/drew/favorited this card
+      if (isForeignKeyViolation(e)) return false // someone already owns/drew/favorited this card
       throw e
     })
 
     if (confirmSelection.messageId) await deleteMsg(ctx, confirmSelection.messageId)
 
     if (!deleted) {
-      await reply(ctx, `Não foi possível deletar **${escapeMarkdown(card.name)}**: já existe alguém com esse card na coleção.`)
+      await reply(ctx, `Não foi possível deletar **${escapeMarkdown(card.name)}**: ele já está em alguma coleção, lista de desejos ou leilão.`)
       return
     }
 

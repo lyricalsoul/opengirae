@@ -310,7 +310,7 @@
 				toast.success('Carta excluída');
 			} else {
 				toast.error(
-					result.reason === 'has_owners' ? 'Ainda há usuários com esta carta' : 'Há giros registrados para esta carta'
+					result.reason === 'has_owners' ? 'Ainda há usuários com esta carta' : 'Há giros, leilões ou envios registrados para esta carta'
 				);
 			}
 		} catch {

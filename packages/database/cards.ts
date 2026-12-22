@@ -16,6 +16,9 @@ import {
   hipotecaSessions,
   hipotecaHoldings,
   auctions,
+  auctionBids,
+  auctionWatches,
+  auctionWatchNotifications,
 } from "./schemas/cards";
 import { users } from "./schemas/users";
 import { eq, and, sql, ilike, desc, gte, gt, inArray, isNull, lt } from "drizzle-orm";
@@ -23,7 +26,9 @@ import { CARD_DISCARD_REWARDS, SUBCATEGORY_COMPLETION_BONUS_MULTIPLIER, calculat
 import { EconomyDB } from "./economy";
 import { DiscotecaDB } from "./discoteca";
 import type { DrizzleClient } from "./decorators";
-import { isUniqueViolation } from "./errors";
+import { isForeignKeyViolation, isUniqueViolation } from "./errors";
+import { storefront, storefrontPurchases } from "./schemas/storefront";
+import { discotecaArtists } from "./schemas/discoteca";
 
 export interface CativeiroSubmitter {
   platform: string;
@@ -935,6 +940,22 @@ export class CardsDB {
   })
 
   static mergeCards = maybeTransaction('mergeCards', async (client, sourceId: number, targetId: number) => {
+    // a seller can have one active auction per card, so two of theirs can't become the same card - staff has to close one first
+    const sellers = await client.select({ sellerId: auctions.sellerId }).from(auctions)
+      .where(and(inArray(auctions.cardId, [sourceId, targetId]), eq(auctions.status, 'active'))).for('update');
+    if (new Set(sellers.map(s => s.sellerId)).size < sellers.length) return { ok: false as const, reason: 'auction_conflict' as const };
+    await client.update(auctions).set({ cardId: targetId }).where(eq(auctions.cardId, sourceId));
+
+    await client.insert(auctionWatches)
+      .select(client.select({ userId: auctionWatches.userId, cardId: sql<number>`${targetId}::int`.as('cardId'), createdAt: auctionWatches.createdAt }).from(auctionWatches).where(eq(auctionWatches.cardId, sourceId)))
+      .onConflictDoNothing();
+    await client.delete(auctionWatches).where(eq(auctionWatches.cardId, sourceId));
+
+    // purchases only stop a second purchase in the same rotation
+    await client.delete(storefrontPurchases).where(eq(storefrontPurchases.cardId, sourceId));
+    await client.update(storefront).set({ cardIds: sql`array_replace(${storefront.cardIds}, ${sourceId}, ${targetId})` }).where(sql`${sourceId} = ANY(${storefront.cardIds})`);
+    await client.update(discotecaArtists).set({ cardId: targetId }).where(eq(discotecaArtists.cardId, sourceId));
+
     // sum-on-conflict, same shape as UsersDB.mergeUsers - sql.identifier() avoids hand-typed column names, which INSERT/ON CONFLICT require unqualified.
     await client.execute(sql`
       INSERT INTO ${userCards} (${sql.identifier(userCards.userId.name)}, ${sql.identifier(userCards.cardId.name)}, ${sql.identifier(userCards.count.name)}, ${sql.identifier(userCards.tradable.name)}, ${sql.identifier(userCards.updatedAt.name)})
@@ -970,6 +991,7 @@ export class CardsDB {
     await client.execute(sql`UPDATE ${trades} SET ${sql.identifier(trades.cardsUser2.name)} = array_replace(${trades.cardsUser2}, ${sourceId}, ${targetId}) WHERE ${sourceId} = ANY(${trades.cardsUser2})`);
 
     await client.delete(cards).where(eq(cards.id, sourceId));
+    return { ok: true as const };
   })
 
   static getCardOwnerCount = maybeTransaction('getCardOwnerCount', async (client, cardId: number): Promise<number> => {
@@ -2147,7 +2169,27 @@ export class CardsDB {
     return { ...card, secondarySubcategoryIds };
   })
 
-  static deleteCardGuarded = maybeTransaction('deleteCardGuarded', async (client, id: number) => {
+  // rows that only point at a card: losing them costs nobody anything
+  private static async deleteCardReferences(client: DrizzleClient, id: number) {
+    await client.delete(wishlist).where(eq(wishlist.cardId, id));
+    await client.delete(auctionWatches).where(eq(auctionWatches.cardId, id));
+    await client.delete(storefrontPurchases).where(eq(storefrontPurchases.cardId, id));
+    await client.update(storefront).set({ cardIds: sql`array_remove(${storefront.cardIds}, ${id})` }).where(sql`${id} = ANY(${storefront.cardIds})`);
+    await client.delete(cardSubcategories).where(eq(cardSubcategories.cardId, id));
+    await client.update(users).set({ favoriteCardId: null }).where(eq(users.favoriteCardId, id));
+  }
+
+  static deleteCardGuarded = async (id: number) => {
+    try {
+      return await CardsDB.deleteCardGuardedTx(id);
+    } catch (e) {
+      // still held by an auction, a hipoteca or a submission
+      if (isForeignKeyViolation(e)) return { ok: false as const, reason: 'has_history' as const };
+      throw e;
+    }
+  }
+
+  private static deleteCardGuardedTx = maybeTransaction('deleteCardGuarded', async (client, id: number) => {
     const ownerCount = await client
       .select({ ownerCount: sql<number>`CAST(COUNT(*) AS INTEGER)` })
       .from(userCards)
@@ -2162,16 +2204,28 @@ export class CardsDB {
       .then(rows => rows[0]?.drawCount ?? 0);
     if (drawCount > 0) return { ok: false as const, reason: 'has_history' as const };
 
-    await client.delete(cardSubcategories).where(eq(cardSubcategories.cardId, id));
+    await CardsDB.deleteCardReferences(client, id);
     await client.delete(cards).where(eq(cards.id, id));
     return { ok: true as const };
   })
 
   static forceDeleteCard = maybeTransaction('forceDeleteCard', async (client, id: number) => {
+    const cardAuctions = await client.select().from(auctions).where(eq(auctions.cardId, id)).for('update');
+    for (const { status, currentBidderId, currentBid } of cardAuctions) {
+      // a live bid is coins already taken from the bidder
+      if (status !== 'active' || !currentBidderId || !currentBid) continue;
+      await client.update(users).set({ coins: sql`${users.coins} + ${currentBid}` }).where(eq(users.id, currentBidderId));
+    }
+    const auctionIds = cardAuctions.map(a => a.id);
+    await client.delete(auctionWatchNotifications).where(inArray(auctionWatchNotifications.auctionId, auctionIds));
+    await client.delete(auctionBids).where(inArray(auctionBids.auctionId, auctionIds));
+    await client.delete(auctions).where(inArray(auctions.id, auctionIds));
+
     await client.delete(cardDrawHistory).where(eq(cardDrawHistory.cardId, id));
     await client.delete(userCards).where(eq(userCards.cardId, id));
-    await client.delete(cardSubcategories).where(eq(cardSubcategories.cardId, id));
-    await client.update(users).set({ favoriteCardId: null }).where(eq(users.favoriteCardId, id));
+    await client.delete(hipotecaHoldings).where(eq(hipotecaHoldings.cardId, id));
+    await client.delete(cardCustomizationSubmissions).where(eq(cardCustomizationSubmissions.cardId, id));
+    await CardsDB.deleteCardReferences(client, id);
     await client.delete(cards).where(eq(cards.id, id));
   })
 }
