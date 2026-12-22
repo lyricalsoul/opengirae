@@ -643,41 +643,23 @@ export class CardsDB {
     return resultsByCard;
   }
 
-  // TODO: would be cleaner as a raw SQL query
   static async addUserCardWithClient(client: DrizzleClient, userId: number, cardId: number, incomeInflationRate: number) {
-    const existing = await client
-      .select()
-      .from(userCards)
-      .where(and(eq(userCards.userId, userId), eq(userCards.cardId, cardId)))
-      .limit(1)
-      .then((a) => a?.[0]);
-
-    if (existing) {
-      const updated = await client
-        .update(userCards)
-        .set({ count: sql`${userCards.count} + 1` })
-        .where(and(eq(userCards.userId, userId), eq(userCards.cardId, cardId)))
-        .returning()
-        .then(a => a?.[0]);
-      if (!updated) return undefined;
-      const completedSubcategories = await CardsDB.claimCompletionsForCardGain(client, userId, cardId, incomeInflationRate);
-      return { ...updated, previousCount: existing.count, completedSubcategories };
-    }
-
-    const user = await client
+    const [user] = await client
       .select({ makeCardsTradeableByDefault: users.makeCardsTradeableByDefault })
       .from(users)
       .where(eq(users.id, userId))
-      .limit(1)
-      .then(a => a?.[0]);
+      .limit(1);
 
-    const inserted = await client.insert(userCards)
+    const [card] = await client.insert(userCards)
       .values({ userId, cardId, tradable: user?.makeCardsTradeableByDefault ?? false })
-      .returning()
-      .then(a => a?.[0]);
-    if (!inserted) return undefined;
+      .onConflictDoUpdate({
+        target: [userCards.userId, userCards.cardId],
+        set: { count: sql`${userCards.count} + 1` },
+      })
+      .returning();
+    if (!card) return undefined;
     const completedSubcategories = await CardsDB.claimCompletionsForCardGain(client, userId, cardId, incomeInflationRate);
-    return { ...inserted, previousCount: 0, completedSubcategories };
+    return { ...card, previousCount: card.count - 1, completedSubcategories };
   }
 
   static addUserCard = maybeTransaction('addUserCard', async (client, userId: number, cardId: number, incomeInflationRate: number) => {
