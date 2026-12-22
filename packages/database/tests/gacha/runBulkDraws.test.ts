@@ -15,6 +15,8 @@ describe("GachaLogic.runBulkDraws", () => {
 
   beforeAll(async () => {
     userId = (await fx.user({ displayName: "Test Bulk Draw" })).id;
+    // these tests roll far more than the default daily limit
+    await db.update(users).set({ maxDraws: 10000 }).where(eq(users.id, userId));
     categoryId = (await fx.category({ name: "Test Bulk Category", emoji: "🧪" })).id;
 
     favSubId = (await fx.subcategory({ categoryId, name: "Test Bulk Fav Sub" })).id;

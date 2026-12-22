@@ -9,18 +9,11 @@ import { reply, buildInteractiveButtons, pageNavRow } from '@girae/common/dbos/m
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
-import { addHours, formatDistanceToNow, startOfHour } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
+import { outOfDrawsMessage } from '../../services/gacha/outOfDraws'
 import { claimGirar, getGirarActive, updateGirarStep, releaseGirar } from '../../services/gacha/girarClaim'
 import { buildBulkDrawSummary, renderBulkDrawSummaryPage, cacheBulkDrawSummary, loadBulkDrawSummary } from '../../services/gacha/bulkDrawSummary'
 import { runDiscotecaDraw } from '../../services/gacha/discotecaDraw'
 import { emitCardsNew } from '../../loaders/hooks'
-
-function outOfDrawsMessage(): string {
-  const nextRegen = startOfHour(addHours(new Date(), 1));
-  const timeUntil = formatDistanceToNow(nextRegen, { locale: ptBR, addSuffix: true });
-  return `Ah... sinto muito, mas você já girou os cards que podia por agora. 😣\nVocê receberá mais giros **${timeUntil}**.`;
-}
 
 const SELECTION_TIMEOUT_SECONDS = 15 * 60
 const SELECTION_EXPIRED_MESSAGE = '⏱ Sua seleção expirou. Use /girar novamente.'
@@ -125,6 +118,12 @@ export default class GirarCommand extends Command {
         return;
       }
 
+      // spent before the options are shown, so an expired prompt can't be used to reroll
+      if (!(await UsersDB.consumeDraw(user.id))) {
+        await reply(ctx, outOfDrawsMessage())
+        return
+      }
+
       const subcategoryList = selectedSubcategories
         .map((c, i) => `${GirarCommand.NUMBER_EMOJIS[i] ?? `${i + 1}.`} — **${escapeMarkdown(c.name)}**`)
         .join('\n')
@@ -145,8 +144,6 @@ export default class GirarCommand extends Command {
         content: subcategoryContent,
         buttons: buildInteractiveButtons(ctx.workflowIDToBeAssigned, GirarCommand.SUBCATEGORY_SELECTED_EVENT, subcategoryOptions, subcategoryRows),
       })
-
-      await UsersDB.incrementUsedDraws(user.id)
 
       const subcategorySelection = await DBOS.recv<{ value: number, messageId?: string }>(GirarCommand.SUBCATEGORY_SELECTED_EVENT, SELECTION_TIMEOUT_SECONDS)
       if (!subcategorySelection?.value) {

@@ -7,6 +7,7 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { TYPE_EMOJI } from '../../commands/discoteca/disco'
 import { updateGirarStep } from './girarClaim'
+import { outOfDrawsMessage } from './outOfDraws'
 import type { IncomingCommand } from '@girae/common/commands/types'
 
 const GENRE_SELECTED_EVENT = 'discotecaGenreSelected'
@@ -40,6 +41,11 @@ export async function runDiscotecaDraw(
     return
   }
 
+  if (!(await UsersDB.consumeDraw(user.id))) {
+    await reply(ctx, outOfDrawsMessage())
+    return
+  }
+
   const albumOptions: DiscotecaGenreOption[] = albumGenres.map(g => ({ id: g.id, name: g.name, emoji: '💽' }))
   const singleOptions: DiscotecaGenreOption[] = singleGenres.map(g => ({ id: g.id, name: g.name, emoji: '🎵' }))
 
@@ -67,8 +73,6 @@ export async function runDiscotecaDraw(
     content: genreContent,
     buttons: buildInteractiveButtons(ctx.workflowIDToBeAssigned, GENRE_SELECTED_EVENT, options, rows),
   })
-
-  await UsersDB.incrementUsedDraws(user.id)
 
   const genreSelection = await DBOS.recv<{ value: number, messageId?: string }>(GENRE_SELECTED_EVENT, SELECTION_TIMEOUT_SECONDS)
   if (!genreSelection?.value) {

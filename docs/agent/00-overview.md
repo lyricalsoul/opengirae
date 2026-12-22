@@ -106,6 +106,10 @@ bug class here. Concretely, in this codebase:
   Redis `SET ... NX` claim (see `girarClaim.ts`/`tradeLock.ts`), not a
   `GET`-then-`SET`. `GET`-then-`SET` has exactly the same TOCTOU shape as an
   app-level existence check, just in Redis instead of Postgres.
+- **Draws are spent per user, claims are per chat.** The `/girar` claim only
+  stops a second `/girar` in the same chat, so the limit itself is enforced by
+  `UsersDB.consumeDraw` / `GachaLogic.runBulkDraws` in the database. Never
+  decide from a `usedDraws` you read earlier.
 - **Cross-argument validation that matters for safety** (e.g. two IDs that
   must differ) still needs an explicit check in the command body even when
   each argument individually resolved fine — `@CommandArgument` guards only

@@ -187,6 +187,15 @@ export class GachaLogic {
     incomeInflationRate: number,
     favoriteSubcategoryIds?: Set<number>,
   ): Promise<{ draws: BulkDrawResult[]; countsByCard: CardCountCrossing[] }> => {
+    // locked for the whole draw: the girar claim is per chat, so the same user can be drawing in several at once.
+    const [drawingUser] = await client
+      .select({ usedDraws: users.usedDraws, maxDraws: users.maxDraws, makeCardsTradeableByDefault: users.makeCardsTradeableByDefault })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for('update');
+    if (!drawingUser) return { draws: [], countsByCard: [] };
+    categoryOrder = categoryOrder.slice(0, Math.max(0, drawingUser.maxDraws - drawingUser.usedDraws));
+
     const distinctCategoryIds = [...new Set(categoryOrder)];
     if (distinctCategoryIds.length === 0) return { draws: [], countsByCard: [] };
 
@@ -280,29 +289,18 @@ export class GachaLogic {
     const mainSubcategoryNameByCard = new Map(mainSubcategoryRows.map(r => [r.cardId, r.name]));
     for (const r of results) r.subcategoryName = mainSubcategoryNameByCard.get(r.card.id) ?? r.subcategoryName;
 
-    // bulk pre-update counts, since the upsert below only returns post-update state.
-    const existingCounts = await client
-      .select({ cardId: userCards.cardId, count: userCards.count })
-      .from(userCards)
-      .where(and(eq(userCards.userId, userId), inArray(userCards.cardId, drawnCardIds)));
-    const previousCountByCard = new Map(existingCounts.map(r => [r.cardId, r.count]));
-
     // only applies on insert - onConflictDoUpdate's set doesn't touch tradable, so existing cards keep their flag.
-    const drawingUser = await client
-      .select({ makeCardsTradeableByDefault: users.makeCardsTradeableByDefault })
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1)
-      .then(a => a?.[0]);
-    const defaultTradable = drawingUser?.makeCardsTradeableByDefault ?? false;
+    const defaultTradable = drawingUser.makeCardsTradeableByDefault;
 
-    await client
+    const updatedCards = await client
       .insert(userCards)
       .values([...countByCard.entries()].map(([cardId, count]) => ({ userId, cardId, count, tradable: defaultTradable })))
       .onConflictDoUpdate({
         target: [userCards.userId, userCards.cardId],
         set: { count: sql`${userCards.count} + excluded.${sql.identifier(userCards.count.name)}` },
-      });
+      })
+      .returning({ cardId: userCards.cardId, count: userCards.count });
+    const newCountByCard = new Map(updatedCards.map(r => [r.cardId, r.count]));
 
     await client.insert(cardDrawHistory).values(
       results.map(r => ({ userId, cardId: r.card.id, categoryId: r.categoryId, subcategoryId: r.subcategoryId }))
@@ -313,8 +311,8 @@ export class GachaLogic {
     const completionsByCard = await CardsDB.claimCompletionsForCardsGainBatch(client, userId, drawnCardIds, incomeInflationRate);
     const countsByCard: CardCountCrossing[] = [...countByCard.entries()].map(([cardId, drawnCount]) => ({
       cardId,
-      previousCount: previousCountByCard.get(cardId) ?? 0,
-      newCount: (previousCountByCard.get(cardId) ?? 0) + drawnCount,
+      previousCount: newCountByCard.get(cardId)! - drawnCount,
+      newCount: newCountByCard.get(cardId)!,
       completedSubcategories: completionsByCard.get(cardId) ?? [],
     }))
 

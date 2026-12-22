@@ -387,14 +387,8 @@ export class UsersDB {
       .then(rows => rows[0]);
   })
 
-  static incrementUsedDraws = maybeTransaction('incrementUsedDraws', async (client, userId: number) => {
-    return await client
-      .update(users)
-      .set({ usedDraws: sql`${users.usedDraws} + 1` })
-      .where(eq(users.id, userId))
-      .returning()
-      .then(rows => rows[0]);
-  })
+  // false = no draws left.
+  static consumeDraw = maybeTransaction('consumeDraw', (client, userId: number) => UsersDB.tryConsumeDrawAsPenaltyWithClient(client, userId))
 
   static decrementUsedDraws = maybeTransaction('decrementUsedDraws', async (client, amount: number) => {
     await client

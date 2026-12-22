@@ -7,8 +7,7 @@ import { GachaLogic } from '@girae/database/gacha'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { EMOJI } from '../../constants'
-import { addHours, formatDistanceToNow, startOfHour } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
+import { outOfDrawsMessage } from '../../services/gacha/outOfDraws'
 import { claimGirar, releaseGirar } from '../../services/gacha/girarClaim'
 import { buildBulkDrawSummary, renderBulkDrawSummaryPage, cacheBulkDrawSummary, loadBulkDrawSummary } from '../../services/gacha/bulkDrawSummary'
 import { resolveCategoryByIdOrName } from '../../services/commandArguments'
@@ -37,9 +36,7 @@ export default class GirarAutoCommand extends Command {
 
     const remaining = user.maxDraws - user.usedDraws;
     if (remaining <= 0) {
-      const nextRegen = startOfHour(addHours(new Date(), 1));
-      const timeUntil = formatDistanceToNow(nextRegen, { locale: ptBR, addSuffix: true });
-      await reply(ctx, `Ah... sinto muito, mas você já girou os cards que podia por agora. 😣\nVocê receberá mais giros **${timeUntil}**.`);
+      await reply(ctx, outOfDrawsMessage());
       return;
     }
 
