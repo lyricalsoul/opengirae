@@ -1,6 +1,6 @@
 import type { MessageChat, Message } from '@girae/common/commands/types'
 import { TelegramClient } from 'telegramsjs'
-import { processCommand } from '@girae/common/inbound/handler'
+import { processCommand, hasPendingText } from '@girae/common/inbound/handler'
 import { processCallback } from '@girae/common/inbound/callback'
 import { info, error } from '@girae/common/logger'
 import { UsersDB } from '@girae/database/users'
@@ -71,13 +71,22 @@ tg.on('message', async (msg) => {
     threadId: msg.threadId ? String(msg.threadId) : undefined,
   }
 
+  const authorId = msg.author.id.toString()
+  UsersDB.touchUsername('telegram', authorId, msg.author.username, msg.author.firstName).catch(() => undefined)
+
+  // most group messages are just people talking: nothing waits on them, so skip the file lookups and don't hold up the next update
+  if (!content?.startsWith('/') && !(await hasPendingText(chat.id, authorId))) {
+    refreshAvatarIfStale(authorId, msg.author.firstName).catch(e => error('telegram-inbound', `could not refresh ${authorId}: ${e}`))
+    return
+  }
+
   const replyTo = await buildReplyTo(msg, chat)
 
   const m: Message = {
     content: content ?? '',
     id: String(msg.id),
     author: {
-      id: msg.author!.id.toString(),
+      id: authorId,
       name: msg.author!.firstName,
       avatarUrl: ''
     },
@@ -88,7 +97,6 @@ tg.on('message', async (msg) => {
     ...await resolveMedia(msg)
   }
 
-  UsersDB.touchUsername('telegram', m.author.id, msg.author!.username, m.author.name).catch(() => undefined)
   await refreshAvatarIfStale(m.author.id, m.author.name)
 
   await processCommand(m)

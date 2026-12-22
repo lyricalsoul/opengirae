@@ -22,6 +22,9 @@ export const processCommand = async (msg: Message) => {
 
 const pendingTextKey = (chatId: string, authorId: string) => `pendingText:${chatId}:${authorId}`;
 
+// whether a workflow is waiting for this user to type something in this chat
+export const hasPendingText = async (chatId: string, authorId: string) => await rawClient.exists(pendingTextKey(chatId, authorId)) > 0;
+
 const processPendingTextInput = async (msg: Message) => {
   const key = pendingTextKey(msg.chat.id, msg.author.id);
   const raw = await rawClient.getDel(key);
