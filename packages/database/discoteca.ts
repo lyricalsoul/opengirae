@@ -98,24 +98,22 @@ export class DiscotecaDB {
 
     for (const raw of rawStrings) {
       const normalized = raw.trim().toLowerCase();
-      const viaAlias = await client
+      const [viaAlias] = await client
         .select({ id: discotecaSubcategories.id, name: discotecaSubcategories.name })
         .from(discotecaGenreAliases)
         .innerJoin(discotecaSubcategories, and(eq(discotecaSubcategories.genreId, discotecaGenreAliases.genreId), eq(discotecaSubcategories.isAlbum, isAlbum)))
         .where(eq(discotecaGenreAliases.alias, normalized))
-        .limit(1)
-        .then(a => a?.[0]);
+        .limit(1);
 
       if (viaAlias) { resolved.push(viaAlias); continue; }
 
       // no alias needed when the raw string already matches the canonical genre name
-      const viaGenreName = await client
+      const [viaGenreName] = await client
         .select({ id: discotecaSubcategories.id, name: discotecaSubcategories.name })
         .from(discotecaGenres)
         .innerJoin(discotecaSubcategories, and(eq(discotecaSubcategories.genreId, discotecaGenres.id), eq(discotecaSubcategories.isAlbum, isAlbum)))
         .where(sql`lower(${discotecaGenres.name}) = ${normalized}`)
-        .limit(1)
-        .then(a => a?.[0]);
+        .limit(1);
 
       if (viaGenreName) resolved.push(viaGenreName);
       else unmapped.push(raw);
@@ -322,7 +320,7 @@ export class DiscotecaDB {
   })
 
   static getOrCreateArtist = maybeTransaction('getOrCreateArtist', async (client, appleMusicArtistId: string, name: string) => {
-    const existing = await client.select().from(discotecaArtists).where(eq(discotecaArtists.appleMusicArtistId, appleMusicArtistId)).limit(1).then(a => a?.[0]);
+    const [existing] = await client.select().from(discotecaArtists).where(eq(discotecaArtists.appleMusicArtistId, appleMusicArtistId)).limit(1);
     if (existing) return existing;
 
     // this apple music artist id may have been merged into another artist previously - follow the alias
@@ -349,12 +347,11 @@ export class DiscotecaDB {
       if (matches.length === 1) cardId = matches[0]!.id;
     }
 
-    const inserted = await client
+    const [inserted] = await client
       .insert(discotecaArtists)
       .values({ appleMusicArtistId, name, cardId })
       .onConflictDoNothing({ target: discotecaArtists.appleMusicArtistId })
-      .returning()
-      .then(a => a?.[0]);
+      .returning();
     if (inserted) return inserted;
 
     // another concurrent call won the insert race - return the row it created
@@ -379,7 +376,7 @@ export class DiscotecaDB {
   })
 
   static mergeArtists = maybeTransaction('mergeArtists', async (client, sourceId: number, targetId: number) => {
-    const source = await client.select().from(discotecaArtists).where(eq(discotecaArtists.id, sourceId)).limit(1).then(a => a?.[0]);
+    const [source] = await client.select().from(discotecaArtists).where(eq(discotecaArtists.id, sourceId)).limit(1);
     if (!source) return;
 
     await client.update(discotecaEntries).set({ artistId: targetId }).where(eq(discotecaEntries.artistId, sourceId));

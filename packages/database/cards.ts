@@ -252,13 +252,13 @@ export class CardsDB {
   })
 
   static getOrCreateCategory = maybeTransaction('getOrCreateCategory', async (client, name: string) => {
-    const existing = await client.select().from(categories).where(eq(categories.name, name)).limit(1).then(a => a?.[0]);
+    const [existing] = await client.select().from(categories).where(eq(categories.name, name)).limit(1);
     if (existing) return existing;
     return await client.insert(categories).values({ name, emoji: "🏷️" }).returning().then(a => a?.[0]);
   })
 
   static getOrCreateSubcategory = maybeTransaction('getOrCreateSubcategory', async (client, name: string, categoryId: number) => {
-    const existing = await client.select().from(subcategories).where(eq(subcategories.name, name)).limit(1).then(a => a?.[0]);
+    const [existing] = await client.select().from(subcategories).where(eq(subcategories.name, name)).limit(1);
     if (existing) return existing;
     return await client.insert(subcategories).values({ name, categoryId }).returning().then(a => a?.[0]);
   })
@@ -344,7 +344,7 @@ export class CardsDB {
   })
 
   static getActiveHipotecaSession = maybeTransaction('getActiveHipotecaSession', async (client, userId: number) => {
-    const session = await client.select().from(hipotecaSessions).where(eq(hipotecaSessions.userId, userId)).limit(1).then(a => a?.[0]);
+    const [session] = await client.select().from(hipotecaSessions).where(eq(hipotecaSessions.userId, userId)).limit(1);
     if (!session) return undefined;
 
     const holdings = await client
@@ -371,7 +371,7 @@ export class CardsDB {
   private static applyHipotecaTx = maybeTransaction('applyHipoteca', async (client, userId: number, staffId: number) => {
     // pre-check for the nicer error: an active hold already emptied user_cards, so the DELETE below would
     // misreport nothing_to_hold. Real TOCTOU-safe guard is the unique index on userId, caught as 23505 above.
-    const existingSession = await client.select({ id: hipotecaSessions.id }).from(hipotecaSessions).where(eq(hipotecaSessions.userId, userId)).limit(1).then(a => a?.[0]);
+    const [existingSession] = await client.select({ id: hipotecaSessions.id }).from(hipotecaSessions).where(eq(hipotecaSessions.userId, userId)).limit(1);
     if (existingSession) return { ok: false as const, reason: 'already_active' as const };
 
     const heldIdRows = await client
@@ -384,13 +384,12 @@ export class CardsDB {
     if (heldIdRows.length === 0) return { ok: false as const, reason: 'nothing_to_hold' as const };
     const nameByCardId = new Map(heldIdRows.map(r => [r.cardId, r.name]));
 
-    const currentUser = await client.select({ luckModifier: users.luckModifier }).from(users).where(eq(users.id, userId)).limit(1).then(a => a?.[0]);
+    const [currentUser] = await client.select({ luckModifier: users.luckModifier }).from(users).where(eq(users.id, userId)).limit(1);
     if (!currentUser) return { ok: false as const, reason: 'nothing_to_hold' as const };
 
-    const session = await client.insert(hipotecaSessions)
+    const [session] = await client.insert(hipotecaSessions)
       .values({ userId, staffId, savedLuckModifier: currentUser.luckModifier })
-      .returning()
-      .then(a => a?.[0]);
+      .returning();
     if (!session) return { ok: false as const, reason: 'nothing_to_hold' as const };
 
     // DELETE...RETURNING instead of an earlier SELECT: what's actually removed is what gets held, so a
@@ -423,7 +422,7 @@ export class CardsDB {
 
   static liftHipoteca = maybeTransaction('liftHipoteca', async (client, sessionId: number) => {
     // FOR UPDATE so two concurrent lifts of the same session block/miss instead of both granting the cards
-    const session = await client.select().from(hipotecaSessions).where(eq(hipotecaSessions.id, sessionId)).for('update').limit(1).then(a => a?.[0]);
+    const [session] = await client.select().from(hipotecaSessions).where(eq(hipotecaSessions.id, sessionId)).for('update').limit(1);
     if (!session) return null;
 
     const holdings = await client
@@ -520,7 +519,7 @@ export class CardsDB {
     mainSubcategoryId: number,
     secondarySubcategoryIds: number[] = [],
   ) => {
-    const card = await client.insert(cards).values({ name, rarityId, imageUrl }).returning().then(a => a?.[0]);
+    const [card] = await client.insert(cards).values({ name, rarityId, imageUrl }).returning();
     if (!card) return undefined;
 
     await client.insert(cardSubcategories).values([
@@ -714,12 +713,11 @@ export class CardsDB {
   static grantUserCards = maybeTransaction('grantUserCards', async (client, userId: number, cardId: number, count: number, incomeInflationRate: number) => {
     if (!Number.isInteger(count) || count <= 0) throw new Error('grantUserCards: count must be a positive integer');
 
-    const user = await client
+    const [user] = await client
       .select({ makeCardsTradeableByDefault: users.makeCardsTradeableByDefault })
       .from(users)
       .where(eq(users.id, userId))
-      .limit(1)
-      .then(a => a?.[0]);
+      .limit(1);
 
     // newCount comes back from the upsert itself, so a concurrent grant can't leave previousCount stale
     const [row] = await client.insert(userCards)
@@ -736,13 +734,12 @@ export class CardsDB {
   static removeUserCards = maybeTransaction('removeUserCards', async (client, userId: number, cardId: number, count: number): Promise<
     { ok: true; remainingCount: number } | { ok: false }
   > => {
-    const cardRow = await client
+    const [cardRow] = await client
       .select({ cativeiroThreshold: rarities.cativeiroThreshold })
       .from(cards)
       .innerJoin(rarities, eq(rarities.id, cards.rarityId))
       .where(eq(cards.id, cardId))
-      .limit(1)
-      .then(a => a?.[0]);
+      .limit(1);
     if (!cardRow || !Number.isInteger(count) || count <= 0) return { ok: false };
 
     const [updated] = await client
@@ -844,7 +841,7 @@ export class CardsDB {
     for (const { entryId, count } of discoOfferA) await DiscotecaDB.incrementWithClient(client, userBId, entryId, count);
     for (const { entryId, count } of discoOfferB) await DiscotecaDB.incrementWithClient(client, userAId, entryId, count);
 
-    const trade = await client
+    const [trade] = await client
       .insert(trades)
       .values({
         user1Id: userAId,
@@ -854,8 +851,7 @@ export class CardsDB {
         discotecaUser1: discoOfferA.flatMap(o => Array(o.count).fill(o.entryId)),
         discotecaUser2: discoOfferB.flatMap(o => Array(o.count).fill(o.entryId)),
       })
-      .returning()
-      .then(a => a?.[0]);
+      .returning();
 
     return { trade, crossings };
   }
@@ -1033,20 +1029,18 @@ export class CardsDB {
   })
 
   static getCardOwnerCount = maybeTransaction('getCardOwnerCount', async (client, cardId: number): Promise<number> => {
-    const result = await client
+    const [result] = await client
       .select({ total: sql<number>`CAST(COUNT(*) AS INTEGER)` })
       .from(userCards)
-      .where(eq(userCards.cardId, cardId))
-      .then(a => a?.[0]);
+      .where(eq(userCards.cardId, cardId));
     return result?.total ?? 0;
   })
 
   static getCardTotalCopies = maybeTransaction('getCardTotalCopies', async (client, cardId: number): Promise<number> => {
-    const result = await client
+    const [result] = await client
       .select({ total: sql<number>`CAST(COALESCE(SUM(${userCards.count}), 0) AS INTEGER)` })
       .from(userCards)
-      .where(eq(userCards.cardId, cardId))
-      .then(a => a?.[0]);
+      .where(eq(userCards.cardId, cardId));
     return result?.total ?? 0;
   })
 
@@ -1283,13 +1277,12 @@ export class CardsDB {
   static getUserCardsCount = maybeTransaction('getUserCardsCount', async (client, userId: number): Promise<number> => {
     // a card currently in this user's own active /leiloar is physically out of userCards - see
     // getCardsInSubcategoryForUserFiltered's note - so it's added back in separately here.
-    const result = await client
+    const [result] = await client
       .select({
         total: sql<number>`CAST(COALESCE(SUM(${userCards.count}), 0) AS INTEGER) + (SELECT CAST(COUNT(*) AS INTEGER) FROM ${auctions} WHERE ${auctions.sellerId} = ${userId} AND ${auctions.status} = 'active')`,
       })
       .from(userCards)
-      .where(eq(userCards.userId, userId))
-      .then(a => a?.[0]);
+      .where(eq(userCards.userId, userId));
     return result?.total ?? 0;
   })
 
@@ -2186,7 +2179,7 @@ export class CardsDB {
   })
 
   static getCardForAdminEdit = maybeTransaction('getCardForAdminEdit', async (client, id: number) => {
-    const card = await client
+    const [card] = await client
       .select({
         id: cards.id,
         name: cards.name,
@@ -2200,8 +2193,7 @@ export class CardsDB {
       .leftJoin(cardSubcategories, and(eq(cardSubcategories.cardId, cards.id), eq(cardSubcategories.isMain, true)))
       .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
       .where(eq(cards.id, id))
-      .limit(1)
-      .then(a => a?.[0]);
+      .limit(1);
     if (!card) return undefined;
 
     const secondarySubcategoryIds = await client

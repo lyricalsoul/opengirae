@@ -15,7 +15,7 @@ export class PromoDB {
   })
 
   static hasRedeemed = maybeTransaction('hasRedeemed', async (client, userId: number, promoCodeId: number) => {
-    const row = await client.select().from(promoCodeRedemptions).where(and(eq(promoCodeRedemptions.userId, userId), eq(promoCodeRedemptions.promoCodeId, promoCodeId))).limit(1).then(rows => rows[0]);
+    const [row] = await client.select().from(promoCodeRedemptions).where(and(eq(promoCodeRedemptions.userId, userId), eq(promoCodeRedemptions.promoCodeId, promoCodeId))).limit(1);
     return !!row;
   })
 

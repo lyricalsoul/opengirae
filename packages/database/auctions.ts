@@ -307,13 +307,12 @@ export class AuctionsDB {
       .then(r => r[0]?.count ?? 0);
     if (createdToday >= MAX_AUCTIONS_PER_DAY) throw new AuctionCreateError('daily_limit');
 
-    const cardRow = await client
+    const [cardRow] = await client
       .select({ auctionBaseValue: rarities.auctionBaseValue, cativeiroThreshold: rarities.cativeiroThreshold })
       .from(cards)
       .innerJoin(rarities, eq(rarities.id, cards.rarityId))
       .where(eq(cards.id, cardId))
-      .limit(1)
-      .then(a => a?.[0]);
+      .limit(1);
     if (!cardRow || cardRow.auctionBaseValue <= 0) throw new AuctionCreateError('rarity_not_configured');
 
     const cooldownCutoff = new Date(Date.now() - RELIST_COOLDOWN_MS);
@@ -385,7 +384,7 @@ export class AuctionsDB {
     if (!state.auctionsEnabled) throw new AuctionBidError('auctions_disabled');
 
     // FOR UPDATE - blocks any concurrent bid/cancel/forceClose on this exact auction until we commit
-    const auction = await client.select().from(auctions).where(eq(auctions.id, auctionId)).for('update').limit(1).then(a => a?.[0]);
+    const [auction] = await client.select().from(auctions).where(eq(auctions.id, auctionId)).for('update').limit(1);
     if (!auction) throw new AuctionBidError('not_found');
     if (auction.status !== 'active') throw new AuctionBidError('not_active');
 
@@ -510,7 +509,7 @@ export class AuctionsDB {
 
   // re-checks status='active' AND expiresAt<=schedTime under the lock - a candidate from the unlocked SELECT above may since have been resolved by another tick, or extended by a concurrent anti-snipe bid.
   private static settleOneExpired = maybeTransaction('settleOneExpired', async (client, auctionId: number, schedTime: Date) => {
-    const auction = await client.select().from(auctions).where(and(eq(auctions.id, auctionId), eq(auctions.status, 'active'))).for('update').limit(1).then(a => a?.[0]);
+    const [auction] = await client.select().from(auctions).where(and(eq(auctions.id, auctionId), eq(auctions.status, 'active'))).for('update').limit(1);
     if (!auction) return;
     if (auction.expiresAt > schedTime) return; // anti-snipe extension landed while we waited for the lock
     await AuctionsDB.settleAuction(client, auction, auction.currentBid !== null ? 'sold' : 'expired');
@@ -527,7 +526,7 @@ export class AuctionsDB {
   }
 
   private static cancelAuctionTx = maybeTransaction('cancelAuction', async (client, auctionId: number, requestedBy: number, asAdmin: boolean) => {
-    const auction = await client.select().from(auctions).where(eq(auctions.id, auctionId)).for('update').limit(1).then(a => a?.[0]);
+    const [auction] = await client.select().from(auctions).where(eq(auctions.id, auctionId)).for('update').limit(1);
     if (!auction || auction.status !== 'active') throw new AuctionCancelError('not_found');
     if (!asAdmin && auction.sellerId !== requestedBy) throw new AuctionCancelError('not_owner');
 
@@ -565,7 +564,7 @@ export class AuctionsDB {
   }
 
   private static forceCloseAuctionTx = maybeTransaction('forceCloseAuction', async (client, auctionId: number) => {
-    const auction = await client.select().from(auctions).where(eq(auctions.id, auctionId)).for('update').limit(1).then(a => a?.[0]);
+    const [auction] = await client.select().from(auctions).where(eq(auctions.id, auctionId)).for('update').limit(1);
     if (!auction || auction.status !== 'active') throw new AuctionForceCloseError('not_found');
     return await AuctionsDB.settleAuction(client, auction, auction.currentBid !== null ? 'sold' : 'expired');
   })

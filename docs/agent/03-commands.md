@@ -209,7 +209,8 @@ duplicating a workflow's logic behind a "button version."
   built with `maybeTransaction()`, not `@decorator`-annotated methods:
   ```ts
   static getCategory = maybeTransaction('getCategory', async (client, id: number) => {
-    return await client.select().from(categories).where(eq(categories.id, id)).limit(1).then(a => a?.[0]);
+    const [category] = await client.select().from(categories).where(eq(categories.id, id)).limit(1);
+    return category;
   })
   ```
   `client` is injected automatically (a DBOS-durable transaction inside a

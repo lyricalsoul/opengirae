@@ -84,14 +84,13 @@ const isAnimatedMediaUrl = (url?: string) => !!url && /\.(gif|mp4|webm)(\?|#|$)/
 
 async function getEmbedColor(cmd: IncomingCommand): Promise<string | undefined> {
     if (cmd.message.platform !== 'discord') return undefined
-    const row = await db
+    const [row] = await db
         .select({ favoriteColor: userProfiles.favoriteColor })
         .from(userProfiles)
         .innerJoin(users, eq(userProfiles.userId, users.id))
         .innerJoin(linkedAccounts, eq(linkedAccounts.userId, users.id))
         .where(and(eq(linkedAccounts.platform, 'discord'), eq(linkedAccounts.platformId, cmd.message.author.id)))
         .limit(1)
-        .then(rows => rows[0])
     return row?.favoriteColor
 }
 

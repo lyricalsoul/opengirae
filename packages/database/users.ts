@@ -335,12 +335,11 @@ export class UsersDB {
   })
 
   static ensureUser = maybeTransaction('ensureUser', async (client, data: { platform: Platform; platformId: string; displayName: string; avatarUrl: string }) => {
-    const existingLink = await client
+    const [existingLink] = await client
       .select({ userId: linkedAccounts.userId })
       .from(linkedAccounts)
       .where(and(eq(linkedAccounts.platform, data.platform), eq(linkedAccounts.platformId, data.platformId)))
-      .limit(1)
-      .then(rows => rows[0]);
+      .limit(1);
 
     if (existingLink) {
       return await client.select().from(users).where(eq(users.id, existingLink.userId)).limit(1).then(rows => rows[0] ?? null);
