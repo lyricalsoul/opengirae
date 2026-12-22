@@ -3,7 +3,7 @@ import { TestFixtures } from "@girae/tests";
 import { db } from "../../index";
 import { users, userProfiles } from "../../schemas/users";
 import { userCards } from "../../schemas/cards";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { RankDB } from "../../rank";
 
 describe("RankDB", () => {
@@ -84,6 +84,18 @@ describe("RankDB", () => {
     const highCardsPos = await RankDB.getCardCountPosition(highId);
     const lowCardsPos = await RankDB.getCardCountPosition(lowId);
     expect(highCardsPos!.rank).toBeLessThan(lowCardsPos!.rank);
+  });
+
+  test("getCativeiroPosition ranks a user by their biggest pile, and tied piles share a rank", async () => {
+    const high = (await RankDB.getCativeiroPosition(catHighId))!;
+    const low = (await RankDB.getCativeiroPosition(catLowId))!;
+    const [{ bigger, total }] = (await db.execute<{ bigger: number; total: number }>(
+      sql`SELECT COUNT(*) FILTER (WHERE count > 2)::int AS bigger, COUNT(*)::int AS total FROM user_cards`
+    )).rows as [{ bigger: number; total: number }];
+    // catHigh owns three piles of 2: none of them may push its own rank down
+    expect(high).toEqual({ rank: bigger + 1, value: 2, total });
+    expect(low.value).toBe(1);
+    expect(low.rank).toBeGreaterThanOrEqual(high.rank + 3);
   });
 
   test("getCativeiroPosition returns undefined for a user who owns no cards", async () => {

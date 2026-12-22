@@ -85,17 +85,21 @@ export class RankDB {
 
   static getTopByCativeiro = maybeTransaction('getTopByCativeiro', async (client, platform: string, limit: number, offset: number): Promise<CativeiroRankEntry[]> => {
     const result = await client.execute<CativeiroRankEntry>(sql`
-      WITH ${primaryLinkCte(platform)}
+      WITH ${primaryLinkCte(platform)},
+      page AS (
+        SELECT "userId", "cardId", count, "customEmoji" FROM user_cards
+        ORDER BY count DESC, "userId" ASC, "cardId" ASC
+        LIMIT ${limit} OFFSET ${offset}
+      )
       SELECT u.id AS "userId", u."displayName", u."privacyMode", pl."platformId",
              c.id AS "cardId", c.name AS "cardName", r.emoji AS "rarityEmoji", uc."customEmoji", uc.count,
-             CAST(COUNT(*) OVER () AS INTEGER) AS total
-      FROM user_cards uc
+             CAST((SELECT COUNT(*) FROM user_cards) AS INTEGER) AS total
+      FROM page uc
       JOIN users u ON u.id = uc."userId"
       JOIN cards c ON c.id = uc."cardId"
       JOIN rarities r ON r.id = c."rarityId"
       LEFT JOIN primary_link pl ON pl."userId" = u.id
       ORDER BY uc.count DESC, u.id ASC, c.id ASC
-      LIMIT ${limit} OFFSET ${offset}
     `)
     return result.rows
   })
@@ -169,13 +173,11 @@ export class RankDB {
 
   static getCativeiroPosition = maybeTransaction('getCativeiroPosition', async (client, userId: number): Promise<RankPosition | undefined> => {
     const result = await client.execute<RankPosition>(sql`
-      WITH ranked AS (
-        SELECT "userId", count AS value, CAST(RANK() OVER (ORDER BY count DESC) AS INTEGER) AS rank
-        FROM user_cards
-      )
-      SELECT MIN(rank) AS rank, MAX(value) AS value, CAST((SELECT COUNT(*) FROM user_cards) AS INTEGER) AS total
-      FROM ranked WHERE "userId" = ${userId}
-      GROUP BY "userId"
+      SELECT CAST((SELECT COUNT(*) + 1 FROM user_cards WHERE count > best.value) AS INTEGER) AS rank,
+             best.value,
+             CAST((SELECT COUNT(*) FROM user_cards) AS INTEGER) AS total
+      FROM (SELECT MAX(count) AS value FROM user_cards WHERE "userId" = ${userId}) best
+      WHERE best.value IS NOT NULL
     `)
     return result.rows[0]
   })
