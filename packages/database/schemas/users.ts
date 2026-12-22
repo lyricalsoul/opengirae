@@ -5,7 +5,9 @@ import {
   boolean,
   timestamp,
   unique,
+  index,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { cards } from "./cards";
 import { storeItems } from "./vanities";
 import { discotecaEntries } from "./discoteca";
@@ -43,7 +45,7 @@ export const users = pgTable("users", {
   // TODO: if user loses card, this should be set to NULL. they need the card to make them their favorite.
   favoriteCardId: integer()
     .references(() => cards.id)
-});
+}, (t) => [index("users_username_lower_idx").on(sql`lower(${t.username})`)]);
 
 export const userProfiles = pgTable("user_profiles", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
@@ -79,4 +81,7 @@ export const linkedAccounts = pgTable("linked_accounts", {
   platform: text().notNull(), // 'telegram' | 'discord'
   platformId: text().notNull(),
   createdAt: timestamp().notNull().defaultNow(),
-}, (t) => [unique().on(t.platform, t.platformId)]);
+}, (t) => [
+  unique().on(t.platform, t.platformId),
+  index("linked_accounts_user_idx").on(t.userId),
+]);

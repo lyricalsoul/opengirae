@@ -271,6 +271,7 @@ export const cardDrawHistory = pgTable(
     // append-only, ever-growing, had zero indexes beyond the PK - was seq-scanned constantly
     index("card_draw_history_card_idx").on(table.cardId),
     index("card_draw_history_drawn_at_idx").on(table.drawnAt),
+    index("card_draw_history_user_idx").on(table.userId),
   ],
 );
 
