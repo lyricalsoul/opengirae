@@ -24,8 +24,9 @@ export default class RepCommand extends Command {
     const giver = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!giver) return
 
+    const alreadyGiven = () => reply(ctx, 'Você já deu sua reputação de hoje! 🌠\nVolte amanhã para dar novamente.')
     if (giver.hasGivenRepToday) {
-      await reply(ctx, 'Você já deu sua reputação de hoje! 🌠\nVolte amanhã para dar novamente.')
+      await alreadyGiven()
       return
     }
 
@@ -35,8 +36,10 @@ export default class RepCommand extends Command {
       return
     }
 
-    await UsersDB.setRepGiven(giver.id)
-    await UsersDB.addReputation(target.id, 1)
+    if (!(await UsersDB.giveReputation(giver.id, target.id))) {
+      await alreadyGiven()
+      return
+    }
 
     const targetName = mention(ctx.message.platform, targetPlatformId, target.displayName)
     await reply(ctx, `🌠 Que querido! Você deu um ponto de reputação para ${targetName}.`)

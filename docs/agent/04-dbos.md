@@ -160,7 +160,7 @@ with multiple replicas).
   run, but means it should never be called from a test against a shared dev
   database (it would reset every other user's daily-streak/rep-cooldown
   state too). Test the underlying flag-setting method
-  (`UsersDB.setRepGiven`, `UsersDB.setDailyGotten`) directly instead, and
+  (`UsersDB.giveReputation`, `UsersDB.claimDaily`) directly instead, and
   leave the bulk reset itself un-exercised in tests — see `03-commands.md`'s
   testing section.
 

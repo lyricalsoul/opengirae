@@ -254,22 +254,19 @@ export class UsersDB {
       .then(rows => rows[0]);
   })
 
-  static updateUserMaxDraws = maybeTransaction('updateUserMaxDraws', async (client, userId: number, amount: number) => {
-    return await client
+  // one guarded UPDATE pays everything, so concurrent /daily calls can't both collect. false = already collected today.
+  static claimDaily = maybeTransaction('claimDaily', async (client, userId: number, reward: { streak: number; coins: number; extraDraws: number }): Promise<boolean> => {
+    const claimed = await client
       .update(users)
-      .set({ maxDraws: sql`${users.maxDraws} + ${amount}` })
-      .where(eq(users.id, userId))
-      .returning()
-      .then(rows => rows[0]);
-  })
-
-  static setDailyGotten = maybeTransaction('setDailyGotten', async (client, userId: number, newStreak: number) => {
-    return await client
-      .update(users)
-      .set({ hasGottenDaily: true, dailyStreak: newStreak })
-      .where(eq(users.id, userId))
-      .returning()
-      .then(rows => rows[0]);
+      .set({
+        hasGottenDaily: true,
+        dailyStreak: reward.streak,
+        coins: sql`${users.coins} + ${reward.coins}`,
+        maxDraws: sql`${users.maxDraws} + ${reward.extraDraws}`,
+      })
+      .where(and(eq(users.id, userId), eq(users.hasGottenDaily, false)))
+      .returning({ id: users.id });
+    return claimed.length > 0;
   })
 
   static setSupportChannelJoined = maybeTransaction('setSupportChannelJoined', async (client, userId: number, joined: boolean) => {
@@ -290,22 +287,20 @@ export class UsersDB {
       .set({ hasGottenDaily: false, hasGivenRepToday: false, giroPackagesBoughtToday: 0 });
   })
 
-  static setRepGiven = maybeTransaction('setRepGiven', async (client, userId: number) => {
-    return await client
+  // false = the giver already gave their point today.
+  static giveReputation = maybeTransaction('giveReputation', async (client, giverId: number, targetId: number): Promise<boolean> => {
+    const claimed = await client
       .update(users)
       .set({ hasGivenRepToday: true })
-      .where(eq(users.id, userId))
-      .returning()
-      .then(rows => rows[0]);
-  })
+      .where(and(eq(users.id, giverId), eq(users.hasGivenRepToday, false)))
+      .returning({ id: users.id });
+    if (claimed.length === 0) return false;
 
-  static addReputation = maybeTransaction('addReputation', async (client, userId: number, amount: number) => {
-    return await client
+    await client
       .update(userProfiles)
-      .set({ reputation: sql`${userProfiles.reputation} + ${amount}` })
-      .where(eq(userProfiles.userId, userId))
-      .returning()
-      .then(rows => rows[0]);
+      .set({ reputation: sql`${userProfiles.reputation} + 1` })
+      .where(eq(userProfiles.userId, targetId));
+    return true;
   })
 
   static getUserProfileByPlatformAccount = maybeTransaction('getUserProfileByPlatformAccount', async (client, platform: Platform, platformId: string) => {

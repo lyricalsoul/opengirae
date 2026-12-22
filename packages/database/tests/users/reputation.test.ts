@@ -1,35 +1,28 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
+import { TestFixtures } from "@girae/tests";
 import { db } from "../../index";
-import { users, userProfiles } from "../../schemas/users";
+import { userProfiles } from "../../schemas/users";
 import { eq } from "drizzle-orm";
 import { UsersDB } from "../../users";
 
-describe("UsersDB.addReputation / setRepGiven", () => {
+describe("UsersDB.giveReputation", () => {
+  const fx = new TestFixtures();
   let userId: number;
 
   beforeAll(async () => {
-    const [user] = await db.insert(users).values({ displayName: "Test Rep", avatarUrl: "" }).returning();
-    userId = user!.id;
-    await db.insert(userProfiles).values({ userId });
+    userId = (await fx.user({ displayName: "Test Rep" })).id;
   });
 
-  afterAll(async () => {
-    await db.delete(userProfiles).where(eq(userProfiles.userId, userId));
-    await db.delete(users).where(eq(users.id, userId));
-  });
+  afterAll(() => fx.cleanup());
 
-  test("addReputation atomically increments the profile's reputation", async () => {
-    await UsersDB.addReputation(userId, 1);
-    await UsersDB.addReputation(userId, 1);
+  test("gives one point and flips the giver's daily flag, then refuses until the reset", async () => {
+    const targetId = (await fx.user({ displayName: "Test Rep Target" })).id;
+    const reputation = () => db.select().from(userProfiles).where(eq(userProfiles.userId, targetId)).then(r => r[0]!.reputation);
 
-    const profile = await db.select().from(userProfiles).where(eq(userProfiles.userId, userId)).then(r => r[0]);
-    expect(profile!.reputation).toBe(2);
-  });
-
-  test("setRepGiven flips the giver's daily flag", async () => {
-    expect((await UsersDB.getUserById(userId))!.hasGivenRepToday).toBe(false);
-    await UsersDB.setRepGiven(userId);
+    expect(await UsersDB.giveReputation(userId, targetId)).toBe(true);
     expect((await UsersDB.getUserById(userId))!.hasGivenRepToday).toBe(true);
+    expect(await UsersDB.giveReputation(userId, targetId)).toBe(false);
+    expect(await reputation()).toBe(1);
   });
 });
 

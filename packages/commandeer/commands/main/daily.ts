@@ -32,13 +32,15 @@ export default class DailyCommand extends Command {
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
+    const alreadyCollected = () => reply(ctx, `Você já pegou sua recompensa diária hoje. 😊\nVolte daqui ${getTimeUntilMidnight()}.`)
     if (user.hasGottenDaily) {
-      await reply(ctx, `Você já pegou sua recompensa diária hoje. 😊\nVolte daqui ${getTimeUntilMidnight()}.`)
+      await alreadyCollected()
       return
     }
 
     const streak = user.dailyStreak + 1
     let added = 100
+    let extraDraws = 0
     let weeklyBonus = ''
 
     if (streak % 7 === 0) {
@@ -47,7 +49,7 @@ export default class DailyCommand extends Command {
     }
 
     if (streak % 30 === 0) {
-      await UsersDB.updateUserMaxDraws(user.id, 2)
+      extraDraws = 2
       added += 400
       weeklyBonus = '🥵 Vi aqui e você obteve seu daily por um mês sem falta! Que dedicação...\nTe dei mais dois giros por dia e mais dinheiro pelos seus esforços.\n\n'
     }
@@ -56,8 +58,10 @@ export default class DailyCommand extends Command {
     added = await EconomyDB.applyIncomeInflation(added)
     const daysToNextBonus = 7 - (streak % 7)
 
-    await UsersDB.setDailyGotten(user.id, streak)
-    await UsersDB.addCoins(user.id, added)
+    if (!(await UsersDB.claimDaily(user.id, { streak, coins: added, extraDraws }))) {
+      await alreadyCollected()
+      return
+    }
 
     const formatter = new Intl.NumberFormat('pt-BR')
     const addedFormatted = formatter.format(added)
