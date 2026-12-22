@@ -68,7 +68,7 @@ export async function executeCommand(cmd: IncomingCommand) {
     const subcommands = (command.module as any).subcommands;
     const firstArg = cmd.args[0];
 
-    if (subcommands && firstArg && subcommands[firstArg]) {
+    if (subcommands && firstArg && Object.hasOwn(subcommands, firstArg)) {
       const subcmd = subcommands[firstArg];
       const args = [...cmd.args];
       args.shift();

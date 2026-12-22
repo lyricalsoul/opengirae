@@ -34,9 +34,9 @@ packages/commandeer/commands/<category>/<name>.ts
   it's the automatic fallback message.
 - **Guards**: declared per-command via `info.guards` (an array of guard
   names, e.g. `guards: ['isAdmin']`) — no field, or an empty array, means
-  public. `packages/commandeer/services/guards.ts` holds the actual guard
+  public, and an unknown name denies everyone. `packages/commandeer/services/guards.ts` holds the actual guard
   functions; `isAdmin` and `isSpecial` (checks `users.specialUser`) are
-  registered there, and an unregistered guard name is a silent no-op. Add a
+  registered there, and an unregistered guard name denies the command and logs an error. Add a
   new guard function there, not per-command. Note: `isAdmin` also
   auto-passes for one hardcoded staff group chat ID — check the guard's
   source before assuming every admin
