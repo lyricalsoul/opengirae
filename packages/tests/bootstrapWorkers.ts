@@ -4,6 +4,8 @@ import { DBOS } from "@girae/common/dbos"
 export async function bootstrapCommandeerWorkers(): Promise<void> {
   if (!DBOS.isInitialized()) {
     await import("@girae/commandeer/services")
+    // only cron and the website use it, so nothing above loads it
+    await import("@girae/database/storefront")
     DBOS.setConfig({
       name: 'openGIRAÊ-test',
       systemDatabaseUrl: process.env.DBOS_SYSTEM_DATABASE_URL!,
