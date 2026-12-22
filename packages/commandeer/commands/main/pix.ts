@@ -26,7 +26,7 @@ export default class PixCommand extends Command {
   ])
   static override async execute(ctx: IncomingCommand, args: { target: string; amountRaw?: string }) {
     if (!args.amountRaw) {
-      await reply(ctx, `Uso: \`${this.info.usage}\``)
+      await reply(ctx, `Uso: \`${PixCommand.info.usage}\``)
       return
     }
 
@@ -59,7 +59,7 @@ export default class PixCommand extends Command {
         return
       }
       if (!/^-?\d+$/.test(trimmed)) {
-        await reply(ctx, `Uso: \`${this.info.usage}\``)
+        await reply(ctx, `Uso: \`${PixCommand.info.usage}\``)
         return
       }
       amount = parseInt(trimmed, 10)

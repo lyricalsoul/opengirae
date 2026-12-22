@@ -260,6 +260,8 @@ static override async execute(ctx: IncomingCommand) {
   default timeout is 60 seconds, so the workflow would end while its buttons are
   still up and a later click would do nothing. `recvPrompt` waits the same hour
   the buttons live. `null` means it expired.
+- **`this` is null inside a `@DBOS.workflow()` method.** Write
+  `PixCommand.info.usage`, not `this.info.usage`.
 - `restricted: 'author'` limits clicks to the original sender, enforced in
   `packages/common/inbound/callback.ts`. The pending event's Redis hash
   field must be deleted *after* the restriction/option checks pass, not

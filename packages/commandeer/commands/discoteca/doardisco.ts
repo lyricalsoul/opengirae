@@ -30,7 +30,7 @@ export default class DoarDiscoCommand extends Command {
   ])
   static override async execute(ctx: IncomingCommand, args: { target: string; entriesRaw?: string }) {
     if (!args.entriesRaw) {
-      await reply(ctx, `Uso: \`${this.info.usage}\``)
+      await reply(ctx, `Uso: \`${DoarDiscoCommand.info.usage}\``)
       return
     }
 
@@ -58,7 +58,7 @@ export default class DoarDiscoCommand extends Command {
       if (tokens.length === 1 || !tokens.every(t => /^\d+$/.test(t))) {
         const outcome = await resolveDiscotecaEntryByIdOrName(args.entriesRaw)
         if (!outcome.ok) {
-          await reply(ctx, outcome.message ?? `Uso: \`${this.info.usage}\``)
+          await reply(ctx, outcome.message ?? `Uso: \`${DoarDiscoCommand.info.usage}\``)
           return
         }
         requestedQty.set((outcome.value as { id: number }).id, 1)

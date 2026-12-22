@@ -57,7 +57,7 @@ export default class ClearWishlistCommand extends Command {
     if (tokens.length === 1 || !tokens.every(t => /^\d+$/.test(t))) {
       const outcome = await resolveCardByIdOrName(args.cardsRaw)
       if (!outcome.ok) {
-        await reply(ctx, outcome.message ?? `Uso: \`${this.info.usage}\``)
+        await reply(ctx, outcome.message ?? `Uso: \`${ClearWishlistCommand.info.usage}\``)
         return
       }
       const card = outcome.value as { id: number; name: string }
