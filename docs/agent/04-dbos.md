@@ -267,7 +267,9 @@ static override async execute(ctx: IncomingCommand) {
   field must be deleted *after* the restriction/option checks pass, not
   before — deleting first means an invalid click permanently destroys the
   event and the real author's later click silently no-ops forever, even
-  though the buttons are still visibly there.
+  though the buttons are still visibly there. The delete's count decides who won
+  a double click, and every path must call `ackCallback`, or the button keeps
+  spinning.
 
 ## Multi-party flows: `awaitMultiPartyChoice`
 

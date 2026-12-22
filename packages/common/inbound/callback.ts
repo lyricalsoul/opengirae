@@ -42,6 +42,7 @@ export async function processCallback(
       message,
       workflowIDToBeAssigned: Bun.randomUUIDv7(),
     } satisfies IncomingCommand)
+    await ackCallback(platform, callbackQueryId, '')
     return
   }
 
@@ -96,9 +97,12 @@ export async function processCallback(
   }
 
   const selected = step.options.find(o => o.id === optionIndex)
-  if (!selected) return
-
-  if (!step.multiUse) await rawClient.hDel(redisKey, eventName)
+  // hDel's count decides who won a double click: only one of them may resume the workflow
+  const accepted = selected && (step.multiUse || await rawClient.hDel(redisKey, eventName) === 1)
+  if (!accepted) {
+    await ackCallback(platform, callbackQueryId, '')
+    return
+  }
 
   await Promise.all([
     resumeQueue.add('resume', {

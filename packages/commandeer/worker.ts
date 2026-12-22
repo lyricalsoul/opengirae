@@ -47,8 +47,7 @@ export const quickViewWorker = new Worker(QUICKVIEW_QUEUE_NAME, async (job) => {
   const entry = findQuickView(handler)
   if (!entry) return
 
-  const text: string | undefined = await (entry.module as any)[entry.methodName](arg, clickerUserId, platform)
-  if (!text) return
+  const text: string = await (entry.module as any)[entry.methodName](arg, clickerUserId, platform) ?? ''
 
   await responseQueue.add('answerCallbackQuery', {
     method: 'answerCallbackQuery',

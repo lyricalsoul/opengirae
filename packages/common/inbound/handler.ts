@@ -7,12 +7,12 @@ export const processCommand = async (msg: Message) => {
     return;
   }
 
-  const [name, ...args] = msg.content.slice(1).split(" ");
+  const [, name, rest] = msg.content.match(/^\/(\S+)\s*([\s\S]*)$/) ?? [];
   if (!name) return
 
   const cmd: IncomingCommand = {
     name: name.toLowerCase(),
-    args,
+    args: rest ? rest.split(" ") : [],
     message: msg,
     workflowIDToBeAssigned: Bun.randomUUIDv7()
   };
@@ -20,12 +20,13 @@ export const processCommand = async (msg: Message) => {
   await commandQueue.add('executeCommand', cmd);
 };
 
+const pendingTextKey = (chatId: string, authorId: string) => `pendingText:${chatId}:${authorId}`;
+
 const processPendingTextInput = async (msg: Message) => {
-  const key = `pendingText:${msg.chat.id}:${msg.author.id}`;
-  const raw = await rawClient.get(key);
+  const key = pendingTextKey(msg.chat.id, msg.author.id);
+  const raw = await rawClient.getDel(key);
   if (!raw) return;
 
-  await rawClient.del(key);
   const { workflowID, eventName } = JSON.parse(raw);
 
   await resumeQueue.add('resume', {
