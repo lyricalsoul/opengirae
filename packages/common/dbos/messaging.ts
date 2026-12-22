@@ -118,19 +118,10 @@ const resolveButton = (cmd: IncomingCommand, b: ButtonSpec) => ({
 
 export const reply = maybeStep('reply', async (cmd: IncomingCommand, content: MessageReply | InlineReplyOptions): Promise<string | undefined> => {
     if (typeof content === 'string' || !('options' in content)) {
-        const text = typeof content === 'string' ? content : content.content;
-        const photoUrl = typeof content === 'string' ? undefined : content.photoUrl;
-        const isVideo = typeof content === 'string' ? false : !!content.isVideo;
-        const audioUrl = typeof content === 'string' ? undefined : content.audioUrl;
-        const audioFileId = typeof content === 'string' ? undefined : content.audioFileId;
-        const audio = typeof content === 'string' ? undefined : content.audio;
-        const editMessageId = typeof content === 'string' ? undefined : content.editMessageId;
-        const captionOnly = typeof content === 'string' ? false : !!content.captionOnly;
-        const embedFields = typeof content === 'string' ? undefined : content.embedFields;
-        const buttons = typeof content === 'string' ? undefined
-            : content.buttonRows ? content.buttonRows.map(row => row.map(b => resolveButton(cmd, b)))
-                : content.buttons ? [content.buttons.map(b => resolveButton(cmd, b))]
-                    : undefined;
+        const {
+            content: text, photoUrl, isVideo, audioUrl, audioFileId, audio, editMessageId, captionOnly, embedFields, buttons: singleRow, buttonRows,
+        } = typeof content === 'string' ? { content } as Exclude<MessageReply, string> : content;
+        const buttons = (buttonRows ?? (singleRow && [singleRow]))?.map(row => row.map(b => resolveButton(cmd, b)));
 
         const targetMessageId = editMessageId ?? (cmd.message.platform === 'discord' ? cmd.message.id : undefined);
         const interactionToken = targetMessageId === cmd.message.id ? cmd.message.interactionToken : undefined;
