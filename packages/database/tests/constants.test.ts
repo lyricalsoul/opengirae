@@ -3,7 +3,7 @@ import { calculateCardDiscardReward, CARD_DISCARD_REWARDS } from "../constants";
 
 describe("calculateCardDiscardReward", () => {
   test("multiplies base reward by quantity and the income inflation rate", () => {
-    expect(calculateCardDiscardReward('Lendário', 1, 1)).toBe(CARD_DISCARD_REWARDS.Lendário);
+    expect(calculateCardDiscardReward('Lendário', 1, 1)).toBe(CARD_DISCARD_REWARDS.Lendário!);
     expect(calculateCardDiscardReward('Lendário', 3, 1)).toBe(CARD_DISCARD_REWARDS.Lendário! * 3);
     expect(calculateCardDiscardReward('Lendário', 1, 2)).toBe(CARD_DISCARD_REWARDS.Lendário! * 2);
   });

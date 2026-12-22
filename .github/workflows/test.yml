@@ -60,6 +60,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Typecheck
+        run: bunx tsc --noEmit -p .
+
       - name: Create dbos system database
         run: PGPASSWORD=girae psql -h localhost -U girae -d girae -c "CREATE DATABASE girae_dbos_sys;"
 

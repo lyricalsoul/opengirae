@@ -23,7 +23,7 @@ describe("/mergecards", () => {
     const workflowID = `test-mergecards-${Date.now()}`;
     const ctx = fakeCtx({ name: 'mergecards', authorId: admin.platformId, platform: 'telegram', workflowID });
 
-    const handle = await DBOS.startWorkflow(MergeCardsCommand, { workflowID }).execute(ctx, { source: await CardsDB.getCardWithDetails(source.id), target: await CardsDB.getCardWithDetails(target.id) });
+    const handle = await DBOS.startWorkflow(MergeCardsCommand, { workflowID }).execute(ctx, { source: (await CardsDB.getCardWithDetails(source.id))!, target: (await CardsDB.getCardWithDetails(target.id))! });
     await DBOS.send(workflowID, { value: true }, 'mergecards:confirm');
     await handle.getResult();
 

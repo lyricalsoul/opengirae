@@ -28,5 +28,5 @@
     "noPropertyAccessFromIndexSignature": false,
     "experimentalDecorators": true
   },
-  "exclude": ["node_modules", "website"]
+  "exclude": ["node_modules", "website", "prisma.config.ts"]
 }
