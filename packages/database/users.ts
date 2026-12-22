@@ -6,7 +6,7 @@ import { EconomyDB } from "./economy";
 import { economy } from "./schemas/economy";
 import { maybeTransaction } from "./decorators";
 import type { DrizzleClient } from "./decorators";
-import { eq, sql, and, or, gte, ilike, desc, inArray, isNull } from "drizzle-orm";
+import { eq, sql, and, or, gte, ilike, desc, inArray, isNull, ne, gt } from "drizzle-orm";
 
 export type Platform = 'telegram' | 'discord' | 'none';
 
@@ -280,11 +280,12 @@ export class UsersDB {
     await client
       .update(users)
       .set({ dailyStreak: 0 })
-      .where(eq(users.hasGottenDaily, false));
+      .where(and(eq(users.hasGottenDaily, false), ne(users.dailyStreak, 0)));
 
     await client
       .update(users)
-      .set({ hasGottenDaily: false, hasGivenRepToday: false, giroPackagesBoughtToday: 0 });
+      .set({ hasGottenDaily: false, hasGivenRepToday: false, giroPackagesBoughtToday: 0 })
+      .where(or(eq(users.hasGottenDaily, true), eq(users.hasGivenRepToday, true), ne(users.giroPackagesBoughtToday, 0)));
   })
 
   // false = the giver already gave their point today.
@@ -393,9 +394,8 @@ export class UsersDB {
   static decrementUsedDraws = maybeTransaction('decrementUsedDraws', async (client, amount: number) => {
     await client
       .update(users)
-      .set({ 
-        usedDraws: sql`CASE WHEN ${users.usedDraws} < 0 THEN ${users.usedDraws} ELSE GREATEST(${users.usedDraws} - ${amount}, 0) END` 
-      });
+      .set({ usedDraws: sql`GREATEST(${users.usedDraws} - ${amount}, 0)` })
+      .where(gt(users.usedDraws, 0));
   })
 
   // single guarded UPDATE claims the tier slot, spends coins, and grants draws atomically -
