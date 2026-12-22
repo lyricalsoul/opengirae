@@ -56,6 +56,27 @@ export class InsufficientCardError extends Error {
   }
 }
 
+// a card with its rarity and its main subcategory/category; callers add their own where/limit
+const selectCardDetails = (client: DrizzleClient) => client
+  .select({
+    id: cards.id,
+    name: cards.name,
+    imageUrl: cards.imageUrl,
+    rarityName: rarities.name,
+    rarityEmoji: rarities.emoji,
+    cativeiroThreshold: rarities.cativeiroThreshold,
+    categoryName: categories.name,
+    categoryEmoji: categories.emoji,
+    subcategoryId: subcategories.id,
+    subcategoryName: subcategories.name,
+    subcategoryEmoji: sql<string | null>`COALESCE(${subcategories.emoji}, ${categories.emoji})`,
+  })
+  .from(cards)
+  .innerJoin(rarities, eq(rarities.id, cards.rarityId))
+  .leftJoin(cardSubcategories, and(eq(cardSubcategories.cardId, cards.id), eq(cardSubcategories.isMain, true)))
+  .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
+  .leftJoin(categories, eq(categories.id, subcategories.categoryId));
+
 export class CardsDB {
   static getCategory = maybeTransaction('getCategory', async (client, id: number) => {
     return await client
@@ -84,23 +105,7 @@ export class CardsDB {
   })
 
   static getCardWithDetails = maybeTransaction('getCardWithDetails', async (client, id: number) => {
-    return await client
-      .select({
-        id: cards.id,
-        name: cards.name,
-        imageUrl: cards.imageUrl,
-        rarityName: rarities.name,
-        rarityEmoji: rarities.emoji,
-        categoryEmoji: categories.emoji,
-        subcategoryName: subcategories.name,
-        cativeiroThreshold: rarities.cativeiroThreshold,
-        subcategoryEmoji: sql<string | null>`COALESCE(${subcategories.emoji}, ${categories.emoji})`,
-      })
-      .from(cards)
-      .innerJoin(rarities, eq(rarities.id, cards.rarityId))
-      .leftJoin(cardSubcategories, and(eq(cardSubcategories.cardId, cards.id), eq(cardSubcategories.isMain, true)))
-      .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
-      .leftJoin(categories, eq(categories.id, subcategories.categoryId))
+    return await selectCardDetails(client)
       .where(eq(cards.id, id))
       .limit(1)
       .then(a => a?.[0]);
@@ -108,22 +113,7 @@ export class CardsDB {
 
   static getCardsWithDetailsByIds = maybeTransaction('getCardsWithDetailsByIds', async (client, ids: number[]) => {
     if (ids.length === 0) return [];
-    return await client
-      .select({
-        id: cards.id,
-        name: cards.name,
-        imageUrl: cards.imageUrl,
-        rarityName: rarities.name,
-        rarityEmoji: rarities.emoji,
-        categoryEmoji: categories.emoji,
-        subcategoryName: subcategories.name,
-        subcategoryEmoji: sql<string | null>`COALESCE(${subcategories.emoji}, ${categories.emoji})`,
-      })
-      .from(cards)
-      .innerJoin(rarities, eq(rarities.id, cards.rarityId))
-      .leftJoin(cardSubcategories, and(eq(cardSubcategories.cardId, cards.id), eq(cardSubcategories.isMain, true)))
-      .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
-      .leftJoin(categories, eq(categories.id, subcategories.categoryId))
+    return await selectCardDetails(client)
       .where(inArray(cards.id, ids))
       .orderBy(cards.id); // stable order - Postgres gives none by default, so callers displaying a grid would otherwise see rows reshuffle between identical requests
   })
@@ -151,21 +141,7 @@ export class CardsDB {
   })
 
   static getCardForEdit = maybeTransaction('getCardForEdit', async (client, id: number) => {
-    return await client
-      .select({
-        id: cards.id,
-        name: cards.name,
-        imageUrl: cards.imageUrl,
-        rarityName: rarities.name,
-        categoryName: categories.name,
-        subcategoryName: subcategories.name,
-        subcategoryId: subcategories.id,
-      })
-      .from(cards)
-      .innerJoin(rarities, eq(rarities.id, cards.rarityId))
-      .leftJoin(cardSubcategories, and(eq(cardSubcategories.cardId, cards.id), eq(cardSubcategories.isMain, true)))
-      .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
-      .leftJoin(categories, eq(categories.id, subcategories.categoryId))
+    return await selectCardDetails(client)
       .where(eq(cards.id, id))
       .limit(1)
       .then(a => a?.[0]);
@@ -972,20 +948,7 @@ export class CardsDB {
   })
 
   static searchCardsByName = maybeTransaction('searchCardsByName', async (client, query: string, limit: number = 100) => {
-    return await client
-      .select({
-        id: cards.id,
-        name: cards.name,
-        rarityName: rarities.name,
-        rarityEmoji: rarities.emoji,
-        categoryEmoji: categories.emoji,
-        subcategoryName: subcategories.name,
-      })
-      .from(cards)
-      .innerJoin(rarities, eq(rarities.id, cards.rarityId))
-      .leftJoin(cardSubcategories, and(eq(cardSubcategories.cardId, cards.id), eq(cardSubcategories.isMain, true)))
-      .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
-      .leftJoin(categories, eq(categories.id, subcategories.categoryId))
+    return await selectCardDetails(client)
       .where(sql`immutable_unaccent(${cards.name}) ilike immutable_unaccent(${'%' + query + '%'})`)
       .limit(limit);
   })
