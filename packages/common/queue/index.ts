@@ -1,4 +1,4 @@
-import { createNodeRedisClient, Queue, QueueEvents } from 'bullmq'
+import { createNodeRedisClient, Queue } from 'bullmq'
 import { COMMAND_QUEUE_NAME, RESPONSE_QUEUE_NAME, RESUME_QUEUE_NAME, QUICKVIEW_QUEUE_NAME, PAGE_QUEUE_NAME, UPLOAD_QUEUE_NAME, DEFAULT_JOB_RETENTION } from './constants'
 import { rawClient, ensureRedisConnected } from '../redis'
 
@@ -13,5 +13,3 @@ export const resumeQueue = new Queue(RESUME_QUEUE_NAME, { connection, defaultJob
 export const quickViewQueue = new Queue(QUICKVIEW_QUEUE_NAME, { connection, defaultJobOptions: DEFAULT_JOB_RETENTION })
 export const pageQueue = new Queue(PAGE_QUEUE_NAME, { connection, defaultJobOptions: DEFAULT_JOB_RETENTION })
 export const uploadQueue = new Queue(UPLOAD_QUEUE_NAME, { connection, defaultJobOptions: DEFAULT_JOB_RETENTION })
-
-export const responseQueueEvents = new QueueEvents(RESPONSE_QUEUE_NAME, { connection })

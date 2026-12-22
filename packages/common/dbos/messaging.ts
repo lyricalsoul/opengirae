@@ -1,6 +1,8 @@
 import { DBOS } from "@dbos-inc/dbos-sdk"
 import type { IncomingCommand, InlineReplyOptions, PendingResponse, StoredStep, ButtonColor, InlineOption } from "../commands/types"
-import { responseQueue, responseQueueEvents, rawClient } from "../queue"
+import { QueueEvents } from "bullmq"
+import { connection, responseQueue, rawClient } from "../queue"
+import { RESPONSE_QUEUE_NAME } from "../queue/constants"
 import { groups } from "../utilities/groups"
 import { error as logError } from "../logger"
 import { db } from "@girae/database/index"
@@ -9,9 +11,14 @@ import { discotecaEntries } from "@girae/database/schemas/discoteca"
 import { eq, and } from "drizzle-orm"
 import { maybeStep } from "./maybeStep"
 
+// how long a caller waits to learn the sent message's id. The job itself isn't cancelled - a rate-limited message still goes out, just later.
+const REPLY_WAIT_MS = 60_000
+
+const responseQueueEvents = new QueueEvents(RESPONSE_QUEUE_NAME, { connection })
+
 async function settleReply(job: Awaited<ReturnType<typeof responseQueue.add>>): Promise<string | undefined> {
     try {
-        const result = await job.waitUntilFinished(responseQueueEvents) as
+        const result = await job.waitUntilFinished(responseQueueEvents, REPLY_WAIT_MS) as
             { messageId?: string; telegramFileId?: string; telegramFileUniqueId?: string } | undefined
         const audioEntryId = (job.data as { audio?: { entryId?: number } }).audio?.entryId
         if (audioEntryId && result?.telegramFileId && result.telegramFileUniqueId) {

@@ -204,6 +204,8 @@ with multiple replicas).
   `MessageReply` object branch's new-message path (not `InlineReplyOptions`,
   not an `editMessageId` edit) — extend it there first if a future caller
   needs one of those.
+- `reply()` waits at most 60 seconds for the message id, then returns
+  `undefined`; the send itself stays queued.
 - A permanently failed send does **not** throw into the calling workflow —
   `settleReply()` catches and logs it, returning `undefined`. A workflow
   crashing because one platform send failed would be worse than a silently
