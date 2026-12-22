@@ -160,10 +160,6 @@ export class VanitiesDB {
       .then(a => a?.[0]));
   })
 
-  static addBoughtItem = maybeTransaction('addBoughtItem', async (client, userId: number, itemId: number) => {
-    return await client.insert(boughtItems).values({ userId, itemId }).returning().then(a => a?.[0]);
-  })
-
   static purchaseItem = maybeTransaction('purchaseItem', async (client, userId: number, itemId: number, price: number) => {
     const ok = await EconomyDB.deductCoinsToTreasury(client, userId, price);
     if (!ok) return { ok: false as const, reason: 'insufficient_funds' as const };
