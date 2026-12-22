@@ -2,7 +2,7 @@ import { test, expect, describe, beforeAll, afterAll } from "bun:test";
 import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, StandInWorkflow } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { rawClient } from "@girae/common/queue";
-import { lockKey, tryAcquireLock } from "../../services/cards/tradeLock";
+import { cardTrade } from "../../services/trade/kinds";
 import AddCommand from "../../commands/cards/add";
 import RemoveCommand from "../../commands/cards/remove";
 
@@ -22,7 +22,7 @@ describe("/add and /remove support multiple space-separated card IDs", () => {
   async function seedTradeState() {
     workflowID = `test-addremove-workflow-${Bun.randomUUIDv7()}`;
     await DBOS.startWorkflow(StandInWorkflow, { workflowID }).park("trade:negotiation");
-    await tryAcquireLock(proposerPlatformId, { workflowID, partnerId: targetPlatformId });
+    await cardTrade.tryAcquireLock(proposerPlatformId, { workflowID, partnerId: targetPlatformId });
     await rawClient.set(stateKey(), JSON.stringify({
       proposerTelegramId: proposerPlatformId,
       targetTelegramId: targetPlatformId,
@@ -51,7 +51,7 @@ describe("/add and /remove support multiple space-separated card IDs", () => {
   });
 
   afterAll(async () => {
-    await rawClient.del(lockKey(proposerPlatformId));
+    await rawClient.del(cardTrade.lockKey(proposerPlatformId));
     if (workflowID) await rawClient.del(stateKey());
     await fx.cleanup();
   });
@@ -61,7 +61,7 @@ describe("/add and /remove support multiple space-separated card IDs", () => {
   }
 
   test("with no active trade, replies without throwing and adds nothing", async () => {
-    await rawClient.del(lockKey(proposerPlatformId));
+    await rawClient.del(cardTrade.lockKey(proposerPlatformId));
     // plain await, not expect(promise).resolves - the chained matcher hangs the whole file under bun test 1.3.14, see 03-commands.md
     expect(await AddCommand.execute(ctx([String(cardAId)]))).toBeUndefined();
   });

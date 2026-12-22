@@ -1,7 +1,7 @@
 import { Command } from '@girae/common/commands'
 import { reply } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
-import { modifyTradeOffer, getActiveTradeSide } from './trade'
+import { cardTrade } from '../../services/trade/kinds'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { resolveCardByIdOrName } from '../../services/commandArguments'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
@@ -32,7 +32,7 @@ export default class AddCommand extends Command {
         return
       }
       const card = outcome.value as { id: number; name: string; imageUrl: string | null }
-      const message = await modifyTradeOffer(ctx.message.author.id, ctx.message.platform, card.id, 'add')
+      const message = await cardTrade.modifyOffer(ctx.message.author.id, ctx.message.platform, card.id, 'add')
       await reply(ctx, { content: message, photoUrl: card.imageUrl ?? undefined })
       return
     }
@@ -42,7 +42,7 @@ export default class AddCommand extends Command {
       return
     }
 
-    const active = await getActiveTradeSide(ctx.message.author.id)
+    const active = await cardTrade.getActiveSide(ctx.message.author.id)
     if (!active) {
       await reply(ctx, 'Você não está em uma troca de cartas...')
       return
@@ -61,7 +61,7 @@ export default class AddCommand extends Command {
         failed.push(`\`${id}\`: não encontrei esse card.`)
         continue
       }
-      const message = await modifyTradeOffer(ctx.message.author.id, ctx.message.platform, id, 'add')
+      const message = await cardTrade.modifyOffer(ctx.message.author.id, ctx.message.platform, id, 'add')
       if (message === 'Carta adicionada.') added.push(`${card.rarityEmoji} \`${card.id}\`. **${escapeMarkdown(card.name)}**`)
       else failed.push(`${card.rarityEmoji} \`${card.id}\`. **${escapeMarkdown(card.name)}**: ${message}`)
     }

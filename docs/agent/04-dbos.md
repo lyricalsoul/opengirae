@@ -334,9 +334,13 @@ is the same negotiation shape applied to a second, independent domain - its
 own `tradedisco:state:{workflowID}`/`tradedisco:lock:{telegramId}` Redis
 prefixes and its own `@QuickView` names (`tradeDiscoItem`/`tradeReadyDisco`)
 so a user can be mid-negotiation on `/trade` and `/tradedisco` at the same
-time without the two systems' state colliding. If a third domain ever needs
-the same shape, that's the point to extract the common loop rather than
-copy-pasting a third time.
+time without the two systems' state colliding. Both are one implementation:
+`createTrade(kind)` in `services/trade/negotiation.ts` owns the locks, state,
+rendering and workflow body, and `services/trade/kinds.ts` holds what differs
+(texts, item lookup, how the trade executes). A new kind also needs its
+`/start` payload in `tradeByStartPayload`, or its DM button leads nowhere.
+Every write to the state goes through `updateState`, which locks, re-reads and
+changes only its own fields.
 
 ## Shared wizards: when two commands need (almost) the same workflow
 

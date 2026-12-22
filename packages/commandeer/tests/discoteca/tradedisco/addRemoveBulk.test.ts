@@ -5,7 +5,7 @@ import { rawClient } from "@girae/common/queue";
 import { db } from "@girae/database/index";
 import { userDiscoteca } from "@girae/database/schemas/discoteca";
 import { eq, and, inArray } from "drizzle-orm";
-import { lockKey, tryAcquireLock } from "../../../services/discoteca/tradeLock";
+import { discotecaTrade } from "../../../services/trade/kinds";
 import AddDiscoCommand from "../../../commands/discoteca/adddisco";
 import RemoveDiscoCommand from "../../../commands/discoteca/removedisco";
 
@@ -26,7 +26,7 @@ describe("/adddisco and /removedisco support multiple space-separated entry IDs"
   async function seedTradeState() {
     workflowID = `test-addremovedisco-workflow-${Bun.randomUUIDv7()}`;
     await DBOS.startWorkflow(StandInWorkflow, { workflowID }).park("tradedisco:negotiation");
-    await tryAcquireLock(proposerPlatformId, { workflowID, partnerId: targetPlatformId });
+    await discotecaTrade.tryAcquireLock(proposerPlatformId, { workflowID, partnerId: targetPlatformId });
     await rawClient.set(stateKey(), JSON.stringify({
       proposerTelegramId: proposerPlatformId,
       targetTelegramId: targetPlatformId,
@@ -56,7 +56,7 @@ describe("/adddisco and /removedisco support multiple space-separated entry IDs"
   });
 
   afterAll(async () => {
-    await rawClient.del(lockKey(proposerPlatformId));
+    await rawClient.del(discotecaTrade.lockKey(proposerPlatformId));
     if (workflowID) await rawClient.del(stateKey());
     await fx.cleanup();
   });
@@ -66,7 +66,7 @@ describe("/adddisco and /removedisco support multiple space-separated entry IDs"
   }
 
   test("with no active trade, replies without throwing and adds nothing", async () => {
-    await rawClient.del(lockKey(proposerPlatformId));
+    await rawClient.del(discotecaTrade.lockKey(proposerPlatformId));
     await AddDiscoCommand.execute(ctx([String(entryAId)]));
   });
 

@@ -1,7 +1,7 @@
 import { Command } from '@girae/common/commands'
 import { reply } from '@girae/common/dbos/messaging'
 import { DiscotecaDB } from '@girae/database/discoteca'
-import { modifyTradeOffer, getActiveTradeSide } from './tradedisco'
+import { discotecaTrade } from '../../services/trade/kinds'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { resolveDiscotecaEntryByIdOrName } from '../../services/commandArguments'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
@@ -32,7 +32,7 @@ export default class AddDiscoCommand extends Command {
         return
       }
       const entry = outcome.value as { id: number; name: string; artworkUrl: string | null }
-      const message = await modifyTradeOffer(ctx.message.author.id, ctx.message.platform, entry.id, 'add')
+      const message = await discotecaTrade.modifyOffer(ctx.message.author.id, ctx.message.platform, entry.id, 'add')
       await reply(ctx, { content: message, photoUrl: entry.artworkUrl ?? undefined })
       return
     }
@@ -42,7 +42,7 @@ export default class AddDiscoCommand extends Command {
       return
     }
 
-    const active = await getActiveTradeSide(ctx.message.author.id)
+    const active = await discotecaTrade.getActiveSide(ctx.message.author.id)
     if (!active) {
       await reply(ctx, 'Você não está em uma troca da Discoteca...')
       return
@@ -62,7 +62,7 @@ export default class AddDiscoCommand extends Command {
         continue
       }
       const icon = entry.type === 'album' ? '💽' : '🎵'
-      const message = await modifyTradeOffer(ctx.message.author.id, ctx.message.platform, id, 'add')
+      const message = await discotecaTrade.modifyOffer(ctx.message.author.id, ctx.message.platform, id, 'add')
       if (message === 'Item adicionado.') added.push(`${icon} \`${entry.id}\`. **${escapeMarkdown(entry.name)}**`)
       else failed.push(`${icon} \`${entry.id}\`. **${escapeMarkdown(entry.name)}**: ${message}`)
     }

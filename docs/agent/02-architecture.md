@@ -163,13 +163,14 @@ Not just a BullMQ backend — also used directly for:
 - Ad-hoc negotiation state for multi-actor flows that don't map cleanly onto
   a single workflow's closure (e.g. `/trade`'s `trade:state:{workflowID}`;
   `/tradedisco` is a separate instance of the same pattern with its own
-  `tradedisco:state:{workflowID}` prefix and `services/discoteca/tradeLock.ts`
+  `tradedisco:state:{workflowID}` prefix
   — the two negotiation systems don't share keys, so a user can be
   mid-negotiation on both at once)
 - Short-lived one-time codes (`/link`'s account-merge code)
 - Locks (`girar:active:{telegramId}:{chatId}` — prevents double-`/girar`
-  races; see `packages/commandeer/services/gacha/girarClaim.ts`/
-  `services/cards/tradeLock.ts`/`services/discoteca/tradeLock.ts`)
+  races — and `trade:lock:`/`tradedisco:lock:{telegramId}`). All go through
+  `services/workflowLock.ts`: the value names the workflow holding the lock, a
+  lock whose workflow is over is taken over, and only its holder releases it
 - Query result caching: `packages/common/cache/` (`kv.ts` — generic
   get/set/del wrapper around `rawClient`; `users.ts` — the `(platform,
   platformId) → userId` mapping, by far the most frequently re-resolved

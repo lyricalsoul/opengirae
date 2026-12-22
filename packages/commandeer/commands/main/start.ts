@@ -1,11 +1,10 @@
 import { Command, CommandArgument, CommandArgumentType } from '@girae/common/commands'
 import { DBOS } from '@dbos-inc/dbos-sdk'
 import { reply } from '@girae/common/dbos/messaging'
-import { rawClient } from '@girae/common/queue'
 import { PromoDB } from '@girae/database/promo'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
-import { NEGOTIATION_TOPIC } from '../cards/trade'
+import { tradeByStartPayload } from '../../services/trade/kinds'
 
 const WELCOME_MESSAGE = `**👾 Boas-vindas à Giraê!**\n\n🕹 Digite / para ver meus comandos. O mais importante é, obviamente, o /girar.\n\n📢 Para usar a bot, entre no nosso canal @canalgirae [clicando aqui](https://t.me/canalgirae).`
 
@@ -24,20 +23,11 @@ export default class StartCommand extends Command {
       return
     }
 
-    if (payload === 'trade') {
-      const lockKey = `trade:lock:${ctx.message.author.id}`
-      const raw = await rawClient.get(lockKey)
-      if (!raw) {
+    const trade = tradeByStartPayload.get(payload)
+    if (trade) {
+      if (!(await trade.openDm(ctx.message.author.id, ctx.message.chat.id))) {
         await reply(ctx, 'Essa troca não existe mais! 😅\nRealize-a novamente.')
-        return
       }
-
-      const { workflowID } = JSON.parse(raw)
-      await DBOS.send(workflowID, {
-        type: 'dmOpened',
-        clickerUserId: ctx.message.author.id,
-        chatId: ctx.message.chat.id,
-      }, NEGOTIATION_TOPIC)
       return
     }
 

@@ -3,7 +3,7 @@ import { reply, type ButtonSpec } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { AuctionsDB } from '@girae/database/auctions'
 import { UsersDB } from '@girae/database/users'
-import { getActiveTradeSide } from './trade'
+import { cardTrade } from '../../services/trade/kinds'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { EMOJI, cativeiroEmoji } from '../../constants'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
@@ -36,7 +36,7 @@ export async function renderCardSearchResults(query: string, page: number) {
 }
 
 async function showCard(ctx: IncomingCommand, card: CardDetails) {
-  const activeTradePromise = getActiveTradeSide(ctx.message.author.id)
+  const activeTradePromise = cardTrade.getActiveSide(ctx.message.author.id)
   const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
   const [owned, tags, activeAuction] = await Promise.all([
     user ? CardsDB.getUserCard(user.id, card.id) : null,

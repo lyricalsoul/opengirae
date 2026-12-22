@@ -103,7 +103,8 @@ bug class here. Concretely, in this codebase:
   can't express a conditional `INSERT ... VALUES`).
 - **Claim/lock-before-acting flows** (two people clicking `/girar` for the
   same user at once, two trade actions racing): use an atomic
-  Redis `SET ... NX` claim (see `girarClaim.ts`/`tradeLock.ts`), not a
+  Redis `SET ... NX` claim (`acquireWorkflowLock` in
+  `services/workflowLock.ts`, used by `/girar` and both trades), not a
   `GET`-then-`SET`. `GET`-then-`SET` has exactly the same TOCTOU shape as an
   app-level existence check, just in Redis instead of Postgres.
 - **Two rules that depend on counting rows** (a promo code's `maxUses`) can't be

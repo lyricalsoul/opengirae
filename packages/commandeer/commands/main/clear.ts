@@ -10,7 +10,7 @@ import { buildCtx } from '../../services/syntheticCtx'
 import { REVIEW_CHAT_ID, REVIEW_THREAD_ID } from '../cards/upload'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import GirarCommand from './girar'
-import { INVITE_EVENT, FINALIZE_EVENT, NEGOTIATION_TOPIC } from '../cards/trade'
+import { TRADES } from '../../services/trade/kinds'
 
 const CATIVEIRO_CANCEL_EVENT = 'clear:cativeiroCancel'
 
@@ -48,26 +48,9 @@ export default class ClearCommand extends Command {
       return;
     }
 
-    const tradeLockKey = `trade:lock:${ctx.message.author.id}`;
-    const existingTradeLock = await rawClient.get(tradeLockKey);
-
-    if (existingTradeLock) {
-      const { workflowID, partnerId } = JSON.parse(existingTradeLock);
-
-      await rawClient.del(tradeLockKey);
-      if (partnerId) await rawClient.del(`trade:lock:${partnerId}`);
-
-      if (workflowID) {
-        await rawClient.del(`trade:state:${workflowID}`);
-        await rawClient.del(`workflow:${workflowID}`);
-
-        try {
-          await DBOS.send(workflowID, { value: 'decline', clickerUserId: ctx.message.author.id }, INVITE_EVENT);
-          await DBOS.send(workflowID, { value: 'cancel', clickerUserId: ctx.message.author.id }, FINALIZE_EVENT);
-          await DBOS.send(workflowID, { type: 'stateChanged', clickerUserId: ctx.message.author.id }, NEGOTIATION_TOPIC);
-        } catch (e) { }
-      }
-
+    let cancelledTrade = false;
+    for (const trade of TRADES) cancelledTrade = await trade.cancel(ctx.message.author.id) || cancelledTrade;
+    if (cancelledTrade) {
       await reply(ctx, "✅ Sua troca pendente foi cancelada com sucesso.");
       return;
     }
