@@ -1,8 +1,7 @@
 import { rawClient } from '@girae/common/queue'
+import { acquireWorkflowLock, releaseWorkflowLock, WORKFLOW_LOCK_TTL_SECONDS } from '../workflowLock'
 import type { ButtonSpec } from '@girae/common/dbos/messaging'
 import { maybeStep } from '@girae/common/dbos/maybeStep'
-
-const CLAIM_TTL_SECONDS = 60 * 60
 
 export interface GirarActiveStep {
   content: string
@@ -21,8 +20,7 @@ const claimKey = (authorId: string, chatId: string) => `girar:active:${authorId}
 
 // Wrapped as DBOS steps so a workflow replay reuses the recorded result
 export const claimGirar = maybeStep('claimGirar', async (authorId: string, chatId: string, initial: GirarActiveState): Promise<boolean> => {
-  const result = await rawClient.set(claimKey(authorId, chatId), JSON.stringify(initial), { NX: true, EX: CLAIM_TTL_SECONDS })
-  return result === 'OK'
+  return acquireWorkflowLock(claimKey(authorId, chatId), initial)
 })
 
 export const getGirarActive = maybeStep('getGirarActive', async (authorId: string, chatId: string): Promise<GirarActiveState | null> => {
@@ -32,9 +30,9 @@ export const getGirarActive = maybeStep('getGirarActive', async (authorId: strin
 
 export const updateGirarStep = maybeStep('updateGirarStep', async (authorId: string, chatId: string, workflowID: string, step: GirarActiveStep): Promise<void> => {
   const state: GirarActiveState = { workflowID, kind: 'interactive', step }
-  await rawClient.set(claimKey(authorId, chatId), JSON.stringify(state), { EX: CLAIM_TTL_SECONDS })
+  await rawClient.set(claimKey(authorId, chatId), JSON.stringify(state), { EX: WORKFLOW_LOCK_TTL_SECONDS })
 })
 
-export const releaseGirar = maybeStep('releaseGirar', async (authorId: string, chatId: string): Promise<void> => {
-  await rawClient.del(claimKey(authorId, chatId))
+export const releaseGirar = maybeStep('releaseGirar', async (authorId: string, chatId: string, workflowID: string): Promise<void> => {
+  await releaseWorkflowLock(claimKey(authorId, chatId), workflowID)
 })

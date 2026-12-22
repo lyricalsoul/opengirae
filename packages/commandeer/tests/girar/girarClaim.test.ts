@@ -24,8 +24,14 @@ describe("girarClaim (resumable claim key)", () => {
     expect(await claimGirar(authorId, chatId, { workflowID: 'wf-1', kind: 'batch' })).toBe(true);
     expect(await claimGirar(authorId, chatId, { workflowID: 'wf-2', kind: 'batch' })).toBe(false);
 
-    await releaseGirar(authorId, chatId);
+    await releaseGirar(authorId, chatId, 'wf-1');
     expect(await claimGirar(authorId, chatId, { workflowID: 'wf-3', kind: 'batch' })).toBe(true);
+  });
+
+  test("releasing with another workflow's id leaves the claim alone", async () => {
+    await claimGirar(authorId, chatId, { workflowID: 'wf-new', kind: 'batch' });
+    await releaseGirar(authorId, chatId, 'wf-old');
+    expect((await getGirarActive(authorId, chatId))?.workflowID).toBe('wf-new');
   });
 
   test("getGirarActive returns null when nothing is claimed", async () => {
@@ -58,6 +64,6 @@ describe("girarClaim (resumable claim key)", () => {
     expect(await getGirarActive(authorId, otherChatId)).toEqual({ workflowID: 'wf-7', kind: 'interactive' });
     expect(await getGirarActive(authorId, chatId)).toEqual({ workflowID: 'wf-6', kind: 'interactive' });
 
-    await releaseGirar(authorId, otherChatId);
+    await releaseGirar(authorId, otherChatId, 'wf-7');
   });
 });

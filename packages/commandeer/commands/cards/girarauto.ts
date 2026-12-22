@@ -117,7 +117,7 @@ export default class GirarAutoCommand extends Command {
 
       await emitCardsNew(user.id, authorId, ctx.message.author.name, ctx.message.platform, countsByCard);
     } finally {
-      await releaseGirar(authorId, chatId);
+      await releaseGirar(authorId, chatId, ctx.workflowIDToBeAssigned);
     }
   }
 

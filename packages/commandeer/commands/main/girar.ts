@@ -55,13 +55,13 @@ export default class GirarCommand extends Command {
 
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id);
     if (!user) {
-      await releaseGirar(authorId, chatId);
+      await releaseGirar(authorId, chatId, ctx.workflowIDToBeAssigned);
       return;
     }
 
     if (user.usedDraws >= user.maxDraws) {
       await reply(ctx, outOfDrawsMessage());
-      await releaseGirar(authorId, chatId);
+      await releaseGirar(authorId, chatId, ctx.workflowIDToBeAssigned);
       return;
     }
 
@@ -192,7 +192,7 @@ ${category.emoji} _${subcategoryNames}_
         { cardId: drawnCard.id, previousCount: userCard?.previousCount ?? 0, newCount: userCard?.count ?? 1, completedSubcategories: userCard?.completedSubcategories },
       ]);
     } finally {
-      await releaseGirar(authorId, chatId);
+      await releaseGirar(authorId, chatId, ctx.workflowIDToBeAssigned);
     }
   }
 
@@ -248,7 +248,7 @@ ${category.emoji} _${subcategoryNames}_
 
       await emitCardsNew(user.id, authorId, ctx.message.author.name, ctx.message.platform, countsByCard);
     } finally {
-      await releaseGirar(authorId, chatId);
+      await releaseGirar(authorId, chatId, ctx.workflowIDToBeAssigned);
     }
   }
 
