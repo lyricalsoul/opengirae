@@ -33,6 +33,8 @@ export const worker = new Worker(RESPONSE_QUEUE_NAME, async (job, token) => {
 }, {
   connection,
   concurrency: 5,
+  // telegram allows about 30 messages per second per bot; past that it answers 429 and everything waits longer
+  limiter: { max: 30, duration: 1000 },
   metrics: { maxDataPoints: MetricsTime.ONE_WEEK * 2 },
 })
 
