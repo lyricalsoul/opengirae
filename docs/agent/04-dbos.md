@@ -353,6 +353,23 @@ mode: 'create' | 'edit', existingCardId? })`, shared by `/addcard`/`/editcard`.
 Only the commit step branches on `mode`; each command file becomes "resolve
 my mode-specific inputs, then call the shared wizard."
 
+## Deploys and unfinished workflows
+
+DBOS resumes a workflow only on the worker id **and** code version that started
+it, and the version is a hash of all workflow code.
+
+- Each commandeer service sets its own fixed `DBOS__VMID` in
+  `docker-compose.yaml`. Two workers sharing an id would each resume the other's
+  live workflows. A new replica needs a new id.
+- After a deploy that changed workflow code, the old workflows can't resume.
+  `cancelStrandedWorkflows()` (`services/dbosMaintenance.ts`) cancels this
+  worker's at startup, so their locks can be taken over. The user has to run
+  the command again. Don't pin `DBOS__APPVERSION` to avoid this: it would replay
+  old steps through changed code.
+- Anything a workflow does outside a step runs again on resume. Wrap it in
+  `maybeStep`, and don't start steps concurrently, since their ids are handed out
+  in the order they start.
+
 ## Common gotchas
 
 - **Running `bun test` against a local dev environment can silently break the

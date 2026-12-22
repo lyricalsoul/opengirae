@@ -4,6 +4,7 @@ import { startHealthServer } from '@girae/common/health';
 import './services'
 import './loaders/hooks'
 import { CronJobs } from './cron'
+import { cancelStrandedWorkflows } from './services/dbosMaintenance'
 
 startHealthServer(parseInt(process.env.PORT ?? '8080', 10))
 
@@ -14,6 +15,7 @@ DBOS.setConfig({
 })
 
 await DBOS.launch()
+await cancelStrandedWorkflows()
 
 await import('./worker')
 

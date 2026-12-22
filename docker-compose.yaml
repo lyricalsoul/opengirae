@@ -48,6 +48,8 @@ services:
     command: ["bun", "packages/commandeer/index.ts"]
     env_file: .env
     environment:
+      # must differ per worker and stay the same across deploys: on start a worker resumes the workflows recorded under its own id
+      DBOS__VMID: commandeer
       SCRATCH_DIR: /app/scratch
       DB_POOL_MAX: "30"
     volumes:
@@ -63,6 +65,8 @@ services:
     command: ["bun", "packages/commandeer/index.ts"]
     env_file: .env
     environment:
+      # must differ per worker and stay the same across deploys: on start a worker resumes the workflows recorded under its own id
+      DBOS__VMID: commandeer-worker
       SCRATCH_DIR: /app/scratch
       DB_POOL_MAX: "30"
     volumes:
