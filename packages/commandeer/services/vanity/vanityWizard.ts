@@ -1,4 +1,5 @@
 import { DBOS } from '@dbos-inc/dbos-sdk'
+import { isUniqueViolation } from '@girae/database/errors';
 import { VanitiesDB } from '@girae/database/vanities'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
@@ -112,7 +113,7 @@ export async function finalizeVanityItem(
       price: itemData.price!,
       itemURL: cdnUrl,
     }).catch((e) => {
-      if (e?.code === '23505') return null // unique (title, type) violated
+      if (isUniqueViolation(e)) return null // unique (title, type) violated
       throw e
     })
     if (!updated) {
@@ -139,7 +140,7 @@ export async function finalizeVanityItem(
     price: itemData.price!,
     itemURL: cdnUrl,
   }).catch((e) => {
-    if (e?.code === '23505') return null // unique (title, type) violated - lost a race with a concurrent /add
+    if (isUniqueViolation(e)) return null // unique (title, type) violated - lost a race with a concurrent /add
     throw e
   })
   if (!item) {

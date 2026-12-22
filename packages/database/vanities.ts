@@ -1,3 +1,4 @@
+import { isUniqueViolation } from "./errors";
 import { maybeTransaction } from "./decorators";
 import { storeItems, boughtItems, type storeItemTypes } from "./schemas/vanities";
 import { users, userProfiles } from "./schemas/users";
@@ -164,7 +165,7 @@ export class VanitiesDB {
     const ok = await EconomyDB.deductCoinsToTreasury(client, userId, price);
     if (!ok) return { ok: false as const, reason: 'insufficient_funds' as const };
 
-    const item = await client.insert(boughtItems).values({ userId, itemId, pricePaid: price }).returning().then(a => a?.[0]);
+    const [item] = await client.insert(boughtItems).values({ userId, itemId, pricePaid: price }).returning();
     return { ok: true as const, item };
   })
 
@@ -176,8 +177,8 @@ export class VanitiesDB {
     if (await VanitiesDB.hasBought(userId, itemId)) return { ok: false, reason: 'already_owned' };
 
     const chargedPrice = await EconomyDB.applyInflation(item.price);
-    const result = await VanitiesDB.purchaseItem(userId, itemId, chargedPrice).catch((e: any) => {
-      if (e?.code === '23505') return { ok: false as const, reason: 'already_owned' as const };
+    const result = await VanitiesDB.purchaseItem(userId, itemId, chargedPrice).catch((e: unknown) => {
+      if (isUniqueViolation(e)) return { ok: false as const, reason: 'already_owned' as const };
       throw e;
     });
     if (!result.ok) return result;

@@ -23,6 +23,7 @@ import { CARD_DISCARD_REWARDS, SUBCATEGORY_COMPLETION_BONUS_MULTIPLIER, calculat
 import { EconomyDB } from "./economy";
 import { DiscotecaDB } from "./discoteca";
 import type { DrizzleClient } from "./decorators";
+import { isUniqueViolation } from "./errors";
 
 export interface CativeiroSubmitter {
   platform: string;
@@ -337,9 +338,7 @@ export class CardsDB {
     try {
       return await CardsDB.applyHipotecaTx(userId, staffId);
     } catch (e) {
-      // drizzle-orm 0.45 wraps the raw pg error (with .code) as .cause.
-      const code = (e as { code?: string }).code ?? (e as { cause?: { code?: string } }).cause?.code;
-      if (code === '23505') return { ok: false as const, reason: 'already_active' as const };
+      if (isUniqueViolation(e)) return { ok: false as const, reason: 'already_active' as const };
       throw e;
     }
   }
@@ -1435,9 +1434,7 @@ export class CardsDB {
     try {
       return { ok: true as const, submission: await CardsDB.createCativeiroSubmissionTx(userId, cardId, mediaUrl, mediaType, submitter) };
     } catch (e) {
-      // drizzle-orm 0.45 wraps the raw pg error (with .code) as .cause.
-      const code = (e as { code?: string }).code ?? (e as { cause?: { code?: string } }).cause?.code;
-      if (code === '23505') return { ok: false as const, reason: 'already_pending' as const };
+      if (isUniqueViolation(e)) return { ok: false as const, reason: 'already_pending' as const };
       throw e;
     }
   }

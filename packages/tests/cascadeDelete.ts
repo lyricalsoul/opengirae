@@ -1,4 +1,5 @@
 // FK-aware teardown for fixtures: a test that creates a row through a real *DB method (a user_discoteca copy, an auction bid, a trade...) shouldn't have to remember to delete it before its fixture parent can go.
+import { isForeignKeyViolation } from "@girae/database/errors";
 import { db } from "@girae/database/index";
 import { sql, type SQL } from "drizzle-orm";
 
@@ -6,7 +7,6 @@ type Ref = { tbl: string; col: string; refCol: string };
 
 const refCache = new Map<string, Ref[]>();
 const MAX_DEPTH = 6;
-const FK_VIOLATION = '23503';
 
 async function refsTo(table: string): Promise<Ref[]> {
   const cached = refCache.get(table);
@@ -42,7 +42,7 @@ export async function deleteCascade(table: string, where: SQL, path: string[] = 
 }
 
 const isFkViolation = (e: unknown) =>
-  ((e as { code?: string }).code ?? (e as { cause?: { code?: string } }).cause?.code) === FK_VIOLATION;
+  isForeignKeyViolation(e);
 
 // plain delete first (the common case, one query); only a blocked FK pays for the cascade walk.
 export async function deleteById(table: string, id: number): Promise<void> {

@@ -83,7 +83,9 @@ bug class here. Concretely, in this codebase:
   check-then-insert (`SELECT ... ; if not found, INSERT`) always has a race
   window. The fix is a **real DB-level unique constraint**, with the insert
   wrapped in a try/catch for the constraint-violation error code (Postgres
-  `23505`) — see the purchase flow (`bought_items`' `unique(userId, itemId)`)
+  `23505`, checked with `isUniqueViolation(e)` from `@girae/database/errors` —
+  never `e.code`, drizzle wraps the pg error and the code is on `e.cause`) — see
+  the purchase flow (`bought_items`' `unique(userId, itemId)`)
   and the store-item duplicate-name fix (`store_items`' `unique(title,
   type)`, added after finding the exact gap this section warns about), and
   `/hipoteca`'s hold flag (`hipoteca_sessions`' unique index on `userId`).

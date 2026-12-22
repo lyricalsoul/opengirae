@@ -1,3 +1,4 @@
+import { isUniqueViolation } from "./errors";
 import { maybeTransaction, type DrizzleClient } from "./decorators";
 import { db } from "./index";
 import { auctions, auctionBids, auctionWatches, auctionWatchNotifications, cards, rarities, userCards, cardSubcategories, subcategories, categories } from "./schemas/cards";
@@ -285,8 +286,7 @@ export class AuctionsDB {
     } catch (e) {
       if (e instanceof AuctionCreateError) return { ok: false as const, reason: e.reason, retryAfterMs: e.retryAfterMs };
       // the partial unique index (sellerId, cardId) WHERE status='active' is the real TOCTOU guard - same pattern as CardsDB.applyHipoteca's 23505 catch.
-      const code = (e as { code?: string }).code ?? (e as { cause?: { code?: string } }).cause?.code;
-      if (code === '23505') return { ok: false as const, reason: 'already_active' as const };
+      if (isUniqueViolation(e)) return { ok: false as const, reason: 'already_active' as const };
       throw e;
     }
   }
