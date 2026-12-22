@@ -3,7 +3,7 @@ import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
 import { DBOS } from '@dbos-inc/dbos-sdk'
-import { reply, deleteMsg } from '@girae/common/dbos/messaging'
+import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { uploadCardImage, isAnimatedCardMedia } from '../../services/cards/cardImage'
 import { uploadFromUrl } from '@girae/common/utilities/storage'
@@ -106,7 +106,7 @@ export default class AddCardCommand extends Command {
             ],
           })
 
-          const confirmSelection = await DBOS.recv<{ value: boolean, messageId?: string }>('addcard:confirmDuplicate')
+          const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>('addcard:confirmDuplicate')
           if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
           if (!confirmSelection?.value) {
             await reply(ctx, 'Upload cancelado.')
@@ -172,7 +172,7 @@ export default class AddCardCommand extends Command {
           ],
         })
 
-        const confirmSelection = await DBOS.recv<{ value: boolean, messageId?: string }>('addcard:confirmDuplicate')
+        const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>('addcard:confirmDuplicate')
         if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
         if (!confirmSelection?.value) {
           await reply(ctx, 'Upload cancelado.')

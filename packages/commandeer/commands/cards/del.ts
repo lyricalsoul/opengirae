@@ -4,7 +4,7 @@ import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
 import { calculateCardDiscardReward } from '@girae/database/constants'
-import { reply } from '@girae/common/dbos/messaging'
+import { reply, recvPrompt } from '@girae/common/dbos/messaging'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 
@@ -88,7 +88,7 @@ export default class DelCommand extends Command {
       options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
     })
 
-    const selection = await DBOS.recv<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
+    const selection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
     const confirmedMessageId = selection?.messageId ?? messageId
 
     if (!selection?.value) {

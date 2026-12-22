@@ -216,6 +216,9 @@ export const deleteMsg = maybeStep('deleteMsg', async (cmd: IncomingCommand, mes
     } satisfies PendingResponse, responseJobOptions('deleteMessage'))
 })
 
+// waits for a prompt's answer for as long as its buttons work; a bare DBOS.recv gives up after 60s. null = it expired.
+export const recvPrompt = <T>(eventName: string) => DBOS.recv<T>(eventName, WORKFLOW_TTL_SECONDS)
+
 export async function awaitMultiPartyChoice<T>(
     cmd: IncomingCommand,
     eventName: string,
@@ -223,7 +226,7 @@ export async function awaitMultiPartyChoice<T>(
     options: Array<{ title: string; data: T; color?: ButtonColor }>,
     authorIds: string[],
     isValid: (choice: { data: T; clickerUserId: string }) => boolean,
-    timeoutSeconds?: number,
+    timeoutSeconds: number = WORKFLOW_TTL_SECONDS,
 
     onProgress?: (choice: { data: T; clickerUserId: string }, buttons: ButtonSpec[][]) => void | Promise<void>,
 ): Promise<{ data: T; clickerUserId: string; messageId?: string } | null> {
@@ -241,9 +244,9 @@ export async function awaitMultiPartyChoice<T>(
         options: options.map(o => ({ title: o.title, data: o.data, color: o.color })),
     })
 
-    const deadline = timeoutSeconds ? Date.now() + timeoutSeconds * 1000 : undefined
+    const deadline = Date.now() + timeoutSeconds * 1000
     while (true) {
-        const remainingSeconds = deadline ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : undefined
+        const remainingSeconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
         const received = await DBOS.recv<{ value: T, messageId?: string, clickerUserId?: string }>(eventName, remainingSeconds)
         if (!received) return null
 

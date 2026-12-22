@@ -1,6 +1,6 @@
 import { Command, CommandArgument, CommandArgumentType } from '@girae/common/commands'
 import { DBOS } from '@dbos-inc/dbos-sdk'
-import { reply, deleteMsg } from '@girae/common/dbos/messaging'
+import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
 import { CardsDB, DONATION_REVERT_PENALTY_COINS } from '@girae/database/cards'
@@ -41,7 +41,7 @@ export default class DoacaoCancelarCommand extends Command {
       options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
     })
 
-    const confirmSelection = await DBOS.recv<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
+    const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
     if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
     if (!confirmSelection?.value) return
 

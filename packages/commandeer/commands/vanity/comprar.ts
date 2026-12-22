@@ -4,7 +4,7 @@ import { VanitiesDB } from '@girae/database/vanities'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
 import { EconomyDB } from '@girae/database/economy'
-import { reply, deleteMsg } from '@girae/common/dbos/messaging'
+import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
 import { buildProfileData } from '@girae/common/profileData'
 import { generateProfileImage } from '@girae/common/ditto'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
@@ -51,7 +51,7 @@ export default class ComprarCommand extends Command {
       options: [{ title: '✅ Confirmar', data: true, color: 'success' }, { title: '❌ Cancelar', data: false, color: 'danger' }],
     })
 
-    const confirmSelection = await DBOS.recv<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
+    const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
     if (!confirmSelection?.value) {
       if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
       return

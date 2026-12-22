@@ -1,6 +1,6 @@
 import { Command, CommandArgument, CommandArgumentType } from '@girae/common/commands'
 import { DBOS } from '@dbos-inc/dbos-sdk'
-import { reply } from '@girae/common/dbos/messaging'
+import { reply, recvPrompt } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { resolveCardByIdOrName } from '../../services/commandArguments'
@@ -39,7 +39,7 @@ export default class ClearWishlistCommand extends Command {
         options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
       })
 
-      const selection = await DBOS.recv<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
+      const selection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
       const confirmedMessageId = selection?.messageId ?? messageId
 
       if (!selection?.value) {

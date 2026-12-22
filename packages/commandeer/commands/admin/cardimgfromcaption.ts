@@ -3,7 +3,7 @@ import { DBOS } from '@dbos-inc/dbos-sdk'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
-import { reply, deleteMsg } from '@girae/common/dbos/messaging'
+import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
 import { uploadCardImage, isAnimatedCardMedia } from '../../services/cards/cardImage'
 import { uploadFromUrl } from '@girae/common/utilities/storage'
 import type { IncomingCommand } from '@girae/common/commands/types'
@@ -74,7 +74,7 @@ export default class CardImageFromCaptionCommand extends Command {
       eventName: CONFIRM_EVENT,
       options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
     })
-    const selection = await DBOS.recv<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
+    const selection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
     const confirmedMessageId = selection?.messageId ?? messageId
 
     if (!selection?.value) {

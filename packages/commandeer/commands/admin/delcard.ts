@@ -4,7 +4,7 @@ import { DBOS } from '@dbos-inc/dbos-sdk'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
-import { reply, deleteMsg } from '@girae/common/dbos/messaging'
+import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 
@@ -32,7 +32,7 @@ export default class DeleteCardCommand extends Command {
       options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
     })
 
-    const confirmSelection = await DBOS.recv<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
+    const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
     if (!confirmSelection?.value) {
       if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
       return

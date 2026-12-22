@@ -2,7 +2,7 @@ import { Command, CommandArgument, CommandArgumentType } from '@girae/common/com
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
 import { DBOS } from '@dbos-inc/dbos-sdk'
-import { reply, deleteMsg } from '@girae/common/dbos/messaging'
+import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
 import { resolveStaffAndTarget } from '../../services/users/staffGrant'
 import { guards } from '../../services/guards'
 import { invalidateCachedUserId } from '@girae/common/cache/users'
@@ -37,7 +37,7 @@ export default class UnlinkCommand extends Command {
       ],
     })
 
-    const modeSelection = await DBOS.recv<{ value: Mode, messageId?: string }>('unlink:mode')
+    const modeSelection = await recvPrompt<{ value: Mode, messageId?: string }>('unlink:mode')
     if (modeSelection?.messageId) await deleteMsg(ctx, modeSelection.messageId)
     if (!modeSelection) return
 

@@ -1,9 +1,8 @@
-import { DBOS } from '@dbos-inc/dbos-sdk'
 import { isUniqueViolation } from '@girae/database/errors';
 import { VanitiesDB } from '@girae/database/vanities'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
-import { reply, deleteMsg, awaitTextReply } from '@girae/common/dbos/messaging'
+import { reply, deleteMsg, awaitTextReply, recvPrompt } from '@girae/common/dbos/messaging'
 import { uploadFromUrl } from '@girae/common/utilities/storage'
 import { generateProfileImage } from '@girae/common/ditto'
 import { buildProfileData } from '@girae/common/profileData'
@@ -199,7 +198,7 @@ export async function deleteVanityItem(ctx: IncomingCommand, type: VanityType, i
     options: [{ title: '✅ Confirmar', data: true, color: 'success' }, { title: '❌ Cancelar', data: false, color: 'danger' }],
   })
 
-  const confirmSelection = await DBOS.recv<{ value: boolean, messageId?: string }>(DELETE_CONFIRM_EVENT)
+  const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(DELETE_CONFIRM_EVENT)
   if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
   if (!confirmSelection?.value) return
 
@@ -263,7 +262,7 @@ export async function runVanityWizard(
       editMessageId: messageId,
     })
 
-    const selection = await DBOS.recv<{ value: Action, messageId?: string }>(ACTION_EVENT)
+    const selection = await recvPrompt<{ value: Action, messageId?: string }>(ACTION_EVENT)
     if (!selection) return
     messageId = selection.messageId ?? messageId
 
@@ -282,7 +281,7 @@ export async function runVanityWizard(
       const field = selection.value.field
       await reply(ctx, FIELD_PROMPTS[field])
       await awaitTextReply(ctx, TEXT_EVENT)
-      const textReply = await DBOS.recv<{ value: string }>(TEXT_EVENT)
+      const textReply = await recvPrompt<{ value: string }>(TEXT_EVENT)
       if (!textReply?.value) continue
 
       if (field === 'price') {

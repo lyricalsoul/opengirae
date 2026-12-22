@@ -247,7 +247,7 @@ with multiple replicas).
 @DBOS.workflow()
 static override async execute(ctx: IncomingCommand) {
   await reply(ctx, { content, eventName: 'foo', restricted: 'author', options })
-  const selection = await DBOS.recv<{ value: T, messageId?: string }>('foo')
+  const selection = await recvPrompt<{ value: T, messageId?: string }>('foo')
   // ...loop, re-`reply()` with `editMessageId: messageId` to update in place...
 }
 ```
@@ -256,6 +256,10 @@ static override async execute(ctx: IncomingCommand) {
   hash `workflow:{workflowID}` — **1h TTL, the flow silently dies after an
   hour.** Fine for "confirm this add," wrong for anything meant to stay
   usable indefinitely.
+- **Wait with `recvPrompt(eventName)`, not a bare `DBOS.recv(eventName)`**: recv's
+  default timeout is 60 seconds, so the workflow would end while its buttons are
+  still up and a later click would do nothing. `recvPrompt` waits the same hour
+  the buttons live. `null` means it expired.
 - `restricted: 'author'` limits clicks to the original sender, enforced in
   `packages/common/inbound/callback.ts`. The pending event's Redis hash
   field must be deleted *after* the restriction/option checks pass, not

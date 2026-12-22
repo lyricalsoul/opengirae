@@ -1,6 +1,6 @@
 import { Command } from '@girae/common/commands'
 import { rawClient } from '@girae/common/queue'
-import { reply, deleteMsg } from '@girae/common/dbos/messaging'
+import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
 import { DBOS } from '@dbos-inc/dbos-sdk'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
@@ -88,7 +88,7 @@ export default class ClearCommand extends Command {
       options: [{ title: '✅ Sim, cancelar', data: true }, { title: '❌ Não', data: false }],
     });
 
-    const selection = await DBOS.recv<{ value: boolean, messageId?: string }>(CATIVEIRO_CANCEL_EVENT);
+    const selection = await recvPrompt<{ value: boolean, messageId?: string }>(CATIVEIRO_CANCEL_EVENT);
     const confirmedMessageId = selection?.messageId ?? messageId;
 
     if (!selection?.value) {

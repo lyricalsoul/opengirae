@@ -1,6 +1,5 @@
-import { DBOS } from '@dbos-inc/dbos-sdk'
 import { UsersDB } from '@girae/database/users'
-import { reply, deleteMsg } from '@girae/common/dbos/messaging'
+import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
 import { error } from '@girae/common/logger'
 import type { IncomingCommand } from '@girae/common/commands/types'
 
@@ -40,7 +39,7 @@ export async function confirmByAuthor(ctx: IncomingCommand, eventName: string, c
     restricted: 'author',
     options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
   })
-  const selection = await DBOS.recv<{ value: boolean, messageId?: string }>(eventName)
+  const selection = await recvPrompt<{ value: boolean, messageId?: string }>(eventName)
   if (selection?.messageId) await deleteMsg(ctx, selection.messageId)
   return !!selection?.value
 }

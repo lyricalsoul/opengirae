@@ -1,8 +1,7 @@
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
-import { DBOS } from '@dbos-inc/dbos-sdk'
-import { reply, deleteMsg, awaitTextReply } from '@girae/common/dbos/messaging'
+import { reply, deleteMsg, awaitTextReply, recvPrompt } from '@girae/common/dbos/messaging'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { EMOJI } from '../../constants'
@@ -158,7 +157,7 @@ export async function runCardWizard(
       editMessageId: messageId,
     })
 
-    const selection = await DBOS.recv<{ value: Action, messageId?: string }>(ACTION_EVENT)
+    const selection = await recvPrompt<{ value: Action, messageId?: string }>(ACTION_EVENT)
     if (!selection) return
     messageId = selection.messageId ?? messageId
 
@@ -179,7 +178,7 @@ export async function runCardWizard(
       const field = selection.value.field
       await reply(ctx, FIELD_PROMPTS[field])
       await awaitTextReply(ctx, TEXT_EVENT)
-      const textReply = await DBOS.recv<{ value: string }>(TEXT_EVENT)
+      const textReply = await recvPrompt<{ value: string }>(TEXT_EVENT)
       if (!textReply?.value) continue
 
       if (field === 'tags') {

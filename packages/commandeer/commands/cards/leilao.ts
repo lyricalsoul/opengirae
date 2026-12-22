@@ -1,6 +1,6 @@
 import { Command, CommandArgument, CommandArgumentType, Page } from '@girae/common/commands'
 import { DBOS } from '@dbos-inc/dbos-sdk'
-import { reply, deleteMsg, pageNavRow, toPageButton } from '@girae/common/dbos/messaging'
+import { reply, deleteMsg, pageNavRow, toPageButton, recvPrompt } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import { AuctionsDB, computeMinimumBid } from '@girae/database/auctions'
 import { resolveCardByIdOrName } from '../../services/commandArguments'
@@ -153,7 +153,7 @@ export default class LeilaoCommand extends Command {
       options: [{ title: '✅ Confirmar', data: true, color: 'success' }, { title: '❌ Cancelar', data: false, color: 'danger' }],
     })
 
-    const confirmSelection = await DBOS.recv<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
+    const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
     if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
     if (!confirmSelection?.value) { await reply(ctx, '_Leilão cancelado_'); return }
 
@@ -222,7 +222,7 @@ export default class LeilaoCommand extends Command {
       options: [{ title: '❌ Cancelar leilão', data: true, color: 'danger' }, { title: '↩️ Voltar', data: false }],
     })
 
-    const confirmSelection = await DBOS.recv<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
+    const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
     if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
     if (!confirmSelection?.value) return
 
@@ -440,7 +440,7 @@ export default class LeilaoCommand extends Command {
       restricted: 'author',
       options: [{ title: '✅ Confirmar', data: true, color: 'success' }, { title: '❌ Cancelar', data: false, color: 'danger' }],
     })
-    const selection = await DBOS.recv<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
+    const selection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
     if (selection?.messageId) await deleteMsg(ctx, selection.messageId)
     return selection?.value ?? false
   }

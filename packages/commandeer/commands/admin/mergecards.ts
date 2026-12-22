@@ -3,7 +3,7 @@ import { DBOS } from '@dbos-inc/dbos-sdk'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
-import { reply } from '@girae/common/dbos/messaging'
+import { reply, recvPrompt } from '@girae/common/dbos/messaging'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import type { IncomingCommand } from '@girae/common/commands/types'
 
@@ -39,7 +39,7 @@ export default class MergeCardsCommand extends Command {
       options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
     })
 
-    const selection = await DBOS.recv<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
+    const selection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
     const confirmedMessageId = selection?.messageId ?? messageId
 
     if (!selection?.value) {

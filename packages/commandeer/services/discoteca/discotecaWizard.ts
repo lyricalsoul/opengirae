@@ -1,6 +1,5 @@
-import { DBOS } from '@dbos-inc/dbos-sdk'
 import { AlbumsEndpointTypes, SongsEndpointTypes } from '@syncfm/applemusic-api'
-import { reply, deleteMsg, awaitTextReply } from '@girae/common/dbos/messaging'
+import { reply, deleteMsg, awaitTextReply, recvPrompt } from '@girae/common/dbos/messaging'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
@@ -79,7 +78,7 @@ export async function runAddFlow(ctx: IncomingCommand, resourceType: 'single' | 
     rows: [...shown.map(() => 1), 1],
   })
 
-  const pick = await DBOS.recv<{ value: PickAction, messageId?: string }>(PICK_EVENT)
+  const pick = await recvPrompt<{ value: PickAction, messageId?: string }>(PICK_EVENT)
   if (!pick) return
   const messageId = pick.messageId ?? pickMessageId
 
@@ -144,7 +143,7 @@ async function runConfirmLoop(
       editMessageId: currentMessageId,
     })
 
-    const selection = await DBOS.recv<{ value: ConfirmAction, messageId?: string }>(CONFIRM_EVENT)
+    const selection = await recvPrompt<{ value: ConfirmAction, messageId?: string }>(CONFIRM_EVENT)
     if (!selection) return null
     currentMessageId = selection.messageId ?? currentMessageId
 
@@ -157,7 +156,7 @@ async function runConfirmLoop(
     if (selection.value.action === 'editName') {
       await reply(ctx, 'Envie o novo nome (texto simples).')
       await awaitTextReply(ctx, NAME_EVENT)
-      const textReply = await DBOS.recv<{ value: string }>(NAME_EVENT)
+      const textReply = await recvPrompt<{ value: string }>(NAME_EVENT)
       if (textReply?.value?.trim()) name = textReply.value.trim()
       continue
     }
@@ -165,7 +164,7 @@ async function runConfirmLoop(
     if (selection.value.action === 'addGenre') {
       await reply(ctx, 'Envie o(s) nome(s) do(s) gênero(s) a adicionar ou remover, separados por vírgula (precisam já existir no catálogo).')
       await awaitTextReply(ctx, ADD_GENRE_EVENT)
-      const textReply = await DBOS.recv<{ value: string }>(ADD_GENRE_EVENT)
+      const textReply = await recvPrompt<{ value: string }>(ADD_GENRE_EVENT)
       const genreNames = textReply?.value?.split(',').map(n => n.trim()).filter(Boolean) ?? []
       const notFound: string[] = []
       for (const genreName of genreNames) {
@@ -185,7 +184,7 @@ async function runConfirmLoop(
     if (selection.value.action === 'linkArtistCard') {
       await reply(ctx, 'Envie o ID ou nome do card do artista.')
       await awaitTextReply(ctx, ARTIST_CARD_EVENT)
-      const textReply = await DBOS.recv<{ value: string }>(ARTIST_CARD_EVENT)
+      const textReply = await recvPrompt<{ value: string }>(ARTIST_CARD_EVENT)
       const raw = textReply?.value?.trim()
       if (raw) {
         const cardOutcome = await resolveCardByIdOrName(raw)
@@ -202,7 +201,7 @@ async function runConfirmLoop(
     if (selection.value.action === 'changeAlbum') {
       await reply(ctx, 'Envie o ID ou nome do álbum a vincular, ou "nenhum" para remover o vínculo.')
       await awaitTextReply(ctx, ALBUM_EVENT)
-      const textReply = await DBOS.recv<{ value: string }>(ALBUM_EVENT)
+      const textReply = await recvPrompt<{ value: string }>(ALBUM_EVENT)
       const raw = textReply?.value?.trim()
       if (raw) {
         if (raw.toLowerCase() === 'nenhum') {
