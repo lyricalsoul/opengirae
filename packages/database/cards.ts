@@ -83,6 +83,8 @@ const selectCardDetails = (client: DrizzleClient) => client
   .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
   .leftJoin(categories, eq(categories.id, subcategories.categoryId));
 
+const ownedOrAuctionedCardIds = (userId: number) => sql`(SELECT ${userCards.cardId} FROM ${userCards} WHERE ${userCards.userId} = ${userId} AND ${userCards.count} > 0 UNION SELECT ${auctions.cardId} FROM ${auctions} WHERE ${auctions.sellerId} = ${userId} AND ${auctions.status} = 'active')`;
+
 export class CardsDB {
   static getCategory = maybeTransaction('getCategory', async (client, id: number) => {
     return await client
@@ -1261,7 +1263,6 @@ export class CardsDB {
     // union of "physically owned" and "currently auctioned by this user" instead of a plain
     // userCards scan - otherwise it'd vanish from this list while the auction is live.
     const inAuctionExpr = sql`EXISTS (SELECT 1 FROM ${auctions} WHERE ${auctions.sellerId} = ${userId} AND ${auctions.cardId} = ${cards.id} AND ${auctions.status} = 'active')`;
-    const ownedOrAuctionedCardIds = sql`(SELECT ${userCards.cardId} FROM ${userCards} WHERE ${userCards.userId} = ${userId} AND ${userCards.count} > 0 UNION SELECT ${auctions.cardId} FROM ${auctions} WHERE ${auctions.sellerId} = ${userId} AND ${auctions.status} = 'active')`;
 
     return await client
       .select({
@@ -1282,7 +1283,7 @@ export class CardsDB {
       .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
       .leftJoin(categories, eq(categories.id, subcategories.categoryId))
       .leftJoin(userCards, and(eq(userCards.cardId, cards.id), eq(userCards.userId, userId)))
-      .where(sql`${cards.id} IN ${ownedOrAuctionedCardIds}`)
+      .where(sql`${cards.id} IN ${ownedOrAuctionedCardIds(userId)}`)
       .orderBy(desc(cards.rarityId), cards.id);
   })
 
@@ -1897,10 +1898,10 @@ export class CardsDB {
       client
         .select({ total: sql<number>`CAST(COUNT(DISTINCT ${subcategories.id}) AS INTEGER)` })
         .from(cards)
-        .leftJoin(userCards, and(eq(userCards.cardId, cards.id), eq(userCards.userId, userId)))
         .innerJoin(cardSubcategories, and(eq(cardSubcategories.cardId, cards.id), eq(cardSubcategories.isMain, true)))
         .innerJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
-        .where(where)
+        // faster than ownedCondition here, but slower in the paginated queries for large collections.
+        .where(and(sql`${cards.id} IN ${ownedOrAuctionedCardIds(userId)}`, cardMatch))
         .then(r => r[0]?.total ?? 0),
     ]);
 
