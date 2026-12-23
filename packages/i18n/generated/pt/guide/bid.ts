@@ -8,7 +8,7 @@ export default {
   "steps": [],
   "tabs": [],
   "after": [
-    "Um lance nos últimos {lastMinutes} minutos dá mais {extraMinutes} ao leilão, e nessa reta final cada lance precisa subir mais.",
+    "Um lance nos últimos {lastMinutes} minutos dá mais {extraMinutes} ao leilão. Nesse fim, o aumento mínimo entre um lance e outro é maior.",
     "Mande `/leilao wish` com o nome de um card e a Giraê avisa quando alguém puser ele em leilão."
   ],
   "chat": {

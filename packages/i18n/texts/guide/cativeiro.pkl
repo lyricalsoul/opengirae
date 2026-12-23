@@ -4,14 +4,14 @@ title { pt = "Abrir um cativeiro"; en = "Opening a cativeiro" }
 before {
   new {
     pt = "Junte cópias do mesmo card e ele vira um cativeiro: 5 se for lendário, 15 se for raro, 30 se for comum. /cativeiros mostra os que você já tem."
-    en = "Pile up copies of one card and it becomes a cativeiro (Portuguese for captivity): 5 copies if it's legendary, 15 if it's rare, 30 if it's common. /cativeiros shows the ones you have."
+    en = "Collect copies of one card and it becomes a cativeiro (Portuguese for captivity): 5 copies if it's legendary, 15 if it's rare, 30 if it's common. /cativeiros shows the ones you have."
   }
   new {
-    pt = "Aí o card é seu para mudar. Responda a uma foto ou a um vídeo com /upload e o ID do card, e a imagem dele muda na sua coleção depois que a equipe aprovar. /emojicard troca a medalha por um emoji."
-    en = "Then you can make the card your own. Reply to a photo or a video with /upload and the card's ID, and its picture changes in your collection once the team approves it. /emojicard swaps the medal for an emoji."
+    pt = "Responda a uma foto ou a um vídeo com /upload e o ID do card, e a imagem dele muda na sua coleção depois que a equipe aprovar. /emojicard troca a medalha por um emoji."
+    en = "Reply to a photo or a video with /upload and the card's ID, and its picture changes in your collection once the team approves it. /emojicard swaps the medal for an emoji."
   }
   new {
-    pt = "Foto precisa ser 3:4. Vídeo pode ser 3:4 ou 9:16, com até 20 MB. Se você ficar com menos cópias que o mínimo, a personalização some."
-    en = "Photos have to be 3:4. Videos can be 3:4 or 9:16, up to 20 MB. If you drop below the minimum number of copies, the customization goes away."
+    pt = "Foto precisa ser 3:4. Vídeo pode ser 3:4 ou 9:16, com até 20 MB. Se você ficar com menos cópias que o mínimo, o card perde a personalização."
+    en = "Photos have to be 3:4. Videos can be 3:4 or 9:16, up to 20 MB. If you drop below the minimum number of copies, the card loses its customization."
   }
 }

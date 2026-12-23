@@ -3,7 +3,7 @@ export default {
   "title": "Entrar no canal",
   "before": [
     "Abra a conversa com a @giraebot no Telegram e entre no canal @canalgirae. Enquanto você não entrar, ela só responde ao /start.",
-    "Dá para girar sozinho, na conversa com ela. Para trocar cards, vá para um grupo em que ela esteja."
+    "Você pode girar ali mesmo, na conversa com ela. Para trocar cards, vá para um grupo em que ela esteja."
   ],
   "steps": [],
   "tabs": [],

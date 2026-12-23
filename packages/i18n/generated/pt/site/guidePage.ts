@@ -3,7 +3,7 @@ export default {
   "title": "Como jogar Giraê",
   "description": "Como girar, trocar cards, dar lance em leilão e usar o mini app da Giraê.",
   "heading": "Como jogar.",
-  "intro": "Para começar, basta entrar no canal e mandar /girar. O resto você lê quando precisar.",
+  "intro": "Entre no canal e mande /girar. Só com isso você já joga.",
   "sections": "Nesta página",
   "allCommands": "Ver todos os comandos",
   "cardsTab": "Aba Cards do mini app, com os cards separados por coleção",

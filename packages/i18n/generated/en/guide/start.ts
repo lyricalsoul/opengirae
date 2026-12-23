@@ -3,7 +3,7 @@ export default {
   "title": "Joining the channel",
   "before": [
     "Open a chat with @giraebot on Telegram and join her channel, @canalgirae. Until you do, she only answers /start.",
-    "You can draw cards alone, in your chat with her. To trade, find a group she's in."
+    "You can draw cards right there, in your chat with her. To trade, find a group she's in."
   ],
   "steps": [],
   "tabs": [],

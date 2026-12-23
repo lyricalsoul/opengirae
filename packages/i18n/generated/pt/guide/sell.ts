@@ -7,7 +7,7 @@ export default {
   "steps": [],
   "tabs": [],
   "after": [
-    "O leilão dura {auctionMinutes} minutos e o card fica guardado até o fim. Se ninguém der lance, ele volta para você sem custo, e dá para leiloar de novo depois de {relistMinutes} minutos.",
+    "O leilão dura {auctionMinutes} minutos e a Giraê guarda o card até o fim. Se ninguém der lance, ele volta para você sem custo, e dá para leiloar de novo depois de {relistMinutes} minutos.",
     "Você pode abrir {auctionsPerDay} leilões por dia. Para desistir de um, `/leilao cancelar` devolve o card a você e as moedas a quem deu lance."
   ],
   "chat": {

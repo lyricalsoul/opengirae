@@ -3,7 +3,7 @@ export default {
   "title": "Girar",
   "before": [
     "Mande /girar, escolha uma categoria e depois uma das coleções que ela sortear. O card que sair é seu.",
-    "Todo mundo começa com {drawLimit} giros e recupera {drawsPerHour} por hora. O giro é gasto na hora em que você escolhe a categoria."
+    "Todo mundo começa com {drawLimit} giros e recupera {drawsPerHour} por hora. Você gasta o giro ao escolher a categoria."
   ],
   "steps": [],
   "tabs": [],

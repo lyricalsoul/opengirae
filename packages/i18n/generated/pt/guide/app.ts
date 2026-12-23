@@ -2,7 +2,7 @@
 export default {
   "title": "Usar o mini app",
   "before": [
-    "O mini app abre dentro do Telegram, sem instalar nada. É mais fácil que o chat para ver a coleção inteira ou mexer em muitos cards. Cada aba tem um comando que leva a ela."
+    "O mini app abre dentro do Telegram, e nele é mais fácil ver a coleção inteira do que no chat. Cada aba abre com um comando."
   ],
   "steps": [],
   "tabs": [
@@ -24,7 +24,7 @@ export default {
     {
       "command": "leilao",
       "name": "Leilão",
-      "text": "Os leilões abertos, com o tempo correndo. Dá para dar lance ali mesmo e acompanhar os seus."
+      "text": "Os leilões abertos e quanto tempo falta para cada um acabar. Dê lances e acompanhe os seus leilões por ali."
     },
     {
       "command": "inv",

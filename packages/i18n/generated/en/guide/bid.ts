@@ -8,7 +8,7 @@ export default {
   "steps": [],
   "tabs": [],
   "after": [
-    "A bid in the last {lastMinutes} minutes adds {extraMinutes} more to the clock, and in that final stretch each bid has to go up by more.",
+    "A bid in the last {lastMinutes} minutes adds {extraMinutes} more to the auction. The minimum raise is also bigger at that point.",
     "Send `/leilao wish` with a card's name and Giraê messages you when someone puts it up."
   ],
   "chat": {

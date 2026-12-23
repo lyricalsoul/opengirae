@@ -3,7 +3,7 @@ export default {
   "title": "Drawing cards",
   "before": [
     "Send /girar, pick a category, then pick one of the collections she offers. The card that comes out is yours.",
-    "Everyone starts with {drawLimit} draws and gets {drawsPerHour} back every hour. Picking a category uses one up."
+    "Everyone starts with {drawLimit} draws and gets {drawsPerHour} back every hour. You spend one when you pick a category."
   ],
   "steps": [],
   "tabs": [],

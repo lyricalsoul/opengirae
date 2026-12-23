@@ -2,7 +2,7 @@
 export default {
   "title": "Using the web app",
   "before": [
-    "The web app opens inside Telegram, with nothing to install. It beats the chat for browsing your whole collection or handling many cards at once. It's in Portuguese for now. Each tab has a command that opens it."
+    "The web app opens inside Telegram, and it's easier to browse your whole collection there than in the chat. Each tab opens with a command. It's in Portuguese for now."
   ],
   "steps": [],
   "tabs": [
@@ -24,7 +24,7 @@ export default {
     {
       "command": "leilao",
       "name": "Leilão (auctions)",
-      "text": "The open auctions, with the clock running. You can bid right there and keep an eye on your own."
+      "text": "The open auctions and how long each one has left. You can bid and follow your own auctions there."
     },
     {
       "command": "inv",

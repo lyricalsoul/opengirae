@@ -7,8 +7,8 @@ before {
     en = "Send /girar, pick a category, then pick one of the collections she offers. The card that comes out is yours."
   }
   new {
-    pt = "Todo mundo começa com {drawLimit} giros e recupera {drawsPerHour} por hora. O giro é gasto na hora em que você escolhe a categoria."
-    en = "Everyone starts with {drawLimit} draws and gets {drawsPerHour} back every hour. Picking a category uses one up."
+    pt = "Todo mundo começa com {drawLimit} giros e recupera {drawsPerHour} por hora. Você gasta o giro ao escolher a categoria."
+    en = "Everyone starts with {drawLimit} draws and gets {drawsPerHour} back every hour. You spend one when you pick a category."
   }
 }
 chat {

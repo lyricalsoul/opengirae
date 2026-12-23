@@ -7,7 +7,7 @@ before {
     en = "Open a chat with @giraebot on Telegram and join her channel, @canalgirae. Until you do, she only answers /start."
   }
   new {
-    pt = "Dá para girar sozinho, na conversa com ela. Para trocar cards, vá para um grupo em que ela esteja."
-    en = "You can draw cards alone, in your chat with her. To trade, find a group she's in."
+    pt = "Você pode girar ali mesmo, na conversa com ela. Para trocar cards, vá para um grupo em que ela esteja."
+    en = "You can draw cards right there, in your chat with her. To trade, find a group she's in."
   }
 }

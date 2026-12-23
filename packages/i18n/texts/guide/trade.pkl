@@ -27,12 +27,12 @@ steps {
     en = "Once the invite is accepted, you both press 💱 Iniciar troca. It opens each person's own chat with Giraê."
   }
   new {
-    pt = "Ali, mande /add com o nome ou o ID do card. Para tirar, /remove. Cada lado oferece até {tradeLimit} cards, e os dois veem a mesa mudar."
-    en = "There, send /add with a card's name or ID, or /remove to take it back. Each side can offer up to {tradeLimit} cards, and you both see the table change."
+    pt = "Ali, mande /add com o nome ou o ID do card. Para tirar, /remove. Cada lado oferece até {tradeLimit} cards, e a imagem da troca muda para os dois."
+    en = "There, send /add with a card's name or ID, or /remove to take it back. Each side can offer up to {tradeLimit} cards, and the trade's picture updates for both of you."
   }
   new {
-    pt = "Quando gostar do que está na mesa, aperte 🤝 Estou pronto."
-    en = "When you like what's on the table, press 🤝 Estou pronto (I'm ready)."
+    pt = "Quando gostar da oferta, aperte 🤝 Estou pronto."
+    en = "When you like the offer, press 🤝 Estou pronto (I'm ready)."
   }
   new {
     pt = "Com os dois prontos, voltem ao grupo e apertem ✅ Finalizar troca. Os cards só mudam de dono depois do segundo clique."

@@ -7,8 +7,8 @@ before {
     en = "/profile shows your profile, or that of whoever you reply to. Change the color with /favcolor, the text with /bio and the featured card with /favcard. Wallpapers and stickers come from /loja."
   }
   new {
-    pt = "Escolha uma música com /favsingle e o perfil vira um vídeo com ela tocando."
-    en = "Pick a song with /favsingle and your profile becomes a video that plays it."
+    pt = "Quando tirar um single na categoria 💽 Discoteca do /girar, marque ele com /favsingle. O perfil vira um vídeo com a música tocando."
+    en = "When you draw a single from the 💽 Discoteca category in /girar, set it with /favsingle. Your profile becomes a video that plays the song."
   }
   new {
     pt = "/privacy esconde dos outros o seu perfil, os seus cards e a sua lista de desejos."

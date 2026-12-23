@@ -6,8 +6,8 @@ export default {
   ],
   "steps": [
     "Com o convite aceito, vocês dois apertam 💱 Iniciar troca. O botão abre a conversa de cada um com a Giraê.",
-    "Ali, mande /add com o nome ou o ID do card. Para tirar, /remove. Cada lado oferece até {tradeLimit} cards, e os dois veem a mesa mudar.",
-    "Quando gostar do que está na mesa, aperte 🤝 Estou pronto.",
+    "Ali, mande /add com o nome ou o ID do card. Para tirar, /remove. Cada lado oferece até {tradeLimit} cards, e a imagem da troca muda para os dois.",
+    "Quando gostar da oferta, aperte 🤝 Estou pronto.",
     "Com os dois prontos, voltem ao grupo e apertem ✅ Finalizar troca. Os cards só mudam de dono depois do segundo clique."
   ],
   "tabs": [],

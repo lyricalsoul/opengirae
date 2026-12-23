@@ -23,7 +23,7 @@ chat {
 }
 after {
   new {
-    pt = "O leilão dura {auctionMinutes} minutos e o card fica guardado até o fim. Se ninguém der lance, ele volta para você sem custo, e dá para leiloar de novo depois de {relistMinutes} minutos."
+    pt = "O leilão dura {auctionMinutes} minutos e a Giraê guarda o card até o fim. Se ninguém der lance, ele volta para você sem custo, e dá para leiloar de novo depois de {relistMinutes} minutos."
     en = "An auction lasts {auctionMinutes} minutes and Giraê holds the card until it ends. If nobody bids, you get it back for free and can list it again after {relistMinutes} minutes."
   }
   new {

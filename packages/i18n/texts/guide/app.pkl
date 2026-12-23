@@ -3,8 +3,8 @@ amends "../../types/Guide.pkl"
 title { pt = "Usar o mini app"; en = "Using the web app" }
 before {
   new {
-    pt = "O mini app abre dentro do Telegram, sem instalar nada. É mais fácil que o chat para ver a coleção inteira ou mexer em muitos cards. Cada aba tem um comando que leva a ela."
-    en = "The web app opens inside Telegram, with nothing to install. It beats the chat for browsing your whole collection or handling many cards at once. It's in Portuguese for now. Each tab has a command that opens it."
+    pt = "O mini app abre dentro do Telegram, e nele é mais fácil ver a coleção inteira do que no chat. Cada aba abre com um comando."
+    en = "The web app opens inside Telegram, and it's easier to browse your whole collection there than in the chat. Each tab opens with a command. It's in Portuguese for now."
   }
 }
 tabs {
@@ -36,8 +36,8 @@ tabs {
     command = "leilao"
     name { pt = "Leilão"; en = "Leilão (auctions)" }
     text {
-      pt = "Os leilões abertos, com o tempo correndo. Dá para dar lance ali mesmo e acompanhar os seus."
-      en = "The open auctions, with the clock running. You can bid right there and keep an eye on your own."
+      pt = "Os leilões abertos e quanto tempo falta para cada um acabar. Dê lances e acompanhe os seus leilões por ali."
+      en = "The open auctions and how long each one has left. You can bid and follow your own auctions there."
     }
   }
   new {

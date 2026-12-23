@@ -6,8 +6,8 @@ export default {
   ],
   "steps": [
     "Once the invite is accepted, you both press 💱 Iniciar troca. It opens each person's own chat with Giraê.",
-    "There, send /add with a card's name or ID, or /remove to take it back. Each side can offer up to {tradeLimit} cards, and you both see the table change.",
-    "When you like what's on the table, press 🤝 Estou pronto (I'm ready).",
+    "There, send /add with a card's name or ID, or /remove to take it back. Each side can offer up to {tradeLimit} cards, and the trade's picture updates for both of you.",
+    "When you like the offer, press 🤝 Estou pronto (I'm ready).",
     "When you're both ready, go back to the group and press ✅ Finalizar troca. The cards change hands on the second click."
   ],
   "tabs": [],
