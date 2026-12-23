@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Bot playground</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#fff, #161616); --talk: light-dark(#f6f6f6, #1c1c1c); --sent: light-dark(#dcdcdc, #3a3a3a);
+  --ink: light-dark(#141414, #ededed); --dim: light-dark(#565656, #b0b0b0); --line: light-dark(#d4d4d4, #383838);
+  --query: light-dark(#0b62c4, #6eb0ff); --bad: light-dark(#b01717, #ff9088); --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box }
+body { margin: 0; height: 100vh; display: grid; grid-template-columns: minmax(360px, 34%) 236px minmax(0, 1fr); background: var(--page); color: var(--ink); font: 14px/1.45 -apple-system, system-ui, sans-serif }
+button, select, input { font: inherit; color: inherit }
+code, pre { font: 12.5px/1.5 var(--mono) }
+.link { border: 0; background: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px }
+:focus-visible { outline: 2px solid var(--query); outline-offset: 1px }
+
+main { background: var(--talk); display: grid; grid-template-rows: 1fr auto; min-height: 0; min-width: 0 }
+#talk { overflow: auto; padding-bottom: 24px }
+#talk > p { padding: 18px 20px; margin: 0; color: var(--dim) }
+.m { padding: 10px 20px; overflow-wrap: anywhere }
+.m header { display: flex; gap: 6px; color: var(--dim) }
+.m header b { font-weight: 600; color: var(--ink) }
+.m header .link { margin-left: auto; opacity: 0 }
+.m:hover header .link, .m header .link:focus-visible { opacity: 1 }
+.m.user { background: var(--sent) }
+.m.user header { color: var(--ink) }
+.m.user .t { font: 14px/1.5 var(--mono) }
+.m.bot { padding: 12px 20px 22px 44px }
+.m.gone .t { text-decoration: line-through; color: var(--dim) }
+.t { white-space: pre-line }
+.t a { color: inherit }
+.t blockquote { margin: 4px 0; padding-left: 12px; border-left: 1px solid var(--dim) }
+.m img, .m video { display: block; max-width: 100%; max-height: 340px; margin: 6px 0 }
+.quote { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px }
+.row button, .row a { border: 1px solid var(--ink); background: var(--page); color: inherit; text-decoration: none; padding: 4px 12px; min-width: 44px; cursor: pointer; text-align: center }
+.row button:hover, .row a:hover { background: var(--ink); color: var(--page) }
+.pop { margin-top: 8px; padding: 8px 10px; background: var(--ink); color: var(--page); white-space: pre-line; width: fit-content }
+
+form { padding: 12px 20px 16px; border-top: 1px solid var(--line) }
+form p { margin: 0 0 8px; color: var(--dim) }
+form p .link { color: var(--ink) }
+form p select, #who { color: var(--ink); background: var(--talk); border: 0; border-bottom: 1px solid var(--dim); padding: 0 }
+#who { width: 170px }
+.in { display: flex; gap: 8px }
+#text { flex: 1; min-width: 0; border: 1px solid var(--dim); background: var(--page); padding: 7px 9px }
+.in button[type=submit] { border: 0; background: var(--ink); color: var(--page); padding: 7px 14px; cursor: pointer }
+#problem { color: var(--bad) }
+
+nav { overflow: auto; padding: 14px 0; border-right: 1px solid var(--line) }
+nav h2 { font-size: 14px; font-weight: 600; margin: 0; padding: 4px 14px }
+nav div + h2 { margin-top: 20px }
+nav button { display: flex; gap: 8px; width: 100%; border: 0; background: none; padding: 4px 14px; text-align: left; cursor: pointer }
+nav button span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+nav button span:last-child { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap }
+nav button.sub { padding-left: 28px }
+nav button:hover { background: var(--talk) }
+nav button.bad span:last-child { color: var(--bad) }
+nav button[aria-current=true], nav button[aria-current=true] span:last-child { background: var(--ink); color: var(--page) }
+
+#out { overflow: auto; padding: 16px 26px 60px }
+h1 { font-size: 19px; font-weight: 600; margin: 0; overflow-wrap: anywhere }
+.by { color: var(--dim); margin: 2px 0 0 }
+.by .link { color: var(--ink) }
+.why { color: var(--bad); font-weight: 600; margin: 12px 0 0 }
+h3 { font-size: 14px; font-weight: 600; margin: 24px 0 4px }
+table { border-collapse: collapse; width: 100% }
+td, th { padding: 4px 12px 4px 0; vertical-align: top; text-align: left; font-weight: 400 }
+th { color: var(--dim) }
+.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+.flow { table-layout: fixed }
+.flow td:nth-child(1) { width: 136px }
+.flow td:nth-child(2) { overflow-wrap: anywhere }
+.flow td:nth-child(3) { width: 84px }
+.flow td:nth-child(4) { width: 32%; padding-right: 0 }
+.w { height: 12px; margin-top: 4px; position: relative }
+.w i { position: absolute; height: 100%; min-width: 2px; background: var(--ink) }
+.w i.wait { background: none; border: 1px solid var(--dim) }
+.w i.query { background: var(--query) }
+.w i.bad { background: var(--bad) }
+tr.bad { color: var(--bad) }
+.facts td:first-child { width: 150px; color: var(--dim) }
+.facts td:last-child { overflow-wrap: anywhere }
+pre { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere }
+.key { color: var(--dim); margin: 8px 0 0 }
+.key i { display: inline-block; width: 14px; height: 9px; margin: 0 5px 0 12px; background: var(--ink) }
+.key i:first-child { margin-left: 0; background: none; border: 1px solid var(--dim) }
+.key i.query { background: var(--query) }
+</style>
+
+<main>
+  <div id="talk"></div>
+  <form>
+    <p>Send as <input id="who" list="people" aria-label="User, by name or id" placeholder="name or id" autocomplete="off"><datalist id="people"></datalist>
+      in <select id="where" aria-label="Chat"><option value="group">the group<option value="dm">a direct message<option value="staff">the staff group</select></p>
+    <p id="extra" hidden></p>
+    <p id="problem" role="alert" hidden></p>
+    <div class="in">
+      <input id="text" aria-label="Message" list="commands" placeholder="/command or text" autocomplete="off"><datalist id="commands"></datalist>
+      <button type="button" class="link" id="attach">Attach</button><input type="file" id="file" accept="image/*,video/*" hidden>
+      <button type="submit">Send</button>
+    </div>
+  </form>
+</main>
+<nav aria-label="Inspect"></nav>
+<section id="out"></section>
+
+<script>
+const $ = s => document.querySelector(s)
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const code = s => `<code>${esc(s)}</code>`
+const list = (items, f = esc) => items.length ? items.map(f).join('<br>') : 'none'
+const ms = n => n < 10 && n % 1 ? `${n.toFixed(1)} ms` : n < 10000 ? `${Math.round(n)} ms` : `${Math.round(n / 1000)} s`
+const span = s => s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`
+
+let state = { messages: [], events: [] }, sys, commands = [], people = []
+let me = JSON.parse(localStorage.me ?? 'null'), view, picked, replyTo, file, pinned = false
+
+// message text may hold anything a user typed, so only telegram's own tags get through
+const TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'INS', 'S', 'STRIKE', 'DEL', 'CODE', 'PRE', 'BLOCKQUOTE', 'A'])
+function safe(html, into) {
+  const copy = (from, to) => {
+    for (const node of from.childNodes) {
+      if (node.nodeType === 3) to.append(node.data)
+      else if (node.nodeType === 1) {
+        const allowed = TAGS.has(node.tagName) ? document.createElement(node.tagName) : document.createElement('span')
+        const href = node.getAttribute('href')
+        if (/^(https?|tg):/i.test(href ?? '')) Object.assign(allowed, { href, target: '_blank', rel: 'noreferrer' })
+        copy(node, allowed)
+        to.append(allowed)
+      }
+    }
+  }
+  copy(new DOMParser().parseFromString(html, 'text/html').body, into)
+}
+
+const plain = html => new DOMParser().parseFromString(html, 'text/html').body.textContent
+
+function drawMessage(m) {
+  const el = document.createElement('article')
+  el.className = `m ${m.from}${m.deleted ? ' gone' : ''}`
+  el.dataset.event = m.event ?? ''
+  el.dataset.id = m.id
+  // a reply to the command right above it, in the same chat, goes without saying
+  const event = state.events.find(x => x.id === m.event)
+  const target = state.messages.find(x => x.id === m.replyTo && (m.from === 'user' || x.event !== m.event))
+  const elsewhere = m.from === 'user' || m.chat !== event?.chat
+  const media = m.media && { photo: `<img src="${esc(m.media.url)}" alt="">`, video: `<video src="${esc(m.media.url)}" controls muted></video>`, audio: `<audio src="${esc(m.media.url)}" controls></audio>` }[m.media.kind]
+  el.innerHTML = `<header><span><b>${m.from === 'bot' ? 'Bot' : esc(m.name)}</b>${elsewhere ? ` in ${esc(m.chat)}` : ''}${m.deleted ? ', deleted' : m.edited ? ', edited' : ''}</span>${m.deleted ? '' : '<button class="link" data-reply>Reply</button>'}</header>
+    ${target ? `<div class="quote">to: ${esc(plain(target.html).slice(0, 80) || 'attachment')}</div>` : ''}${media ?? ''}${m.media?.title ? `<div>${esc(m.media.title)}</div>` : ''}<div class="t"></div>
+    ${(m.deleted ? [] : m.buttons ?? []).map(row => `<div class="row">${row.map(b => b.url ? `<a href="${esc(/^(https?|tg):/i.test(b.url) ? b.url : '#')}" target="_blank" rel="noreferrer">${esc(b.text)}</a>` : `<button data-click="${esc(b.data)}" title="${esc(b.data)}">${esc(b.text)}</button>`).join('')}</div>`).join('')}
+    ${m.popup ? `<div class="pop" role="status">${esc(m.popup)}</div>` : ''}`
+  safe(m.html, el.querySelector('.t'))
+  return el
+}
+
+const drawn = new Map()
+function drawTalk() {
+  const talk = $('#talk'), atEnd = talk.scrollHeight - talk.scrollTop - talk.clientHeight < 60
+  if (!state.messages.length) {
+    drawn.clear()
+    return talk.innerHTML = '<p>Pick a user and send a command. It runs on your local database, and nothing reaches Telegram.</p>'
+  }
+  talk.querySelector(':scope > p')?.remove()
+  const ids = new Set(state.messages.map(m => m.id))
+  for (const [id, d] of drawn) if (!ids.has(id)) { d.el.remove(); drawn.delete(id) }
+  // a message is only drawn again when it changed, so images and videos don't blink
+  for (const m of state.messages) {
+    const key = JSON.stringify(m), old = drawn.get(m.id)
+    if (old?.key === key) continue
+    const el = drawMessage(m)
+    old ? old.el.replaceWith(el) : talk.append(el)
+    drawn.set(m.id, { key, el })
+    for (const img of el.querySelectorAll('img')) img.onload = () => { if (atEnd) talk.scrollTop = 1e9 }
+  }
+  if (atEnd) talk.scrollTop = 1e9
+}
+
+const facts = rows => `<table class="facts">${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`
+const table = (head, rows) => `<table><tr>${head.map((h, i) => `<th class="${i ? 'n' : ''}">${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${i ? 'n' : ''}">${c}</td>`).join('')}</tr>`).join('')}</table>`
+const total = e => Math.max(0, ...e.rows.map(r => r.start + r.ms))
+const kids = e => state.events.filter(x => x.parent === e.id)
+
+function eventPage(e) {
+  const T = total(e) || 1
+  const rows = e.rows.toSorted((a, b) => a.start - b.start || b.ms - a.ms)
+  return `<h1>${e.parent ? `${esc(e.who)} clicked ${esc(e.title)}` : esc(e.title)}</h1>
+    <p class="by">${e.parent ? '' : `${esc(e.who)}, `}in ${esc(e.chat)}, ${ms(total(e))}. ${e.again ? '<button class="link" data-again>Run again</button>' : ''}</p>
+    ${e.error ? `<p class="why">${esc(e.error)}</p>` : ''}
+    <h3>What happened</h3>
+    ${rows.length ? `<table class="flow">${rows.map(r => `<tr class="${r.kind === 'bad' ? 'bad' : ''}"><td>${esc(r.what)}</td><td>${esc(r.detail)}</td><td class="n">${ms(r.ms)}</td><td><div class="w"><i class="${r.kind ?? ''}" style="left:${Math.min(99, r.start / T * 100)}%;width:${r.ms / T * 100}%"></i></div></td></tr>`).join('')}</table>
+    <p class="key"><i></i>waiting<i></i>running<i class="query"></i>database</p>` : '<p>Nothing yet.</p>'}
+    ${e.sent.length ? `<h3>Sent to the answerer</h3>${e.sent.map(s => `<pre>${esc(JSON.stringify(s, null, 2))}</pre>`).join('')}` : ''}`
+}
+
+function commandPage(name) {
+  const c = commands.find(c => c.name === name)
+  if (!c) return '<h1>No command</h1><p class="by">This event did not match a command.</p>'
+  return `<h1>/${esc(c.name)}</h1><p class="by">${esc(c.description)}</p><h3>About</h3>${facts([
+    ['Usage', c.usage ? code(c.usage) : 'not written'],
+    ['Aliases', c.aliases.length ? c.aliases.map(a => code('/' + a)).join(', ') : 'none'],
+    ['Arguments', list(c.args)],
+    ['Guards', c.guards.length ? c.guards.map(code).join(', ') : 'none, anyone can use it'],
+    ['Workflow', c.workflow ? 'yes, survives a restart' : 'no'],
+    ['Page handlers', list(c.pages, p => `${code(p.name)}${p.restricted ? ', only for who sent the command' : ''}`)],
+    ['Popup handlers', list(c.quickViews, code)],
+    ['Category', esc(c.category)],
+    ['File', code(c.file)],
+  ])}${c.subcommands.length ? `<h3>Subcommands</h3>${facts(c.subcommands.map(s => [esc(s.name), [esc(s.description), ...s.args.map(esc), ...(s.workflow ? ['runs as a workflow'] : [])].join('<br>')]))}` : ''}`
+}
+
+const PARTS = {
+  commandeer: ['Commandeer', () => 'running', ({ commandeer: c }) => facts([
+    ['Running for', `${span(c.uptime)}, process ${c.pid}`], ['Code', c.commit ? code(c.commit) : 'unknown'], ['Loaded', `${c.commands} commands`],
+  ]) + '<h3>Workers</h3>' + table(['', 'Busy', 'At once', 'Done', 'Failed'], c.workers.map(w => [w.name, w.busy, w.atOnce, w.done, w.failed])) + `<h3>Log</h3><pre>${esc(c.log.slice(-60).join('\n'))}</pre>`],
+  queues: ['Queues', s => { const n = s.queues.counts.reduce((a, q) => a + q.waiting + q.prioritized + q.active + q.delayed, 0); return n ? `${n} jobs` : 'empty' }, ({ queues: q }) => facts([
+    ['Server', code(q.server)], ['Suffix', `${code(q.suffix)}, separate from the dev bot`],
+  ]) + '<h3>Jobs</h3>' + table(['', 'Waiting', 'Running', 'Retrying', 'Failed'], q.counts.map(c => [c.name, c.waiting + c.prioritized, c.active, c.delayed, c.failed]))],
+  workflows: ['Workflows', s => s.workflows.length ? `${s.workflows.length} open` : 'none', ({ workflows: w }) => w.length ? w.map(f => `<h3>${esc(f.name)}</h3>` + facts([
+    ['Id', code(f.id)],
+    ['Waiting for', f.asked.length ? f.asked.map(a => `${code(a.event)}, from ${esc(a.people.join(' or '))}`).join('<br>') : 'text, or still running'],
+    ['Buttons expire in', f.secondsLeft > 0 ? span(f.secondsLeft) : 'no buttons open'],
+    ['Finished steps', f.steps.length ? f.steps.map(code).join(', ') : 'none'],
+  ])).join('') : '<p>No workflow is open.</p>'],
+  database: ['Database', s => s.database.pending ? 'behind' : 'local', ({ database: d }) => facts([
+    ['Server', code(d.server)], ['Connections', `${d.busy} busy, ${d.open} open, ${d.max} at most`],
+    ['Migrations', d.pending === null ? 'could not read them' : d.pending ? `${d.pending} not applied, run ${code('bun run db:migrate')}` : 'all applied'],
+  ]) + '<h3>Slowest queries since it started</h3>' + (d.queries.length ? table(['', 'Calls', 'Average', 'Slowest'], d.queries.map(q => [code(q.name), q.calls, ms(q.average), ms(q.max)])) : '<p>None yet.</p>')],
+  images: ['Image generator', s => !s.images.server ? 'not set' : s.images.engine ? 'running' : 'no answer', ({ images: i }) => facts([
+    ['Server', i.server ? code(i.server) : `none, set ${code('DITTO_URL')}`], ['Engine', esc(i.engine ?? 'no answer')], ['Themes', list(i.themes, code)],
+  ])],
+}
+
+let lastNav, lastOut
+function drawSide() {
+  if (!pinned || !view) {
+    const latest = state.events.at(-1)
+    if (latest) view = picked = latest.id
+  }
+  const event = state.events.find(e => e.id === picked)
+  const item = (id, a, b, cls = '') => `<button class="${cls}" data-view="${id}" aria-current="${id === view}"><span>${esc(a)}</span><span>${esc(b)}</span></button>`
+  const row = e => item(e.id, e.parent ? `${e.who} ${e.title}` : e.title, e.flag ?? (e.waiting ? 'waiting' : ms(total(e))), `${e.parent ? 'sub ' : ''}${e.flag && !['refused', 'ignored'].includes(e.flag) ? 'bad' : ''}`)
+  const nav = `<h2>Events</h2><div>${state.events.filter(e => !e.parent).map(e => [e, ...kids(e)].map(row).join('')).join('') || '<button disabled><span>none yet</span><span></span></button>'}</div>
+    ${event?.command ? `<h2>Command</h2><div>${item('command', '/' + event.command, 'info')}</div>` : ''}
+    <h2>System</h2><div>${Object.entries(PARTS).map(([id, [name, status]]) => item(id, name, sys ? status(sys) : '')).join('')}</div>`
+  if (nav !== lastNav) {
+    const focused = document.activeElement?.dataset?.view
+    $('nav').innerHTML = lastNav = nav
+    if (focused) $(`nav [data-view="${focused}"]`)?.focus()
+  }
+  const out = PARTS[view] ? `<h1>${PARTS[view][0]}</h1>${sys ? PARTS[view][2](sys) : ''}` : view === 'command' ? commandPage(event?.command) : state.events.some(e => e.id === view) ? eventPage(state.events.find(e => e.id === view)) : ''
+  if (out !== lastOut) $('#out').innerHTML = lastOut = out
+}
+
+function show(id) {
+  view = id
+  if (state.events.some(e => e.id === id)) picked = id
+  // stay on what was picked, and go back to following along once that is the newest event
+  pinned = id !== state.events.at(-1)?.id
+  $('#out').scrollTop = 0
+  drawSide()
+}
+
+function problem(text) { $('#problem').hidden = !text; $('#problem').textContent = text ?? '' }
+
+async function call(path, body, headers = { 'content-type': 'application/json' }) {
+  const res = await fetch(path, { method: 'POST', headers, body: body instanceof File ? body : JSON.stringify(body) }).catch(() => null)
+  const data = await res?.json().catch(() => null)
+  problem(res?.ok ? '' : data?.error ?? 'The playground is not running. Start it with: bun run playground')
+  if (res?.ok && data.event && !PARTS[view]) pinned = false
+  return res?.ok ? data : null
+}
+
+function drawExtra() {
+  const parts = [replyTo && `replying to "${esc(plain(replyTo.html).slice(0, 40) || 'attachment')}"`, file && `with ${esc(file.name)}`].filter(Boolean)
+  $('#extra').hidden = !parts.length
+  $('#extra').innerHTML = `${parts.join(', ')} <button type="button" class="link" id="drop">Remove</button>`
+}
+
+const label = u => `${u.name} (${u.id})`
+async function search(q) {
+  people = await fetch('/users?q=' + encodeURIComponent(q)).then(r => r.ok ? r.json() : [], () => [])
+  $('#people').innerHTML = people.map(u => `<option value="${esc(label(u))}">${u.admin ? 'admin' : ''}</option>`).join('')
+}
+
+let typing
+$('#who').oninput = e => {
+  const match = people.find(u => label(u) === e.target.value)
+  if (match) { me = match; localStorage.me = JSON.stringify(me); return }
+  clearTimeout(typing)
+  typing = setTimeout(() => search(e.target.value), 150)
+}
+$('#who').onfocus = e => { e.target.value = ''; search('') }
+$('#who').onblur = e => { e.target.value = me ? label(me) : '' }
+$('#where').value = localStorage.where ?? 'group'
+$('#where').onchange = e => { localStorage.where = e.target.value }
+$('#attach').onclick = () => $('#file').click()
+$('#file').onchange = async e => {
+  const picked = e.target.files[0]
+  e.target.value = ''
+  if (!picked) return
+  const saved = await call('/upload', picked, { 'content-type': picked.type })
+  if (saved) { file = { ...saved, name: picked.name }; drawExtra() }
+}
+
+$('form').onsubmit = async e => {
+  e.preventDefault()
+  const text = $('#text').value
+  if (!text.trim() && !file) return
+  if (!me) return problem('Pick a user first')
+  const { name, ...attachment } = file ?? {}
+  if (await call('/send', { user: me.platformId, chat: $('#where').value, text, file: file && attachment, replyTo: replyTo?.id })) {
+    $('#text').value = ''
+    replyTo = file = undefined
+    drawExtra()
+    $('#talk').scrollTop = 1e9
+  }
+}
+
+document.onclick = e => {
+  const on = s => e.target.closest(s)
+  const article = on('article')
+  if (on('[data-click]')) return me ? call('/click', { user: me.platformId, message: article.dataset.id, data: on('[data-click]').dataset.click }) : problem('Pick a user first')
+  if (on('[data-reply]')) { replyTo = state.messages.find(m => m.id === article.dataset.id); drawExtra(); return $('#text').focus() }
+  if (on('#drop')) { replyTo = file = undefined; return drawExtra() }
+  if (on('[data-again]')) return call('/send', state.events.find(x => x.id === view).again)
+  if (on('[data-view]')) return show(on('[data-view]').dataset.view)
+  if (article?.dataset.event && !on('a, video, audio') && !getSelection().toString()) show(article.dataset.event)
+}
+
+async function refreshSystem() {
+  if (!document.hidden) {
+    sys = await fetch('/system').then(r => r.ok ? r.json() : undefined, () => undefined)
+    drawSide()
+  }
+  setTimeout(refreshSystem, 2000)
+}
+
+const loadCommands = async () => {
+  commands = await fetch('/commands').then(r => r.ok ? r.json() : [], () => [])
+  $('#commands').innerHTML = commands.map(c => `<option value="/${esc(c.name)}">${esc(c.description)}</option>`).join('')
+}
+
+function connect() {
+  const events = new EventSource('/events')
+  events.onopen = () => { problem(''); loadCommands(); if (!me) search('').then(() => { if (people[0]) { me = people[0]; $('#who').value = label(me) } }) }
+  events.onmessage = e => { state = JSON.parse(e.data); drawTalk(); drawSide() }
+  // a 503 while it restarts closes the stream for good, so reconnect by hand
+  events.onerror = () => { events.close(); setTimeout(connect, 700) }
+}
+
+if (me) $('#who').value = label(me)
+drawTalk()
+drawSide()
+connect()
+refreshSystem()
+</script>
+</html>

@@ -25,6 +25,39 @@ and reproduce the issue again. Use a Telegram message ID, chat ID, user ID,
 or a DBOS workflow UUID (visible in `commandeer`'s startup/recovery logs) as
 the search term.
 
+## The playground
+
+```sh
+bun run playground
+```
+
+Opens a local page at `http://localhost:4500` (`PLAYGROUND_PORT` changes it)
+where you send commands and click buttons as any Telegram user in the local
+database, and see the timings, queries, payloads and command info behind each
+one. Reach for it to try a command by hand without a Telegram bot. Nothing it
+sends reaches Telegram or Discord, but **commands really run on your local
+database**.
+
+It lives in `packages/tests/playground/` and is one process running the real
+`commandeer` and `answerer` code:
+
+- `env.ts` refuses to start unless Postgres and Redis are on localhost, and
+  gives the process its own queue suffix, DBOS system database
+  (`..._playground`), fake bot tokens and a temp folder in place of S3.
+- `telegram.ts` replaces the one function every `TelegramClient` sends
+  through, and rejects what Telegram rejects (text over 4096 characters,
+  buttons over 64 bytes, unknown tags, edits that change nothing). A new
+  Telegram method used by the bot has to be added to `METHODS` there.
+- `trace.ts` records timings by wrapping `registerTransaction`,
+  `DBOS.startWorkflow`, `Queue.add` and the workers' processors from outside.
+  Nothing in the bot knows about it, so load order matters: queries only show
+  up if `traceQueries` runs before the `*DB` classes are imported.
+
+It does not run the cron jobs, Discord formatting or anything
+`telegram-inbound` does before queueing (mention stripping, topics, avatars).
+History is kept in memory and is gone on restart, and `--watch` restarts it on
+every code change.
+
 ## Logging
 
 `packages/common/logger.ts` — `info`/`warn`/`error`/`debug(namespace,

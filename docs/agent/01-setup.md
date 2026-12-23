@@ -114,6 +114,9 @@ file change):
 - `dev:commandeer` (port 8082)
 - `dev:answerer` (port 8083)
 
+No bot token at hand? `bun run playground` runs commands from a local page
+instead, see `05-debugging.md`.
+
 Only testing one platform? `dev:telegram-all` / `dev:discord-all` skip the
 other inbounder. See `02-architecture.md` for what each process actually does.
 

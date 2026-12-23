@@ -39,6 +39,7 @@
     "dev:telegram-inbound": "PORT=8081 bun --watch packages/telegram-inbound/index.ts",
     "dev:commandeer": "PORT=8082 bun --watch packages/commandeer/index.ts",
     "commands:sync": "bun packages/commandeer/scripts/setMyCommands.ts",
+    "playground": "bun --watch packages/tests/playground/index.ts",
     "investigate": "bun packages/tests/scripts/investigate.ts",
     "traffic": "bun packages/tests/scripts/trafficAnalysis.ts",
     "dev:answerer": "PORT=8083 bun --watch packages/answerer/index.ts"
