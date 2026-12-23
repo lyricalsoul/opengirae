@@ -9,6 +9,9 @@ export const STARTING_DRAWS = 24;
 export const DRAWS_PER_HOUR = 2;
 export const MONTHLY_STREAK_DRAWS = 2;
 export const MAX_ITEMS_PER_TRADE_SIDE = 3;
+export const MIN_PIX_COINS = 1000;
+export const REFUND_WINDOW_MS = 60 * 60 * 1000;
+export const DRAW_TIMEOUT_SECONDS = 15 * 60;
 export const TRADE_TIMEOUT_SECONDS = 30 * 60;
 // one of each a day, in this order
 export const GIRO_PACKAGE_TIERS = [

@@ -1,7 +1,8 @@
 import { test, expect, describe, beforeAll, afterAll, beforeEach } from "bun:test";
 import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
-import { VanitiesDB, REFUND_WINDOW_MS } from "@girae/database/vanities";
+import { REFUND_WINDOW_MS } from "@girae/database/constants";
+import { VanitiesDB } from "@girae/database/vanities";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { boughtItems } from "@girae/database/schemas/vanities";

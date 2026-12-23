@@ -1,3 +1,4 @@
+import { REFUND_WINDOW_MS } from "./constants";
 import { isUniqueViolation } from "./errors";
 import { maybeTransaction } from "./decorators";
 import { storeItems, boughtItems, type storeItemTypes } from "./schemas/vanities";
@@ -7,7 +8,6 @@ import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, sql } from "
 
 type StoreItemType = (typeof storeItemTypes.enumValues)[number]
 
-export const REFUND_WINDOW_MS = 60 * 60 * 1000
 
 export class VanitiesDB {
   static listAllStoreItems = maybeTransaction('listAllStoreItems', async (client) => {

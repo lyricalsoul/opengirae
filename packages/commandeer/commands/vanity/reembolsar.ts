@@ -1,6 +1,7 @@
 import { Command, CommandArgument, CommandArgumentType } from '@girae/common/commands'
 import { DBOS } from '@dbos-inc/dbos-sdk'
-import { VanitiesDB, REFUND_WINDOW_MS } from '@girae/database/vanities'
+import { REFUND_WINDOW_MS } from '@girae/database/constants'
+import { VanitiesDB } from '@girae/database/vanities'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
 import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'

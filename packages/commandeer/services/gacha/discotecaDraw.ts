@@ -2,6 +2,7 @@ import { DBOS } from '@dbos-inc/dbos-sdk'
 import { GachaLogic } from '@girae/database/gacha'
 import { DiscotecaDB } from '@girae/database/discoteca'
 import { UsersDB } from '@girae/database/users'
+import { DRAW_TIMEOUT_SECONDS } from '@girae/database/constants'
 import { reply, buildInteractiveButtons } from '@girae/common/dbos/messaging'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
@@ -11,7 +12,6 @@ import { outOfDrawsMessage } from './outOfDraws'
 import type { IncomingCommand } from '@girae/common/commands/types'
 
 const GENRE_SELECTED_EVENT = 'discotecaGenreSelected'
-const SELECTION_TIMEOUT_SECONDS = 15 * 60
 const SELECTION_EXPIRED_MESSAGE = '⏱ Sua seleção expirou. Use /girar novamente.'
 const GENRES_PER_TYPE = 3
 
@@ -74,7 +74,7 @@ export async function runDiscotecaDraw(
     buttons: buildInteractiveButtons(ctx.workflowIDToBeAssigned, GENRE_SELECTED_EVENT, options, rows),
   })
 
-  const genreSelection = await DBOS.recv<{ value: number, messageId?: string }>(GENRE_SELECTED_EVENT, SELECTION_TIMEOUT_SECONDS)
+  const genreSelection = await DBOS.recv<{ value: number, messageId?: string }>(GENRE_SELECTED_EVENT, DRAW_TIMEOUT_SECONDS)
   if (!genreSelection?.value) {
     await reply(ctx, SELECTION_EXPIRED_MESSAGE)
     return

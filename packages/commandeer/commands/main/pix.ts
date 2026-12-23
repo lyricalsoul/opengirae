@@ -1,6 +1,7 @@
 import { Command, CommandArgument, CommandArgumentType } from '@girae/common/commands'
 import { DBOS } from '@dbos-inc/dbos-sdk'
 import { UsersDB } from '@girae/database/users'
+import { MIN_PIX_COINS } from '@girae/database/constants'
 import { AuditDB } from '@girae/database/audit'
 import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
 import { buildCtx } from '../../services/syntheticCtx'
@@ -10,7 +11,6 @@ import { mention } from '@girae/common/utilities/mention'
 import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'pix:confirm'
-const MIN_AMOUNT = 1000
 
 export default class PixCommand extends Command {
   static override info = {
@@ -69,8 +69,8 @@ export default class PixCommand extends Command {
       await reply(ctx, '💳 Pix recusado, sem coca hoje…')
       return
     }
-    if (amount < MIN_AMOUNT) {
-      await reply(ctx, `🏦 Seu banco não autoriza pix menor que **${MIN_AMOUNT.toLocaleString('pt-BR')} moedas**`)
+    if (amount < MIN_PIX_COINS) {
+      await reply(ctx, `🏦 Seu banco não autoriza pix menor que **${MIN_PIX_COINS.toLocaleString('pt-BR')} moedas**`)
       return
     }
 

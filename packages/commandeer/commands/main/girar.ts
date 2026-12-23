@@ -1,6 +1,7 @@
 import { Command, Subcommand, Page } from '@girae/common/commands'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
+import { DRAW_TIMEOUT_SECONDS } from '@girae/database/constants'
 import { EconomyDB } from '@girae/database/economy'
 import { SettingsDB } from '@girae/database/settings'
 import { GachaLogic } from '@girae/database/gacha'
@@ -16,7 +17,6 @@ import { runDiscotecaDraw } from '../../services/gacha/discotecaDraw'
 import { emitCardsNew } from '../../loaders/hooks'
 import { commandText, subText } from '../../services/commandText'
 
-const SELECTION_TIMEOUT_SECONDS = 15 * 60
 const SELECTION_EXPIRED_MESSAGE = '⏱ Sua seleção expirou. Use /girar novamente.'
 
 export default class GirarCommand extends Command {
@@ -90,7 +90,7 @@ export default class GirarCommand extends Command {
         buttons: buildInteractiveButtons(ctx.workflowIDToBeAssigned, GirarCommand.CATEGORY_SELECTED_EVENT, categoryOptions, categoryRows),
       })
 
-      const categorySelection = await DBOS.recv<{ value: number, messageId?: string }>(GirarCommand.CATEGORY_SELECTED_EVENT, SELECTION_TIMEOUT_SECONDS)
+      const categorySelection = await DBOS.recv<{ value: number, messageId?: string }>(GirarCommand.CATEGORY_SELECTED_EVENT, DRAW_TIMEOUT_SECONDS)
       if (!categorySelection?.value) {
         await reply(ctx, SELECTION_EXPIRED_MESSAGE)
         return
@@ -145,7 +145,7 @@ export default class GirarCommand extends Command {
         buttons: buildInteractiveButtons(ctx.workflowIDToBeAssigned, GirarCommand.SUBCATEGORY_SELECTED_EVENT, subcategoryOptions, subcategoryRows),
       })
 
-      const subcategorySelection = await DBOS.recv<{ value: number, messageId?: string }>(GirarCommand.SUBCATEGORY_SELECTED_EVENT, SELECTION_TIMEOUT_SECONDS)
+      const subcategorySelection = await DBOS.recv<{ value: number, messageId?: string }>(GirarCommand.SUBCATEGORY_SELECTED_EVENT, DRAW_TIMEOUT_SECONDS)
       if (!subcategorySelection?.value) {
         await reply(ctx, SELECTION_EXPIRED_MESSAGE)
         return

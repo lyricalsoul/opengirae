@@ -4,7 +4,8 @@ import { db } from "../../index";
 import { users, userProfiles } from "../../schemas/users";
 import { boughtItems } from "../../schemas/vanities";
 import { eq } from "drizzle-orm";
-import { VanitiesDB, REFUND_WINDOW_MS } from "../../vanities";
+import { REFUND_WINDOW_MS } from "../../constants";
+import { VanitiesDB } from "../../vanities";
 import { EconomyDB } from "../../economy";
 
 describe("VanitiesDB.refundItem / getRefundableItems", () => {
