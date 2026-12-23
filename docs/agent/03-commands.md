@@ -187,6 +187,11 @@ fill(pick(t.daily.days, count), { count })                            // pick: o
 - `services/` never imports from `commands/`: the loader is still importing those, and the cycle breaks at startup.
 - Say "card" and "coleção", never "carta", "personagem" or "subcategoria", and write like someone talking: "não deu
   para", not "não foi possível"; no "com sucesso".
+- An id typed by a person goes through `toId` (`services/commandArguments.ts`), never a bare `parseInt`: ids are 32-bit and
+  postgres fails the whole query on a bigger one. `CommandArgumentType`s do it already.
+- A command that throws, workflow or not, is logged and answered with `common.error` by `services/commands.ts`. Don't catch
+  just to say that something went wrong.
+- Staff commands that set an image share `updateImage` (`services/staffImage.ts`).
 - Button data holds 64 bytes in Telegram, counting the handler, page and user id of a `@Page`: pass ids, not text.
 - Escape values with `escapeMarkdown()` before `fill`, which doesn't. Names from the database aren't translated.
 

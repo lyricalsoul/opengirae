@@ -6,7 +6,7 @@ import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
 import { UsersDB } from '@girae/database/users'
 import { AuctionsDB, computeMinimumBid, type AuctionBidError, type AuctionCreateError } from '@girae/database/auctions'
 import { MAX_AUCTIONS_PER_DAY } from '@girae/database/auctionRules'
-import { resolveCardByIdOrName } from '../../services/commandArguments'
+import { resolveCardByIdOrName, toId } from '../../services/commandArguments'
 import { getBotUsername } from '../../services/botInfo'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
@@ -120,7 +120,7 @@ export default class LeilaoCommand extends Command {
     if (first === 'cancelar') { await LeilaoCommand.handleCancel(ctx, tokens[1]); return }
     if (first === 'lance') { await LeilaoCommand.handleBid(ctx, tokens[1], tokens[2]); return }
     if (first === 'wish') { await LeilaoCommand.handleWish(ctx, tokens.slice(1)); return }
-    if (/^\d+$/.test(first)) { await LeilaoCommand.handleShow(ctx, parseInt(first, 10)); return }
+    if (/^\d+$/.test(first)) { await LeilaoCommand.handleShow(ctx, toId(first)); return }
 
     await replyUsage(ctx, LeilaoCommand.info)
   }
@@ -165,7 +165,7 @@ export default class LeilaoCommand extends Command {
     const texts = t.auction.cancel
 
     if (idRaw && !/^\d+$/.test(idRaw)) { await reply(ctx, usageOf(ctx, 'cancel')); return }
-    let id = parseInt(idRaw ?? '', 10)
+    let id = toId(idRaw ?? '')
     if (!idRaw) {
       const active = await AuctionsDB.listActiveAuctions({ sellerId: user.id, status: 'active' })
       if (active.total === 0) { await reply(ctx, texts.none); return }
@@ -198,7 +198,7 @@ export default class LeilaoCommand extends Command {
 
   private static async handleBid(ctx: IncomingCommand, auctionIdRaw?: string, amountRaw?: string) {
     if (!/^\d+$/.test(auctionIdRaw ?? '')) { await reply(ctx, usageOf(ctx, 'bid')); return }
-    const id = parseInt(auctionIdRaw!, 10)
+    const id = toId(auctionIdRaw!)
     const say = repliesIn(ctx.locale)
     const { t, num } = say
     const texts = t.auction.bid

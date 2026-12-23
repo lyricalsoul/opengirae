@@ -12,7 +12,7 @@ import { buildFilterArg, filterAdviceText, filterButtonsRow, parseFilterArg } fr
 import { entryFilterConditions, ENTRY_FILTERS } from '../../services/discoteca/entryFilters'
 import { fill } from '@girae/i18n'
 import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
-import { ambiguousResultsMessage } from '../../services/commandArguments'
+import { ambiguousResultsMessage, toId } from '../../services/commandArguments'
 import { entryLabel, TYPE_EMOJI } from '../../services/labels'
 import { commandText } from '../../services/commandText'
 
@@ -166,7 +166,7 @@ async function resolveDiscoArtist(raw: string, { t, locale }: Replies): Promise<
     const lines = results.map(a => a.cardId ? `🎧 \`${a.cardId}\`. **${escapeMarkdown(a.name)}**` : `🎧 **${escapeMarkdown(a.name)}**`)
     return { ok: false, message: ambiguousResultsMessage(lines, locale) }
   }
-  const artist = results[0] ? await DiscotecaDB.getArtist(results[0].id) : /^\d+$/.test(raw) ? await DiscotecaDB.getArtistByCardId(parseInt(raw, 10)) : null
+  const artist = results[0] ? await DiscotecaDB.getArtist(results[0].id) : /^\d+$/.test(raw) ? await DiscotecaDB.getArtistByCardId(toId(raw)) : null
   return artist ? { ok: true, artist } : { ok: false, message: t.arguments.artist }
 }
 

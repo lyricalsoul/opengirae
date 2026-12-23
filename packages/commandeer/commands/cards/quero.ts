@@ -3,7 +3,7 @@ import { reply, replyPage } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
-import { resolveSubcategoryByIdOrName } from '../../services/commandArguments'
+import { resolveSubcategoryByIdOrName, toId } from '../../services/commandArguments'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { EMOJI } from '../../constants'
 import { fill } from '@girae/i18n'
@@ -86,7 +86,7 @@ export default class QueroCommand extends Command {
       return
     }
 
-    const uniqueIds = [...new Set(tokens.map(Number))]
+    const uniqueIds = [...new Set(tokens.map(toId))]
     const subcategoriesFound = await CardsDB.getSubcategoriesByIds(uniqueIds)
     const foundById = new Map(subcategoriesFound.map(s => [s.id, s]))
 

@@ -15,7 +15,7 @@ export interface ItemKind {
   byIds: (ids: number[]) => Promise<Item[]>
   owned: (userId: number, ids: number[]) => Promise<Map<number, number>>
   allOwned: (userId: number) => Promise<Map<number, number>>
-  setTradable: (userId: number, id: number, tradable: boolean) => Promise<unknown>
+  setTradable: (userId: number, ids: number[], tradable: boolean) => Promise<unknown>
   // turns copies into coins, or says which id there weren't enough of
   sell: (userId: number, ids: number[]) => Promise<{ ok: true; totalCoinsAwarded: number } | { ok: false; id: number }>
   // the user who no longer has what they offered

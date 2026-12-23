@@ -26,7 +26,8 @@ function roundToGrid(value: number, unit: number): number {
 
 function queryAsCardId(query: string | undefined): number | undefined {
   const trimmed = query?.trim();
-  return trimmed && /^\d+$/.test(trimmed) ? parseInt(trimmed, 10) : undefined;
+  // ids are 32-bit, and postgres refuses to compare one with a bigger number
+  return trimmed && /^\d+$/.test(trimmed) && Number(trimmed) < 2 ** 31 ? Number(trimmed) : undefined;
 }
 
 export class AuctionCreateError extends Error {

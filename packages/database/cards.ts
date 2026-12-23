@@ -85,6 +85,10 @@ const selectCardDetails = (client: DrizzleClient) => client
 
 const ownedOrAuctionedCardIds = (userId: number) => sql`(SELECT ${userCards.cardId} FROM ${userCards} WHERE ${userCards.userId} = ${userId} AND ${userCards.count} > 0 UNION SELECT ${auctions.cardId} FROM ${auctions} WHERE ${auctions.sellerId} = ${userId} AND ${auctions.status} = 'active')`;
 
+// a card in someone's active auction left userCards, but still counts as theirs
+const inAuctionBy = (userId: number, cardId: typeof cards.id | typeof cardSubcategories.cardId = cards.id) =>
+  sql`EXISTS (SELECT 1 FROM ${auctions} WHERE ${auctions.sellerId} = ${userId} AND ${auctions.cardId} = ${cardId} AND ${auctions.status} = 'active')`;
+
 export class CardsDB {
   static getCategory = maybeTransaction('getCategory', async (client, id: number) => {
     return await client
@@ -1180,7 +1184,7 @@ export class CardsDB {
     // a card the user is currently /leiloar-ing still counts as "owned" here, even though its
     // stock physically left userCards for the duration - see docs/agent/02-architecture.md's
     // note on the 📣 in-auction marker.
-    const inAuctionExpr = sql`EXISTS (SELECT 1 FROM ${auctions} WHERE ${auctions.sellerId} = ${userId} AND ${auctions.cardId} = ${cards.id} AND ${auctions.status} = 'active')`;
+    const inAuctionExpr = inAuctionBy(userId);
     const ownedCondition = sql`(COALESCE(${userCards.count}, 0) > 0 OR ${inAuctionExpr})`;
 
     const conditions = [eq(cardSubcategories.subcategoryId, subcategoryId)];
@@ -1218,7 +1222,7 @@ export class CardsDB {
     client, subcategoryId: number, userId: number,
     opts: { ownedFilter?: 'owned' | 'missing'; rarityName?: string; duplicatesOnly?: boolean },
   ) => {
-    const inAuctionExpr = sql`EXISTS (SELECT 1 FROM ${auctions} WHERE ${auctions.sellerId} = ${userId} AND ${auctions.cardId} = ${cards.id} AND ${auctions.status} = 'active')`;
+    const inAuctionExpr = inAuctionBy(userId);
     const ownedCondition = sql`(COALESCE(${userCards.count}, 0) > 0 OR ${inAuctionExpr})`;
 
     const filterConditions = [];
@@ -1259,7 +1263,7 @@ export class CardsDB {
     // own active /leiloar is physically out of userCards for the duration, so membership is a
     // union of "physically owned" and "currently auctioned by this user" instead of a plain
     // userCards scan - otherwise it'd vanish from this list while the auction is live.
-    const inAuctionExpr = sql`EXISTS (SELECT 1 FROM ${auctions} WHERE ${auctions.sellerId} = ${userId} AND ${auctions.cardId} = ${cards.id} AND ${auctions.status} = 'active')`;
+    const inAuctionExpr = inAuctionBy(userId);
 
     return await client
       .select({
@@ -1734,13 +1738,11 @@ export class CardsDB {
     return { rows, total };
   })
 
-  static setCardTradable = maybeTransaction('setCardTradable', async (client, userId: number, cardId: number, tradable: boolean) => {
-    return await client
+  static setCardTradable = maybeTransaction('setCardTradable', async (client, userId: number, cardId: number | number[], tradable: boolean) => {
+    await client
       .update(userCards)
       .set({ tradable })
-      .where(and(eq(userCards.userId, userId), eq(userCards.cardId, cardId)))
-      .returning()
-      .then(a => a?.[0]);
+      .where(and(eq(userCards.userId, userId), inArray(userCards.cardId, [cardId].flat())));
   })
 
   static isCardTradable = maybeTransaction('isCardTradable', async (client, userId: number, cardId: number) => {
@@ -1835,7 +1837,7 @@ export class CardsDB {
     const { query, limit = 10, offset = 0 } = opts;
     const cardMatch = query ? ilike(cards.name, `%${query}%`) : undefined;
     // ownership is "physically owned OR currently auctioned by this user", so a card doesn't vanish while its /leiloar is live - requires starting FROM cards (left-joined to userCards) so a zero-userCards row still appears.
-    const inAuctionExpr = sql`EXISTS (SELECT 1 FROM ${auctions} WHERE ${auctions.sellerId} = ${userId} AND ${auctions.cardId} = ${cards.id} AND ${auctions.status} = 'active')`;
+    const inAuctionExpr = inAuctionBy(userId);
     const ownedCondition = sql`(COALESCE(${userCards.count}, 0) > 0 OR ${inAuctionExpr})`;
     const where = cardMatch ? and(ownedCondition, cardMatch) : ownedCondition;
 
@@ -1925,7 +1927,7 @@ export class CardsDB {
     const { query, limit = 20, offset = 0, sortBy = 'default', completionFilter = 'all' } = opts;
     const where = query ? ilike(subcategories.name, `%${query}%`) : undefined;
     // same reasoning as getUserOwnedCardsBySubcategory - a card still counts as "owned" while auctioned, so a collection doesn't visibly regress just from listing one of its cards.
-    const inAuctionExpr = sql`EXISTS (SELECT 1 FROM ${auctions} WHERE ${auctions.sellerId} = ${userId} AND ${auctions.cardId} = ${cardSubcategories.cardId} AND ${auctions.status} = 'active')`;
+    const inAuctionExpr = inAuctionBy(userId, cardSubcategories.cardId);
     const ownedExpr = sql`COUNT(DISTINCT CASE WHEN (${userCards.count} > 0 OR ${inAuctionExpr}) THEN ${cardSubcategories.cardId} END)`;
     const totalExpr = sql`COUNT(DISTINCT ${cardSubcategories.cardId})`;
     const having = completionFilter === 'incomplete' ? sql`${ownedExpr} < ${totalExpr}`

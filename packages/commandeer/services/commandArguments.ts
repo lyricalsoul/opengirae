@@ -44,13 +44,17 @@ export type ParseOutcome =
   | { ok: true; value: unknown }
   | { ok: false; message?: string; handled?: boolean }
 
+// ids are 32-bit in the database, which refuses a query with a bigger one. The limit itself is an id nobody has
+const MAX_ID = 2_147_483_647
+export const toId = (digits: string) => Math.max(-MAX_ID, Math.min(parseInt(digits, 10), MAX_ID))
+
 function parseStrictId(raw: string): number | undefined {
-  return /^-?\d+$/.test(raw) ? parseInt(raw, 10) : undefined
+  return /^-?\d+$/.test(raw) ? toId(raw) : undefined
 }
 
 function parseNumber(raw: string): ParseOutcome {
-  const n = parseStrictId(raw)
-  return n === undefined ? { ok: false } : { ok: true, value: n }
+  const n = /^-?\d+$/.test(raw) ? parseInt(raw, 10) : NaN
+  return Math.abs(n) <= MAX_ID ? { ok: true, value: n } : { ok: false }
 }
 
 const AMBIGUOUS_RESULTS_SHOWN = 15
@@ -70,7 +74,7 @@ export function parseIdQuantities(tokens: string[]): Map<number, number> | undef
   for (const token of tokens) {
     const match = token.match(/^(\d+)(?::([1-9]\d*))?$/)
     if (!match) return undefined
-    const id = parseInt(match[1]!, 10)
+    const id = toId(match[1]!)
     quantities.set(id, (quantities.get(id) ?? 0) + (match[2] ? parseInt(match[2], 10) : 1))
   }
   return quantities
@@ -152,87 +156,35 @@ async function parseCard(raw: string, locale?: Locale, ctx?: IncomingCommand, op
   return card ? { ok: true, value: card } : { ok: false }
 }
 
-async function categoryNotFoundMessage(locale?: Locale): Promise<string> {
-  const categories = await CardsDB.getCategories()
-  const list = categories.map(c => `${c.emoji} \`${c.id}\`. **${escapeMarkdown(c.name)}**`).join('\n')
-  return `${repliesIn(locale).t.arguments.category}\n\n${list}`
+const LISTED_OPTIONS = 60
+
+// categories and genres are few, so they're all loaded: names match without accents ("musica" finds "Música"), and a miss lists what there is
+async function parseFromList<T extends { id: number; name: string }>(raw: string, all: T[], emoji: (row: T) => string, notFound: string, locale?: Locale): Promise<ParseOutcome> {
+  const line = (row: T) => `${emoji(row)} \`${row.id}\`. **${escapeMarkdown(row.name)}**`
+  const id = parseStrictId(raw)
+  const query = normalizeText(raw)
+  const results = all.filter(row => id !== undefined ? row.id === id : normalizeText(row.name).includes(query))
+  if (results.length === 1) return { ok: true, value: results[0] }
+  if (results.length > 1) {
+    const exact = results.filter(row => normalizeText(row.name) === query)
+    return exact.length === 1 ? { ok: true, value: exact[0] } : { ok: false, message: ambiguousResultsMessage(results.map(line), locale) }
+  }
+  const rest = all.length - LISTED_OPTIONS
+  const more = rest > 0 ? `\n${fill(repliesIn(locale).t.arguments.moreResults, { count: rest })}` : ''
+  return { ok: false, message: `${notFound}\n\n${all.slice(0, LISTED_OPTIONS).map(line).join('\n')}${more}` }
 }
 
 async function parseCategory(raw: string, locale?: Locale): Promise<ParseOutcome> {
-  const asId = parseStrictId(raw)
-  if (asId !== undefined) {
-    const category = await CardsDB.getCategory(asId)
-    return category ? { ok: true, value: category } : { ok: false, message: await categoryNotFoundMessage(locale) }
-  }
-
-  // Accent-insensitive ("musica" must resolve "Música"); categories are few, so filter client-side.
-  const normalizedQuery = normalizeText(raw)
-  const allCategories = await CardsDB.getCategories()
-  const results = allCategories.filter(c => normalizeText(c.name).includes(normalizedQuery))
-  if (results.length === 0) return { ok: false, message: await categoryNotFoundMessage(locale) }
-  if (results.length > 1) {
-    const exact = results.filter(c => normalizeText(c.name) === normalizedQuery)
-    if (exact.length === 1) return { ok: true, value: exact[0] }
-    const lines = results.map(c => `${c.emoji} \`${c.id}\`. **${escapeMarkdown(c.name)}**`)
-    return { ok: false, message: ambiguousResultsMessage(lines, locale) }
-  }
-
-  return { ok: true, value: results[0] }
-}
-
-async function discotecaGenreNotFoundMessage(locale?: Locale): Promise<string> {
-  const genres = await DiscotecaDB.getGenres()
-  const list = genres.map(g => `🎼 \`${g.id}\`. **${escapeMarkdown(g.name)}**`).join('\n')
-  return `${repliesIn(locale).t.arguments.genre}\n\n${list}`
+  return parseFromList(raw, await CardsDB.getCategories(), c => c.emoji, repliesIn(locale).t.arguments.category, locale)
 }
 
 async function parseDiscotecaGenre(raw: string, locale?: Locale): Promise<ParseOutcome> {
-  const asId = parseStrictId(raw)
-  if (asId !== undefined) {
-    const genre = await DiscotecaDB.getGenre(asId)
-    return genre ? { ok: true, value: genre } : { ok: false, message: await discotecaGenreNotFoundMessage(locale) }
-  }
-
-  const normalizedQuery = normalizeText(raw)
-  const allGenres = await DiscotecaDB.getGenres()
-  const results = allGenres.filter(g => normalizeText(g.name).includes(normalizedQuery))
-  if (results.length === 0) return { ok: false, message: await discotecaGenreNotFoundMessage(locale) }
-  if (results.length > 1) {
-    const exact = results.filter(g => normalizeText(g.name) === normalizedQuery)
-    if (exact.length === 1) return { ok: true, value: exact[0] }
-    const lines = results.map(g => `🎼 \`${g.id}\`. **${escapeMarkdown(g.name)}**`)
-    return { ok: false, message: ambiguousResultsMessage(lines, locale) }
-  }
-
-  return { ok: true, value: results[0] }
+  return parseFromList(raw, await DiscotecaDB.getGenres(), () => '🎼', repliesIn(locale).t.arguments.genre, locale)
 }
 
-async function discotecaSubcategoryNotFoundMessage(locale?: Locale): Promise<string> {
-  const subcategories = await DiscotecaDB.getSubcategories()
-  const list = subcategories.map(s => `${s.emoji} \`${s.id}\`. **${escapeMarkdown(s.name)}**`).join('\n')
-  return `${repliesIn(locale).t.arguments.category}\n\n${list}`
-}
-
-async function parseDiscotecaSubcategory(raw: string, subcategoryType?: 'album' | 'single', locale?: Locale): Promise<ParseOutcome> {
-  const asId = parseStrictId(raw)
-  if (asId !== undefined) {
-    const subcategory = await DiscotecaDB.getSubcategory(asId)
-    if (!subcategory || (subcategoryType && subcategory.isAlbum !== (subcategoryType === 'album'))) return { ok: false, message: await discotecaSubcategoryNotFoundMessage(locale) }
-    return { ok: true, value: subcategory }
-  }
-
-  const normalizedQuery = normalizeText(raw)
-  const allSubcategories = (await DiscotecaDB.getSubcategories()).filter(s => subcategoryType ? s.isAlbum === (subcategoryType === 'album') : true)
-  const results = allSubcategories.filter(s => normalizeText(s.name).includes(normalizedQuery))
-  if (results.length === 0) return { ok: false, message: await discotecaSubcategoryNotFoundMessage(locale) }
-  if (results.length > 1) {
-    const exact = results.filter(s => normalizeText(s.name) === normalizedQuery)
-    if (exact.length === 1) return { ok: true, value: exact[0] }
-    const lines = results.map(s => `${s.emoji} \`${s.id}\`. **${escapeMarkdown(s.name)}**`)
-    return { ok: false, message: ambiguousResultsMessage(lines, locale) }
-  }
-
-  return { ok: true, value: results[0] }
+async function parseDiscotecaSubcategory(raw: string, type?: 'album' | 'single', locale?: Locale): Promise<ParseOutcome> {
+  const all = (await DiscotecaDB.getSubcategories()).filter(s => !type || s.isAlbum === (type === 'album'))
+  return parseFromList(raw, all, s => s.emoji, repliesIn(locale).t.arguments.genre, locale)
 }
 
 async function parseDiscotecaEntry(raw: string, entryType?: 'album' | 'single', locale?: Locale): Promise<ParseOutcome> {
@@ -256,19 +208,15 @@ async function parseDiscotecaEntry(raw: string, entryType?: 'album' | 'single', 
   return entry ? { ok: true, value: entry } : { ok: false }
 }
 
-async function discotecaArtistNotFoundMessage(locale?: Locale): Promise<string> {
-  return repliesIn(locale).t.arguments.artist
-}
-
 async function parseDiscotecaArtist(raw: string, locale?: Locale): Promise<ParseOutcome> {
   const asId = parseStrictId(raw)
   if (asId !== undefined) {
     const artist = await DiscotecaDB.getArtist(asId)
-    return artist ? { ok: true, value: artist } : { ok: false, message: await discotecaArtistNotFoundMessage(locale) }
+    return artist ? { ok: true, value: artist } : { ok: false, message: repliesIn(locale).t.arguments.artist }
   }
 
   const results = await DiscotecaDB.searchArtistsByName(raw, 100)
-  if (results.length === 0) return { ok: false, message: await discotecaArtistNotFoundMessage(locale) }
+  if (results.length === 0) return { ok: false, message: repliesIn(locale).t.arguments.artist }
   if (results.length > 1) {
     const lines = results.map(a => `🎧 \`${a.id}\`. **${escapeMarkdown(a.name)}**`)
     return { ok: false, message: ambiguousResultsMessage(lines, locale) }
@@ -369,7 +317,7 @@ async function parseUserMention(raw: string | undefined, ctx: IncomingCommand): 
   if (/^\d+$/.test(raw)) {
     if (raw.length >= 16) return { ok: true, value: raw }
 
-    const user = await UsersDB.getUserById(parseInt(raw, 10))
+    const user = await UsersDB.getUserById(toId(raw))
     if (!user) return { ok: false, message: fill(t.userId, { id: raw }) }
 
     const platformId = await UsersDB.getPlatformIdForUser(user.id, ctx.message.platform)

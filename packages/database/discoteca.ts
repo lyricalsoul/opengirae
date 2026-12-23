@@ -798,13 +798,11 @@ export class DiscotecaDB {
     return { ok: true as const, results, totalCoinsAwarded };
   })
 
-  static setEntryTradable = maybeTransaction('setEntryTradable', async (client, userId: number, entryId: number, tradable: boolean) => {
-    return await client
+  static setEntryTradable = maybeTransaction('setEntryTradable', async (client, userId: number, entryId: number | number[], tradable: boolean) => {
+    await client
       .update(userDiscoteca)
       .set({ tradable })
-      .where(and(eq(userDiscoteca.userId, userId), eq(userDiscoteca.entryId, entryId)))
-      .returning()
-      .then(a => a?.[0]);
+      .where(and(eq(userDiscoteca.userId, userId), inArray(userDiscoteca.entryId, [entryId].flat())));
   })
 
   static isEntryTradable = maybeTransaction('isEntryTradable', async (client, userId: number, entryId: number) => {

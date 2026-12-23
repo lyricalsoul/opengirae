@@ -12,6 +12,12 @@ import { repliesIn } from "@girae/common/replies";
 import { toLocale } from "@girae/i18n";
 import { usageIn } from "./commandText";
 
+async function reportFailure(cmd: IncomingCommand, err: any) {
+  error('commandeer', `Error executing command ${cmd.name}: ` + err.stack);
+  // what broke may be the reply itself, and that must not hide the first error
+  await reply(cmd, repliesIn(cmd.locale).t.common.error).catch(() => {});
+}
+
 async function runCommand(
   targetClass: any,
   methodName: string,
@@ -28,9 +34,11 @@ async function runCommand(
   }
 
   if (useWorkflow) {
-    await (DBOS.startWorkflow(targetClass, {
+    const handle = await (DBOS.startWorkflow(targetClass, {
       workflowID: cmdCtx.workflowIDToBeAssigned,
     }) as any)[methodName](...invokeArgs);
+    // it can wait minutes for a button, so the job ends now and only a failure is listened for
+    handle.getResult().catch((err: any) => reportFailure(cmdCtx, err));
   } else {
     await targetClass[methodName](...invokeArgs);
   }
@@ -89,7 +97,7 @@ export async function executeCommand(incoming: IncomingCommand) {
       await runCommand(command.module, 'execute', !!command.module.info.useWorkflow, cmd);
     }
   } catch (err: any) {
-    error('commandeer', `Error executing command ${cmd.name}: ` + err.stack);
+    await reportFailure(cmd, err);
     throw err;
   }
 }

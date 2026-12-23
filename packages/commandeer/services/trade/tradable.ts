@@ -7,7 +7,7 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 import { capLines } from '@girae/common/utilities/capLines'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { replyUsage } from '../commandText'
-import { MAX_IDS, tooManyIds } from '../commandArguments'
+import { MAX_IDS, tooManyIds, toId } from '../commandArguments'
 import { type ItemKind } from '../items'
 import { cardLabel } from '../labels'
 
@@ -33,7 +33,7 @@ export async function markTradable(ctx: IncomingCommand, kind: ItemKind, info: {
       await reply(ctx, tooManyIds(ctx.locale))
       return
     }
-    ids = [...new Set(tokens.map(t => parseInt(t, 10)))]
+    ids = [...new Set(tokens.map(toId))]
   }
 
   const owned = await kind.owned(userId, ids)
@@ -42,7 +42,7 @@ export async function markTradable(ctx: IncomingCommand, kind: ItemKind, info: {
     await reply(ctx, say.t.tradable.missing[kind.what])
     return
   }
-  for (const { id } of items) await kind.setTradable(userId, id, tradable)
+  await kind.setTradable(userId, items.map(i => i.id), tradable)
 
   if (ids.length === 1) {
     await reply(ctx, fill(texts.one, { name: escapeMarkdown(items[0]!.name) }))
