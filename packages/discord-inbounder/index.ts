@@ -70,7 +70,7 @@ const bot = createBot({
           info('discord-inbounder', `Registered ${commands.length} application commands globally`)
         }
       } catch (e) {
-        error('discord-inbounder', `Failed to register application commands: ${e}`)
+        error('discord-inbounder', `Failed to register application commands: ${e} ${Bun.inspect((e as Error).cause)}`)
       }
     },
 

@@ -34,6 +34,13 @@ describe("buildApplicationCommands", () => {
   });
 });
 
+// one description over the limit and discord refuses the whole list, so no command gets registered
+test("every description has 1 to 100 characters", () => {
+  const descriptions = (items: any[] = [], path = ""): [string, number][] =>
+    items.flatMap(i => [[`${path}/${i.name}`, i.description.length] as [string, number], ...descriptions(i.options, `${path}/${i.name}`)]);
+  expect(descriptions(buildApplicationCommands()).filter(([, length]) => length < 1 || length > 100)).toEqual([]);
+});
+
 describe("fromDiscordSubcommandName", () => {
   test("maps girar's discord-safe subcommand name back to the internal '*' name", () => {
     expect(fromDiscordSubcommandName("tudo")).toBe("*");

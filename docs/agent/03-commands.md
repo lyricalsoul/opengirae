@@ -20,7 +20,7 @@ packages/commandeer/commands/<category>/<name>.ts
   ```ts
   static override info = {
     name: 'wish',
-    description: 'Mostra ou edita sua lista de desejos',
+    description: 'Mostra ou edita sua lista de desejos', // 100 characters at most, or discord refuses every command
     usage: '/wish [id ou nome do card]',   // shown by /commands AND used as the
                                             // fallback "Uso: ..." reply on a
                                             // failed @CommandArgument resolution
