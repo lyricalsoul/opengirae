@@ -12,7 +12,7 @@ export default {
   ],
   "tabs": [],
   "after": [
-    "Copies count toward the limit: `/add 13675:2` puts down two of the same card and leaves room for one more. A trade expires after {tradeMinutes} minutes. To drop out sooner, send /clear.",
+    "Copies count toward the limit: `/add 13675:2` puts down 2 of the same card and leaves room for one more. A trade expires after {tradeMinutes} minutes. To drop out sooner, send /clear.",
     "For a straight one-for-one swap, /strade skips the table and only needs one click from the other person. To give a card away, use /doar."
   ],
   "chat": {

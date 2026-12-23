@@ -10,6 +10,21 @@ before {
     pt = "Para saber se vale propor uma troca, responda a alguém com /compare. Ela mostra o que você tem que a pessoa quer, e o contrário."
     en = "To see if a trade is worth proposing, reply to someone with /compare. She lists what you have that they want, and the other way around."
   }
+}
+chat {
+  messages {
+    new { from = "player"; text = "/compare" }
+    new {
+      from = "bot"
+      text = "🔍 Comparando listas de desejos\n\n🎁 Você tem `1` que Léo quer:\n\n🥇 `6785`. **Cooky** `2x`\n\n🎁 Léo tem `1` que você quer:\n\n🥇 `6784`. **Tata** `1x`"
+    }
+  }
+  meaning {
+    pt = "Aqui vale propor a troca: você tem um Cooky sobrando e Léo tem o Tata."
+    en = "You have a card Léo wants (Cooky, 2 copies) and Léo has one you want (Tata). Time to propose a trade."
+  }
+}
+after {
   new {
     pt = "Só aparecem ali os cards marcados como trocáveis. Marque os seus com /troco, ou use /autotroca para os novos já chegarem marcados."
     en = "Only cards marked as tradeable show up there. Mark yours with /troco, or use /autotroca so new ones arrive already marked."

@@ -14,4 +14,8 @@ before {
     pt = "Se os giros acabarem, a /loja vende até {packages} pacotes por dia, cada um maior e mais caro que o anterior. As moedas também compram papéis de parede, stickers e cards em leilão."
     en = "If you run out of draws, /loja (the store) sells up to {packages} packs a day, each one bigger and pricier than the last. Coins also buy wallpapers, stickers and cards at auction."
   }
+  new {
+    pt = "Para mandar moedas a alguém, responda à pessoa com `/pix 5000`. O mínimo é {minPix}."
+    en = "To send someone coins, reply to them with `/pix 5000`. The minimum is {minPix}."
+  }
 }

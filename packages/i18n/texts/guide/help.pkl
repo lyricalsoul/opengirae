@@ -1,0 +1,17 @@
+amends "../../types/Guide.pkl"
+
+title { pt = "Resolver problemas"; en = "Fixing problems" }
+before {
+  new {
+    pt = "Se um giro ou uma troca travar, mande /clear no mesmo chat e comece de novo."
+    en = "If a draw or a trade gets stuck, send /clear in the same chat and start over."
+  }
+  new {
+    pt = "Depois da categoria, você tem {drawMinutes} minutos para escolher a coleção. Passado esse tempo, ou se você mandar /clear antes de escolher, o giro se perde."
+    en = "After picking a category, you have {drawMinutes} minutes to pick the collection. After that, or if you send /clear before picking, the draw is lost."
+  }
+  new {
+    pt = "Se você comprar o papel de parede ou o sticker errado, /reembolsar devolve as moedas até {refundMinutes} minutos depois da compra."
+    en = "If you bought the wrong wallpaper or sticker, /reembolsar gives your coins back up to {refundMinutes} minutes after the purchase."
+  }
+}

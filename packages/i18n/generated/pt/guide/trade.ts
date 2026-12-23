@@ -12,7 +12,7 @@ export default {
   ],
   "tabs": [],
   "after": [
-    "Cópias contam no limite: `/add 13675:2` põe dois Louro José e deixa um lugar livre. Se ninguém terminar em {tradeMinutes} minutos, a troca expira. Para desistir antes, mande /clear.",
+    "Cópias contam no limite: `/add 13675:2` põe 2 Louro José e deixa um lugar livre. Se ninguém terminar em {tradeMinutes} minutos, a troca expira. Para desistir antes, mande /clear.",
     "Se for um card por outro, /strade pula a mesa e pede só um clique da outra pessoa. Para dar um card sem pedir nada, use /doar."
   ],
   "chat": {

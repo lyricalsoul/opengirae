@@ -10,10 +10,13 @@ import {
 	RELIST_COOLDOWN_MS
 } from '@girae/database/auctionRules';
 import {
+	DRAW_TIMEOUT_SECONDS,
 	DRAWS_PER_HOUR,
 	GIRO_PACKAGE_TIERS,
 	MAX_ITEMS_PER_TRADE_SIDE,
+	MIN_PIX_COINS,
 	MONTHLY_STREAK_DRAWS,
+	REFUND_WINDOW_MS,
 	STARTING_DRAWS,
 	TRADE_TIMEOUT_SECONDS
 } from '@girae/database/constants';
@@ -26,6 +29,9 @@ const NUMBERS = {
 	drawsPerHour: DRAWS_PER_HOUR,
 	monthlyDraws: MONTHLY_STREAK_DRAWS,
 	packages: GIRO_PACKAGE_TIERS.length,
+	minPix: MIN_PIX_COINS,
+	refundMinutes: REFUND_WINDOW_MS / MINUTE,
+	drawMinutes: DRAW_TIMEOUT_SECONDS / 60,
 	tradeLimit: MAX_ITEMS_PER_TRADE_SIDE,
 	tradeMinutes: TRADE_TIMEOUT_SECONDS / 60,
 	capTimes: CAP_MULTIPLIER,
@@ -48,7 +54,7 @@ export type Section = {
 };
 
 // the order a new player meets things
-const ORDER: SectionId[] = ['start', 'draw', 'coins', 'wish', 'trade', 'sell', 'bid', 'app', 'cativeiro', 'profile'];
+const ORDER: SectionId[] = ['start', 'draw', 'coins', 'collections', 'wish', 'trade', 'sell', 'bid', 'app', 'cativeiro', 'discoteca', 'profile', 'help'];
 
 const withNumbers = (text: string) => (fill as (text: string, values: typeof NUMBERS) => string)(text, NUMBERS);
 

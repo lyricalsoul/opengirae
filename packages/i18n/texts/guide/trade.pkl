@@ -41,8 +41,8 @@ steps {
 }
 after {
   new {
-    pt = "Cópias contam no limite: `/add 13675:2` põe dois Louro José e deixa um lugar livre. Se ninguém terminar em {tradeMinutes} minutos, a troca expira. Para desistir antes, mande /clear."
-    en = "Copies count toward the limit: `/add 13675:2` puts down two of the same card and leaves room for one more. A trade expires after {tradeMinutes} minutes. To drop out sooner, send /clear."
+    pt = "Cópias contam no limite: `/add 13675:2` põe 2 Louro José e deixa um lugar livre. Se ninguém terminar em {tradeMinutes} minutos, a troca expira. Para desistir antes, mande /clear."
+    en = "Copies count toward the limit: `/add 13675:2` puts down 2 of the same card and leaves room for one more. A trade expires after {tradeMinutes} minutes. To drop out sooner, send /clear."
   }
   new {
     pt = "Se for um card por outro, /strade pula a mesa e pede só um clique da outra pessoa. Para dar um card sem pedir nada, use /doar."

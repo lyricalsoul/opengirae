@@ -3,8 +3,8 @@ amends "../../types/Guide.pkl"
 title { pt = "Entrar no canal"; en = "Joining the channel" }
 before {
   new {
-    pt = "Abra a conversa com a @giraebot no Telegram e entre no canal @canalgirae. Enquanto você não entrar, ela só responde ao /start."
-    en = "Open a chat with @giraebot on Telegram and join her channel, @canalgirae. Until you do, she only answers /start."
+    pt = "Abra a conversa com a @giraebot no Telegram e entre no canal @canalgirae. Antes disso, o único comando que funciona é o /start."
+    en = "Open a chat with @giraebot on Telegram and join her channel, @canalgirae. Until you do, /start is the only command that works."
   }
   new {
     pt = "Você pode girar ali mesmo, na conversa com ela. Para trocar cards, vá para um grupo em que ela esteja."

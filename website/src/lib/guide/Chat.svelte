@@ -11,7 +11,7 @@
 			<div class="message {from}">
 				<p><Rich {text} /></p>
 				{#if buttons.length}
-					<ul>
+					<ul class={{ row: buttons.length > 4 }}>
 						{#each buttons as label (label)}<li>{label}</li>{/each}
 					</ul>
 				{/if}
@@ -54,6 +54,9 @@
 		margin-top: 0.3rem;
 		padding: 0;
 		list-style: none;
+	}
+	.row {
+		grid-template-columns: repeat(6, 1fr);
 	}
 	li {
 		padding: 0.45rem 0.6rem;

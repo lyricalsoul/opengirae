@@ -1,0 +1,27 @@
+amends "../../types/Guide.pkl"
+
+title { pt = "Colecionar música"; en = "Collecting music" }
+before {
+  new {
+    pt = "No /girar, escolha 💽 Discoteca para tirar álbuns e singles no lugar de cards. Ela gasta um giro, como as outras categorias, e pede para você escolher um gênero."
+    en = "In /girar, pick 💽 Discoteca to draw albums and singles instead of cards. It costs one draw, like any other category, and asks you to pick a genre."
+  }
+}
+chat {
+  messages {
+    new {
+      from = "bot"
+      text = "🎰 Parabéns, você ganhou e vai levar:\n\n🥈 `1307`. **You Sent Me Flying / Cherry**\n🎵 _Amy Winehouse_ — Singles de Pop"
+    }
+  }
+  meaning {
+    pt = "Single vem com 🎵 e álbum com 💽."
+    en = "You won a pop single by Amy Winehouse. Singles come with a 🎵 and albums with a 💽."
+  }
+}
+after {
+  new {
+    pt = "/disco mostra o que você já tirou. A Discoteca é separada dos cards e tem os próprios comandos: /tradedisco para trocar, /wishdisco para a lista de desejos e /venderdisco para vender por moedas."
+    en = "/disco shows what you've drawn. The Discoteca is separate from your cards and has its own commands: /tradedisco to trade, /wishdisco for the wish list and /venderdisco to sell for coins."
+  }
+}

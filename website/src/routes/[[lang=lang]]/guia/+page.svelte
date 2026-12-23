@@ -8,6 +8,8 @@
 	import { localized } from '$lib/i18n';
 	import Card from '$lib/landing/Card.svelte';
 	import Reading from '$lib/landing/Reading.svelte';
+	import { cardImage } from '$lib/landing/images';
+	import ze from '$lib/landing/art/ze.mp4?url';
 	import trade from '$lib/landing/art/trade.webp';
 	import tradeFrame from '$lib/landing/art/f-trade.svg?url';
 	import profile from '$lib/landing/art/p4.webp';
@@ -42,6 +44,8 @@
 			<img src={cardsTab} alt={t.cardsTab} width="780" height="1688" loading="lazy" />
 			<img src={collectionsTab} alt={t.collectionsTab} width="780" height="1688" loading="lazy" />
 		</div>
+	{:else if id === 'cativeiro'}
+		<video src={ze} poster={cardImage(13723)} aria-label={t.customized} width="420" height="560" controls muted loop playsinline preload="none"></video>
 	{:else if id === 'profile'}
 		<div class="shot fp">
 			<img class="photo" src={profile} alt={data.site.landing.profile.pictures[4]} width="1000" height="667" loading="lazy" />
@@ -108,12 +112,10 @@
 		margin-top: 1.5rem;
 	}
 	dt {
-		padding-top: 0.9rem;
-		border-top: 2px solid color-mix(in srgb, var(--fg) 18%, var(--bg));
 		font-weight: 800;
 	}
 	dd {
-		margin: 0.15rem 0 1rem;
+		margin: 0.15rem 0 1.25rem;
 	}
 	.drawn {
 		display: flex;
@@ -127,6 +129,12 @@
 	.shot {
 		max-width: 38rem;
 		margin: 2rem 0;
+	}
+	video {
+		width: min(100%, 15rem);
+		height: auto;
+		margin-top: 1.75rem;
+		border: 4px solid var(--ink);
 	}
 	.screens {
 		display: flex;

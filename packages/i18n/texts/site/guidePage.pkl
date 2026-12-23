@@ -13,6 +13,10 @@ intro = new Text.Text {
 }
 sections = new Text.Text { pt = "Nesta página"; en = "On this page" }
 allCommands = new Text.Text { pt = "Ver todos os comandos"; en = "See every command" }
+customized = new Text.Text {
+  pt = "Card do Zé Gotinha com um vídeo no lugar da foto"
+  en = "The Zé Gotinha card with a video in place of the photo"
+}
 cardsTab = new Text.Text {
   pt = "Aba Cards do mini app, com os cards separados por coleção"
   en = "The web app's Cards tab, with cards grouped by collection"
