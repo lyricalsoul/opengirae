@@ -5,7 +5,8 @@
   "private": true,
   "dependencies": {
     "redis": "^6.1.0",
-    "@girae/database": "workspace:*"
+    "@girae/database": "workspace:*",
+    "@girae/i18n": "workspace:*"
   },
   "devDependencies": {
     "@girae/tests": "workspace:*"

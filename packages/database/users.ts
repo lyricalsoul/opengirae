@@ -1,3 +1,4 @@
+import { toLocale, type Locale } from '@girae/i18n';
 import { users, userProfiles, linkedAccounts } from "./schemas/users";
 import { userCards, wishlist, cardDrawHistory, trades } from "./schemas/cards";
 import { boughtItems } from "./schemas/vanities";
@@ -144,6 +145,21 @@ export class UsersDB {
       .where(and(eq(linkedAccounts.platform, platform), eq(linkedAccounts.platformId, platformId)))
       .limit(1)
       .then(rows => rows[0]?.users);
+  })
+
+  // the language this person reads: their /idioma choice, or what their app reports
+  static getLocale = maybeTransaction('getLocale', async (client, platform: Platform, platformId: string): Promise<Locale> => {
+    const [row] = await client
+      .select({ language: sql<string | null>`coalesce(${users.language}, ${linkedAccounts.language})` })
+      .from(linkedAccounts)
+      .innerJoin(users, eq(linkedAccounts.userId, users.id))
+      .where(and(eq(linkedAccounts.platform, platform), eq(linkedAccounts.platformId, platformId)))
+      .limit(1);
+    return toLocale(row?.language);
+  })
+
+  static setLanguage = maybeTransaction('setLanguage', async (client, userId: number, language: Locale) => {
+    await client.update(users).set({ language }).where(eq(users.id, userId));
   })
 
   // Resolves a user's id on a specific platform - the inverse of getUserByPlatformAccount.
@@ -327,7 +343,7 @@ export class UsersDB {
     return await client.insert(userProfiles).values({ userId }).returning().then(rows => rows[0]);
   })
 
-  static ensureUser = maybeTransaction('ensureUser', async (client, data: { platform: Platform; platformId: string; displayName: string; avatarUrl: string }) => {
+  static ensureUser = maybeTransaction('ensureUser', async (client, data: { platform: Platform; platformId: string; displayName: string; avatarUrl: string; language?: string }) => {
     const [existingLink] = await client
       .select({ userId: linkedAccounts.userId })
       .from(linkedAccounts)
@@ -348,7 +364,7 @@ export class UsersDB {
 
     const [link] = await client
       .insert(linkedAccounts)
-      .values({ userId: user.id, platform: data.platform, platformId: data.platformId })
+      .values({ userId: user.id, platform: data.platform, platformId: data.platformId, language: data.language })
       .onConflictDoNothing()
       .returning();
 

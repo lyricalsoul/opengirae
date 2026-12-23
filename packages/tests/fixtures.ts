@@ -53,11 +53,12 @@ export class TestFixtures {
     displayName: string;
     platform?: Platform;
     platformId?: string;
+    language?: string;
   }): Promise<TestUser> {
     const platform = opts.platform ?? 'none';
     const platformId = opts.platformId ?? `test-${Bun.randomUUIDv7()}`;
 
-    const row = await UsersDB.ensureUser({ platform, platformId, displayName: opts.displayName, avatarUrl: '' });
+    const row = await UsersDB.ensureUser({ platform, platformId, displayName: opts.displayName, avatarUrl: '', language: opts.language });
     const id = row!.id;
 
     this.onCleanup(async () => {

@@ -463,6 +463,13 @@
       "when": 1798061748533,
       "tag": "0065_account_language",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798065547728,
+      "tag": "0066_chosen_language",
+      "breakpoints": true
     }
   ]
 }

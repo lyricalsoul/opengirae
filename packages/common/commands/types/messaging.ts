@@ -1,9 +1,12 @@
+import type { Locale } from '@girae/i18n'
+
 export type Platform = 'telegram' | 'discord' | 'none';
 
 export interface MessageAuthor {
   id: string;
   name: string;
   avatarUrl: string;
+  language?: string;
 }
 
 export interface MessageChat {
@@ -82,4 +85,6 @@ export interface IncomingCommand {
   args: string[]
   message: Message
   workflowIDToBeAssigned: string
+  // set when the command starts, for repliesIn(ctx.locale). it is the author's: a message to someone else needs repliesFor
+  locale?: Locale
 }

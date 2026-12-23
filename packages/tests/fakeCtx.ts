@@ -7,6 +7,7 @@ export interface FakeCtxOptions {
   args?: string[];
   authorId: string;
   authorName?: string;
+  locale?: IncomingCommand['locale'];
   platform?: Platform;
   chatId?: string;
   replyToAuthorId?: string;
@@ -51,6 +52,7 @@ export function fakeCtx(opts: FakeCtxOptions): IncomingCommand {
   return {
     name: opts.name,
     args,
+    locale: opts.locale,
     workflowIDToBeAssigned: opts.workflowID ?? Bun.randomUUIDv7(),
     message: {
       id: 'msg-1',

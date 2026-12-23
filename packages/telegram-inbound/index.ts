@@ -14,7 +14,7 @@ const tg = new TelegramClient(process.env.TELEGRAM_TOKEN!)
 
 tg.on('ready', () => info('telegram-inbound', `logged in as @${tg.user?.username}`))
 
-const refreshAvatarIfStale = (telegramId: string, displayName: string) => refreshAvatar(tg, telegramId, displayName)
+const refreshAvatarIfStale = (telegramId: string, displayName: string, language?: string) => refreshAvatar(tg, telegramId, displayName, { language })
 
 const stripBotMention = (content: string): string | null => {
   if (!content.startsWith('/')) return content
@@ -76,7 +76,7 @@ tg.on('message', async (msg) => {
 
   // most group messages are just people talking: nothing waits on them, so skip the file lookups and don't hold up the next update
   if (!content?.startsWith('/') && !(await hasPendingText(chat.id, authorId))) {
-    refreshAvatarIfStale(authorId, msg.author.firstName).catch(e => error('telegram-inbound', `could not refresh ${authorId}: ${e}`))
+    refreshAvatarIfStale(authorId, msg.author.firstName, msg.author.language).catch(e => error('telegram-inbound', `could not refresh ${authorId}: ${e}`))
     return
   }
 
@@ -88,7 +88,8 @@ tg.on('message', async (msg) => {
     author: {
       id: authorId,
       name: msg.author!.firstName,
-      avatarUrl: ''
+      avatarUrl: '',
+      language: msg.author.language,
     },
     chat,
     timestamp: new Date(msg.createdTimestamp),
@@ -97,14 +98,14 @@ tg.on('message', async (msg) => {
     ...await resolveMedia(msg)
   }
 
-  await refreshAvatarIfStale(m.author.id, m.author.name)
+  await refreshAvatarIfStale(m.author.id, m.author.name, m.author.language)
 
   await processCommand(m)
 })
 
 tg.on('callbackQuery', async (data) => {
   if (!data.data) return
-  await refreshAvatarIfStale(data.author.id.toString(), data.author.firstName)
+  await refreshAvatarIfStale(data.author.id.toString(), data.author.firstName, data.author.language)
 
   await processCallback(
     data.data,

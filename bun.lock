@@ -58,6 +58,7 @@
       "name": "@girae/common",
       "dependencies": {
         "@girae/database": "workspace:*",
+        "@girae/i18n": "workspace:*",
         "redis": "^6.1.0",
       },
       "devDependencies": {
@@ -66,6 +67,9 @@
     },
     "packages/database": {
       "name": "@girae/database",
+      "dependencies": {
+        "@girae/i18n": "workspace:*",
+      },
       "devDependencies": {
         "@girae/tests": "workspace:*",
       },

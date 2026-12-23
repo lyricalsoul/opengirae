@@ -12,9 +12,9 @@ export async function refreshAvatar(
   tg: AvatarFetchClient,
   telegramId: string,
   displayName: string,
-  opts: { force?: boolean } = {},
+  opts: { force?: boolean; language?: string } = {},
 ) {
-  const user = await UsersDB.ensureUser({ platform: 'telegram', platformId: telegramId, displayName, avatarUrl: '' })
+  const user = await UsersDB.ensureUser({ platform: 'telegram', platformId: telegramId, displayName, avatarUrl: '', language: opts.language })
   if (!user) return null
 
   const isStale = opts.force

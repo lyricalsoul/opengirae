@@ -99,6 +99,7 @@ const bot = createBot({
         id: invokingUser.id.toString(),
         name: invokingUser.globalName ?? 'unknown',
         avatarUrl: avatarUrl(invokingUser.id, invokingUser.discriminator, { avatar: invokingUser.avatar }),
+        language: interaction.locale,
       }
       const chat: MessageChat = { id: interaction.channelId.toString(), title: '' }
 

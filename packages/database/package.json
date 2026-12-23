@@ -3,6 +3,9 @@
   "module": "index.ts",
   "type": "module",
   "private": true,
+  "dependencies": {
+    "@girae/i18n": "workspace:*"
+  },
   "devDependencies": {
     "@girae/tests": "workspace:*"
   }
