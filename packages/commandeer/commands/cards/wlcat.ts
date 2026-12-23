@@ -4,6 +4,7 @@ import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { capLines } from '@girae/common/utilities/capLines'
 
 type Subcategory = NonNullable<Awaited<ReturnType<typeof CardsDB.getSubcategory>>>
 
@@ -26,20 +27,17 @@ export default class WishlistCategoryCommand extends Command {
       return
     }
 
-    const added: string[] = []
-    for (const card of cardsInSubcategory) {
-      const alreadyOnList = await CardsDB.isOnWishlist(viewer.id, card.id)
-      if (alreadyOnList) continue
-      await CardsDB.addToWishlist(viewer.id, card.id)
-      added.push(`${card.rarityEmoji} \`${card.id}\`. **${escapeMarkdown(card.name)}**`)
-    }
+    const addedIds = new Set(await CardsDB.addManyToWishlist(viewer.id, cardsInSubcategory.map(c => c.id)))
 
-    if (added.length === 0) {
+    if (addedIds.size === 0) {
       await CardsDB.removeManyFromWishlist(viewer.id, cardsInSubcategory.map(c => c.id))
       await reply(ctx, `💔 **${escapeMarkdown(args.subcategory.name)}** foi removido da sua lista de desejos.`)
       return
     }
 
-    await reply(ctx, `💝 **Adicionados à lista de desejos de ${escapeMarkdown(args.subcategory.name)}:**\n${added.join('\n')}`)
+    const list = capLines(cardsInSubcategory
+      .filter(c => addedIds.has(c.id))
+      .map(c => `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}**`))
+    await reply(ctx, `💝 **Adicionados à lista de desejos (${escapeMarkdown(args.subcategory.name)}, ${addedIds.size}):**\n${list}`)
   }
 }

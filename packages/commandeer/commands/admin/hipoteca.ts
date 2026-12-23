@@ -7,17 +7,11 @@ import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
 import { buildCtx } from '../../services/syntheticCtx'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { capLines } from '@girae/common/utilities/capLines'
 
 const CONFIRM_EVENT = 'hipoteca:confirm'
-const CONFIRM_LIST_LIMIT = 20
 
 type Target = { id: number; displayName: string }
-
-// caps a rendered card list so the confirm message can't blow past Telegram's ~4096 char limit
-function renderCardList(lines: string[]): string {
-  if (lines.length <= CONFIRM_LIST_LIMIT) return lines.join('\n');
-  return `${lines.slice(0, CONFIRM_LIST_LIMIT).join('\n')}\n…e mais ${lines.length - CONFIRM_LIST_LIMIT}`;
-}
 
 export default class HipotecaCommand extends Command {
   static override info = {
@@ -56,7 +50,7 @@ export default class HipotecaCommand extends Command {
       return
     }
 
-    const list = renderCardList(owned.map(c => `${c.rarityEmoji} \`${c.cardId}\`. ${escapeMarkdown(c.name)} (\`${c.count}x\`)`))
+    const list = capLines(owned.map(c => `${c.rarityEmoji} \`${c.cardId}\`. ${escapeMarkdown(c.name)} (\`${c.count}x\`)`))
     await reply(ctx, {
       content: `🔒 Hipotecar **${owned.length}** card(s) lendário(s) de **${escapeMarkdown(target.displayName)}**?\n\n${list}`,
       eventName: CONFIRM_EVENT,
@@ -89,7 +83,7 @@ export default class HipotecaCommand extends Command {
     targetPlatformId: string,
     session: NonNullable<Awaited<ReturnType<typeof CardsDB.getActiveHipotecaSession>>>,
   ) {
-    const list = renderCardList(session.holdings.map(c => `${c.rarityEmoji} \`${c.cardId}\`. ${escapeMarkdown(c.name)} (\`${c.count}x\`)`))
+    const list = capLines(session.holdings.map(c => `${c.rarityEmoji} \`${c.cardId}\`. ${escapeMarkdown(c.name)} (\`${c.count}x\`)`))
     await reply(ctx, {
       content: `🔓 Devolver **${session.holdings.length}** card(s) lendário(s) para **${escapeMarkdown(target.displayName)}**?\n\n${list}`,
       eventName: CONFIRM_EVENT,

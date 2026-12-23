@@ -7,15 +7,9 @@ import { calculateCardDiscardReward } from '@girae/database/constants'
 import { reply, recvPrompt } from '@girae/common/dbos/messaging'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { capLines } from '@girae/common/utilities/capLines'
 
 const CONFIRM_EVENT = 'delclc:confirm'
-const CONFIRM_LIST_LIMIT = 20
-
-// caps a rendered card list so messages can't blow past Telegram's ~4096 char limit
-function renderCardList(lines: string[]): string {
-  if (lines.length <= CONFIRM_LIST_LIMIT) return lines.join('\n');
-  return `${lines.slice(0, CONFIRM_LIST_LIMIT).join('\n')}\n…e mais ${lines.length - CONFIRM_LIST_LIMIT}`;
-}
 
 export default class DelClcCommand extends Command {
   static override info = {
@@ -44,7 +38,7 @@ export default class DelClcCommand extends Command {
 
     const incomeInflationRate = await EconomyDB.getIncomeInflationRate()
     const estimatedTotal = owned.reduce((sum, c) => sum + calculateCardDiscardReward(c.rarityName, c.ownedCount, incomeInflationRate), 0)
-    const list = renderCardList(owned.map(c => {
+    const list = capLines(owned.map(c => {
       const qtySuffix = c.ownedCount > 1 ? ` (\`${c.ownedCount}x\`)` : ''
       return `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}**${qtySuffix}`
     }))

@@ -4,14 +4,7 @@ import { UsersDB } from '@girae/database/users'
 import { reply } from '@girae/common/dbos/messaging'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
-
-const CONFIRM_LIST_LIMIT = 20
-
-// caps a rendered card list so messages can't blow past Telegram's ~4096 char limit
-function renderCardList(lines: string[]): string {
-  if (lines.length <= CONFIRM_LIST_LIMIT) return lines.join('\n');
-  return `${lines.slice(0, CONFIRM_LIST_LIMIT).join('\n')}\n…e mais ${lines.length - CONFIRM_LIST_LIMIT}`;
-}
+import { capLines } from '@girae/common/utilities/capLines'
 
 export default class WishFaltanteClcCommand extends Command {
   static override info = {
@@ -39,7 +32,7 @@ export default class WishFaltanteClcCommand extends Command {
     }
 
     const addedIdSet = new Set(addedIds)
-    const list = renderCardList(missing.filter(c => addedIdSet.has(c.id)).map(c => `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}**`))
+    const list = capLines(missing.filter(c => addedIdSet.has(c.id)).map(c => `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}**`))
     const skippedNote = addedIds.length < missing.length
       ? `\n\n_${missing.length - addedIds.length} já estavam na sua lista de desejos._`
       : ''

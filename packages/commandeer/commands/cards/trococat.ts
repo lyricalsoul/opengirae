@@ -4,6 +4,7 @@ import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { capLines } from '@girae/common/utilities/capLines'
 
 type Subcategory = NonNullable<Awaited<ReturnType<typeof CardsDB.getSubcategory>>>
 
@@ -27,7 +28,7 @@ export default class TrocoCatCommand extends Command {
     }
 
     const cards = await CardsDB.getCardsByIds(cardIds)
-    const list = cards.map(c => `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}**`).join('\n')
-    await reply(ctx, `🔄 **Marcados como trocáveis (${escapeMarkdown(args.subcategory.name)}):**\n${list}`)
+    const list = capLines(cards.map(c => `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}**`))
+    await reply(ctx, `🔄 **Marcados como trocáveis (${escapeMarkdown(args.subcategory.name)}, ${cards.length}):**\n${list}`)
   }
 }
