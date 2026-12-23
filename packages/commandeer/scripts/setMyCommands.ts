@@ -5,7 +5,7 @@ if (!token) throw new Error('TELEGRAM_TOKEN is not set')
 
 const byName = new Map<string, { command: string; description: string }>()
 for (const cmd of listCommands()) {
-  if (!cmd.guards.includes('all')) continue
+  if (cmd.guards.length > 0) continue
   const { name, description } = cmd.module.info
   if (byName.has(name)) console.warn(`duplicate command name "${name}", keeping the last one loaded`)
   byName.set(name, { command: name, description: description.slice(0, 256) })
