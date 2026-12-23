@@ -474,6 +474,41 @@ export class DiscotecaDB {
     return await client.select().from(userDiscoteca).where(and(eq(userDiscoteca.userId, userId), eq(userDiscoteca.entryId, entryId))).limit(1).then(a => a?.[0]);
   })
 
+  static listOwnedEntries = maybeTransaction('listOwnedEntries', async (
+    client, userId: number, type: 'single' | 'album', opts: { query?: string; limit?: number; offset?: number } = {},
+  ) => {
+    const { query, limit = 25, offset = 0 } = opts;
+    const where = and(
+      eq(userDiscoteca.userId, userId),
+      gt(userDiscoteca.count, 0),
+      eq(discotecaEntries.type, type),
+      query ? or(
+        sql`immutable_unaccent(${discotecaEntries.name}) ilike immutable_unaccent(${'%' + query + '%'})`,
+        sql`immutable_unaccent(${discotecaArtists.name}) ilike immutable_unaccent(${'%' + query + '%'})`,
+      ) : undefined,
+    );
+
+    const rows = await client
+      .select({ id: discotecaEntries.id, name: discotecaEntries.name, artistName: discotecaArtists.name, artworkUrl: discotecaEntries.artworkUrl })
+      .from(userDiscoteca)
+      .innerJoin(discotecaEntries, eq(discotecaEntries.id, userDiscoteca.entryId))
+      .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))
+      .where(where)
+      .orderBy(discotecaEntries.name, discotecaEntries.id)
+      .limit(limit)
+      .offset(offset);
+
+    const total = await client
+      .select({ total: sql<number>`count(*)::int` })
+      .from(userDiscoteca)
+      .innerJoin(discotecaEntries, eq(discotecaEntries.id, userDiscoteca.entryId))
+      .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))
+      .where(where)
+      .then(a => a?.[0]?.total ?? 0);
+
+    return { rows, total };
+  })
+
   static hasAnyUserDiscoteca = maybeTransaction('hasAnyUserDiscoteca', async (client, userId: number) => {
     return !!(await client.select({ x: sql`1` }).from(userDiscoteca).where(and(eq(userDiscoteca.userId, userId), gt(userDiscoteca.count, 0))).limit(1).then(a => a?.[0]));
   })
