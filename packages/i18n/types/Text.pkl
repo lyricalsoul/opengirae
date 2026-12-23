@@ -1,0 +1,16 @@
+module Text
+
+const local function params(text: String): Set<String> =
+  Regex(#"\{(\w+)\}"#).findMatchesIn(text).map((m) -> m.groups[1].value).toSet()
+
+/// One text in every language. All of them need the same {placeholders}.
+class Text {
+  pt: String(!isBlank)
+  en: String(!isBlank, params(this) == params(pt))
+}
+
+/// The form is picked by a number: 1 card, 2 cards.
+class Plural {
+  one: Text
+  other: Text
+}

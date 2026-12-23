@@ -9,6 +9,7 @@ COPY packages/common/package.json packages/common/package.json
 COPY packages/tests/package.json packages/tests/package.json
 COPY packages/answerer/package.json packages/answerer/package.json
 COPY packages/commandeer/package.json packages/commandeer/package.json
+COPY packages/i18n/package.json packages/i18n/package.json
 COPY packages/services/package.json packages/services/package.json
 COPY website/package.json website/package.json
 
@@ -17,6 +18,7 @@ RUN bun install
 FROM deps AS build
 COPY packages/database packages/database
 COPY packages/common packages/common
+COPY packages/i18n packages/i18n
 COPY website website
 RUN bun run --cwd website build
 

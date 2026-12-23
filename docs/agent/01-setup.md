@@ -8,6 +8,8 @@ assume you have a running bot to poke at.
 - [Bun](https://bun.sh) (the whole monorepo runs on Bun, not Node — `bun run`,
   `bun test`, `bun install`, no `npm`/`yarn`/`pnpm` anywhere)
 - Docker (for local Postgres + Redis-compatible storage)
+- [Pkl](https://pkl-lang.org) 0.33 (`brew install pkl`), only to change translated texts. Running the bot, the
+  website and the tests doesn't need it.
 
 ## 1. Install dependencies
 

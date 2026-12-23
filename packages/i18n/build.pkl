@@ -1,0 +1,30 @@
+// Writes generated/<language>/<file>.ts for every file in texts/. Run it with `bun run i18n:build`.
+import "types/Text.pkl"
+
+local languages = List("pt", "en")
+local texts = import*("texts/**.pkl").toMap().mapKeys((path, _) -> path.replaceFirst("texts/", "").replaceLast(".pkl", ""))
+local folders = texts.keys.map((path) -> path.split("/").first).toSet()
+
+local function pick(value, language: String) =
+  if (value is Text.Text) value.getProperty(language)
+  else if (value is String|Number|Boolean|Null) value
+  else if (value is Listing) value.toList().map((v) -> pick(v, language))
+  else value.toMap().mapValues((_, v) -> pick(v, language))
+
+output {
+  files {
+    for (language in languages) {
+      for (path, module_ in texts) {
+        ["\(language)/\(path).ts"] {
+          text = "// written by bun run i18n:build, edit texts/\(path).pkl instead\nexport default \(new JsonRenderer { omitNullProperties = true }.renderValue(pick(module_, language))) as const\n"
+        }
+      }
+      for (folder in folders) {
+        ["\(language)/\(folder)/index.ts"] {
+          text = texts.keys.filter((path) -> path.startsWith(folder + "/")).map((path) -> path.split("/").last)
+            .map((name) -> "export { default as \(name) } from './\(name)'\n").join("")
+        }
+      }
+    }
+  }
+}

@@ -15,6 +15,7 @@
 	"dependencies": {
 		"@girae/common": "workspace:*",
 		"@girae/database": "workspace:*",
+		"@girae/i18n": "workspace:*",
 		"@opentelemetry/api": "^1.9.1",
 		"@opentelemetry/context-async-hooks": "^2.9.0",
 		"@opentelemetry/core": "^2.9.0",

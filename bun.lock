@@ -45,6 +45,7 @@
         "@girae/answerer": "workspace:*",
         "@girae/common": "workspace:*",
         "@girae/database": "workspace:*",
+        "@girae/i18n": "workspace:*",
         "@girae/services": "workspace:*",
         "date-fns": "^4.4.0",
       },
@@ -76,6 +77,9 @@
         "@girae/database": "workspace:*",
         "discordeno": "^21.0.0",
       },
+    },
+    "packages/i18n": {
+      "name": "@girae/i18n",
     },
     "packages/services": {
       "name": "@girae/services",
@@ -109,6 +113,7 @@
       "dependencies": {
         "@girae/common": "workspace:*",
         "@girae/database": "workspace:*",
+        "@girae/i18n": "workspace:*",
         "@opentelemetry/api": "^1.9.1",
         "@opentelemetry/context-async-hooks": "^2.9.0",
         "@opentelemetry/core": "^2.9.0",
@@ -263,6 +268,8 @@
     "@girae/database": ["@girae/database@workspace:packages/database"],
 
     "@girae/discord-inbounder": ["@girae/discord-inbounder@workspace:packages/discord-inbounder"],
+
+    "@girae/i18n": ["@girae/i18n@workspace:packages/i18n"],
 
     "@girae/services": ["@girae/services@workspace:packages/services"],
 

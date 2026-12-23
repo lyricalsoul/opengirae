@@ -9,6 +9,7 @@ COPY packages/commandeer/package.json packages/commandeer/package.json
 COPY packages/common/package.json packages/common/package.json
 COPY packages/database/package.json packages/database/package.json
 COPY packages/discord-inbounder/package.json packages/discord-inbounder/package.json
+COPY packages/i18n/package.json packages/i18n/package.json
 COPY packages/services/package.json packages/services/package.json
 COPY packages/telegram-inbound/package.json packages/telegram-inbound/package.json
 COPY packages/tests/package.json packages/tests/package.json

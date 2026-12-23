@@ -1,0 +1,6 @@
+import "../../types/Text.pkl"
+
+main: Text.Text = new { pt = "Principal"; en = "Main" }
+commands: Text.Text = new { pt = "Comandos"; en = "Commands" }
+lightsOn: Text.Text = new { pt = "Acender a luz"; en = "Lights on" }
+lightsOff: Text.Text = new { pt = "Apagar a luz"; en = "Lights off" }
