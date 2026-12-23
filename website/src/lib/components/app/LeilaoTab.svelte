@@ -2,6 +2,7 @@
 	import { Page, Navbar, Searchbar, Preloader, BlockTitle } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
+	import { debounced } from '$lib/debounced.svelte';
 	import AuctionRows from './AuctionRows.svelte';
 	import CategoryAuctionsView from './CategoryAuctionsView.svelte';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
@@ -20,8 +21,7 @@
 	let { initialAuctionId }: { initialAuctionId?: number } = $props();
 
 	let searchQuery = $state('');
-	// the list reloads off this, not off every keystroke
-	let debouncedQuery = $state('');
+	const search = debounced(() => searchQuery);
 	let selectedId = $state<number | undefined>(initialAuctionId);
 	let detailCategory = $state<{ categoryId: number; categoryName: string } | undefined>(undefined);
 	let myAuctionsOpen = $state(false);
@@ -29,17 +29,12 @@
 	const clock = createClock();
 
 	const sections = createPaginatedList<Section, { rows: Section[]; total: number }>((offset) =>
-		telegramTrpc.telegram.auctions.byCategory.query({ query: debouncedQuery || undefined, limit: PAGE_SIZE, offset }),
+		telegramTrpc.telegram.auctions.byCategory.query({ query: search.current || undefined, limit: PAGE_SIZE, offset }),
+		(section) => section.categoryId,
 	);
 
 	$effect(() => {
-		const q = searchQuery;
-		const timer = setTimeout(() => (debouncedQuery = q), 300);
-		return () => clearTimeout(timer);
-	});
-
-	$effect(() => {
-		debouncedQuery;
+		search.current;
 		sections.reset();
 	});
 
@@ -115,7 +110,7 @@
 						: undefined}
 				/>
 			{/each}
-			<InfiniteScrollSentinel disabled={sections.items.length >= sections.total} loading={sections.loading} onIntersect={sections.loadMore} />
+			<InfiniteScrollSentinel list={sections} />
 		{/if}
 	</Page>
 {/if}

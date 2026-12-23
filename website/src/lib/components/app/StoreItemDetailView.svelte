@@ -25,9 +25,10 @@
 	let showEquipPrompt = $state(false);
 
 	$effect(() => {
-		telegramTrpc.telegram.store.preview.query({ itemId: item.id }).then((result) => {
-			previewUrl = result?.url ?? item.itemURL;
-		});
+		const { id, itemURL } = item;
+		telegramTrpc.telegram.store.preview.query({ itemId: id })
+			.then((result) => result?.url, () => undefined)
+			.then((url) => { if (item.id === id) previewUrl = url ?? itemURL; });
 	});
 
 	let canAfford = $derived(balance >= item.price);
@@ -35,17 +36,22 @@
 	async function buy() {
 		purchasing = true;
 		purchaseError = null;
-		const result = await telegramTrpc.telegram.store.buy.mutate({ itemId: item.id });
-		purchasing = false;
-		if (!result.ok) {
-			purchaseError =
-				result.reason === 'insufficient_funds' ? 'Moedas insuficientes.' :
-				result.reason === 'already_owned' ? 'Você já possui este item.' :
-				'Item não encontrado.';
-			return;
+		try {
+			const result = await telegramTrpc.telegram.store.buy.mutate({ itemId: item.id });
+			if (!result.ok) {
+				purchaseError =
+					result.reason === 'insufficient_funds' ? 'Moedas insuficientes.' :
+					result.reason === 'already_owned' ? 'Você já possui este item.' :
+					'Item não encontrado.';
+				return;
+			}
+			showEquipPrompt = true;
+			onChanged();
+		} catch {
+			purchaseError = 'Não deu pra concluir a compra. Confere o seu saldo antes de tentar de novo.';
+		} finally {
+			purchasing = false;
 		}
-		showEquipPrompt = true;
-		onChanged();
 	}
 
 	async function equip() {
@@ -82,7 +88,7 @@
 				{#if purchasing}
 					<Preloader colors={{ iconIos: 'text-white', iconMaterial: 'text-white' }} class="h-4 w-4" />
 				{:else}
-					Comprar por {item.price} moedas
+					Comprar por {item.price.toLocaleString('en-US')} moedas
 				{/if}
 			</Button>
 		{/if}

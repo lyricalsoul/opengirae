@@ -17,6 +17,7 @@
 
 	const auctions = createPaginatedList<AuctionListItem, { rows: AuctionListItem[]; total: number }>((offset) =>
 		telegramTrpc.telegram.auctions.mine.query({ limit: PAGE_SIZE, offset }),
+		(row) => row.auction.id,
 	);
 	auctions.reset();
 </script>
@@ -53,6 +54,6 @@
 				</AuctionListRow>
 			{/each}
 		</List>
-		<InfiniteScrollSentinel disabled={auctions.items.length >= auctions.total} loading={auctions.loading} onIntersect={auctions.loadMore} />
+		<InfiniteScrollSentinel list={auctions} />
 	{/if}
 </Page>

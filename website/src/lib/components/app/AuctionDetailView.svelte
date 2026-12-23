@@ -103,13 +103,13 @@
 		try {
 			const result = await telegramTrpc.telegram.auctions.bid.mutate({ auctionId, amount });
 			pendingBidAmount = null;
-			if (!result.ok) {
-				error = bidErrorMessage(result.reason);
-				return;
+			if (result.ok) {
+				customAmount = '';
+				onChanged();
 			}
-			customAmount = '';
-			onChanged();
+			// a refused bid usually means someone else got in first, so the message needs the new minimum
 			await load();
+			if (!result.ok) error = bidErrorMessage(result.reason);
 		} catch {
 			// network/server failure: unlock the dialog instead of leaving it stuck on "bidding"
 			pendingBidAmount = null;

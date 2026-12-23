@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Actions, ActionsGroup, ActionsButton, ActionsLabel } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { toast } from '$lib/stores/toast.svelte';
 
 	type Card = { id: number; name: string; imageUrl: string | null; rarityEmoji: string; rarityName: string };
 
@@ -8,16 +9,23 @@
 		card,
 		onClose,
 		onChanged,
+		onFailed,
 	}: {
 		card: Card | undefined;
 		onClose: () => void;
 		onChanged: (card: Card, onWishlist: boolean) => void;
+		onFailed: () => void;
 	} = $props();
 
 	let onWishlist = $state(false);
 
 	$effect(() => {
-		if (card) telegramTrpc.telegram.cards.wishlistStatus.query({ cardId: card.id }).then((status) => (onWishlist = status));
+		const cardId = card?.id;
+		onWishlist = false;
+		if (!cardId) return;
+		telegramTrpc.telegram.cards.wishlistStatus.query({ cardId })
+			.then((status) => { if (card?.id === cardId) onWishlist = status; })
+			.catch(() => {});
 	});
 
 	function toggle() {
@@ -26,8 +34,11 @@
 		const next = !onWishlist;
 		onClose();
 		onChanged(targetCard, next);
-		if (next) telegramTrpc.telegram.cards.wishlistAdd.mutate({ cardId: targetCard.id });
-		else telegramTrpc.telegram.cards.wishlistRemove.mutate({ cardId: targetCard.id });
+		const { wishlistAdd, wishlistRemove } = telegramTrpc.telegram.cards;
+		(next ? wishlistAdd : wishlistRemove).mutate({ cardId: targetCard.id }).catch(() => {
+			toast.error('Não deu pra mudar a lista de desejos. Tenta de novo.');
+			onFailed();
+		});
 	}
 </script>
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Toolbar, Button } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { toast } from '$lib/stores/toast.svelte';
 	import { CARD_DISCARD_REWARDS } from '@girae/database/constants';
 	import DiscardConfirmDialog from './DiscardConfirmDialog.svelte';
 
@@ -13,7 +14,7 @@
 	}: {
 		selectedCards: Card[];
 		quantities: Record<number, number>;
-		onDone: (totalCoinsAwarded: number) => void;
+		onDone: () => void;
 	} = $props();
 
 	let confirmOpen = $state(false);
@@ -26,11 +27,16 @@
 	async function confirmDiscard(selections: { cardId: number; quantity: number }[]) {
 		discarding = true;
 		const cardIds = selections.flatMap((s) => Array(s.quantity).fill(s.cardId));
-		const result = await telegramTrpc.telegram.cards.discardMany.mutate({ cardIds });
-		discarding = false;
-		confirmOpen = false;
-		if (result.ok) onDone(result.totalCoinsAwarded);
-		// a not-ok result (stale selection) is surfaced by the caller re-fetching the list
+		try {
+			const result = await telegramTrpc.telegram.cards.discardMany.mutate({ cardIds });
+			if (!result.ok) toast.error('Você não tem mais alguns desses cards. Nada foi descartado.');
+		} catch {
+			toast.error('Não deu pra confirmar. Confere seus cards antes de tentar de novo.');
+		} finally {
+			discarding = false;
+			confirmOpen = false;
+			onDone();
+		}
 	}
 </script>
 

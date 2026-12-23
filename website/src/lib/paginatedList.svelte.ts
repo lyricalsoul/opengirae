@@ -1,6 +1,6 @@
-
 export function createPaginatedList<T, R extends { rows: T[]; total: number }>(
 	fetcher: (offset: number) => Promise<R>,
+	key: (item: T) => number,
 	onResult?: (result: R) => void,
 ) {
 	let items = $state<T[]>([]);
@@ -22,9 +22,16 @@ export function createPaginatedList<T, R extends { rows: T[]; total: number }>(
 		try {
 			const result = await fetcher(nextOffset);
 			if (id !== requestId) return;
-			items = reset ? result.rows : [...items, ...result.rows];
-			total = result.total;
+			if (reset) {
+				items = result.rows;
+			} else {
+				// new rows on the server push old ones to the next page, and a repeated key crashes the {#each}
+				const seen = new Set(items.map(key));
+				items = [...items, ...result.rows.filter((row) => !seen.has(key(row)))];
+			}
 			offset = nextOffset + result.rows.length;
+			// an empty page is the end, whatever the count says
+			total = result.rows.length ? result.total : offset;
 			onResult?.(result);
 		} catch (e) {
 			// without this a failed fetch left the spinner (or the "loading more" sentinel) up forever
@@ -39,13 +46,19 @@ export function createPaginatedList<T, R extends { rows: T[]; total: number }>(
 
 	return {
 		get items() { return items; },
-		set items(value: T[]) { items = value; },
+		set items(value: T[]) {
+			// a row removed here is gone from the server's pages too
+			offset += value.length - items.length;
+			items = value;
+		},
 		get total() { return total; },
 		set total(value: number) { total = value; },
+		get hasMore() { return !error && offset < total; },
 		get loading() { return loading; },
 		get resetLoading() { return resetLoading; },
 		get error() { return error; },
 		reset: () => load(true),
 		loadMore: () => load(false),
+		retry: () => load(items.length === 0),
 	};
 }

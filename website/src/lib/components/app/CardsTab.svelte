@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { Page, Navbar, Searchbar, Link, Preloader, BlockTitle, Segmented, SegmentedButton } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
@@ -9,6 +10,9 @@
 	import BulkDiscardBar from './BulkDiscardBar.svelte';
 	import SubcategoryDetailView from './SubcategoryDetailView.svelte';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
+	import LoadError from './LoadError.svelte';
+	import { debounced } from '$lib/debounced.svelte';
+	import { toast } from '$lib/stores/toast.svelte';
 
 	type CardRow = { id: number; name: string; imageUrl: string | null; rarityName: string; rarityEmoji: string; ownedCount: number; tradable: boolean; inAuction?: boolean };
 	type Section = { subcategoryId: number; subcategoryName: string; categoryEmoji: string; categoryName: string; total: number; cards: CardRow[] };
@@ -20,10 +24,17 @@
 	let { viewingUserId }: { viewingUserId?: number } = $props();
 
 	let targetInfo = $state<{ displayName: string; isSelf: boolean; viewable: boolean } | undefined>(undefined);
-	$effect(() => {
-		if (viewingUserId === undefined) { targetInfo = undefined; return; }
-		telegramTrpc.telegram.cards.targetInfo.query({ targetUserId: viewingUserId }).then((info) => (targetInfo = info));
-	});
+	let targetFailed = $state(false);
+	async function loadTarget() {
+		if (viewingUserId === undefined) return;
+		targetFailed = false;
+		try {
+			targetInfo = await telegramTrpc.telegram.cards.targetInfo.query({ targetUserId: viewingUserId });
+		} catch {
+			targetFailed = true;
+		}
+	}
+	loadTarget();
 	let readOnly = $derived(!!targetInfo && !targetInfo.isSelf);
 	let blocked = $derived(!!targetInfo && !targetInfo.viewable);
 	const targetUserIdForQuery = () => (targetInfo && !targetInfo.isSelf ? viewingUserId : undefined);
@@ -32,51 +43,60 @@
 	let viewMode = $state<ViewMode>('cards');
 
 	let searchQuery = $state('');
+	const search = debounced(() => searchQuery);
 	const sections = createPaginatedList<Section, { rows: Section[]; total: number }>((offset) =>
-		telegramTrpc.telegram.cards.bySubcategory.query({ query: searchQuery || undefined, limit: PAGE_SIZE, offset, targetUserId: targetUserIdForQuery() }),
+		telegramTrpc.telegram.cards.bySubcategory.query({ query: search.current || undefined, limit: PAGE_SIZE, offset, targetUserId: targetUserIdForQuery() }),
+		(section) => section.subcategoryId,
 	);
 	const wishlist = createPaginatedList<WishlistCard, { rows: WishlistCard[]; total: number }>((offset) =>
 		telegramTrpc.telegram.cards.wishlist.query({ limit: WISHLIST_PAGE_SIZE, offset, targetUserId: targetUserIdForQuery() }),
+		(card) => card.id,
 	);
 
 	let wishlistQuery = $state('');
+	const wishlistSearch = debounced(() => wishlistQuery.trim());
 	const catalogSearch = createPaginatedList<WishlistCard, { rows: WishlistCard[]; total: number }>((offset) =>
-		telegramTrpc.telegram.cards.cardSearch.query({ query: wishlistQuery, limit: WISHLIST_PAGE_SIZE, offset }),
+		telegramTrpc.telegram.cards.cardSearch.query({ query: wishlistSearch.current, limit: WISHLIST_PAGE_SIZE, offset }),
+		(card) => card.id,
 	);
-	let browsingWishlist = $derived(!wishlistQuery.trim());
+	let browsingWishlist = $derived(!wishlistSearch.current);
 
 	let selectionMode = $state(false);
 	let selectedIds = $state(new Set<number>());
 	let quantities = $state<Record<number, number>>({});
 	let actionsCard = $state<CardRow | undefined>(undefined);
 	let wishlistActionsCard = $state<WishlistCard | undefined>(undefined);
+	let discards = $state(0);
 	let detailSection = $state<{ subcategoryId: number; subcategoryName: string } | undefined>(undefined);
 
 	let targetReady = $derived(viewingUserId === undefined || !!targetInfo);
 
 	$effect(() => {
-		searchQuery;
+		search.current;
 		if (targetReady && !blocked) sections.reset();
 	});
 
 	$effect(() => {
-		if (targetReady && !blocked && viewMode === 'wishlist' && wishlist.items.length === 0) wishlist.reset();
+		if (targetReady && !blocked && viewMode === 'wishlist') untrack(wishlist.reset);
 	});
 
 	$effect(() => {
-		wishlistQuery;
 		if (!readOnly && !browsingWishlist) catalogSearch.reset();
 	});
 
 	function onWishlistReorder(cardIds: number[]) {
 		if (readOnly) return;
-		telegramTrpc.telegram.cards.wishlistReorder.mutate({ cardIds });
+		telegramTrpc.telegram.cards.wishlistReorder.mutate({ cardIds }).catch(() => {
+			toast.error('Não deu pra salvar a ordem.');
+			wishlist.reset();
+		});
 	}
 
 	function onWishlistCardChanged(card: WishlistCard, onWishlist: boolean) {
 		if (onWishlist) {
 			if (!wishlist.items.some((c) => c.id === card.id)) {
-				wishlist.items = [...wishlist.items, card];
+				// new ones go last, so with pages left to load it will come with them
+				if (!wishlist.hasMore) wishlist.items = [...wishlist.items, card];
 				wishlist.total += 1;
 			}
 		} else {
@@ -123,6 +143,7 @@
 	}
 
 	function onSingleDiscarded(cardId: number, _coinsAwarded: number, remainingCount: number) {
+		discards++;
 		sections.items = sections.items.map((s) => ({
 			...s,
 			cards: remainingCount > 0
@@ -140,7 +161,11 @@
 {#if viewingUserId !== undefined && !targetReady}
 	<Page class="pb-safe-24">
 		<Navbar title="Cards" />
-		<div class="flex justify-center p-8"><Preloader /></div>
+		{#if targetFailed}
+			<LoadError onRetry={loadTarget} />
+		{:else}
+			<div class="flex justify-center p-8"><Preloader /></div>
+		{/if}
 	</Page>
 {:else if blocked}
 	<Page class="pb-safe-24">
@@ -155,6 +180,7 @@
 		subcategoryName={detailSection.subcategoryName}
 		viewingUserId={targetUserIdForQuery()}
 		{readOnly}
+		refresh={discards}
 		{onBack}
 		onOpenActions={(c) => (actionsCard = c)}
 	/>
@@ -177,14 +203,16 @@
 
 		<div class="p-4 pb-0">
 			<Segmented strong>
-				<SegmentedButton strong active={viewMode === 'cards'} onClick={() => (viewMode = 'cards')}>Cards</SegmentedButton>
-				<SegmentedButton strong active={viewMode === 'wishlist'} onClick={() => (viewMode = 'wishlist')}>Lista de desejos</SegmentedButton>
+				<SegmentedButton active={viewMode === 'cards'} onClick={() => (viewMode = 'cards')}>Cards</SegmentedButton>
+				<SegmentedButton active={viewMode === 'wishlist'} onClick={() => (viewMode = 'wishlist')}>Lista de desejos</SegmentedButton>
 			</Segmented>
 		</div>
 
 		{#if viewMode === 'cards'}
 			{#if sections.resetLoading}
 				<div class="flex justify-center p-8"><Preloader /></div>
+			{:else if sections.error && sections.items.length === 0}
+				<LoadError onRetry={sections.reset} />
 			{:else}
 				{#each sections.items as section (section.subcategoryId)}
 					<BlockTitle>
@@ -204,27 +232,33 @@
 						onOpenActions={(c) => (actionsCard = c)}
 					/>
 				{/each}
-				<InfiniteScrollSentinel disabled={sections.items.length >= sections.total} loading={sections.loading} onIntersect={sections.loadMore} />
+				<InfiniteScrollSentinel list={sections} />
 			{/if}
 		{:else if browsingWishlist}
 			{#if wishlist.resetLoading}
 				<div class="flex justify-center p-8"><Preloader /></div>
+			{:else if wishlist.error && wishlist.items.length === 0}
+				<LoadError onRetry={wishlist.reset} />
+			{:else if wishlist.items.length === 0}
+				<div class="p-8 text-center text-black/55 dark:text-white/55">Nenhum card na lista de desejos.</div>
 			{:else}
 				<WishlistGrid bind:items={wishlist.items} reorderable={!readOnly} onOpen={(c) => (wishlistActionsCard = c)} onReorder={onWishlistReorder} />
-				<InfiniteScrollSentinel disabled={wishlist.items.length >= wishlist.total} loading={wishlist.loading} onIntersect={wishlist.loadMore} />
+				<InfiniteScrollSentinel list={wishlist} />
 			{/if}
 		{:else if catalogSearch.resetLoading}
 			<div class="flex justify-center p-8"><Preloader /></div>
+		{:else if catalogSearch.error && catalogSearch.items.length === 0}
+			<LoadError onRetry={catalogSearch.reset} />
 		{:else}
 			<WishlistGrid bind:items={catalogSearch.items} reorderable={false} onOpen={(c) => (wishlistActionsCard = c)} onReorder={() => {}} />
-			<InfiniteScrollSentinel disabled={catalogSearch.items.length >= catalogSearch.total} loading={catalogSearch.loading} onIntersect={catalogSearch.loadMore} />
+			<InfiniteScrollSentinel list={catalogSearch} />
 		{/if}
 	</Page>
 {/if}
 
 <CardActionsSheet card={actionsCard} {readOnly} onClose={() => (actionsCard = undefined)} onDiscarded={onSingleDiscarded} />
 {#if !readOnly}
-	<WishlistActionsSheet card={wishlistActionsCard} onClose={() => (wishlistActionsCard = undefined)} onChanged={onWishlistCardChanged} />
+	<WishlistActionsSheet card={wishlistActionsCard} onClose={() => (wishlistActionsCard = undefined)} onChanged={onWishlistCardChanged} onFailed={wishlist.reset} />
 {/if}
 
 {#if !readOnly && selectionMode && selectedCards.length > 0}

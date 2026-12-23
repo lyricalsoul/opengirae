@@ -4,6 +4,8 @@
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
 	import CardRows from './CardRows.svelte';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
+	import LoadError from './LoadError.svelte';
+	import { toast } from '$lib/stores/toast.svelte';
 
 	type Row = { id: number; name: string; imageUrl: string | null; rarityName: string; rarityEmoji: string; ownedCount: number; tradable: boolean; inAuction?: boolean };
 	type Tab = 'owned' | 'missing';
@@ -18,6 +20,7 @@
 		initialIsGoal,
 		viewingUserId,
 		readOnly = false,
+		refresh = 0,
 		onBack,
 		onOpenActions,
 	}: {
@@ -26,6 +29,8 @@
 		initialIsGoal?: boolean;
 		viewingUserId?: number;
 		readOnly?: boolean;
+		// bumped by the parent when a card is discarded from its sheet
+		refresh?: number;
 		onBack: () => void;
 		onOpenActions?: (card: Row) => void;
 	} = $props();
@@ -37,11 +42,12 @@
 	let tradeFilter = $state<TradeFilter>('all');
 
 	if (initialIsGoal === undefined) {
-		telegramTrpc.telegram.cards.goalStatus.query({ subcategoryId }).then((result) => (isGoal = result));
+		telegramTrpc.telegram.cards.goalStatus.query({ subcategoryId }).then((result) => (isGoal = result)).catch(() => {});
 	}
 
 	const cards = createPaginatedList<Row, Result>(
 		(offset) => telegramTrpc.telegram.cards.subcategoryCards.query({ subcategoryId, targetUserId: viewingUserId, ownedFilter: tab, limit: PAGE_SIZE, offset }),
+		(card) => card.id,
 		(result) => {
 			ownedCount = result.ownedCount;
 			missingCount = result.missingCount;
@@ -50,6 +56,7 @@
 
 	$effect(() => {
 		tab;
+		refresh;
 		cards.reset();
 	});
 
@@ -60,12 +67,12 @@
 	);
 
 	async function toggleGoal() {
-		if (isGoal) {
-			await telegramTrpc.telegram.cards.goalRemove.mutate({ subcategoryId });
-			isGoal = false;
-		} else {
-			await telegramTrpc.telegram.cards.goalAdd.mutate({ subcategoryId });
-			isGoal = true;
+		const { goalAdd, goalRemove } = telegramTrpc.telegram.cards;
+		try {
+			await (isGoal ? goalRemove : goalAdd).mutate({ subcategoryId });
+			isGoal = !isGoal;
+		} catch {
+			toast.error('Não deu pra mudar o objetivo. Tenta de novo.');
 		}
 	}
 </script>
@@ -76,28 +83,30 @@
 			<NavbarBackLink onclick={onBack} />
 		{/snippet}
 		{#snippet right()}
-			<button onclick={toggleGoal} class="px-2 text-xl">{isGoal ? '⭐' : '☆'}</button>
+			<button onclick={toggleGoal} aria-label={isGoal ? 'Remover dos objetivos' : 'Adicionar aos objetivos'} class="px-2 text-xl">{isGoal ? '⭐' : '☆'}</button>
 		{/snippet}
 	</Navbar>
 
 	<div class="p-4">
 		<Segmented strong>
-			<SegmentedButton strong active={tab === 'owned'} onClick={() => (tab = 'owned')}>Encontrados ({ownedCount})</SegmentedButton>
-			<SegmentedButton strong active={tab === 'missing'} onClick={() => (tab = 'missing')}>Não encontrados ({missingCount})</SegmentedButton>
+			<SegmentedButton active={tab === 'owned'} onClick={() => (tab = 'owned')}>Encontrados ({ownedCount})</SegmentedButton>
+			<SegmentedButton active={tab === 'missing'} onClick={() => (tab = 'missing')}>Não encontrados ({missingCount})</SegmentedButton>
 		</Segmented>
 		<div class="mt-3">
 			<Segmented strong>
-				<SegmentedButton strong active={tradeFilter === 'all'} onClick={() => (tradeFilter = 'all')}>Todos</SegmentedButton>
-				<SegmentedButton strong active={tradeFilter === 'tradable'} onClick={() => (tradeFilter = 'tradable')}>Tradeable</SegmentedButton>
-				<SegmentedButton strong active={tradeFilter === 'nonTradable'} onClick={() => (tradeFilter = 'nonTradable')}>Não tradeable</SegmentedButton>
+				<SegmentedButton active={tradeFilter === 'all'} onClick={() => (tradeFilter = 'all')}>Todos</SegmentedButton>
+				<SegmentedButton active={tradeFilter === 'tradable'} onClick={() => (tradeFilter = 'tradable')}>Tradeable</SegmentedButton>
+				<SegmentedButton active={tradeFilter === 'nonTradable'} onClick={() => (tradeFilter = 'nonTradable')}>Não tradeable</SegmentedButton>
 			</Segmented>
 		</div>
 	</div>
 
 	{#if cards.resetLoading}
 		<div class="flex justify-center p-8"><Preloader /></div>
+	{:else if cards.error && cards.items.length === 0}
+		<LoadError onRetry={cards.reset} />
 	{:else}
 		<CardRows cards={filteredItems} {readOnly} {onOpenActions} />
-		<InfiniteScrollSentinel disabled={cards.items.length >= cards.total} loading={cards.loading} onIntersect={cards.loadMore} />
+		<InfiniteScrollSentinel list={cards} />
 	{/if}
 </Page>

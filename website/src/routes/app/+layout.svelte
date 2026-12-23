@@ -1,9 +1,11 @@
 <script lang="ts">
 	import './app.css';
+	import { untrack } from 'svelte';
 	import { init, retrieveRawInitData, retrieveLaunchParams, miniApp, useSignal } from '@tma.js/sdk-svelte';
 	import { App, Page as KonstaPage } from 'konsta/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import AppToast from '$lib/components/app/AppToast.svelte';
 
 	let { children, data } = $props();
 	const authBypassed = data.authBypassed;
@@ -12,6 +14,31 @@
 	let gateState = $state<GateState>('loading');
 	
 	let isDark = $state(typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+	async function openGate() {
+		try {
+			if (!retrieveRawInitData()) {
+				gateState = 'no-init-data';
+				return;
+			}
+		} catch {
+			gateState = 'no-init-data';
+			return;
+		}
+
+		try {
+			const startParam = retrieveLaunchParams().tgWebAppStartParam;
+			if (startParam && !page.url.searchParams.has('id')) {
+				const url = new URL(page.url);
+				url.searchParams.set('id', startParam);
+				// the tabs read `id` once, when they mount, so it has to be in place before they do
+				await goto(url, { replaceState: true, noScroll: true, keepFocus: true });
+			}
+		} catch (e) {
+			console.log('[startParam] could not open the linked page', e);
+		}
+		gateState = 'ready';
+	}
 
 	$effect(() => {
 		if (authBypassed) {
@@ -24,20 +51,7 @@
 		} catch (e) {
 			console.log('[theme] init() failed', e);
 		}
-		gateState = retrieveRawInitData() ? 'ready' : 'no-init-data';
-
-		if (gateState === 'ready' && !page.url.searchParams.has('id')) {
-			try {
-				const startParam = retrieveLaunchParams().tgWebAppStartParam;
-				if (startParam) {
-					const url = new URL(page.url);
-					url.searchParams.set('id', startParam);
-					goto(url, { replaceState: true, noScroll: true, keepFocus: true });
-				}
-			} catch (e) {
-				console.log('[startParam] retrieveLaunchParams() failed', e);
-			}
-		}
+		untrack(openGate);
 
 		try {
 			miniApp.mount();
@@ -70,4 +84,5 @@
 	{:else}
 		{@render children()}
 	{/if}
+	<AppToast />
 </App>

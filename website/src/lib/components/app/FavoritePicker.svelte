@@ -32,6 +32,7 @@
 
 	const entries = createPaginatedList<FavoriteEntry, { rows: FavoriteEntry[]; total: number }>((offset) =>
 		telegramTrpc.telegram.inventory.myDiscoteca.query({ type: shownType, query: query.trim() || undefined, limit: PAGE_SIZE, offset }),
+		(entry) => entry.id,
 	);
 
 	$effect(() => {
@@ -100,7 +101,7 @@
 					</ListItem>
 				{/each}
 			</List>
-			<InfiniteScrollSentinel disabled={entries.items.length >= entries.total} loading={entries.loading} onIntersect={entries.loadMore} />
+			<InfiniteScrollSentinel list={entries} />
 		{/if}
 	</Page>
 </Popup>

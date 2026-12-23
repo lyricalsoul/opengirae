@@ -26,6 +26,7 @@
 
 	const auctions = createPaginatedList<AuctionListItem, { rows: AuctionListItem[]; total: number }>((offset) =>
 		telegramTrpc.telegram.auctions.list.query({ categoryId, sortBy: 'urgency', limit: PAGE_SIZE, offset }),
+		(row) => row.auction.id,
 	);
 	auctions.reset();
 </script>
@@ -44,8 +45,10 @@
 		<div class="flex justify-center p-8"><Preloader /></div>
 	{:else if auctions.error && auctions.items.length === 0}
 		<LoadError onRetry={auctions.reset} />
+	{:else if auctions.items.length === 0}
+		<div class="p-8 text-center text-black/55 dark:text-white/55">Nenhum leilão ativo agora.</div>
 	{:else}
 		<AuctionRows auctions={auctions.items} now={clock.now} onOpen={onOpenAuction} />
-		<InfiniteScrollSentinel disabled={auctions.items.length >= auctions.total} loading={auctions.loading} onIntersect={auctions.loadMore} />
+		<InfiniteScrollSentinel list={auctions} />
 	{/if}
 </Page>

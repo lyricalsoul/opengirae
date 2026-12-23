@@ -3,14 +3,20 @@
 	import { Page, Navbar, Block, BlockFooter, Segmented, SegmentedButton, Preloader, Toolbar, Button, List, ListItem, ListInput, Toggle } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { MAX_BIO_LENGTH } from '@girae/database/constants';
+	import { createPaginatedList } from '$lib/paginatedList.svelte';
+	import { toast } from '$lib/stores/toast.svelte';
+	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
+	import LoadError from './LoadError.svelte';
 	import FavoritePicker, { type FavoriteEntry, type FavoriteType } from './FavoritePicker.svelte';
 
 	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' };
 	type Section = 'background' | 'sticker' | 'profile';
 
 	let section = $state<Section>('background');
-	let items = $state<Item[]>([]);
-	let itemsLoading = $state(false);
+	const items = createPaginatedList<Item, { rows: Item[]; total: number }>(
+		(offset) => telegramTrpc.telegram.inventory.myItems.query({ type: section as Item['type'], limit: 50, offset }) as Promise<{ rows: Item[]; total: number }>,
+		(item) => item.id,
+	);
 
 	let equippedBackgroundId = $state<number | null>(null);
 	let equippedStickerId = $state<number | null>(null);
@@ -38,6 +44,7 @@
 	let previewLoading = $state(false);
 	let saving = $state(false);
 	let ready = $state(false);
+	let initFailed = $state(false);
 
 	let itemsDirty = $derived(selectedBackgroundId !== equippedBackgroundId || selectedStickerId !== equippedStickerId);
 	let profileDirty = $derived(
@@ -79,12 +86,13 @@
 		renderPreview();
 	}
 
-	async function loadItems() {
-		if (section === 'profile') return;
-		itemsLoading = true;
-		const result = await telegramTrpc.telegram.inventory.myItems.query({ type: section });
-		items = result.rows as Item[];
-		itemsLoading = false;
+	async function start() {
+		initFailed = false;
+		try {
+			await init();
+		} catch {
+			initFailed = true;
+		}
 	}
 
 	let previewId = 0;
@@ -102,15 +110,17 @@
 				...(previewMusic ? { favoriteAlbumId: favoriteAlbum?.id ?? null, favoriteSongId: favoriteSong?.id ?? null } : {}),
 			});
 			// covers make some previews slower, so an older one can arrive last
-			if (id === previewId) previewUrl = result?.url ?? null;
+			if (!result) throw new Error('no preview');
+			if (id === previewId) previewUrl = result.url;
+		} catch {
+			if (id === previewId) toast.error('Não deu pra gerar a prévia.');
 		} finally {
 			if (id === previewId) previewLoading = false;
 		}
 	}
 
 	$effect(() => {
-		section;
-		loadItems();
+		if (section !== 'profile') items.reset();
 	});
 
 	// debounced: bio is typed continuously, unlike picking a background/sticker
@@ -130,7 +140,7 @@
 		previewDebounce = setTimeout(renderPreview, 400);
 	});
 
-	init();
+	start();
 
 	function selectItem(item: Item) {
 		if (section === 'background') selectedBackgroundId = item.id;
@@ -195,6 +205,8 @@
 			savedShowEmojis = showEmojis;
 			savedAlbum = album;
 			savedSong = song;
+		} catch {
+			toast.error('Não deu pra salvar. Tenta de novo.');
 		} finally {
 			saving = false;
 		}
@@ -204,6 +216,9 @@
 <Page class="pb-safe-24">
 	<Navbar title="Inventário" />
 
+	{#if initFailed}
+		<LoadError onRetry={start} />
+	{:else}
 	<Block>
 		{#if previewUrl}
 			<div
@@ -213,16 +228,16 @@
 			></div>
 		{:else}
 			<div class="flex aspect-3/2 w-full items-center justify-center rounded-lg bg-black/5 dark:bg-white/10">
-				<Preloader />
+				{#if previewLoading || !ready}<Preloader />{:else}Sem prévia{/if}
 			</div>
 		{/if}
 	</Block>
 
 	<div class="p-4 pt-0">
 		<Segmented strong>
-			<SegmentedButton strong active={section === 'background'} onClick={() => (section = 'background')}>Backgrounds</SegmentedButton>
-			<SegmentedButton strong active={section === 'sticker'} onClick={() => (section = 'sticker')}>Stickers</SegmentedButton>
-			<SegmentedButton strong active={section === 'profile'} onClick={() => (section = 'profile')}>Perfil</SegmentedButton>
+			<SegmentedButton active={section === 'background'} onClick={() => (section = 'background')}>Backgrounds</SegmentedButton>
+			<SegmentedButton active={section === 'sticker'} onClick={() => (section = 'sticker')}>Stickers</SegmentedButton>
+			<SegmentedButton active={section === 'profile'} onClick={() => (section = 'profile')}>Perfil</SegmentedButton>
 		</Segmented>
 	</div>
 
@@ -282,11 +297,13 @@
 			{@render favoriteRow('Música favorita', 'single', favoriteSong)}
 		</List>
 		<BlockFooter>Dica: toque no quadrado colorido pra mais opções de cor</BlockFooter>
-	{:else if itemsLoading}
+	{:else if items.resetLoading}
 		<div class="flex justify-center p-8"><Preloader /></div>
+	{:else if items.error && items.items.length === 0}
+		<LoadError onRetry={items.reset} />
 	{:else}
 		<div class="grid grid-cols-2 gap-4 p-4">
-			{#each items as item (item.id)}
+			{#each items.items as item (item.id)}
 				<button
 					type="button"
 					onclick={() => selectItem(item)}
@@ -302,6 +319,8 @@
 				</button>
 			{/each}
 		</div>
+		<InfiniteScrollSentinel list={items} />
+	{/if}
 	{/if}
 </Page>
 

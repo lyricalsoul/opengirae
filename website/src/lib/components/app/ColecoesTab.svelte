@@ -6,6 +6,8 @@
 	import SubcategoryDetailView from './SubcategoryDetailView.svelte';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import CardActionsSheet from './CardActionsSheet.svelte';
+	import LoadError from './LoadError.svelte';
+	import { debounced } from '$lib/debounced.svelte';
 
 	type Progress = { subcategoryId: number; subcategoryName: string; categoryName: string; imageUrl: string | null; owned: number; total: number; isGoal: boolean };
 	type CardRow = { id: number; name: string; imageUrl: string | null; rarityName: string; rarityEmoji: string; ownedCount: number; tradable: boolean };
@@ -14,6 +16,7 @@
 	const PAGE_SIZE = 20;
 
 	let searchQuery = $state('');
+	const search = debounced(() => searchQuery);
 	let viewMode = $state<ViewMode>('default');
 
 	let hideCompletedInSearch = $state(false);
@@ -21,32 +24,43 @@
 	let completionFilter = $derived<'all' | 'incomplete' | 'completed'>(
 		viewMode === 'completed' ? 'completed'
 			: viewMode === 'closest' ? 'incomplete'
-			: searchQuery && hideCompletedInSearch ? 'incomplete'
+			: search.current && hideCompletedInSearch ? 'incomplete'
 			: 'all',
 	);
 	const collections = createPaginatedList<Progress, { rows: Progress[]; total: number }>((offset) =>
 		telegramTrpc.telegram.cards.overview.query({
-			query: searchQuery || undefined,
+			query: search.current || undefined,
 			sortBy,
 			completionFilter,
 			limit: PAGE_SIZE,
 			offset,
 		}),
+		(collection) => collection.subcategoryId,
 	);
 	let detail = $state<Progress | undefined>(undefined);
 	let stats = $state<{ completed: number; total: number } | undefined>(undefined);
 	let actionsCard = $state<CardRow | undefined>(undefined);
+	let discards = $state(0);
 	let myName = $state<string | undefined>(undefined);
-	telegramTrpc.telegram.cards.myDisplayName.query().then((name) => (myName = name));
+	telegramTrpc.telegram.cards.myDisplayName.query().then((name) => (myName = name)).catch(() => {});
 
 	$effect(() => {
-		searchQuery;
+		search.current;
 		sortBy;
 		completionFilter;
 		collections.reset();
 	});
 
-	telegramTrpc.telegram.cards.collectionStats.query().then((result) => (stats = result));
+	telegramTrpc.telegram.cards.collectionStats.query().then((result) => (stats = result)).catch(() => {});
+
+	function onBack() {
+		detail = undefined;
+		collections.reset();
+	}
+
+	function setGoal(subcategoryId: number, isGoal: boolean) {
+		collections.items = collections.items.map((c) => (c.subcategoryId === subcategoryId ? { ...c, isGoal } : c));
+	}
 </script>
 
 {#if detail}
@@ -54,7 +68,8 @@
 		subcategoryId={detail.subcategoryId}
 		subcategoryName={detail.subcategoryName}
 		initialIsGoal={detail.isGoal}
-		onBack={() => (detail = undefined)}
+		refresh={discards}
+		{onBack}
 		onOpenActions={(c) => (actionsCard = c)}
 	/>
 {:else}
@@ -76,23 +91,25 @@
 		{/if}
 		<div class={searchQuery ? 'p-4 pt-0' : 'p-4'}>
 			<Segmented strong>
-				<SegmentedButton strong active={viewMode === 'default'} onClick={() => (viewMode = 'default')}>Todas{stats ? ` (${stats.total})` : ''}</SegmentedButton>
-				<SegmentedButton strong active={viewMode === 'closest'} onClick={() => (viewMode = 'closest')}>Próximas</SegmentedButton>
-				<SegmentedButton strong active={viewMode === 'completed'} onClick={() => (viewMode = 'completed')}>Completas{stats ? ` (${stats.completed})` : ''}</SegmentedButton>
+				<SegmentedButton active={viewMode === 'default'} onClick={() => (viewMode = 'default')}>Todas{stats ? ` (${stats.total})` : ''}</SegmentedButton>
+				<SegmentedButton active={viewMode === 'closest'} onClick={() => (viewMode = 'closest')}>Próximas</SegmentedButton>
+				<SegmentedButton active={viewMode === 'completed'} onClick={() => (viewMode = 'completed')}>Completas{stats ? ` (${stats.completed})` : ''}</SegmentedButton>
 			</Segmented>
 		</div>
 
 		{#if collections.resetLoading}
 			<div class="flex justify-center p-8"><Preloader /></div>
+		{:else if collections.error && collections.items.length === 0}
+			<LoadError onRetry={collections.reset} />
 		{:else}
 			<div class="grid grid-cols-1 gap-4 p-4 lg:grid-cols-2">
 				{#each collections.items as collection (collection.subcategoryId)}
-					<CollectionCard {collection} onOpen={(c) => (detail = c)} />
+					<CollectionCard {collection} onOpen={(c) => (detail = c)} onGoalChanged={(isGoal) => setGoal(collection.subcategoryId, isGoal)} />
 				{/each}
 			</div>
-			<InfiniteScrollSentinel disabled={collections.items.length >= collections.total} loading={collections.loading} onIntersect={collections.loadMore} />
+			<InfiniteScrollSentinel list={collections} />
 		{/if}
 	</Page>
 {/if}
 
-<CardActionsSheet card={actionsCard} onClose={() => (actionsCard = undefined)} onDiscarded={() => (actionsCard = undefined)} />
+<CardActionsSheet card={actionsCard} onClose={() => (actionsCard = undefined)} onDiscarded={() => discards++} />

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Actions, ActionsGroup, ActionsButton, ActionsLabel } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { toast } from '$lib/stores/toast.svelte';
 	import DiscardConfirmDialog from './DiscardConfirmDialog.svelte';
 
 	type Card = { id: number; name: string; imageUrl: string | null; rarityEmoji: string; rarityName: string; ownedCount: number; tradable: boolean };
@@ -27,24 +28,32 @@
 	let owned = $derived(!!card && card.ownedCount > 0);
 
 	$effect(() => {
-		if (card && !readOnly) {
-			telegramTrpc.telegram.cards.myFavoriteCardId.query().then((id) => (favoriteCardId = id));
-			telegramTrpc.telegram.cards.wishlistStatus.query({ cardId: card.id }).then((status) => (onWishlist = status));
-			if (card.ownedCount > 0) telegramTrpc.telegram.cards.tradableStatus.query({ cardId: card.id }).then((status) => (ownTradableToggle = status));
-		}
+		if (!card || readOnly) return;
+		const cardId = card.id;
+		const { myFavoriteCardId, wishlistStatus, tradableStatus } = telegramTrpc.telegram.cards;
+		onWishlist = false;
+		ownTradableToggle = card.tradable;
+		// a slow answer about the previous card must not relabel this one's buttons
+		const ifCurrent = <T,>(set: (value: T) => void) => (value: T) => { if (card?.id === cardId) set(value); };
+		myFavoriteCardId.query().then((id) => (favoriteCardId = id)).catch(() => {});
+		wishlistStatus.query({ cardId }).then(ifCurrent((status) => (onWishlist = status))).catch(() => {});
+		if (card.ownedCount > 0) tradableStatus.query({ cardId }).then(ifCurrent((status) => (ownTradableToggle = status))).catch(() => {});
 	});
+
+	const saveFailed = () => toast.error('Não deu pra salvar. Tenta de novo.');
 
 	async function copyId() {
 		if (!card) return;
-		await navigator.clipboard.writeText(String(card.id));
+		const id = String(card.id);
 		onClose();
+		await navigator.clipboard.writeText(id).catch(() => toast.error(`Não deu pra copiar. O ID é ${id}.`));
 	}
 
 	function setFavorite() {
 		if (!card || card.id === favoriteCardId) return;
 		const cardId = card.id;
 		onClose();
-		telegramTrpc.telegram.cards.setFavorite.mutate({ cardId });
+		telegramTrpc.telegram.cards.setFavorite.mutate({ cardId }).catch(saveFailed);
 	}
 
 	function toggleWishlist() {
@@ -52,8 +61,8 @@
 		const cardId = card.id;
 		const next = !onWishlist;
 		onClose();
-		if (next) telegramTrpc.telegram.cards.wishlistAdd.mutate({ cardId });
-		else telegramTrpc.telegram.cards.wishlistRemove.mutate({ cardId });
+		const { wishlistAdd, wishlistRemove } = telegramTrpc.telegram.cards;
+		(next ? wishlistAdd : wishlistRemove).mutate({ cardId }).catch(saveFailed);
 	}
 
 	function toggleTradable() {
@@ -61,18 +70,24 @@
 		const cardId = card.id;
 		const next = !ownTradableToggle;
 		onClose();
-		telegramTrpc.telegram.cards.setTradable.mutate({ cardId, tradable: next });
+		telegramTrpc.telegram.cards.setTradable.mutate({ cardId, tradable: next }).catch(saveFailed);
 	}
 
 	async function discard(selections: { cardId: number; quantity: number }[]) {
 		const selection = selections[0];
 		if (!selection) return;
 		discarding = true;
-		const result = await telegramTrpc.telegram.cards.discard.mutate({ cardId: selection.cardId, quantity: selection.quantity });
-		discarding = false;
-		confirmOpen = false;
-		onClose();
-		if (result) onDiscarded(selection.cardId, result.coinsAwarded, result.remainingCount);
+		try {
+			const result = await telegramTrpc.telegram.cards.discard.mutate(selection);
+			if (result) onDiscarded(selection.cardId, result.coinsAwarded, result.remainingCount);
+			else toast.error('Você não tem mais essa quantidade desse card.');
+		} catch {
+			toast.error('Não deu pra confirmar. Confere seus cards antes de tentar de novo.');
+		} finally {
+			discarding = false;
+			confirmOpen = false;
+			onClose();
+		}
 	}
 </script>
 
