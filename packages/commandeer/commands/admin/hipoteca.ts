@@ -1,10 +1,11 @@
 import { Command, CommandArgument, CommandArgumentType } from '@girae/common/commands'
 import { DBOS } from '@dbos-inc/dbos-sdk'
 import { CardsDB, HIPOTECA_RARITY_NAME } from '@girae/database/cards'
-import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
-import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
-import { buildCtx } from '../../services/syntheticCtx'
+import { reply } from '@girae/common/dbos/messaging'
+import { confirmByAuthor } from '../../services/prompts'
+import { dmUser } from '../../services/users/dm'
+import { resolveStaffAndTarget } from '../../services/users/staffGrant'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { capLines } from '@girae/common/utilities/capLines'
@@ -25,25 +26,20 @@ export default class HipotecaCommand extends Command {
   @DBOS.workflow()
   @CommandArgument([{ name: 'target', type: CommandArgumentType.USER_MENTION }])
   static override async execute(ctx: IncomingCommand, args: { target: string }) {
-    const staff = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
-    if (!staff) return
-
-    const target = await UsersDB.getUserByPlatformAccount(ctx.message.platform, args.target)
-    if (!target) {
-      await reply(ctx, 'Não encontrei esse usuário. Ele já usou a bot?')
-      return
-    }
+    const resolved = await resolveStaffAndTarget(ctx, args.target)
+    if (!resolved) return
+    const { staff, target } = resolved
 
     const activeSession = await CardsDB.getActiveHipotecaSession(target.id)
     if (activeSession) {
-      await HipotecaCommand.confirmAndReturn(ctx, staff.id, target, args.target, activeSession)
+      await HipotecaCommand.confirmAndReturn(ctx, staff.id, target, activeSession)
       return
     }
 
-    await HipotecaCommand.confirmAndApply(ctx, staff.id, target, args.target)
+    await HipotecaCommand.confirmAndApply(ctx, staff.id, target)
   }
 
-  static async confirmAndApply(ctx: IncomingCommand, staffId: number, target: Target, targetPlatformId: string) {
+  static async confirmAndApply(ctx: IncomingCommand, staffId: number, target: Target) {
     const owned = await CardsDB.getUserCardsByRarityName(target.id, HIPOTECA_RARITY_NAME)
     if (owned.length === 0) {
       await reply(ctx, `😅 **${escapeMarkdown(target.displayName)}** não tem nenhum card lendário para hipotecar.`)
@@ -51,16 +47,7 @@ export default class HipotecaCommand extends Command {
     }
 
     const list = capLines(owned.map(c => `${c.rarityEmoji} \`${c.cardId}\`. ${escapeMarkdown(c.name)} (\`${c.count}x\`)`))
-    await reply(ctx, {
-      content: `🔒 Hipotecar **${owned.length}** card(s) lendário(s) de **${escapeMarkdown(target.displayName)}**?\n\n${list}`,
-      eventName: CONFIRM_EVENT,
-      restricted: 'author',
-      options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
-    })
-
-    const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
-    if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
-    if (!confirmSelection?.value) return
+    if (!(await confirmByAuthor(ctx, CONFIRM_EVENT, { content: `🔒 Hipotecar **${owned.length}** card(s) lendário(s) de **${escapeMarkdown(target.displayName)}**?\n\n${list}` }))) return
 
     const result = await CardsDB.applyHipoteca(target.id, staffId)
     if (!result.ok) {
@@ -70,8 +57,7 @@ export default class HipotecaCommand extends Command {
 
     await AuditDB.log(staffId, 'user.hipotecaApply', { targetUserId: target.id, cardCount: result.cards.length })
 
-    const dm = buildCtx(ctx.message.platform, targetPlatformId, target.displayName, targetPlatformId)
-    await reply(dm, '🔒 Seus cards lendários foram hipotecados temporariamente pela staff. Você será avisado quando eles forem devolvidos.')
+    await dmUser(target.id, ({ t }) => t.notices.cardsHeld)
 
     await reply(ctx, `🔒 Pronto! **${result.cards.length}** card(s) lendário(s) de **${escapeMarkdown(target.displayName)}** foram hipotecados.`)
   }
@@ -80,20 +66,10 @@ export default class HipotecaCommand extends Command {
     ctx: IncomingCommand,
     staffId: number,
     target: Target,
-    targetPlatformId: string,
     session: NonNullable<Awaited<ReturnType<typeof CardsDB.getActiveHipotecaSession>>>,
   ) {
     const list = capLines(session.holdings.map(c => `${c.rarityEmoji} \`${c.cardId}\`. ${escapeMarkdown(c.name)} (\`${c.count}x\`)`))
-    await reply(ctx, {
-      content: `🔓 Devolver **${session.holdings.length}** card(s) lendário(s) para **${escapeMarkdown(target.displayName)}**?\n\n${list}`,
-      eventName: CONFIRM_EVENT,
-      restricted: 'author',
-      options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
-    })
-
-    const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
-    if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
-    if (!confirmSelection?.value) return
+    if (!(await confirmByAuthor(ctx, CONFIRM_EVENT, { content: `🔓 Devolver **${session.holdings.length}** card(s) lendário(s) para **${escapeMarkdown(target.displayName)}**?\n\n${list}` }))) return
 
     const result = await CardsDB.liftHipoteca(session.id)
     if (!result) {
@@ -103,8 +79,7 @@ export default class HipotecaCommand extends Command {
 
     await AuditDB.log(staffId, 'user.hipotecaReturn', { targetUserId: target.id, cardCount: result.cards.length })
 
-    const dm = buildCtx(ctx.message.platform, targetPlatformId, target.displayName, targetPlatformId)
-    await reply(dm, '🔓 Seus cards lendários foram devolvidos! Já estão de volta na sua coleção.')
+    await dmUser(target.id, ({ t }) => t.notices.cardsReturned)
 
     await reply(ctx, `🔓 Pronto! **${result.cards.length}** card(s) lendário(s) foram devolvidos para **${escapeMarkdown(target.displayName)}**.`)
   }

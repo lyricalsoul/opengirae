@@ -4,14 +4,14 @@ import { CardsDB } from '@girae/database/cards'
 import { EconomyDB } from '@girae/database/economy'
 import { AuditDB } from '@girae/database/audit'
 import { reply } from '@girae/common/dbos/messaging'
-import { buildCtx } from '../../services/syntheticCtx'
-import { resolveStaffAndTarget } from '../../services/users/staffGrant'
+import { resolveGrant } from '../../services/users/staffGrant'
 import { emitCardsNew } from '../../loaders/hooks'
+import { fill } from '@girae/i18n'
+import { cardLabel } from '../../services/labels'
+import { dmUser } from '../../services/users/dm'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 
-// int4 column ceiling - anything bigger would fail inside postgres with no reply
-const MAX_AMOUNT = 2_000_000_000
 
 export default class DarCommand extends Command {
   static override info = {
@@ -32,17 +32,14 @@ export default class DarCommand extends Command {
     { name: 'target', type: CommandArgumentType.USER_MENTION, description: 'Usuário' },
   ])
   static async giveCoins(ctx: IncomingCommand, args: { amount: number; target: string }) {
-    if (!Number.isInteger(args.amount) || args.amount <= 0 || args.amount > MAX_AMOUNT) { await reply(ctx, '💸 A quantidade tem que ser um número inteiro maior que zero.'); return }
-
-    const resolved = await resolveStaffAndTarget(ctx, args.target)
+    const resolved = await resolveGrant(ctx, '💸', args)
     if (!resolved) return
     const { staff, target } = resolved
 
     await UsersDB.addCoins(target.id, args.amount)
     await AuditDB.log(staff.id, 'coins.grant', { targetUserId: target.id, amount: args.amount })
 
-    const dm = buildCtx(ctx.message.platform, args.target, target.displayName, args.target)
-    await reply(dm, `💰 A staff te deu **${args.amount}** moedas!`)
+    await dmUser(target.id, ({ t, pick, num }) => fill(pick(t.notices.given.coins, args.amount), { count: num(args.amount) }))
 
     await reply(ctx, `💰 Pronto! **${args.amount}** moedas foram dadas para **${escapeMarkdown(target.displayName)}**.`)
   }
@@ -53,17 +50,14 @@ export default class DarCommand extends Command {
     { name: 'target', type: CommandArgumentType.USER_MENTION, description: 'Usuário' },
   ])
   static async giveGiros(ctx: IncomingCommand, args: { amount: number; target: string }) {
-    if (!Number.isInteger(args.amount) || args.amount <= 0 || args.amount > MAX_AMOUNT) { await reply(ctx, '🎲 A quantidade tem que ser um número inteiro maior que zero.'); return }
-
-    const resolved = await resolveStaffAndTarget(ctx, args.target)
+    const resolved = await resolveGrant(ctx, '🎲', args)
     if (!resolved) return
     const { staff, target } = resolved
 
     await UsersDB.giveTemporaryDraws(target.id, args.amount)
     await AuditDB.log(staff.id, 'draws.grant', { targetUserId: target.id, amount: args.amount })
 
-    const dm = buildCtx(ctx.message.platform, args.target, target.displayName, args.target)
-    await reply(dm, `🎲 A staff te deu **${args.amount}** giros!`)
+    await dmUser(target.id, ({ t, pick, num }) => fill(pick(t.notices.given.draws, args.amount), { count: num(args.amount) }))
 
     await reply(ctx, `🎲 Pronto! **${args.amount}** giros foram dados para **${escapeMarkdown(target.displayName)}**.`)
   }
@@ -79,9 +73,7 @@ export default class DarCommand extends Command {
     card: NonNullable<Awaited<ReturnType<typeof CardsDB.getCardWithDetails>>>
     target: string
   }) {
-    if (!Number.isInteger(args.amount) || args.amount <= 0 || args.amount > MAX_AMOUNT) { await reply(ctx, '🃏 A quantidade tem que ser um número inteiro maior que zero.'); return }
-
-    const resolved = await resolveStaffAndTarget(ctx, args.target)
+    const resolved = await resolveGrant(ctx, '🃏', args)
     if (!resolved) return
     const { staff, target } = resolved
     const { card } = args
@@ -95,8 +87,7 @@ export default class DarCommand extends Command {
 
     await AuditDB.log(staff.id, 'card.grant', { targetUserId: target.id, cardId: card.id, amount: args.amount })
 
-    const dm = buildCtx(ctx.message.platform, args.target, target.displayName, args.target)
-    await reply(dm, `🃏 A staff te deu **${args.amount}x** ${card.rarityEmoji} **${escapeMarkdown(card.name)}**!`)
+    await dmUser(target.id, ({ t }) => fill(t.notices.given.card, { card: cardLabel(card), count: args.amount }))
 
     await reply(ctx, `🃏 Pronto! **${args.amount}x** ${card.rarityEmoji} **${escapeMarkdown(card.name)}** foram dados para **${escapeMarkdown(target.displayName)}**.`)
   }

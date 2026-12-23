@@ -13,3 +13,39 @@ donationReverted = new Text.Text {
   pt = "A staff desfez a sua doação. Você recebeu de volta {list}."
   en = "The staff undid your donation. You got back {list}."
 }
+given = new Dynamic {
+  coins = new Text.Plural {
+    one { pt = "💰 A staff te deu **{count}** moeda!"; en = "💰 The staff gave you **{count}** coin!" }
+    other { pt = "💰 A staff te deu **{count}** moedas!"; en = "💰 The staff gave you **{count}** coins!" }
+  }
+  draws = new Text.Plural {
+    one { pt = "🎲 A staff te deu **{count}** giro!"; en = "🎲 The staff gave you **{count}** draw!" }
+    other { pt = "🎲 A staff te deu **{count}** giros!"; en = "🎲 The staff gave you **{count}** draws!" }
+  }
+  card = new Text.Text {
+    pt = "🃏 A staff te deu {card} (`{count}x`)!"
+    en = "🃏 The staff gave you {card} (`{count}x`)!"
+  }
+}
+taken = new Dynamic {
+  coins = new Text.Plural {
+    one { pt = "💸 A staff tirou **{count}** moeda da sua conta."; en = "💸 The staff took **{count}** coin from you." }
+    other { pt = "💸 A staff tirou **{count}** moedas da sua conta."; en = "💸 The staff took **{count}** coins from you." }
+  }
+  draws = new Text.Plural {
+    one { pt = "🎲 A staff tirou **{count}** giro de você."; en = "🎲 The staff took **{count}** draw from you." }
+    other { pt = "🎲 A staff tirou **{count}** giros de você."; en = "🎲 The staff took **{count}** draws from you." }
+  }
+  card = new Text.Text {
+    pt = "🃏 A staff tirou {card} (`{count}x`) de você."
+    en = "🃏 The staff took {card} (`{count}x`) from you."
+  }
+}
+cardsHeld = new Text.Text {
+  pt = "🔒 A staff guardou seus cards lendários por enquanto. Eu aviso quando eles voltarem."
+  en = "🔒 The staff is holding your legendary cards for now. I'll tell you when they're back."
+}
+cardsReturned = new Text.Text {
+  pt = "🔓 Seus cards lendários voltaram para a sua coleção."
+  en = "🔓 Your legendary cards are back in your collection."
+}

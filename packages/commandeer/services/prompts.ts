@@ -5,10 +5,10 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 
 interface Prompt { content: string; photoUrl?: string; yes?: string; no?: string; danger?: boolean }
 
-// ✅/❌ prompt restricted to the author; the prompt message is deleted once answered. Only meaningful inside a workflow.
-export async function confirmByAuthor(ctx: IncomingCommand, eventName: string, { content, photoUrl, yes, no, danger }: Prompt): Promise<boolean> {
+// a yes/no question only the author can answer. Its message stays, for the caller to edit into the result. Only meaningful inside a workflow.
+export async function askAuthor(ctx: IncomingCommand, eventName: string, { content, photoUrl, yes, no, danger }: Prompt): Promise<{ yes: boolean; messageId?: string }> {
   const { t } = repliesIn(ctx.locale)
-  await reply(ctx, {
+  const sentId = await reply(ctx, {
     content,
     photoUrl,
     eventName,
@@ -19,8 +19,14 @@ export async function confirmByAuthor(ctx: IncomingCommand, eventName: string, {
     ],
   })
   const selection = await recvPrompt<{ value: boolean, messageId?: string }>(eventName)
-  if (selection?.messageId) await deleteMsg(ctx, selection.messageId)
-  return !!selection?.value
+  return { yes: !!selection?.value, messageId: selection?.messageId ?? sentId }
+}
+
+// the same question, deleted once it's answered or expires
+export async function confirmByAuthor(ctx: IncomingCommand, eventName: string, prompt: Prompt): Promise<boolean> {
+  const { yes, messageId } = await askAuthor(ctx, eventName, prompt)
+  if (messageId) await deleteMsg(ctx, messageId)
+  return yes
 }
 
 // an unexpected failure mid-transfer: the db error text can carry SQL and parameters, so it is logged and the chat gets a generic line.
