@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import { writeScratchFile } from "@girae/common/media/mediaRef";
 import { warn } from "@girae/common/logger";
+import { getCached, setCached } from "@girae/common/cache/kv";
+import { getSong } from "./resource";
 
 interface ArtworkLike {
   url?: string;
@@ -87,6 +89,24 @@ export async function getOrProcessPreview(track: PreviewTagData): Promise<string
     return mediaRef;
   } catch (e) {
     warn('apple-music', `getOrProcessPreview(${track.appleMusicTrackId}) failed: ${e}`);
+    return null;
+  }
+}
+
+// apple's own public address, for whoever can't read our scratch files. '' is remembered for songs without a preview
+export async function getPreviewUrl(appleMusicTrackId: string): Promise<string | null> {
+  const key = `apple-music:preview-url:${appleMusicTrackId}`;
+  try {
+    const cached = await getCached(key);
+    if (cached !== undefined) return cached || null;
+
+    const song = await getSong(appleMusicTrackId);
+    if (!song) return null;
+    const url = song.attributes?.previews?.[0]?.url ?? '';
+    await setCached(key, url, 24 * 60 * 60);
+    return url || null;
+  } catch (e) {
+    warn('apple-music', `getPreviewUrl(${appleMusicTrackId}) failed: ${e}`);
     return null;
   }
 }

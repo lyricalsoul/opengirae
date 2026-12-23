@@ -9,6 +9,7 @@ import { refreshAvatar } from '@girae/common/avatarRefresh'
 import { buildProfileData } from '@girae/common/profileData'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { tg } from '../../services/botInfo'
+import { buildProfileMusic, prepareProfileCover } from '../../services/discoteca/profileMusic'
 import { togglePrivacyMode } from '../../services/users/privacyToggle'
 
 export default class ProfileCommand extends Command {
@@ -46,8 +47,11 @@ export default class ProfileCommand extends Command {
     const refreshedUser = ctx.message.platform === 'telegram' ? await refreshAvatar(tg, targetTelegramId, user.displayName) : null
     const avatarUrl = refreshedUser?.avatarUrl || user.avatarUrl || DEFAULT_AVATAR_URL
 
-    const profileData = await buildProfileData(ctx.message.platform, targetTelegramId, { avatarURL: avatarUrl })
-    const image = profileData ? await generateProfileImage(profileData) : null
+    const [profileData, music] = await Promise.all([
+      buildProfileData(ctx.message.platform, targetTelegramId, { avatarURL: avatarUrl }),
+      buildProfileMusic(profile, ctx.message.platform),
+    ])
+    const image = profileData ? await generateProfileImage({ ...profileData, music }) : null
 
     const favCardText = favoriteCard
       ? `\n\n${profileData?.favoriteCardEmoji ?? favoriteCard.rarityEmoji} \`${favoriteCard.id}\`. **${escapeMarkdown(favoriteCard.name)}**\n${favoriteCard.categoryEmoji ?? ''} _${escapeMarkdown(favoriteCard.subcategoryName ?? '')}_`
@@ -68,7 +72,8 @@ export default class ProfileCommand extends Command {
 
     await reply(ctx, {
       content: caption,
-      photoUrl: image?.url ?? avatarUrl
+      photoUrl: image?.url ?? avatarUrl,
+      isVideo: !!music?.audioURL && !!image?.url.endsWith('.mp4'),
     })
   }
 
@@ -80,6 +85,9 @@ export default class ProfileCommand extends Command {
 /favcolor - define a cor que aparece no seu perfil (exemplo: \`/favcolor #ff0000\`)
 /profile emoji off - esconde os emojis do seu perfil
 /profile emoji on - reativa os emojis do seu perfil
+/favalbum e /favsingle - definem o álbum e a música que aparecem no seu perfil
+/profile album on - mostra a capa do álbum favorito no lugar do sticker
+/profile album off - volta a mostrar o sticker
 /fav - define sua carta favorita (exemplo: \`/fav Karol Conká\`)
 /wish - mostra ou edita sua lista de desejos (exemplo: \`/wish Karol Conká\`)
 /compare @usuário - compara sua lista de desejos com a de outra pessoa
@@ -99,6 +107,23 @@ export default class ProfileCommand extends Command {
     const hide = !args.enabled
     await UsersDB.updateUserProfile(user.id, { hideProfileEmojis: hide })
     await reply(ctx, hide ? 'Emojis escondidos com sucesso! 🎨' : 'Emojis ativados com sucesso! 🎨')
+  }
+
+  @Subcommand({ name: 'album', description: 'Mostra a capa do seu álbum favorito no lugar do sticker', aliases: ['álbum'] })
+  @CommandArgument([{ name: 'enabled', type: CommandArgumentType.BOOLEAN, description: 'Ativar ou desativar' }])
+  static async toggleAlbumCover(ctx: IncomingCommand, args: { enabled: boolean }) {
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
+    if (!user) return
+
+    const profile = await UsersDB.updateUserProfile(user.id, { replaceStickerWithCover: args.enabled })
+    void prepareProfileCover(ctx.message.platform, ctx.message.author.id)
+
+    if (!args.enabled) {
+      await reply(ctx, 'Prontinho! Seu sticker voltou a aparecer no perfil. 🎨')
+      return
+    }
+    const hint = profile?.favoriteDiscotecaAlbumId ? '' : '\nVocê ainda não tem um álbum favorito. Escolha um com `/favalbum`!'
+    await reply(ctx, `Prontinho! A capa do seu álbum favorito agora aparece no lugar do sticker. 💿\nPara voltar atrás, use \`/profile album off\`.${hint}`)
   }
 
   @Subcommand({ name: 'privacidade', description: 'Ativa ou desativa o modo privado', aliases: ['privacy'] })

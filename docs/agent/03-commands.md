@@ -70,7 +70,8 @@ packages/commandeer/commands/<category>/<name>.ts
   on a static method (see `users/profile.ts`'s `emo`/`edit`/`privacidade`).
   Dispatch strips the subcommand name from `ctx.args` before calling the
   handler. `@CommandArgument` stacks on a `@Subcommand` method exactly like
-  it does on `execute`.
+  it does on `execute`. Names are matched exactly, so a name people may type
+  with an accent needs both spellings (`album` with the alias `álbum`).
 
 ## `@CommandArgument`: declarative argument parsing
 

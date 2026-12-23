@@ -24,6 +24,16 @@ export async function getDittoMetadata(): Promise<DittoMetadata | null> {
     })
 }
 
+export interface DittoMusic {
+  title?: string
+  artist?: string
+  coverURL?: string
+  animatedCoverURL?: string
+  audioURL?: string
+  replaceStickerWithCover: boolean
+  video: boolean
+}
+
 export interface DittoProfileData {
   avatarURL: string
   username: string
@@ -41,6 +51,7 @@ export interface DittoProfileData {
   favoriteCardEmoji?: string
   totalCards: number
   hideEmojis?: boolean
+  music?: DittoMusic
 }
 
 // without this, a hung Ditto leaves the whole command stuck forever with no reply and no error
