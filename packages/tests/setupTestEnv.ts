@@ -9,4 +9,4 @@ const files = Bun.serve({ port: 0, hostname: 'localhost', fetch: handleFiles })
 files.unref()
 
 Object.assign(process.env, isolatedEnv(process.env, `test-${process.pid}`, files.port!))
-installTelegram({ audioFileIds: true })
+installTelegram({ fileIds: true })

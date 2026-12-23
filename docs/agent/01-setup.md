@@ -54,6 +54,7 @@ cp .env.example .env
 | `DISCORD_DEV_GUILD_ID` | Discord bot (dev) | set to a test guild ID for instant slash-command registration; unset registers globally (up to 1h propagation) |
 | `MISTRAL_API_KEY` / `MISTRAL_MODEL` | `/addcard`'s AI inference | optional locally — inference just fails gracefully without it |
 | `DITTO_URL` / `DITTO_API_KEY` | profile/trade/wishlist card images | optional — every image-generating call degrades to `null`/a placeholder without it, nothing crashes |
+| `GENERATED_MEDIA_DIR` | faster image replies | optional: the folder where the generator's results are mounted. Set only on the answerer in production; without it Telegram downloads the images by URL |
 | `S3_*` | avatar/card image uploads | optional locally for the same reason — uploads just fail, don't block command logic |
 | `ANNOUNCEMENT_CHAT_ID` / `ANNOUNCEMENT_THREAD_ID` | new-content announcement cron | optional — unset means `CronJobs.announceNewContent` no-ops, same degrade-gracefully shape as Ditto/S3/Mistral |
 

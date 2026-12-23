@@ -4,7 +4,7 @@ import { RESPONSE_QUEUE_NAME } from '@girae/common/queue/constants'
 import { sendAnswer } from './handler'
 import { info, error } from '@girae/common/logger'
 import { startHealthServer } from '@girae/common/health'
-import { isPermanentSendError, extractRetryAfter } from './error'
+import { isPermanentSendError, extractRetryAfter, withoutMedia } from './error'
 
 startHealthServer(parseInt(process.env.PORT ?? '8080', 10))
 
@@ -23,6 +23,12 @@ export const worker = new Worker(RESPONSE_QUEUE_NAME, async (job, token) => {
       info('answerer', `Response job ${job.id} (${jobLabel(job.data)}) rate-limited, retrying in ${retryAfter}s`)
       await job.moveToDelayed(Date.now() + retryAfter * 1000, token)
       throw new DelayedError()
+    }
+    const isLastAttempt = isPermanentSendError(err) || job.attemptsMade + 1 >= (job.opts.attempts ?? 1)
+    const text = isLastAttempt ? withoutMedia(job.data, err) : undefined
+    if (text) {
+      info('answerer', `Response job ${job.id} (${jobLabel(job.data)}) could not send its image, sending only the text: ${err.message}`)
+      return await sendAnswer(text)
     }
     if (isPermanentSendError(err)) {
       info('answerer', `Response job ${job.id} (${jobLabel(job.data)}) permanently unsendable, not retrying: ${err.message}`)

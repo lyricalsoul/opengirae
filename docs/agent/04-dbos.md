@@ -209,7 +209,8 @@ with multiple replicas).
 - A permanently failed send does **not** throw into the calling workflow —
   `settleReply()` catches and logs it, returning `undefined`. A workflow
   crashing because one platform send failed would be worse than a silently
-  dropped reply.
+  dropped reply. When it's the image Telegram can't get, the last attempt
+  sends the text alone (`withoutMedia` in `packages/answerer/error.ts`).
 - **Posting a brand-new message into a specific forum topic**: set
   `chat.threadId` on the `ctx` you `reply()` with (`buildCtx`/`sideCtx` from
   `packages/commandeer/services/syntheticCtx.ts` both take a `threadId`
@@ -415,18 +416,13 @@ it, and the version is a hash of all workflow code.
   a payload has a top-level `media` key (checked by field *name*, not
   shape), and its multipart serializer can't handle `editMessageMedia`'s
   nested `{type, media, caption}` shape (unlike `sendPhoto`'s bare-string
-  `photo`). `packages/answerer/platforms/telegram.ts`'s `editMessageMediaRaw()`
-  bypasses the library and calls the HTTP API directly instead. Don't route
-  `editMessageMedia` back through the library without re-verifying this
-  against a real HTTP response, not just "it compiled."
-- **`reply_parameters` silently dropped on `sendPhoto`/`sendAnimation`** —
-  same multipart-detection issue; only a small hardcoded field allowlist
-  gets serialized. Fixed via `buildReplyParameters()` passing an already-
-  `JSON.stringify`'d string for those two methods specifically (which the
-  multipart path does pass through correctly as a plain form field) while
-  `sendMessage`/`editMessage*` keep the raw object. Treat any new `tg.*` call
-  whose params include a media-shaped key as suspect until verified against
-  a real response.
+  `photo`). So `sendMedia()` in `packages/answerer/platforms/telegram.ts`
+  calls the HTTP API directly for every photo, video and animation, sent or
+  edited. Don't route them back through the library.
+- **`reply_parameters` is silently dropped on the library's multipart sends**
+  (now only `sendAudio`): it needs an already `JSON.stringify`'d string, see
+  `buildReplyParameters()`. Treat any new `tg.*` call whose params include a
+  media-shaped key as suspect until verified against a real response.
 - **Always attach a fallback image rather than omitting one on a Ditto
   failure**, if the flow's first render needs to guarantee a photo message
   (not a text message) — see `/trade`'s `FALLBACK_TRADE_IMAGE`. Converting a

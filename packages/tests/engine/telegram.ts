@@ -73,16 +73,19 @@ function media(kind: 'photo' | 'video' | 'audio', source: unknown, title?: strin
   return { kind: 'file', url: '', title: title ?? `${kind}, not playable here` }
 }
 
-// the bot stores the file id of an audio it sent, so only runs that clean up after themselves should hand one out
-let audioFileIds = false
+// the bot stores the file ids of what it sent, so only runs that clean up after themselves should hand them out
+let fileIds = false
 
 const raw = (m: ChatMessage) => ({
   message_id: Number(m.id),
   date: Math.floor(Date.now() / 1000),
   chat: { id: Number(m.chatId), type: m.chatId.startsWith('-') ? 'supergroup' : 'private' },
   from: { id: Number(BOT_ID), is_bot: true, first_name: 'Giraê' },
-  ...(audioFileIds && m.media?.title !== undefined && { audio: { file_id: `file-${m.id}`, file_unique_id: `unique-${m.id}`, duration: 1 } }),
+  ...(fileIds && m.media?.title !== undefined && { audio: { file_id: `file-${m.id}`, file_unique_id: `unique-${m.id}`, duration: 1 } }),
 })
+
+const withPhoto = (message: ReturnType<typeof raw>) =>
+  fileIds ? { ...message, photo: ['small', 'photo'].map(size => ({ file_id: `${size}-${message.message_id}` })) } : message
 
 function post(p: any, html: string, file?: ChatMessage['media']) {
   // reply parameters arrive as a json string on media sends
@@ -110,7 +113,7 @@ const METHODS: Record<string, (p: any) => any> = {
   getChatMember: p => ({ status: 'member', user: { id: Number(p.user_id), is_bot: false, first_name: 'x' } }),
   getUserProfilePhotos: () => ({ total_count: 0, photos: [] }),
   sendMessage: p => post(p, text(p)),
-  sendPhoto: p => post(p, caption(p.caption), media('photo', p.photo)),
+  sendPhoto: p => withPhoto(post(p, caption(p.caption), media('photo', p.photo))),
   sendAnimation: p => post(p, caption(p.caption), media('video', p.animation)),
   sendVideo: p => post(p, caption(p.caption), media('video', p.video)),
   sendAudio: p => post(p, caption(p.caption), media('audio', p.audio, [p.performer, p.title].filter(Boolean).join(', '))),
@@ -174,9 +177,19 @@ function tracedCall(method: string, params: any) {
   }
 }
 
+// uploads arrive as a form: nested fields are json, and "attach://x" points at the file in field x
+function readBody(body: any) {
+  if (!(body instanceof FormData)) return JSON.parse(body ?? '{}')
+  const params: any = Object.fromEntries((body as any).entries())
+  for (const key of ['media', 'reply_markup']) if (typeof params[key] === 'string') params[key] = JSON.parse(params[key])
+  const attached = /^attach:\/\/(.+)/.exec(params.media?.media)?.[1]
+  if (attached) params.media.media = params[attached] ?? fail('file attached to the media is missing')
+  return params
+}
+
 // every TelegramClient in this process, the answerer's included, talks to the functions above
-export function installTelegram(options: { audioFileIds?: boolean } = {}) {
-  audioFileIds = !!options.audioFileIds
+export function installTelegram(options: { fileIds?: boolean } = {}) {
+  fileIds = !!options.fileIds
   const rest = Object.getPrototypeOf(new TelegramClient('1:local').rest)
   rest.request = async (method: string, params: any) => tracedCall(method, params)
 
@@ -186,9 +199,9 @@ export function installTelegram(options: { audioFileIds?: boolean } = {}) {
     if (/(^|\.)discord(app)?\.com$/.test(url.hostname)) throw new Error('tests and the playground never contact Discord')
     if (url.hostname !== 'api.telegram.org') return current() ? timed('Request', url.host + url.pathname, undefined, () => realFetch(input, init)) : realFetch(input, init)
     try {
-      return Response.json({ ok: true, result: tracedCall(url.pathname.split('/').pop()!, JSON.parse(init?.body ?? '{}')) })
+      return Response.json({ ok: true, result: tracedCall(url.pathname.split('/').pop()!, readBody(init?.body)) })
     } catch (e: any) {
-      return Response.json({ ok: false, error_code: e.code, description: e.message.replace('Bad Request: ', '') })
+      return Response.json({ ok: false, error_code: e.code, description: e.message })
     }
   }, { preconnect: realFetch.preconnect })
 }

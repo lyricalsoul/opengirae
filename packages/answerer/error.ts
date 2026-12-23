@@ -1,3 +1,5 @@
+import type { PendingResponse } from '@girae/common/commands/types'
+
 export const isPermanentSendError = (err: any) =>
   err?.code === 403 || /not enough rights|kicked from the (?:super)?group|bot was blocked by the user|message is not modified|message to (?:be replied|edit) not found|query is too old|canceled by new edit message request|wrong type of the web page content|message caption is too long|chat not found/i.test(err?.message ?? '')
 
@@ -7,3 +9,9 @@ export const extractRetryAfter = (err: any): number | undefined => {
   const parsed = Number(err?.message?.match(/retry after (\d+)/i)?.[1])
   return isNaN(parsed) ? undefined : parsed
 }
+
+// the same message as text, for when telegram can't get the image: better than no answer. An edit keeps the old image.
+export const withoutMedia = (response: PendingResponse, err: any): PendingResponse | undefined =>
+  response.content && response.photoUrl && /failed to get http url content|wrong type of the web page content/i.test(err?.message ?? '')
+    ? { ...response, method: response.method.startsWith('edit') ? 'editMessageText' : 'sendMessage', photoUrl: undefined }
+    : undefined

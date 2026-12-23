@@ -4,6 +4,7 @@ import { error, warn } from '@girae/common/logger'
 import { parseMediaRef, resolveFilePath } from '@girae/common/media/mediaRef'
 import { marked } from 'marked'
 import type { SendResult } from '../handler'
+import { findGeneratedMedia, forgetFileId, rememberFileId } from './generatedMedia'
 
 const tg = new TelegramClient(process.env.TELEGRAM_TOKEN!)
 
@@ -50,49 +51,60 @@ function buildReplyMarkup(buttons?: PendingResponse['buttons']) {
   }
 }
 
-function buildInlineKeyboard(buttons?: PendingResponse['buttons']) {
-  if (!buttons?.length) return undefined
-  return buttons.map(row => row.map(b => {
-    const btn: any = { text: b.text }
-    if (b.callbackData) btn.callback_data = b.callbackData
-    if (b.url) btn.url = b.url
-    return btn
-  }))
-}
-
-async function editMessageMediaRaw(params: {
-  chatId: string
-  messageId: string
-  photoUrl: string
-  isAnimated: boolean
-  isVideo?: boolean
-  caption?: string
-  buttons?: PendingResponse['buttons']
-}): Promise<string> {
-  const res = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_TOKEN}/editMessageMedia`, {
+async function callApi(method: string, body: FormData | string): Promise<any> {
+  const res = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_TOKEN}/${method}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: params.chatId,
-      message_id: Number(params.messageId),
-      media: {
-        type: params.isVideo ? 'video' : params.isAnimated ? 'animation' : 'photo',
-        media: params.photoUrl,
-        caption: params.caption,
-        parse_mode: 'HTML',
-      },
-      ...(buildInlineKeyboard(params.buttons) ? { reply_markup: { inline_keyboard: buildInlineKeyboard(params.buttons) } } : {}),
-    }),
+    headers: typeof body === 'string' ? { 'Content-Type': 'application/json' } : undefined,
+    body,
   })
   const json: any = await res.json()
-  if (!json.ok) {
-    // must carry .parameters/.code like telegramsjs's HTTPResponseError, or the rate-limit retry in answerer/index.ts never fires
-    const err = new Error(`Bad Request: ${json.description}`) as Error & { parameters?: unknown; code?: number }
-    err.parameters = json.parameters
-    err.code = json.error_code
-    throw err
+  if (json.ok) return json.result
+  // must carry .parameters/.code like telegramsjs's HTTPResponseError, or the rate-limit retry in answerer/index.ts never fires
+  throw Object.assign(new Error(json.description), { parameters: json.parameters, code: json.error_code })
+}
+
+const SEND_METHODS = { photo: 'sendPhoto', video: 'sendVideo', animation: 'sendAnimation' }
+
+// sends or edits a photo, video or animation. telegramsjs can't edit media, and drops reply_parameters when it uploads
+async function sendMedia(response: PendingResponse, type: keyof typeof SEND_METHODS, caption?: string): Promise<SendResult> {
+  const isEdit = response.method === 'editMessageMedia'
+  const generated = await findGeneratedMedia(response.photoUrl!)
+  const upload = generated?.source instanceof Blob ? generated.source : undefined
+  const media = upload ? 'attach://file' : generated?.source ?? response.photoUrl!
+  const captionFields = { caption, parse_mode: 'HTML' }
+
+  const params: Record<string, unknown> = {
+    chat_id: response.chatId,
+    reply_markup: buildReplyMarkup(response.buttons).replyMarkup,
+    ...(isEdit
+      ? { message_id: Number(response.messageId), media: { type, media, ...captionFields } }
+      : {
+        message_thread_id: response.threadId,
+        reply_parameters: buildReplyParameters(response.replyToMessageId, false).replyParameters,
+        [type]: media,
+        ...captionFields,
+      }),
   }
-  return String(json.result?.message_id ?? params.messageId)
+
+  let body: FormData | string = JSON.stringify(params)
+  if (upload) {
+    body = new FormData()
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined) body.set(key, typeof value === 'object' ? JSON.stringify(value) : String(value))
+    }
+    body.set(isEdit ? 'file' : type, upload, generated!.name)
+  }
+
+  try {
+    const result = await callApi(isEdit ? 'editMessageMedia' : SEND_METHODS[type], body)
+    const fileId = (result.photo?.at(-1) ?? result[type])?.file_id
+    if (upload && fileId) await rememberFileId(generated!.name, fileId)
+    return { messageId: String(result.message_id ?? response.messageId) }
+  } catch (e) {
+    // it may be the id telegram refused; the retry uploads the file again
+    if (generated && !upload) await forgetFileId(generated.name)
+    throw e
+  }
 }
 
 // telegram's cap on a media caption (plain messages allow 4096); measured on the html we send, so it errs toward splitting
@@ -127,15 +139,7 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
         })
         return { messageId: result === true ? response.messageId : result.id }
       }
-      return { messageId: await editMessageMediaRaw({
-        chatId: response.chatId,
-        messageId: response.messageId!,
-        photoUrl,
-        isAnimated: isAnimatedMediaUrl(photoUrl),
-        isVideo: response.isVideo,
-        caption: formattedContent,
-        buttons: response.buttons,
-      }) }
+      return sendMedia(response, response.isVideo ? 'video' : isAnimatedMediaUrl(photoUrl) ? 'animation' : 'photo', formattedContent)
     }
     case 'editMessageCaption': {
       const result = await tg.editMessageCaption({
@@ -186,12 +190,7 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
       }
       if ((formattedContent?.length ?? 0) > MAX_CAPTION_LENGTH) {
         // over the caption cap telegram rejects the whole send, so the photo goes bare and the text follows as its own message (which keeps the buttons)
-        await tg.sendPhoto({
-          chatId: response.chatId,
-          messageThreadId: response.threadId,
-          photo: photoUrl,
-          ...buildReplyParameters(response.replyToMessageId, true),
-        })
+        await sendMedia({ ...response, buttons: undefined }, 'photo')
         const textMsg = await tg.sendMessage({
           chatId: response.chatId,
           messageThreadId: response.threadId,
@@ -201,16 +200,7 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
         })
         return { messageId: textMsg.id }
       }
-      const msg = await tg.sendPhoto({
-        chatId: response.chatId,
-        messageThreadId: response.threadId,
-        photo: photoUrl,
-        caption: formattedContent,
-        parseMode: 'HTML',
-        ...buildReplyParameters(response.replyToMessageId, true),
-        ...buildReplyMarkup(response.buttons)
-      })
-      return { messageId: msg.id }
+      return sendMedia(response, 'photo', formattedContent)
     }
     case 'sendAnimation': {
       const animationUrl = response.photoUrl!
@@ -227,30 +217,12 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
         return { messageId: msg.id }
       }
       try {
-        const msg = await tg.sendAnimation({
-          chatId: response.chatId,
-          messageThreadId: response.threadId,
-          animation: animationUrl,
-          caption: formattedContent,
-          parseMode: 'HTML',
-          ...buildReplyParameters(response.replyToMessageId, true),
-          ...buildReplyMarkup(response.buttons)
-        })
-        return { messageId: msg.id }
+        return await sendMedia(response, 'animation', formattedContent)
       } catch (e: any) {
         // real video (has audio) misclassified upstream as an animation - retry as sendVideo.
         if (!isRetriableAsVideo(e)) throw e
         warn('answerer', `sendAnimation rejected ${animationUrl} as wrong type, retrying as sendVideo: ${e.message}`)
-        const msg = await tg.sendVideo({
-          chatId: response.chatId,
-          messageThreadId: response.threadId,
-          video: animationUrl,
-          caption: formattedContent,
-          parseMode: 'HTML',
-          ...buildReplyParameters(response.replyToMessageId, true),
-          ...buildReplyMarkup(response.buttons)
-        })
-        return { messageId: msg.id }
+        return sendMedia(response, 'video', formattedContent)
       }
     }
     case 'sendVideo': {
@@ -267,17 +239,7 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
         })
         return { messageId: msg.id }
       }
-      // same multipart reply_parameters quirk as sendPhoto/sendAnimation (see docs/agent/04-dbos.md)
-      const msg = await tg.sendVideo({
-        chatId: response.chatId,
-        messageThreadId: response.threadId,
-        video: videoUrl,
-        caption: formattedContent,
-        parseMode: 'HTML',
-        ...buildReplyParameters(response.replyToMessageId, true),
-        ...buildReplyMarkup(response.buttons)
-      })
-      return { messageId: msg.id }
+      return sendMedia(response, 'video', formattedContent)
     }
     case 'sendAudio': {
       const performer = response.audio?.performer

@@ -22,6 +22,7 @@ export function isolatedEnv(env: Record<string, string | undefined>, name: `${'t
     TELEGRAM_TOKEN: '1:local',
     DISCORD_TOKEN: 'MQ.local.local',
     DOKPLOY_PROD_WEBHOOK_URL: '',
+    GENERATED_MEDIA_DIR: '',
     // uploads land in a temp folder, see files.ts
     S3_ENDPOINT: `http://localhost:${port}/s3`,
     S3_BUCKET: 'files',
