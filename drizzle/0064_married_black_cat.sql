@@ -1,0 +1,1 @@
+ALTER TABLE "user_profiles" ADD COLUMN "replaceStickerWithCover" boolean DEFAULT false NOT NULL;

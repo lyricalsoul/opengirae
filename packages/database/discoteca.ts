@@ -141,6 +141,7 @@ export class DiscotecaDB {
         animatedArtworkUrl: discotecaEntries.animatedArtworkUrl,
         previewUrl: discotecaEntries.previewUrl,
         telegramFileId: discotecaEntries.telegramFileId,
+        appleMusicId: discotecaEntries.appleMusicId,
         telegramFileUniqueId: discotecaEntries.telegramFileUniqueId,
         appleMusicUrl: discotecaEntries.appleMusicUrl,
         artistId: discotecaArtists.id,

@@ -69,6 +69,7 @@ export const userProfiles = pgTable("user_profiles", {
   updatedAt: timestamp().notNull().defaultNow(),
 
   hideProfileEmojis: boolean().notNull().default(false),
+  replaceStickerWithCover: boolean().notNull().default(false),
 
   equipedBackgroundId: integer().references(() => storeItems.id, { onDelete: "set null" }),
   equipedStickerId: integer().references(() => storeItems.id, { onDelete: "set null" }),
