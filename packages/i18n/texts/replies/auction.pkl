@@ -1,0 +1,208 @@
+// /leilao and the private messages about auctions. `card` is the rarity emoji and the name in bold.
+import "../../types/Text.pkl"
+
+usage = new Dynamic {
+  create = new Text.Text { pt = "/leilao criar <id ou nome do card>"; en = "/leilao criar <card ID or name>" }
+  cancel = new Text.Text { pt = "/leilao cancelar [ID do leilão]"; en = "/leilao cancelar [auction ID]" }
+  bid = new Text.Text { pt = "/leilao lance <ID do leilão> [valor]"; en = "/leilao lance <auction ID> [amount]" }
+  wish = new Text.Text { pt = "/leilao wish <id ou nome do card>"; en = "/leilao wish <card ID or name>" }
+}
+link = new Text.Text { pt = "[Veja os leilões aqui]({url})"; en = "[See the auctions here]({url})" }
+see = new Text.Text { pt = "👀 Ver leilão"; en = "👀 See auction" }
+placeBid = new Text.Text { pt = "💰 Dar lance"; en = "💰 Place bid" }
+notFound = new Text.Text { pt = "❌ **Leilão não encontrado!**"; en = "❌ **Auction not found!**" }
+notActive = new Text.Text { pt = "⏳ Este leilão já terminou."; en = "⏳ This auction is over." }
+disabled = new Text.Text {
+  pt = "🔨 Os leilões estão desativados por enquanto."
+  en = "🔨 Auctions are turned off for now."
+}
+create = new Dynamic {
+  ask = new Text.Text {
+    pt = "📣 **ATENÇÃO!**\nVocê está prestes a leiloar {card}!\n\n💵 **Lance inicial**: {startingBid} moedas\n🚀 **Teto**: {cap} moedas\n\n🏷️ Se vender, a Giraê fica com **{fee}%** do valor.\n\n⚠️ _O card fica bloqueado até o leilão terminar._"
+    en = "📣 **HEADS UP!**\nYou're about to auction {card}!\n\n💵 **Starting bid**: {startingBid} coins\n🚀 **Cap**: {cap} coins\n\n🏷️ If it sells, Giraê keeps **{fee}%** of the price.\n\n⚠️ _The card is locked until the auction ends._"
+  }
+  dropped = new Text.Text { pt = "_Leilão cancelado_"; en = "_Auction cancelled_" }
+  done = new Text.Text {
+    pt = "🔨 `{id}`. **Leilão de {name}**\n\n🎉 O leilão de {card} começou.\n\n🔍 Para acompanhar, use `/leilao {id}`."
+    en = "🔨 `{id}`. **{name}'s auction**\n\n🎉 The auction for {card} is open.\n\n🔍 To follow it, use `/leilao {id}`."
+  }
+  dailyLimit = new Text.Text {
+    pt = "🔨 Você já criou o **máximo de {max}** leilões hoje. Tente amanhã!"
+    en = "🔨 You've already opened **{max}** auctions today, the most you can. Try again tomorrow!"
+  }
+  rarityNotReady = new Text.Text {
+    pt = "😅 Essa raridade ainda não pode ir a leilão. Fale com a staff."
+    en = "😅 That rarity can't be auctioned yet. Talk to the staff."
+  }
+  notOwned = new Text.Text {
+    pt = "😂 Leiloar o quê? Você não tem esse card, ou não marcou ele como trocável."
+    en = "😂 Auction what? You don't have that card, or you haven't put it up for trade."
+  }
+  alreadyActive = new Text.Text {
+    pt = "🔨 **OPS!** Este card já está em um leilão ativo."
+    en = "🔨 **OOPS!** That card is already in an open auction."
+  }
+  cooldown = new Text.Plural {
+    one { pt = "⌛️ Você leiloou este card há pouco tempo. Espere **{count} minuto** para leiloar de novo."; en = "⌛️ You auctioned this card recently. Wait **{count} minute** to auction it again." }
+    other { pt = "⌛️ Você leiloou este card há pouco tempo. Espere **{count} minutos** para leiloar de novo."; en = "⌛️ You auctioned this card recently. Wait **{count} minutes** to auction it again." }
+  }
+}
+cancel = new Dynamic {
+  none = new Text.Text {
+    pt = "Você não tem nenhum leilão ativo para cancelar."
+    en = "You have no open auctions to cancel."
+  }
+  which = new Text.Text {
+    pt = "Você tem mais de um leilão ativo. Diga qual com `/leilao cancelar <ID>`:\n\n{list}"
+    en = "You have more than one open auction. Say which one with `/leilao cancelar <ID>`:\n\n{list}"
+  }
+  notYours = new Text.Text {
+    pt = "Cancelar o quê? Este leilão não é seu 😂"
+    en = "Cancel what? This auction isn't yours 😂"
+  }
+  ask = new Text.Text {
+    pt = "⚠️ **Confirmar cancelamento**\n\nQuer cancelar o leilão `{id}` ({card})?"
+    en = "⚠️ **Confirm cancellation**\n\nCancel auction `{id}` ({card})?"
+  }
+  refundNote = new Text.Text {
+    pt = "💸 O maior lance, de **{amount} moedas**, volta para quem deu."
+    en = "💸 The top bid, **{amount} coins**, goes back to whoever placed it."
+  }
+  yes = new Text.Text { pt = "❌ Cancelar leilão"; en = "❌ Cancel auction" }
+  no = new Text.Text { pt = "↩️ Voltar"; en = "↩️ Go back" }
+  done = new Text.Text {
+    pt = "✅ **Leilão `{id}` cancelado.**\nO card voltou para a sua coleção!"
+    en = "✅ **Auction `{id}` cancelled.**\nThe card is back in your collection!"
+  }
+}
+bid = new Dynamic {
+  own = new Text.Text {
+    pt = "Você não pode dar lance no seu próprio leilão... Está tentando dar o golpe? 😂"
+    en = "You can't bid on your own auction... Trying to pull a fast one? 😂"
+  }
+  invalid = new Text.Text {
+    pt = "⚠️ **Valor inválido!** {user}, quer dar o menor lance possível, de **{amount} moedas**?"
+    en = "⚠️ **That amount doesn't work!** {user}, do you want to place the lowest possible bid, **{amount} coins**?"
+  }
+  aboveCap = new Text.Text {
+    pt = "⚠️ **Valor acima do teto!** {user}, o máximo é **{amount} moedas**. Quer dar esse lance?"
+    en = "⚠️ **That's above the cap!** {user}, the most you can bid is **{amount} coins**. Do you want to bid that?"
+  }
+  askRaise = new Text.Text {
+    pt = "💸 **Aumentar o lance**\n\n{user}, o maior lance já é seu! Quer mesmo aumentar para **{amount} moedas**?"
+    en = "💸 **Raise your bid**\n\n{user}, the top bid is already yours! Do you really want to raise it to **{amount} coins**?"
+  }
+  ask = new Text.Text {
+    pt = "💰 **Confirmar lance**\n\n{user}, quer dar um lance de **{amount} moedas** no leilão `{id}` ({card})?"
+    en = "💰 **Confirm bid**\n\n{user}, do you want to bid **{amount} coins** on auction `{id}` ({card})?"
+  }
+  dropped = new Text.Text { pt = "❌ **Lance cancelado!**"; en = "❌ **Bid cancelled!**" }
+  poor = new Text.Text {
+    pt = "💸 Moedas insuficientes! E vamos de `/daily`, `/del` ou `/pix`?"
+    en = "💸 Not enough coins! How about a `/daily`, `/del` or `/pix`?"
+  }
+  belowMinimum = new Text.Text {
+    pt = "⚠️ O lance mínimo agora é de **{amount} moedas**."
+    en = "⚠️ The lowest bid is now **{amount} coins**."
+  }
+  overCap = new Text.Text {
+    pt = "⚠️ O lance máximo é de **{amount} moedas**."
+    en = "⚠️ The highest bid is **{amount} coins**."
+  }
+  capReached = new Text.Text {
+    pt = "🚀 **Teto atingido!**\n\n🔨 Com o lance de **{amount} moedas**, {user} chegou ao valor máximo e arrematou o leilão `{id}`!\n\n🎉 **Parabéns!** {card} **agora é seu**!"
+    en = "🚀 **Cap reached!**\n\n🔨 With a bid of **{amount} coins**, {user} hit the cap and won auction `{id}`!\n\n🎉 **Congratulations!** {card} **is yours now**!"
+  }
+  done = new Text.Text {
+    pt = "🔨 **Lance registrado!**\n\n{user} deu um lance de **{amount} moedas** no leilão `{id}` ({card})!\n\n🏆 **O maior lance agora é de {user}.**"
+    en = "🔨 **Bid placed!**\n\n{user} bid **{amount} coins** on auction `{id}` ({card})!\n\n🏆 **{user} has the top bid now.**"
+  }
+}
+show = new Dynamic {
+  title = new Text.Text { pt = "🔨 **Leilão** `{id}`"; en = "🔨 **Auction** `{id}`" }
+  seller = new Text.Text { pt = "👤 **__Vendedor__**: {name}"; en = "👤 **__Seller__**: {name}" }
+  currentBid = new Text.Text {
+    pt = "💰 **__Lance atual__**: {amount} moedas"
+    en = "💰 **__Current bid__**: {amount} coins"
+  }
+  startingBid = new Text.Text {
+    pt = "💰 **__Lance inicial__**: {amount} moedas"
+    en = "💰 **__Starting bid__**: {amount} coins"
+  }
+  cap = new Text.Text { pt = "🚀 **__Teto__**: {amount} moedas"; en = "🚀 **__Cap__**: {amount} coins" }
+  noBids = new Text.Text { pt = "🏆 **Maior lance**: _Nenhum lance ainda_"; en = "🏆 **Top bid**: _No bids yet_" }
+  topBid = new Text.Text { pt = "🏆 **Maior lance**: `{id}`. {name}"; en = "🏆 **Top bid**: `{id}`. {name}" }
+  timeLeft = new Text.Text {
+    pt = "⏳ **__Tempo restante__**: _**{minutes}min**_"
+    en = "⏳ **__Time left__**: _**{minutes}min**_"
+  }
+  status = new Text.Text { pt = "⏳ **__Estado__**: _**{status}**_"; en = "⏳ **__Status__**: _**{status}**_" }
+  sold = new Text.Text { pt = "Vendido"; en = "Sold" }
+  expired = new Text.Text { pt = "Expirado"; en = "Expired" }
+  cancelled = new Text.Text { pt = "Cancelado"; en = "Cancelled" }
+}
+wish = new Dynamic {
+  title = new Text.Text {
+    pt = "🔨 `{id}`. Cards que **{name}** quer ver em leilão"
+    en = "🔨 `{id}`. Cards **{name}** wants to see in an auction"
+  }
+  total = new Text.Plural {
+    one { pt = "`{count}` card no total."; en = "Cards in total: `{count}`." }
+    other { pt = "`{count}` cards no total."; en = "Cards in total: `{count}`." }
+  }
+  empty = new Text.Text { pt = "_Nenhum card na lista._"; en = "_No cards on the list._" }
+  howTo = new Text.Text {
+    pt = "Para adicionar um card, use `/leilao wish id ou nome`."
+    en = "To add a card, use `/leilao wish ID or name`."
+  }
+  removed = new Text.Text {
+    pt = "💔 Não aviso mais quando {card} for a leilão."
+    en = "💔 I won't tell you about {card} auctions anymore."
+  }
+  added = new Text.Text {
+    pt = "💝 Combinado! Aviso assim que {card} for a leilão."
+    en = "💝 Deal! I'll tell you as soon as {card} goes up for auction."
+  }
+  oneOpen = new Text.Text {
+    pt = "📣 E olha só, esse card já está em leilão agora."
+    en = "📣 And look, that card is up for auction right now."
+  }
+  manyOpen = new Text.Text {
+    pt = "📣 E olha só, esse card está em **{count} leilões** agora! [Veja na aba de leilões]({url})."
+    en = "📣 And look, that card is in **{count} auctions** right now! [See them in the auctions tab]({url})."
+  }
+}
+dm = new Dynamic {
+  outbid = new Text.Text {
+    pt = "⚠️ **Lance superado!**\n\n🔨 Seu lance de **{amount} moedas** no leilão `{id}` ({card}) foi ultrapassado.\n\n📈 **Lance atual:** **{current} moedas**"
+    en = "⚠️ **You've been outbid!**\n\n🔨 Someone beat your bid of **{amount} coins** on auction `{id}` ({card}).\n\n📈 **Current bid:** **{current} coins**"
+  }
+  sold = new Text.Text {
+    pt = "🎉 **Card vendido!**\n\n🔨 Seu leilão `{id}` ({card}) foi arrematado por **{amount} moedas**."
+    en = "🎉 **Card sold!**\n\n🔨 Your auction `{id}` ({card}) sold for **{amount} coins**."
+  }
+  fee = new Text.Text {
+    pt = "💸 Taxa de venda: **{fee} moedas**\n💰 Você recebeu: **{payout} moedas**"
+    en = "💸 Sale fee: **{fee} coins**\n💰 You got: **{payout} coins**"
+  }
+  won = new Text.Text {
+    pt = "🏆 **Leilão arrematado!**\n\n🎉 Você venceu o leilão `{id}`!\n\n{card} já está na sua coleção. ✨"
+    en = "🏆 **You won!**\n\n🎉 Auction `{id}` is yours!\n\n{card} is already in your collection. ✨"
+  }
+  expired = new Text.Text {
+    pt = "⌛️ **Leilão encerrado!**\n\nO leilão `{id}` ({card}) terminou sem nenhum lance.\n\n📦 O card já voltou para a sua coleção!"
+    en = "⌛️ **Auction over!**\n\nAuction `{id}` ({card}) ended with no bids.\n\n📦 The card is back in your collection!"
+  }
+  cancelled = new Text.Text {
+    pt = "❌ **Leilão cancelado!**\n\nO seu leilão `{id}` ({card}) foi cancelado.\n\n📦 O card já voltou para a sua coleção!"
+    en = "❌ **Auction cancelled!**\n\nYour auction `{id}` ({card}) was cancelled.\n\n📦 The card is back in your collection!"
+  }
+  bidReturned = new Text.Text {
+    pt = "❌ **Leilão cancelado!**\n\nO leilão `{id}` ({card}) foi cancelado.\n\n💰 Suas moedas já voltaram para a sua conta!"
+    en = "❌ **Auction cancelled!**\n\nAuction `{id}` ({card}) was cancelled.\n\n💰 Your coins are back in your account!"
+  }
+  watched = new Text.Text {
+    pt = "📣 **Card em leilão!**\n\n{seller} colocou em leilão um card que você queria: {card}!"
+    en = "📣 **Card up for auction!**\n\n{seller} put up a card you were waiting for: {card}!"
+  }
+}

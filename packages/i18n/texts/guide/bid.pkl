@@ -1,4 +1,5 @@
 amends "../../types/Guide.pkl"
+import "../../types/Text.pkl"
 
 title { pt = "Dar lance"; en = "Bidding" }
 before {
@@ -15,13 +16,19 @@ chat {
   messages {
     new {
       from = "bot"
-      text = "⚠️ **Lance Superado!**\n\n🔨 Seu lance de **31000 moedas** no leilão `412` (🥇 **Louro José**) foi ultrapassado.\n\n📈 **Lance atual:** **32500 moedas**"
-      buttons { "👀 Ver leilão"; "💰 Dar lance" }
+      text = new Text.Text {
+        pt = "⚠️ **Lance superado!**\n\n🔨 Seu lance de **31.000 moedas** no leilão `412` (🥇 **Louro José**) foi ultrapassado.\n\n📈 **Lance atual:** **32.500 moedas**"
+        en = "⚠️ **You've been outbid!**\n\n🔨 Someone beat your bid of **31,000 coins** on auction `412` (🥇 **Louro José**).\n\n📈 **Current bid:** **32,500 coins**"
+      }
+      buttons {
+        new Text.Text { pt = "👀 Ver leilão"; en = "👀 See auction" }
+        new Text.Text { pt = "💰 Dar lance"; en = "💰 Place bid" }
+      }
     }
   }
   meaning {
     pt = "Dar lance oferece o valor mínimo para você voltar à frente."
-    en = "Your bid of 31,000 was beaten and the top bid is now 32,500. The first button shows the auction and the second offers the lowest bid that puts you back on top."
+    en = "Place bid offers the lowest amount that puts you back on top."
   }
 }
 after {

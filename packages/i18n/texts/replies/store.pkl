@@ -1,0 +1,72 @@
+// /loja, /inv, /bg, /sticker, /comprar and /reembolsar. `background` and `sticker` have the same keys.
+import "../../types/Text.pkl"
+
+storeLink = new Text.Text { pt = "[Veja a loja da Giraê aqui]({url})"; en = "[See Giraê's store here]({url})" }
+inventoryLink = new Text.Text { pt = "[Veja seu inventário aqui]({url})"; en = "[See your inventory here]({url})" }
+background = new Dynamic {
+  one = new Text.Text { pt = "papel de parede"; en = "wallpaper" }
+  many = new Text.Text { pt = "papéis de parede"; en = "wallpapers" }
+  title = new Text.Text { pt = "🛍 Loja de papéis de parede"; en = "🛍 Wallpaper store" }
+  howTo = new Text.Text { pt = "Para ver um desses itens, use `/bg id`."; en = "To see one of these, use `/bg ID`." }
+  askBuy = new Text.Text { pt = "Confirma a compra deste papel de parede?"; en = "Buy this wallpaper?" }
+}
+sticker = new Dynamic {
+  one = new Text.Text { pt = "sticker"; en = "sticker" }
+  many = new Text.Text { pt = "stickers"; en = "stickers" }
+  title = new Text.Text { pt = "🛍 Loja de stickers"; en = "🛍 Sticker store" }
+  howTo = new Text.Text {
+    pt = "Para ver um desses itens, use `/sticker id`."
+    en = "To see one of these, use `/sticker ID`."
+  }
+  askBuy = new Text.Text { pt = "Confirma a compra deste sticker?"; en = "Buy this sticker?" }
+}
+total = new Text.Plural {
+  one { pt = "`{count}` item no total."; en = "Items in total: `{count}`." }
+  other { pt = "`{count}` itens no total."; en = "Items in total: `{count}`." }
+}
+none = new Text.Text { pt = "_Nenhum item para mostrar._"; en = "_No items to show._" }
+price = new Text.Text { pt = "{price} moedas"; en = "{price} coins" }
+owned = new Text.Text { pt = "✅ Você possui este item."; en = "✅ You own this item." }
+equip = new Text.Text { pt = "✅ Equipar"; en = "✅ Equip" }
+buy = new Text.Text { pt = "💸 Comprar"; en = "💸 Buy" }
+equipNow = new Text.Text { pt = "✅ Equipar agora"; en = "✅ Equip now" }
+notFound = new Text.Text { pt = "Não encontrei esse item na loja."; en = "I couldn't find that item in the store." }
+alreadyOwned = new Text.Text { pt = "Você já possui **{title}**."; en = "You already own **{title}**." }
+notEnoughCoins = new Text.Text { pt = "Você não tem moedas suficientes."; en = "You don't have enough coins." }
+bought = new Text.Text {
+  pt = "🛍 Você comprou **{title}**!\n💸 -{price} moedas"
+  en = "🛍 You bought **{title}**!\n💸 -{price} coins"
+}
+equipFailed = new Text.Text { pt = "Não deu para equipar."; en = "Couldn't equip it." }
+notOwned = new Text.Text { pt = "Você não possui este item."; en = "You don't own this item." }
+equipped = new Text.Text { pt = "✅ {title} equipado!"; en = "✅ {title} equipped!" }
+refund = new Dynamic {
+  none = new Text.Text {
+    pt = "Nenhuma compra sua pode ser reembolsada agora. O prazo é de 1h depois da compra. 😅"
+    en = "None of your purchases can be refunded right now. You have 1h after buying. 😅"
+  }
+  list = new Text.Text {
+    pt = "↩️ Compras que você pode reembolsar:\n\n{list}\n\nUse `/reembolsar ID` para reembolsar uma delas."
+    en = "↩️ Purchases you can refund:\n\n{list}\n\nUse `/reembolsar ID` to refund one of them."
+  }
+  line = new Text.Text {
+    pt = "💸 {price} moedas, expira em `{minutes}min`"
+    en = "💸 {price} coins, `{minutes}min` left"
+  }
+  notFound = new Text.Text {
+    pt = "Não encontrei essa compra, ou o prazo de 1h para reembolsar já passou. 😔"
+    en = "I couldn't find that purchase, or its 1h refund window is over. 😔"
+  }
+  ask = new Text.Text {
+    pt = "↩️ Reembolsar **{title}** ({type})?\n💸 Você recebe {price} moedas de volta e o item sai do seu inventário e do seu perfil."
+    en = "↩️ Refund **{title}** ({type})?\n💸 You get {price} coins back, and the item leaves your inventory and your profile."
+  }
+  late = new Text.Text {
+    pt = "Vish, o prazo de 1h para reembolsar essa compra acabou de passar. Nada foi alterado."
+    en = "Oops, the 1h window to refund this purchase just ended. Nothing changed."
+  }
+  done = new Text.Text {
+    pt = "↩️ **{title}** reembolsado!\n💸 +{price} moedas"
+    en = "↩️ **{title}** refunded!\n💸 +{price} coins"
+  }
+}

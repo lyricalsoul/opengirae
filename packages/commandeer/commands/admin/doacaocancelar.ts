@@ -4,6 +4,7 @@ import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
 import { CardsDB, DONATION_REVERT_PENALTY_COINS } from '@girae/database/cards'
+import { fill } from '@girae/i18n'
 import { dmUser } from '../../services/users/dm'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
@@ -80,7 +81,7 @@ export default class DoacaoCancelarCommand extends Command {
       })
       .join(', ')
 
-    if (donor) await dmUser(donor.id, donor.displayName, `Um administrador reverteu a sua doação, você recebeu de volta ${returnedList}.`)
+    if (donor) await dmUser(donor.id, ({ t }) => fill(t.notices.donationReverted, { list: returnedList }))
 
     await reply(
       ctx,

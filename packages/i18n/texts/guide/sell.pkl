@@ -1,4 +1,5 @@
 amends "../../types/Guide.pkl"
+import "../../types/Text.pkl"
 
 title { pt = "Vender em leilão"; en = "Selling at auction" }
 before {
@@ -12,13 +13,19 @@ chat {
     new { from = "player"; text = "/leilao criar louro josé" }
     new {
       from = "bot"
-      text = "📣 **ATENÇÃO!**\nEstá prestes a iniciar o leilão de 🥇. **Louro José**!\n\n💵 **Lance inicial**: 30000 moedas\n🚀 **Teto**: 90000 moedas\n\n🏷️ Quando vender, é cobrada uma taxa de **10%** sobre o valor recebido.\n\n⚠️ _A sua carta ficará bloqueada até o leilão terminar._"
-      buttons { "✅ Confirmar"; "❌ Cancelar" }
+      text = new Text.Text {
+        pt = "📣 **ATENÇÃO!**\nVocê está prestes a leiloar 🥇 **Louro José**!\n\n💵 **Lance inicial**: 30.000 moedas\n🚀 **Teto**: 90.000 moedas\n\n🏷️ Se vender, a Giraê fica com **10%** do valor.\n\n⚠️ _O card fica bloqueado até o leilão terminar._"
+        en = "📣 **HEADS UP!**\nYou're about to auction 🥇 **Louro José**!\n\n💵 **Starting bid**: 30,000 coins\n🚀 **Cap**: 90,000 coins\n\n🏷️ If it sells, Giraê keeps **10%** of the price.\n\n⚠️ _The card is locked until the auction ends._"
+      }
+      buttons {
+        new Text.Text { pt = "✅ Confirmar"; en = "✅ Confirm" }
+        new Text.Text { pt = "❌ Cancelar"; en = "❌ Cancel" }
+      }
     }
   }
   meaning {
     pt = "O lance inicial depende da raridade. O teto é {capTimes} vezes esse valor, e quem der o teto leva na hora."
-    en = "The starting bid (lance inicial) depends on the rarity. The cap (teto) is {capTimes} times that, and whoever bids it wins on the spot. Giraê keeps 10% of the sale."
+    en = "The starting bid depends on the rarity. The cap is {capTimes} times that, and whoever bids it wins on the spot."
   }
 }
 after {

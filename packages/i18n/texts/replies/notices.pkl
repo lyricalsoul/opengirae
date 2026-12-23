@@ -1,4 +1,4 @@
-// Private messages that follow a draw.
+// Private messages that follow a draw or a donation undone by the staff.
 import "../../types/Text.pkl"
 
 collectionReward = new Text.Text {
@@ -8,4 +8,8 @@ collectionReward = new Text.Text {
 cativeiroReady = new Text.Text {
   pt = "🎉 Parabéns! Você agora tem **{count}x** {card} e já pode personalizar esse card com um vídeo/foto e emoji de sua preferência.\n\nPara mais informações, use /upload ou /cativeiros."
   en = "🎉 Congratulations! You now have **{count}x** {card} and can customize this card with a video or photo and an emoji of your choice.\n\nTo learn more, use /upload or /cativeiros."
+}
+donationReverted = new Text.Text {
+  pt = "A staff desfez a sua doação. Você recebeu de volta {list}."
+  en = "The staff undid your donation. You got back {list}."
 }

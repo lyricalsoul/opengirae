@@ -1,3 +1,4 @@
+import { dmUser } from "../../services/users/dm";
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
 import { bootstrapCommandeerWorkers, fakeCtx, sentMessages, TestFixtures, waitFor } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
@@ -134,6 +135,30 @@ describe("the replies of the translated commands, in english", () => {
     await send("compare", [], "You can't compare your wish list with yourself", { target: authorId });
   });
 
+  test("the store and auction commands", async () => {
+    const card = await fx.card({ name: "Test English Auction" });
+    const item = await fx.storeItem({ title: `Test English Item ${authorId}`, type: "background", price: 1_000_000_000 });
+
+    await send("loja", [], "See Giraê's store here");
+    await send("inv", [], "See your inventory here");
+    await send("bg", [], "Wallpaper store", {});
+    await send("sticker", [], "Sticker store", {});
+    await send("comprar", [], "You don't have enough coins", { itemId: item.id });
+    await send("comprar", [], "I couldn't find that item in the store", { itemId: -1 });
+    await send("reembolsar", [], "None of your purchases can be refunded", {});
+    await send("leilao", [], "See the auctions here", {});
+    await send("leilao", [], "/leilao criar <card ID or name>", { rest: "criar" });
+    await send("leilao", [], "Auction not found", { rest: "999999999" });
+    await send("leilao", [], "You have no open auctions to cancel", { rest: "cancelar" });
+    await send("leilao", [], "Cards **Test English** wants to see", { rest: "wish" });
+    await send("leilao", [], "I'll tell you as soon as", { rest: `wish ${card.id}` });
+  });
+
+  test("a DM is in the language of who receives it", async () => {
+    await dmUser(userId, ({ t }) => t.auction.dm.watched);
+    await waitFor(() => sentMessages.some(m => plain(m).includes("Card up for auction!")), { timeoutMs: 3000, label: "the DM in english" });
+  });
+
   test("the errors of arguments", async () => {
     const ctx = fakeCtx({ name: "card", args: ["-1"], authorId, platform: "telegram", locale: "en", chatId: authorId });
     expect(await resolveCommandArguments([{ name: "card", type: CommandArgumentType.CARD }], ctx, "/card")).toBeNull();
@@ -142,7 +167,7 @@ describe("the replies of the translated commands, in english", () => {
 });
 
 // add a category here once its replies are translated
-const TRANSLATED = ["girar", "cards", "trocas", "desejos"];
+const TRANSLATED = ["girar", "cards", "trocas", "desejos", "loja"];
 
 test("the translated commands have no portuguese left in the code", async () => {
   const names = [...CATEGORIES.filter(c => TRANSLATED.includes(c.id)).flatMap(c => c.commands), "idioma"];

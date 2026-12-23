@@ -565,8 +565,8 @@ describe("/leilao", () => {
         await AuctionsDB.addWatch(userId, cardId);
 
         const page = await LeilaoCommand.leilaoWishPage(':', 0, platformId, 'telegram');
-        expect(page!.content).toContain('Lista de desejos do leilão de **Test Leilao Cmd Wish List Basic**');
-        expect(page!.content).toContain('`1` cards no total.');
+        expect(page!.content).toContain('Cards que **Test Leilao Cmd Wish List Basic** quer ver em leilão');
+        expect(page!.content).toContain('`1` card no total.');
         expect(page!.content).toContain(`\`${cardId}\`. **Test Leilao Cmd Wish List Card** — _Test Leilao Cmd Subcategory_`);
       });
 

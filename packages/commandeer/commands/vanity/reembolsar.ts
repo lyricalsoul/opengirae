@@ -4,13 +4,14 @@ import { REFUND_WINDOW_MS } from '@girae/database/constants'
 import { VanitiesDB } from '@girae/database/vanities'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
-import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
+import { fill } from '@girae/i18n'
+import { repliesIn } from '@girae/common/replies'
+import { reply } from '@girae/common/dbos/messaging'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { confirmByAuthor } from '../../services/prompts'
+import type { VanityType } from '../../services/vanity/vanityBrowser'
 import { commandText } from '../../services/commandText'
-
-const CONFIRM_EVENT = 'reembolsar:confirm'
-const TYPE_LABEL = { background: 'papel de parede', sticker: 'sticker' } as const
 
 function minutesLeft(boughtAt: Date): number {
   const deadline = boughtAt.getTime() + REFUND_WINDOW_MS
@@ -31,46 +32,33 @@ export default class ReembolsarCommand extends Command {
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
+    const { t, num } = repliesIn(ctx.locale)
+    const texts = t.store.refund
+    const typeOf = (i: { type: string }) => t.store[i.type as VanityType].one
     const refundable = await VanitiesDB.getRefundableItems(user.id)
 
     if (args.itemId === undefined) {
-      if (refundable.length === 0) {
-        await reply(ctx, 'Você não tem nenhuma compra elegível pra reembolso agora. Só dá pra reembolsar até 1h depois da compra. 😅')
-        return
-      }
-
-      const list = refundable
-        .map(i => `🛍 \`${i.id}\`. **${escapeMarkdown(i.title)}** (${TYPE_LABEL[i.type as 'background' | 'sticker']}) — 💸 ${i.pricePaid} moedas, expira em \`${minutesLeft(i.boughtAt)}min\``)
-        .join('\n')
-      await reply(ctx, `↩️ Suas compras elegíveis pra reembolso:\n\n${list}\n\nUse \`/reembolsar ID\` pra reembolsar uma delas.`)
+      const list = refundable.map(i =>
+        `🛍 \`${i.id}\`. **${escapeMarkdown(i.title)}** (${typeOf(i)}) — ${fill(texts.line, { price: num(i.pricePaid ?? 0), minutes: minutesLeft(i.boughtAt) })}`)
+      await reply(ctx, list.length === 0 ? texts.none : fill(texts.list, { list: list.join('\n') }))
       return
     }
 
     const target = refundable.find(i => i.id === args.itemId)
     if (!target) {
-      await reply(ctx, 'Não encontrei essa compra, ou o prazo de 1h pra reembolso dela já passou. 😔')
+      await reply(ctx, texts.notFound)
       return
     }
-
-    await reply(ctx, {
-      content: `↩️ Reembolsar **${escapeMarkdown(target.title)}** (${TYPE_LABEL[target.type as 'background' | 'sticker']})?\n💸 Você recebe de volta ${target.pricePaid} moedas, e o item é removido do seu inventário (desequipando-o, se estiver equipado).`,
-      eventName: CONFIRM_EVENT,
-      restricted: 'author',
-      options: [{ title: '✅ Confirmar', data: true, color: 'success' }, { title: '❌ Cancelar', data: false, color: 'danger' }],
-    })
-
-    const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
-    if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
-    if (!confirmSelection?.value) return
+    const title = escapeMarkdown(target.title)
+    if (!(await confirmByAuthor(ctx, 'reembolsar:confirm', { content: fill(texts.ask, { title, type: typeOf(target), price: num(target.pricePaid ?? 0) }) }))) return
 
     const result = await VanitiesDB.refundItem(user.id, target.id)
     if (!result.ok) {
-      await reply(ctx, 'Vish, o prazo de 1h pra reembolsar essa compra acabou de expirar. Nada foi alterado.')
+      await reply(ctx, texts.late)
       return
     }
 
     await AuditDB.log(user.id, 'vanity.refund', { itemId: target.id, title: result.title, refundedPrice: result.refundedPrice })
-
-    await reply(ctx, `↩️ **${escapeMarkdown(result.title)}** reembolsado!\n💸 +${result.refundedPrice} moedas`)
+    await reply(ctx, fill(texts.done, { title, price: num(result.refundedPrice) }))
   }
 }

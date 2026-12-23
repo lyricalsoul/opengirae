@@ -1,3 +1,4 @@
+import { TYPE_LABEL, type VanityType } from './vanityBrowser'
 import { isUniqueViolation } from '@girae/database/errors';
 import { VanitiesDB } from '@girae/database/vanities'
 import { UsersDB } from '@girae/database/users'
@@ -11,7 +12,6 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { EMOJI } from '../../constants'
 
-export type VanityType = 'background' | 'sticker'
 
 export interface VanityItemData {
   title: string
@@ -19,7 +19,6 @@ export interface VanityItemData {
   price: number | null
 }
 
-const TYPE_LABEL = { background: 'papel de parede', sticker: 'sticker' } as const
 const TYPE_FOLDER = { background: 'backgrounds', sticker: 'stickers' } as const
 
 type TextField = 'title' | 'description' | 'price'
