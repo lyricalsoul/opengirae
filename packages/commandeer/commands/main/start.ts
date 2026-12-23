@@ -1,13 +1,12 @@
 import { Command, CommandArgument, CommandArgumentType } from '@girae/common/commands'
-import { DBOS } from '@dbos-inc/dbos-sdk'
 import { reply } from '@girae/common/dbos/messaging'
 import { PromoDB } from '@girae/database/promo'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { tradeByStartPayload } from '../../services/trade/kinds'
+import { fill } from '@girae/i18n'
+import { repliesIn } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
-
-const WELCOME_MESSAGE = `**👾 Boas-vindas à Giraê!**\n\n🕹 Digite / para ver meus comandos. O mais importante é, obviamente, o /girar.\n\n📢 Para usar a bot, entre no nosso canal @canalgirae [clicando aqui](https://t.me/canalgirae).\n\n📖 Primeira vez por aqui? [Veja como jogar](https://girae.io/guia).`
 
 export default class StartCommand extends Command {
   static override info = {
@@ -15,51 +14,33 @@ export default class StartCommand extends Command {
     ...commandText('start'),
   }
 
-  @DBOS.workflow()
   @CommandArgument([{ name: 'payload', type: CommandArgumentType.STRING, nullable: true, description: 'Parâmetro de inicialização' }])
   static override async execute(ctx: IncomingCommand, args: { payload?: string }) {
-    const payload = args.payload
-    if (!payload) {
-      await reply(ctx, WELCOME_MESSAGE)
-      return
-    }
+    const { t, num } = repliesIn(ctx.locale)
+    const { platform, author, chat } = ctx.message
+    const payload = args.payload ?? ''
 
     const trade = tradeByStartPayload.get(payload)
     if (trade) {
-      if (!(await trade.openDm(ctx.message.author.id, ctx.message.chat.id))) {
-        await reply(ctx, 'Essa troca não existe mais! 😅\nRealize-a novamente.')
-      }
+      if (!(await trade.openDm(author.id, chat.id))) await reply(ctx, t.start.tradeGone)
       return
     }
 
-    if (/^[A-Z0-9]{6}$/i.test(payload)) {
-      const userLink = await UsersDB.ensureUser({
-        platform: ctx.message.platform,
-        platformId: ctx.message.author.id,
-        displayName: ctx.message.author.name,
-        avatarUrl: ctx.message.author.avatarUrl
-      });
-      if (!userLink) {
-        await reply(ctx, WELCOME_MESSAGE)
-        return
-      }
-
-      const result = await PromoDB.consumeCode(payload, userLink.id);
-      if (!result.ok) {
-        await reply(ctx, WELCOME_MESSAGE)
-        return
-      }
-
-      let rewardText = "";
-      if (result.appliedRewards.coins) {
-        rewardText += `\n💰 **${Number(result.appliedRewards.coins).toLocaleString('pt-BR')}** moedas`;
-      }
-      if (result.appliedRewards.usedDraws) {
-        rewardText += `\n🎲 **${Number(result.appliedRewards.usedDraws).toLocaleString('pt-BR')}** giros`;
-      }
-
-      await reply(ctx, `${WELCOME_MESSAGE}\n\n🎉 Como você usou nosso código de resgate, ganhou as seguintes recompensas:\n${rewardText}`);
+    // anything that isn't a code we know gets the welcome too, so /start always answers
+    const user = /^[A-Z0-9]{6}$/i.test(payload)
+      ? await UsersDB.ensureUser({ platform, platformId: author.id, displayName: author.name, avatarUrl: author.avatarUrl })
+      : null
+    const result = user ? await PromoDB.consumeCode(payload, user.id) : null
+    if (!result?.ok) {
+      await reply(ctx, t.start.welcome)
       return
     }
+
+    const { coins, usedDraws } = result.appliedRewards
+    const list = [
+      coins ? fill(t.start.coins, { count: num(Number(coins)) }) : '',
+      usedDraws ? fill(t.start.draws, { count: num(Number(usedDraws)) }) : '',
+    ].filter(Boolean).join('\n')
+    await reply(ctx, `${t.start.welcome}\n\n${fill(t.start.rewards, { list })}`)
   }
 }

@@ -147,10 +147,8 @@ emoji in `ORDER` (`commands/main/commands.ts`).
 app reports (`linked_accounts.language`). `executeCommand` sets it. Texts are in `packages/i18n/texts/replies/`, one
 small file per command or feature, with `common.pkl` for what several share.
 
-**Translated so far:** the `girar`, `cards` and `trocas` categories, `/idioma`, argument errors (`commandArguments.ts`) and the checks before every
-command. The others still have Portuguese in the code. Translate a whole category at a time, and add it to
-`TRANSLATED` in `tests/commandText/englishReplies.test.ts`, which then fails on Portuguese left in those files.
-A new command goes straight to `texts/replies/`, whatever its category.
+Every public command answers in both languages. `tests/commandText/englishReplies.test.ts` fails on Portuguese left
+in the file of a public command.
 
 ```pkl
 // texts/replies/pix.pkl
@@ -179,6 +177,13 @@ fill(pick(t.daily.days, count), { count })                            // pick: o
 - Before adding a text, look in `common.pkl`: confirm and cancel buttons, page numbers and empty lists are there.
 - A text kept for later (Redis, a page's cache) is in the language of whoever made it. Save the `locale` with it, as
   `bulkDrawSummary.ts` does, so the rest of the page matches.
+- **Before writing one of these by hand, use the shared one:** `replyPage` (first page of a list, with its filter and
+  arrow buttons) and `pageOf` (the "page 1 of 3" line), `confirmByAuthor` in `services/prompts.ts` (a yes/no question),
+  `cardLabel`, `entryLabel` and `copies` in `services/items.ts` (how a card, an album or "3x" is written), and `dmUser` in
+  `services/users/dm.ts` (a DM in the reader's language).
+- A command that exists for cards and for the Discoteca has one body that takes an `ItemKind` (`cardItems` or
+  `discotecaItems`), as in `services/sell.ts`. Give both the same text keys.
+- `services/` never imports from `commands/`: the loader is still importing those, and the cycle breaks at startup.
 - Escape values with `escapeMarkdown()` before `fill`, which doesn't. Names from the database aren't translated.
 
 ## `@CommandArgument`: declarative argument parsing

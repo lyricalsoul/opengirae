@@ -1,0 +1,11 @@
+// /ping
+import "../../types/Text.pkl"
+
+status = new Text.Text { pt = "🤖 **Status da bot**: {status}"; en = "🤖 **Bot status**: {status}" }
+ok = new Text.Text { pt = "🟢 OK"; en = "🟢 OK" }
+slow = new Text.Text { pt = "🟡 POSSÍVEL LENTIDÃO"; en = "🟡 MAY BE SLOW" }
+down = new Text.Text { pt = "🔴 INTERRUPÇÃO"; en = "🔴 DISRUPTED" }
+images = new Text.Text { pt = "🖼 **Gerador de imagem**: {status}"; en = "🖼 **Image generator**: {status}" }
+online = new Text.Text { pt = "🟢 online"; en = "🟢 online" }
+offline = new Text.Text { pt = "🔴 offline"; en = "🔴 offline" }
+source = new Text.Text { pt = "💻 Veja o código-fonte da Giraê"; en = "💻 See Giraê's source code" }

@@ -1,0 +1,17 @@
+// /start, the first message a player gets.
+import "../../types/Text.pkl"
+
+welcome = new Text.Text {
+  pt = "**👾 Boas-vindas à Giraê!**\n\n🕹 Digite / para ver meus comandos. O mais importante é, obviamente, o /girar.\n\n📢 Para usar a bot, entre no nosso canal @canalgirae [clicando aqui](https://t.me/canalgirae).\n\n📖 Primeira vez por aqui? [Veja como jogar](https://girae.io/guia)."
+  en = "**👾 Welcome to Giraê!**\n\n🕹 Type / to see my commands. The most important one is, of course, /girar.\n\n📢 To use the bot, join our channel, @canalgirae, [by clicking here](https://t.me/canalgirae).\n\n📖 First time here? [See how to play](https://girae.io/en/guia)."
+}
+tradeGone = new Text.Text {
+  pt = "Essa troca não existe mais! 😅\nComece outra."
+  en = "That trade no longer exists! 😅\nStart a new one."
+}
+rewards = new Text.Text {
+  pt = "🎉 Como você usou nosso código de resgate, ganhou:\n\n{list}"
+  en = "🎉 You used one of our gift codes, so you got:\n\n{list}"
+}
+coins = new Text.Text { pt = "💰 **{count}** moedas"; en = "💰 **{count}** coins" }
+draws = new Text.Text { pt = "🎲 **{count}** giros"; en = "🎲 **{count}** draws" }

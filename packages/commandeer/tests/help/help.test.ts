@@ -3,6 +3,8 @@ import { TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { eq } from "drizzle-orm";
+import type { Locale } from "@girae/i18n";
+import { repliesIn } from "@girae/common/replies";
 import { listCommands } from "../../loaders/commands";
 import exported from "../../../../website/src/lib/commands.json";
 
@@ -12,7 +14,7 @@ const { CATEGORIES, publicCommands, renderPage } = await import("../../commands/
 describe("/help", () => {
   const fx = new TestFixtures();
   const userPlatformId = "test-help-user", adminPlatformId = "test-help-admin";
-  const page = (arg: string, n = 0, authorId = userPlatformId, chatId = "1") => renderPage(arg, n, authorId, "telegram", chatId);
+  const page = (arg: string, n = 0, authorId = userPlatformId, chatId = "1", locale: Locale = "pt") => renderPage(arg, n, authorId, "telegram", chatId, repliesIn(locale));
 
   beforeAll(async () => {
     await fx.user({ displayName: "Test Help", platform: "telegram", platformId: userPlatformId });
@@ -49,6 +51,13 @@ describe("/help", () => {
       }
       for (const name of CATEGORIES.find(c => c.id === category)?.commands ?? ["addcard", "dar"]) expect(text).toContain(`/${name}`);
     }
+  });
+
+  test("the pages are in the reader's language", async () => {
+    expect((await page("", 0, userPlatformId, "1", "en"))!.content).toContain("Pick a category");
+    const trades = (await page("trocas", 0, userPlatformId, "1", "en"))!.content;
+    expect(trades).toContain("/doar <user ID or name>");
+    expect(trades).not.toMatch(/usuário|cartas/);
   });
 
   test("the open category's button goes back to the home page", async () => {

@@ -1,0 +1,7 @@
+// /commands. Each category and command has its own text in texts/commands.
+import "../../types/Text.pkl"
+
+home = new Text.Text {
+  pt = "📜 **Comandos da Giraê**\n\n{list}\n\n👀 Escolha uma categoria para ver os comandos."
+  en = "📜 **Giraê's commands**\n\n{list}\n\n👀 Pick a category to see its commands."
+}

@@ -7,5 +7,5 @@ current = new Text.Text {
 }
 note = new Text.Text {
   pt = "Os nomes dos cards e das coleções não mudam."
-  en = "Some commands still answer in Portuguese while we translate them. Card and collection names stay the same."
+  en = "Card and collection names stay the same."
 }

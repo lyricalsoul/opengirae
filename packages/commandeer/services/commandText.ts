@@ -6,6 +6,7 @@ import { repliesIn } from '@girae/common/replies'
 import { reply } from '@girae/common/dbos/messaging'
 import type { IncomingCommand } from '@girae/common/commands/types'
 
+type HelpModule = typeof Command & { subcommands?: Record<string, { description?: string }> }
 interface CommandText { description: string; usage?: string; subs: Record<string, string> }
 
 const byName = (categories: typeof pt | typeof en): Record<string, CommandText> =>
@@ -27,6 +28,21 @@ export function subText(name: string, sub: string): string {
   const text = find(name).subs[sub]
   if (!text) throw new Error(`/${name} ${sub} has no text in packages/i18n/texts/commands`)
   return text
+}
+
+export function categoryText(id: keyof typeof pt, locale: Locale) {
+  const { title, description } = { pt, en }[locale][id]
+  return { title, description }
+}
+
+// what /commands says about one, with a line per subcommand the usage doesn't mention
+export function helpIn({ info, subcommands = {} }: HelpModule, locale: Locale = 'pt') {
+  const text = texts[locale][info.name]
+  // aliases share the entry of the subcommand they point to
+  const subs = Object.entries(subcommands)
+    .filter(([sub, entry], i, all) => !info.usage?.includes(sub) && all.findIndex(([, e]) => e === entry) === i)
+    .map(([name, entry]) => ({ name, usage: `/${info.name} ${name}`, description: text?.subs[name] ?? entry.description ?? '' }))
+  return { usage: usageIn(info, locale), description: text?.description ?? info.description, subs }
 }
 
 // staff commands only have the usage written in their code

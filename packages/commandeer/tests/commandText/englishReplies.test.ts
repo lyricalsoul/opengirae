@@ -1,3 +1,4 @@
+import { DiscotecaDB } from "@girae/database/discoteca";
 import { dmUser } from "../../services/users/dm";
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
 import { bootstrapCommandeerWorkers, fakeCtx, sentMessages, TestFixtures, waitFor } from "@girae/tests";
@@ -154,6 +155,37 @@ describe("the replies of the translated commands, in english", () => {
     await send("leilao", [], "I'll tell you as soon as", { rest: `wish ${card.id}` });
   });
 
+  test("the profile commands", async () => {
+    const card = { id: -1, name: "Test English Card" };
+    await send("profile", [], "**Coins** - ", {});
+    await send("profile", [], "Have they ever used the bot?", { target: "nobody-at-all" });
+    await send("bio", [], "Your new bio", { bio: "hello" });
+    await send("favcolor", [], "is now your favorite color", { color: "#ff0000" });
+    await send("favcard", [], "you don't have that card yet", { card });
+    await send("favalbum", [], "you don't have that album yet", { album: card });
+    await send("favsingle", [], "you don't have that single yet", { single: card });
+    await send("rep", [], "You can't give reputation to yourself", { target: authorId });
+    await send("rank", [], "Usage: `/rank");
+    await send("privacy", [], "Private mode is on!");
+    await send("privacy", [], "Private mode is off!");
+  });
+
+  test("the discoteca and bot commands", async () => {
+    const entry = await fx.discotecaEntry({ name: "Test English Album", type: "album" });
+    await send("disco", [], "You haven't drawn anything from the Discoteca yet", {});
+    await send("disco", [], "I couldn't find that artist", { query: "zzzznothing" });
+    await send("albuns", [], "Discoteca albums:", {});
+    await send("albuns", [], "no genre set", { query: await DiscotecaDB.getEntryWithDetails(entry.id) });
+    await send("singles", [], "Discoteca singles:", {});
+    await send("generos", [], "Discoteca genres:", {});
+    await send("venderdisco", [], "You don't have enough of those albums or singles", { ids: "1" });
+    await send("start", [], "Welcome to Giraê!", {});
+    await send("start", [], "First time here?", { payload: "something-unknown" });
+    await send("commands", [], "Giraê's commands");
+    await send("link", ["ZZZZZZ"], "That code is wrong or has expired");
+    await send("ping", [], "**Bot status**");
+  });
+
   test("a DM is in the language of who receives it", async () => {
     await dmUser(userId, ({ t }) => t.auction.dm.watched);
     await waitFor(() => sentMessages.some(m => plain(m).includes("Card up for auction!")), { timeoutMs: 3000, label: "the DM in english" });
@@ -166,11 +198,8 @@ describe("the replies of the translated commands, in english", () => {
   });
 });
 
-// add a category here once its replies are translated
-const TRANSLATED = ["girar", "cards", "trocas", "desejos", "loja"];
-
-test("the translated commands have no portuguese left in the code", async () => {
-  const names = [...CATEGORIES.filter(c => TRANSLATED.includes(c.id)).flatMap(c => c.commands), "idioma"];
+test("public commands have no portuguese left in the code", async () => {
+  const names = CATEGORIES.flatMap(c => c.commands);
   const left: string[] = [];
   const files = await Array.fromAsync(new Bun.Glob("commands/**/*.ts").scan(`${import.meta.dir}/../..`));
   for (const name of names) {
