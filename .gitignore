@@ -35,6 +35,10 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 /generated/prisma
 
+# translations (bun run i18n:build)
+packages/i18n/generated
+packages/i18n/.build
+
 # production db dump for testing
 /assets/*.sql
 

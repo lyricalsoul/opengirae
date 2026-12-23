@@ -8,8 +8,7 @@ assume you have a running bot to poke at.
 - [Bun](https://bun.sh) (the whole monorepo runs on Bun, not Node — `bun run`,
   `bun test`, `bun install`, no `npm`/`yarn`/`pnpm` anywhere)
 - Docker (for local Postgres + Redis-compatible storage)
-- [Pkl](https://pkl-lang.org) 0.33 (`brew install pkl`), only to change translated texts. Running the bot, the
-  website and the tests doesn't need it.
+- [Pkl](https://pkl-lang.org) 0.33 (`brew install pkl`), which builds the translated texts
 
 ## 1. Install dependencies
 
@@ -19,6 +18,13 @@ bun install
 
 This is a Bun workspace (`packages/**` + `website`, see root `package.json`).
 One install at the root covers every package.
+
+```sh
+bun run i18n:build
+```
+
+Builds the texts into `packages/i18n/generated`, which git ignores. Nothing starts without it (`Cannot find module
+'@girae/i18n/...'`). Run it again after a pull or a change in `packages/i18n/texts`. CI and both Dockerfiles run it themselves.
 
 ## 2. Start local infra
 

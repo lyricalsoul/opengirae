@@ -32,10 +32,11 @@ A separate service built on [lipslap](https://github.com/lyricalsoul/lipslap) dr
 
 ## Running locally
 
-You need [Bun](https://bun.sh) 1.4.5 or newer and Docker.
+You need [Bun](https://bun.sh) 1.4.5 or newer, Docker and [Pkl](https://pkl-lang.org) 0.33 (`brew install pkl`).
 
 ```sh
 bun install
+bun run i18n:build
 docker compose -f docker-compose.dev.yaml up -d
 cp .env.example .env
 # then set the database, Redis and bot token

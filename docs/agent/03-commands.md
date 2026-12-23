@@ -116,11 +116,11 @@ static override info = { name: 'emojicard', ...commandText('emojicard') }
 @Subcommand({ name: 'remover', description: subText('emojicard', 'remover') })
 ```
 
-**3. Regenerate and commit both** the `.pkl` files and what they produce:
+**3. Regenerate** what comes from the texts and the commands:
 
 ```sh
-bun run i18n:build        # needs pkl; writes packages/i18n/generated, never edit that by hand
-bun run commands:export   # writes website/src/lib/commands.json: names, aliases, subcommands, categories
+bun run i18n:build        # writes packages/i18n/generated, which git ignores
+bun run commands:export   # writes website/src/lib/commands.json (names, aliases, subcommands, categories): commit it
 ```
 
 After deploying, a staff member sends `/sync` to update the command lists on Telegram and Discord.
@@ -133,7 +133,6 @@ After deploying, a staff member sends `/sync` to update the command lists on Tel
 | a public command or subcommand with no entry | the bot doesn't start (`assertHasText`), nor do the tests |
 | an entry for a command that doesn't exist, or one in two categories | `tests/help` |
 | `commands.json` out of date | `tests/help` |
-| `generated/` out of date | CI |
 
 Don't work around these with a fallback text: they exist so that no key is forgotten.
 

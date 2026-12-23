@@ -2,6 +2,14 @@
 FROM oven/bun:1.4.5 AS base
 WORKDIR /app
 
+# the translations are always built here, from packages/i18n/texts
+FROM base AS i18n
+COPY scripts/installPkl.sh scripts/
+RUN sh scripts/installPkl.sh /usr/local/bin
+COPY package.json ./
+COPY packages/i18n packages/i18n
+RUN bun run i18n:build
+
 FROM base AS deps
 COPY package.json bun.lock ./
 COPY packages/database/package.json packages/database/package.json
@@ -18,7 +26,7 @@ RUN bun install
 FROM deps AS build
 COPY packages/database packages/database
 COPY packages/common packages/common
-COPY packages/i18n packages/i18n
+COPY --from=i18n /app/packages/i18n packages/i18n
 COPY website website
 RUN bun run --cwd website build
 

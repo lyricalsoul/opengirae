@@ -8,3 +8,5 @@ README.md
 website/build
 **/.DS_Store
 **/*.log
+packages/i18n/generated
+packages/i18n/.build

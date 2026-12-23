@@ -2,6 +2,14 @@ FROM oven/bun:1.4.5 AS base
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 
+# the translations are always built here, from packages/i18n/texts
+FROM base AS i18n
+COPY scripts/installPkl.sh scripts/
+RUN sh scripts/installPkl.sh /usr/local/bin
+COPY package.json ./
+COPY packages/i18n packages/i18n
+RUN bun run i18n:build
+
 FROM base AS deps
 COPY package.json bun.lock ./
 COPY packages/answerer/package.json packages/answerer/package.json
@@ -29,6 +37,7 @@ COPY drizzle.config.ts tsconfig.json ./
 COPY drizzle/ drizzle/
 COPY scripts/ scripts/
 COPY packages/ packages/
+COPY --from=i18n /app/packages/i18n/generated packages/i18n/generated
 COPY website/src/lib/server/db/ website/src/lib/server/db/
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

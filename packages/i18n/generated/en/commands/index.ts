@@ -1,8 +1,0 @@
-export { default as bot } from './bot'
-export { default as cards } from './cards'
-export { default as desejos } from './desejos'
-export { default as disco } from './disco'
-export { default as girar } from './girar'
-export { default as loja } from './loja'
-export { default as perfil } from './perfil'
-export { default as trocas } from './trocas'
