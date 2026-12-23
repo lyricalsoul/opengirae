@@ -3,6 +3,8 @@ import { reply } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { getContrastingColor } from '../../utilities/color'
+import { fill } from '@girae/i18n'
+import { repliesIn } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
 
 export default class FavColorCommand extends Command {
@@ -23,7 +25,7 @@ export default class FavColorCommand extends Command {
     const previewUrl = `https://placehold.co/600x400/${colorNoHash}/${getContrastingColor(args.color)}.png?text=${colorNoHash}`
 
     await reply(ctx, {
-      content: `🌈 A cor **${args.color}** é agora a sua cor favorita!`,
+      content: fill(repliesIn(ctx.locale).t.profile.colorSet, { color: args.color }),
       photoUrl: previewUrl
     })
   }

@@ -50,13 +50,13 @@ describe("/rank", () => {
     expect(page).not.toBeNull();
     expect(page!.content).toContain("**Ranking de Reputação**");
     expect(page!.content).toContain(`**[Rank High](tg://user?id=${highPlatformId})**`);
-    expect(page!.content).toContain("999999999 pts");
+    expect(page!.content).toContain("999.999.999 pts");
   });
 
   test("dinheiro page shows the viewer's own position", async () => {
     const page = await RankCommand.rankPage("dinheiro", 0, highPlatformId, "telegram");
     expect(page!.content).toContain("Você está em **#1**");
-    expect(page!.content).toContain("999999999 moedas");
+    expect(page!.content).toContain("999.999.999 moedas");
   });
 
   test("cativeiros page formats card id monospace, name italic, count monospace", async () => {
@@ -71,7 +71,7 @@ describe("/rank", () => {
     const page = await RankCommand.rankPage("maiscat", 0, maiscatPlatformId, "telegram");
     expect(page!.content).toContain("**Ranking de Mais Cativeiros**");
     expect(page!.content).toContain("Você está em **#");
-    expect(page!.content).toContain("com 1 cativeiros");
+    expect(page!.content).toContain("com 1 cativeiro.");
   });
 
   test("a privacy-mode user shows as a plain bold name, not a mention", async () => {

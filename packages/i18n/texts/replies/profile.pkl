@@ -1,0 +1,123 @@
+// /profile, /bio, /favcolor, /favcard, /favalbum, /favsingle, /rep and /privacy.
+import "../../types/Text.pkl"
+
+notFound = new Text.Text {
+  pt = "Não encontrei o perfil dessa pessoa. 😔\nEla já usou a bot?"
+  en = "I couldn't find that person's profile. 😔\nHave they ever used the bot?"
+}
+private = new Text.Text {
+  pt = "Essa pessoa ativou o modo privado, então não dá para ver o perfil dela. 🔒"
+  en = "That person has private mode on, so you can't see their profile. 🔒"
+}
+reputation = new Text.Plural {
+  one { pt = "🌠 **Reputação** - _{count} ponto_"; en = "🌠 **Reputation** - _{count} point_" }
+  other { pt = "🌠 **Reputação** - _{count} pontos_"; en = "🌠 **Reputation** - _{count} points_" }
+}
+cards = new Text.Plural {
+  one { pt = "🃏 **Cards** - _{count} colecionável_"; en = "🃏 **Cards** - _{count} collected_" }
+  other { pt = "🃏 **Cards** - _{count} colecionáveis_"; en = "🃏 **Cards** - _{count} collected_" }
+}
+coins = new Text.Plural {
+  one { pt = "💸 **Moedas** - _{count} moeda_"; en = "💸 **Coins** - _{count} coin_" }
+  other { pt = "💸 **Moedas** - _{count} moedas_"; en = "💸 **Coins** - _{count} coins_" }
+}
+draws = new Text.Plural {
+  one { pt = "🎲 **Giros** - _{count} giro sobrando_"; en = "🎲 **Draws** - _{count} draw left_" }
+  other { pt = "🎲 **Giros** - _{count} giros sobrando_"; en = "🎲 **Draws** - _{count} draws left_" }
+}
+song = new Text.Text {
+  pt = "🎵 **Tocando** - **{name}** por **{artist}**"
+  en = "🎵 **Now playing** - **{name}** by **{artist}**"
+}
+album = new Text.Text {
+  pt = "💿 **Álbum favorito** - **{name}** por **{artist}**"
+  en = "💿 **Favorite album** - **{name}** by **{artist}**"
+}
+editHint = new Text.Text {
+  pt = "*quer editar seu perfil? use `/profile edit` para informações*"
+  en = "*want to change your profile? use `/profile edit` to see how*"
+}
+howToEdit = new Text.Text {
+  pt = "🖼 **Como editar o perfil?**\n\n/bio - define sua biografia (exemplo: `/bio eu amo a ningning`)\n/favcolor - define a cor do seu perfil (exemplo: `/favcolor #ff0000`)\n/profile emoji off - esconde os emojis do seu perfil\n/profile emoji on - mostra os emojis de novo\n/fav - define seu card favorito (exemplo: `/fav Karol Conká`)\n/favalbum e /favsingle - definem o álbum e a música que aparecem no seu perfil\n/profile album on - mostra a capa do álbum favorito no lugar do sticker\n/profile album off - volta a mostrar o sticker\n/bg e /sticker - mostram os papéis de parede e stickers da loja\n/privacy - liga ou desliga o modo privado, que esconde seu perfil, cards e lista de desejos"
+  en = "🖼 **How do I change my profile?**\n\n/bio - sets your bio (example: `/bio i love ningning`)\n/favcolor - sets your profile's color (example: `/favcolor #ff0000`)\n/profile emoji off - hides the emojis on your profile\n/profile emoji on - shows the emojis again\n/fav - sets your favorite card (example: `/fav Karol Conká`)\n/favalbum and /favsingle - set the album and song shown on your profile\n/profile album on - shows your favorite album's cover instead of the sticker\n/profile album off - goes back to the sticker\n/bg and /sticker - show the wallpapers and stickers in the store\n/privacy - turns private mode on or off, which hides your profile, cards and wish list"
+}
+emojisOff = new Text.Text {
+  pt = "Os emojis do seu perfil estão escondidos. 🎨"
+  en = "Your profile's emojis are hidden. 🎨"
+}
+emojisOn = new Text.Text { pt = "Os emojis voltaram ao seu perfil. 🎨"; en = "The emojis are back on your profile. 🎨" }
+coverOn = new Text.Text {
+  pt = "Prontinho! A capa do seu álbum favorito agora aparece no lugar do sticker. 💿\nPara voltar atrás, use `/profile album off`."
+  en = "Done! Your favorite album's cover now shows instead of the sticker. 💿\nTo undo it, use `/profile album off`."
+}
+coverOff = new Text.Text {
+  pt = "Prontinho! Seu sticker voltou a aparecer no perfil. 🎨"
+  en = "Done! Your sticker is back on your profile. 🎨"
+}
+noFavoriteAlbum = new Text.Text {
+  pt = "Você ainda não tem um álbum favorito. Escolha um com `/favalbum`!"
+  en = "You don't have a favorite album yet. Pick one with `/favalbum`!"
+}
+bioTooLong = new Text.Text {
+  pt = "Desculpe, mas a sua biografia não pode ter mais de {max} caracteres. 😅"
+  en = "Sorry, your bio can't be longer than {max} characters. 😅"
+}
+bioSet = new Text.Text { pt = "📝 Sua nova biografia:\n\n_{bio}_"; en = "📝 Your new bio:\n\n_{bio}_" }
+colorSet = new Text.Text {
+  pt = "🌈 **{color}** agora é a sua cor favorita!"
+  en = "🌈 **{color}** is now your favorite color!"
+}
+favorite = new Dynamic {
+  card = new Dynamic {
+    missing = new Text.Text {
+      pt = "Ops, você ainda não tem esse card. 😅\nGire com `/girar` até ele aparecer para poder favoritar."
+      en = "Oops, you don't have that card yet. 😅\nDraw with `/girar` until you get it, then you can pick it."
+    }
+    done = new Text.Text {
+      pt = "🌟 **{name}** agora é o seu card favorito!"
+      en = "🌟 **{name}** is now your favorite card!"
+    }
+  }
+  album = new Dynamic {
+    missing = new Text.Text {
+      pt = "Ops, você ainda não tem esse álbum. 😅\nGire com `/girar` até ele aparecer para poder favoritar."
+      en = "Oops, you don't have that album yet. 😅\nDraw with `/girar` until you get it, then you can pick it."
+    }
+    done = new Text.Text {
+      pt = "🌟 **{name}** agora é o seu álbum favorito!"
+      en = "🌟 **{name}** is now your favorite album!"
+    }
+  }
+  single = new Dynamic {
+    missing = new Text.Text {
+      pt = "Ops, você ainda não tem esse single. 😅\nGire com `/girar` até ele aparecer para poder favoritar."
+      en = "Oops, you don't have that single yet. 😅\nDraw with `/girar` until you get it, then you can pick it."
+    }
+    done = new Text.Text {
+      pt = "🌟 **{name}** agora é o seu single favorito!"
+      en = "🌟 **{name}** is now your favorite single!"
+    }
+  }
+}
+rep = new Dynamic {
+  self = new Text.Text {
+    pt = "Você não pode dar reputação para si mesmo! 😅"
+    en = "You can't give reputation to yourself! 😅"
+  }
+  already = new Text.Text {
+    pt = "Você já deu sua reputação de hoje! 🌠\nVolte amanhã para dar mais."
+    en = "You've already given your reputation today! 🌠\nCome back tomorrow to give more."
+  }
+  done = new Text.Text {
+    pt = "🌠 Que querido! Você deu um ponto de reputação para {name}."
+    en = "🌠 How sweet! You gave {name} a reputation point."
+  }
+}
+privacyOn = new Text.Text {
+  pt = "🔒 Modo privado ligado! Ninguém mais pode ver seu perfil, cards ou lista de desejos."
+  en = "🔒 Private mode is on! Nobody else can see your profile, cards or wish list."
+}
+privacyOff = new Text.Text {
+  pt = "🔓 Modo privado desligado! Seu perfil, cards e lista de desejos podem ser vistos de novo."
+  en = "🔓 Private mode is off! Your profile, cards and wish list can be seen again."
+}

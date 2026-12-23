@@ -1,0 +1,43 @@
+// /rank. One entry per subcommand: its title and how it writes a value.
+import "../../types/Text.pkl"
+
+rep = new Dynamic {
+  title = new Text.Text { pt = "Ranking de Reputação"; en = "Reputation Ranking" }
+  value = new Text.Plural {
+    one { pt = "{count} pt"; en = "{count} pt" }
+    other { pt = "{count} pts"; en = "{count} pts" }
+  }
+}
+dinheiro = new Dynamic {
+  title = new Text.Text { pt = "Ranking de Dinheiro"; en = "Richest Players" }
+  value = new Text.Plural {
+    one { pt = "{count} moeda"; en = "{count} coin" }
+    other { pt = "{count} moedas"; en = "{count} coins" }
+  }
+}
+cards = new Dynamic {
+  title = new Text.Text { pt = "Ranking de Cards"; en = "Most Cards" }
+  value = new Text.Plural {
+    one { pt = "{count} card"; en = "{count} card" }
+    other { pt = "{count} cards"; en = "{count} cards" }
+  }
+}
+cativeiros = new Dynamic {
+  title = new Text.Text { pt = "Ranking de Cativeiros"; en = "Biggest Cativeiros" }
+  value = new Text.Plural {
+    one { pt = "{count}x"; en = "{count}x" }
+    other { pt = "{count}x"; en = "{count}x" }
+  }
+}
+maiscat = new Dynamic {
+  title = new Text.Text { pt = "Ranking de Mais Cativeiros"; en = "Most Cativeiros" }
+  value = new Text.Plural {
+    one { pt = "{count} cativeiro"; en = "{count} cativeiro" }
+    other { pt = "{count} cativeiros"; en = "{count} cativeiros" }
+  }
+}
+position = new Text.Text {
+  pt = "Você está em **#{rank}** de {total}, com {value}."
+  en = "You're **#{rank}** of {total}, with {value}."
+}
+empty = new Text.Text { pt = "_Ninguém por aqui ainda._"; en = "_Nobody here yet._" }

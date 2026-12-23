@@ -3,6 +3,8 @@ import { reply } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { mention } from '@girae/common/utilities/mention'
+import { fill } from '@girae/i18n'
+import { repliesIn } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
 
 export default class RepCommand extends Command {
@@ -14,17 +16,18 @@ export default class RepCommand extends Command {
 
   @CommandArgument([{ name: 'target', type: CommandArgumentType.USER_MENTION, description: 'Usuário para dar reputação' }])
   static override async execute(ctx: IncomingCommand, args: { target: string }) {
+    const { t } = repliesIn(ctx.locale)
     const targetPlatformId = args.target
 
     if (targetPlatformId === ctx.message.author.id) {
-      await reply(ctx, 'Você não pode dar reputação para si mesmo! 😅')
+      await reply(ctx, t.profile.rep.self)
       return
     }
 
     const giver = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!giver) return
 
-    const alreadyGiven = () => reply(ctx, 'Você já deu sua reputação de hoje! 🌠\nVolte amanhã para dar novamente.')
+    const alreadyGiven = () => reply(ctx, t.profile.rep.already)
     if (giver.hasGivenRepToday) {
       await alreadyGiven()
       return
@@ -32,7 +35,7 @@ export default class RepCommand extends Command {
 
     const target = await UsersDB.getUserByPlatformAccount(ctx.message.platform, targetPlatformId)
     if (!target) {
-      await reply(ctx, 'O usuário mencionado nunca usou a bot! Talvez você marcou a pessoa errada?')
+      await reply(ctx, t.common.targetNeverUsed)
       return
     }
 
@@ -42,6 +45,6 @@ export default class RepCommand extends Command {
     }
 
     const targetName = mention(ctx.message.platform, targetPlatformId, target.displayName)
-    await reply(ctx, `🌠 Que querido! Você deu um ponto de reputação para ${targetName}.`)
+    await reply(ctx, fill(t.profile.rep.done, { name: targetName }))
   }
 }
