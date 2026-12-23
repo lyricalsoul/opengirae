@@ -8,7 +8,7 @@ cards = new Dynamic {
   }
   empty = new Text.Text { pt = "Você não tem nenhum card para doar."; en = "You don't have any cards to give away." }
   notEnough = new Text.Text {
-    pt = "Você não tem esses cards em quantidade suficiente."
+    pt = "Você não tem cópias suficientes desses cards."
     en = "You don't have enough copies of those cards."
   }
   amount = new Text.Plural {
@@ -20,7 +20,7 @@ cards = new Dynamic {
     en = "Give all your cards ({amount}) to **{name}**?"
   }
   gone = new Text.Text {
-    pt = "Não foi possível completar a doação: você não tem mais um dos cards escolhidos."
+    pt = "A doação não deu certo: você não tem mais um dos cards escolhidos."
     en = "The donation couldn't go through: you no longer have one of the cards you picked."
   }
   noneFrom = new Text.Text {
@@ -50,7 +50,7 @@ disco = new Dynamic {
     en = "You don't have any albums or singles to give away."
   }
   notEnough = new Text.Text {
-    pt = "Você não tem esses itens em quantidade suficiente."
+    pt = "Você não tem cópias suficientes desses itens."
     en = "You don't have enough copies of those items."
   }
   amount = new Text.Plural {
@@ -62,7 +62,7 @@ disco = new Dynamic {
     en = "Give all your albums and singles ({amount}) to **{name}**?"
   }
   gone = new Text.Text {
-    pt = "Não foi possível completar a doação: você não tem mais um dos itens escolhidos."
+    pt = "A doação não deu certo: você não tem mais um dos itens escolhidos."
     en = "The donation couldn't go through: you no longer have one of the items you picked."
   }
   noneFrom = new Text.Text {

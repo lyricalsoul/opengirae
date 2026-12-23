@@ -49,7 +49,7 @@ commands {
   }
   ["cat"] {
     description {
-      pt = "Mostra uma categoria e suas subcategorias"
+      pt = "Mostra uma categoria e suas coleções"
       en = "Shows a category and its subcategories"
     }
     usage {
@@ -59,21 +59,21 @@ commands {
   }
   ["clc"] {
     description {
-      pt = "Mostra uma subcategoria e seus cards"
+      pt = "Mostra uma coleção e seus cards"
       en = "Shows a subcategory and its cards"
     }
     usage {
-      pt = "/clc <nome ou ID da subcategoria>"
+      pt = "/clc <nome ou ID da coleção>"
       en = "/clc <subcategory name or ID>"
     }
   }
   ["clcimg"] {
     description {
-      pt = "Mostra os cards de uma subcategoria um por um, com imagem"
+      pt = "Mostra os cards de uma coleção um por um, com imagem"
       en = "Shows the cards of a subcategory one by one, with pictures"
     }
     usage {
-      pt = "/clcimg <nome ou ID da subcategoria>"
+      pt = "/clcimg <nome ou ID da coleção>"
       en = "/clcimg <subcategory name or ID>"
     }
   }

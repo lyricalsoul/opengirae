@@ -95,7 +95,7 @@ commands {
     subs {
       ["rep"] { pt = "Ranking de reputação"; en = "Reputation ranking" }
       ["dinheiro"] { pt = "Ranking de dinheiro"; en = "Coins ranking" }
-      ["cards"] { pt = "Ranking de cartas"; en = "Cards ranking" }
+      ["cards"] { pt = "Ranking de cards"; en = "Cards ranking" }
       ["cativeiros"] { pt = "Ranking de cards mais repetidos"; en = "Ranking of the most repeated cards" }
       ["maiscat"] { pt = "Ranking de quantidade de cativeiros"; en = "Ranking of who has the most cativeiros" }
     }

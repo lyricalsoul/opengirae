@@ -7,8 +7,8 @@ previewFailed = new Text.Text { pt = "Não deu pra gerar a prévia."; en = "Coul
 bio = new Text.Text { pt = "Biografia"; en = "Bio" }
 bioHint = new Text.Text { pt = "Fale um pouco sobre você..."; en = "Say something about yourself..." }
 color = new Text.Text { pt = "Cor favorita"; en = "Favorite color" }
-cardColor = new Text.Text { pt = "Cor da carta favorita"; en = "Favorite card color" }
-clearCardColor = new Text.Text { pt = "Limpar cor da carta favorita"; en = "Clear favorite card color" }
+cardColor = new Text.Text { pt = "Cor do card favorito"; en = "Favorite card color" }
+clearCardColor = new Text.Text { pt = "Limpar cor do card favorito"; en = "Clear favorite card color" }
 colorTip = new Text.Text {
   pt = "Dica: toque no quadrado colorido pra mais opções de cor"
   en = "Tip: tap the colored square for more colors"

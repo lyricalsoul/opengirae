@@ -174,7 +174,7 @@ wish = new Dynamic {
 }
 dm = new Dynamic {
   outbid = new Text.Text {
-    pt = "⚠️ **Lance superado!**\n\n🔨 Seu lance de **{amount} moedas** no leilão `{id}` ({card}) foi ultrapassado.\n\n📈 **Lance atual:** **{current} moedas**"
+    pt = "⚠️ **Lance superado!**\n\n🔨 Seu lance de **{amount} moedas** no leilão `{id}` ({card}) foi coberto.\n\n📈 **Lance atual:** **{current} moedas**"
     en = "⚠️ **You've been outbid!**\n\n🔨 Someone beat your bid of **{amount} coins** on auction `{id}` ({card}).\n\n📈 **Current bid:** **{current} coins**"
   }
   sold = new Text.Text {

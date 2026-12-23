@@ -60,7 +60,7 @@ describe("/genrealias", () => {
     const result = await parseCommandArguments(GENRE_SPEC, ctx.args, ctx);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.message).toContain('Gênero não encontrado');
+    if (!result.ok) expect(result.message).toContain('Não encontrei esse gênero');
   });
 
   test("a nonexistent genre name gets the same friendly not-found message, no row created", async () => {
@@ -68,7 +68,7 @@ describe("/genrealias", () => {
     const result = await parseCommandArguments(GENRE_SPEC, ctx.args, ctx);
 
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.message).toContain('Gênero não encontrado');
+    if (!result.ok) expect(result.message).toContain('Não encontrei esse gênero');
 
     const rows = await db.select().from(discotecaGenreAliases).where(eq(discotecaGenreAliases.alias, 'some alias'));
     expect(rows.length).toBe(0);

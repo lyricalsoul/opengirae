@@ -39,7 +39,7 @@ cardUnavailable = new Text.Text {
   pt = "Esse card não está mais disponível."
   en = "This card is no longer available."
 }
-alreadyOwned = new Text.Text { pt = "Você já possui este item."; en = "You already own this item." }
+alreadyOwned = new Text.Text { pt = "Você já tem este item."; en = "You already have this item." }
 itemNotFound = new Text.Text { pt = "Item não encontrado."; en = "Item not found." }
 equipTitle = new Text.Text { pt = "Equipar agora?"; en = "Equip it now?" }
 equipNow = new Text.Text {

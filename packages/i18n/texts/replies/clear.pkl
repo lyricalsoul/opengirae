@@ -2,11 +2,11 @@
 import "../../types/Text.pkl"
 
 drawCancelled = new Text.Text {
-  pt = "✅ Seu giro pendente foi cancelado com sucesso."
+  pt = "✅ Seu giro pendente foi cancelado."
   en = "✅ Your pending draw was cancelled."
 }
 tradeCancelled = new Text.Text {
-  pt = "✅ Sua troca pendente foi cancelada com sucesso."
+  pt = "✅ Sua troca pendente foi cancelada."
   en = "✅ Your pending trade was cancelled."
 }
 nothingPending = new Text.Text {
@@ -14,17 +14,17 @@ nothingPending = new Text.Text {
   en = "You don't have a pending draw, trade or upload."
 }
 ask = new Text.Text {
-  pt = "Você tem uma personalização pendente para o card {card}. Quer cancelá-la?"
+  pt = "Você tem uma personalização pendente para o card {card}. Quer cancelar?"
   en = "You have a customization waiting for review for the card {card}. Cancel it?"
 }
 yes = new Text.Text { pt = "✅ Sim, cancelar"; en = "✅ Yes, cancel it" }
 no = new Text.Text { pt = "❌ Não"; en = "❌ No" }
-kept = new Text.Text { pt = "❌ Ok, mantendo sua submissão pendente."; en = "❌ OK, your submission stays in review." }
+kept = new Text.Text { pt = "❌ Ok, ela continua na fila de revisão."; en = "❌ OK, it stays in the review queue." }
 alreadyReviewed = new Text.Text {
-  pt = "⚠️ Essa submissão já foi revisada."
-  en = "⚠️ That submission has already been reviewed."
+  pt = "⚠️ A staff já revisou essa personalização."
+  en = "⚠️ The staff already reviewed that customization."
 }
 submissionCancelled = new Text.Text {
-  pt = "✅ Sua submissão pendente foi cancelada."
-  en = "✅ Your pending submission was cancelled."
+  pt = "✅ Sua personalização pendente foi cancelada."
+  en = "✅ Your pending customization was cancelled."
 }

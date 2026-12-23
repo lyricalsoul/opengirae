@@ -81,7 +81,7 @@ describe("the replies of the translated commands, in english", () => {
     expect(await page("cat", String(categoryId))).toContain("Collections in total: `1`");
     const collection = await page("clc", `16:${subcategoryId}`);
     expect(collection).toContain("`1` of **1** cards in your collection");
-    expect(collection).toContain("Showing only cards **that you own and that you have extras of** (`1` found)");
+    expect(collection).toContain("Showing only cards **that you have and that you have extras of** (`1` found)");
     expect(await page("clcimg", `:${subcategoryId}`)).toContain("Card `1` of **1**");
     expect(await page("cardsearch", "Test English Card")).toContain("Use the ID to pick one.");
 
@@ -178,7 +178,7 @@ describe("the replies of the translated commands, in english", () => {
     await send("albuns", [], "no genre set", { query: await DiscotecaDB.getEntryWithDetails(entry.id) });
     await send("singles", [], "Discoteca singles:", {});
     await send("generos", [], "Discoteca genres:", {});
-    await send("venderdisco", [], "You don't have enough of those albums or singles", { ids: "1" });
+    await send("venderdisco", [], "You don't have enough copies of those albums or singles", { ids: "1" });
     await send("start", [], "Welcome to Giraê!", {});
     await send("start", [], "First time here?", { payload: "something-unknown" });
     await send("commands", [], "Giraê's commands");

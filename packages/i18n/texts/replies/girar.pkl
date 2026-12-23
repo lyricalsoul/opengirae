@@ -14,8 +14,8 @@ expired = new Text.Text {
   en = "⏱ Your selection expired. Use /girar again."
 }
 noCollections = new Text.Text {
-  pt = "Nenhuma subcategoria disponível nesta categoria!"
-  en = "There are no collections available in this category!"
+  pt = "Essa categoria não tem nenhuma coleção para girar!"
+  en = "This category has no collections to draw from!"
 }
 pickCollection = new Text.Text {
   pt = "🎰 Escolha uma coleção de **{category}**:"
@@ -31,15 +31,15 @@ won = new Text.Text {
   en = "🎰 Congratulations, you won and get to keep:"
 }
 noCategories = new Text.Text {
-  pt = "Não há categorias disponíveis para girar no momento."
+  pt = "Não há nenhuma categoria para girar agora."
   en = "There are no categories to draw from right now."
 }
 outOfDraws = new Text.Text {
-  pt = "Ah... sinto muito, mas você já girou os cards que podia por agora. 😣\nVocê receberá mais giros **{when}**."
+  pt = "Ah... sinto muito, mas você já girou os cards que podia por agora. 😣\nVocê vai receber mais giros **{when}**."
   en = "Ah... I'm so sorry, but you've used all your draws for now. 😣\nYou'll get more **{when}**."
 }
 nothingDrawn = new Text.Text {
-  pt = "Nenhum card foi sorteado dessa vez... tente novamente mais tarde. 😔"
+  pt = "Nenhum card foi sorteado dessa vez... tente de novo mais tarde. 😔"
   en = "No cards came out this time... try again later. 😔"
 }
 summary = new Text.Plural {
@@ -47,7 +47,7 @@ summary = new Text.Plural {
   other { pt = "🎲 Você usou **{count}** giros! Aqui está o que você ganhou:"; en = "🎲 You used **{count}** draws! Here's what you won:" }
 }
 categoryUnavailable = new Text.Text {
-  pt = "Essa categoria não está disponível para girar no momento."
+  pt = "Não dá para girar nessa categoria agora."
   en = "You can't draw from that category right now."
 }
 noFavorites = new Text.Text {
@@ -55,12 +55,12 @@ noFavorites = new Text.Text {
   en = "You haven't picked a favorite collection yet. Use `/quero ID or name` or pick one in the web app (`/cols`) before using `/girarauto`."
 }
 favoritesUnavailable = new Text.Text {
-  pt = "Suas coleções favoritas estão em categorias indisponíveis no momento. Marque outras com `/quero` antes de usar `/girarauto`."
+  pt = "Suas coleções favoritas estão em categorias que não dá para girar agora. Marque outras com `/quero` antes de usar `/girarauto`."
   en = "Your favorite collections are in categories that aren't available right now. Pick others with `/quero` before using `/girarauto`."
 }
 discoteca = new Dynamic {
   empty = new Text.Text {
-    pt = "Não há álbuns ou singles catalogados para girar ainda."
+    pt = "Ainda não há álbuns ou singles para girar."
     en = "There are no albums or singles to draw yet."
   }
   pickGenre = new Text.Text { pt = "💽 Escolha um gênero da Discoteca:"; en = "💽 Pick a genre from the Discoteca:" }

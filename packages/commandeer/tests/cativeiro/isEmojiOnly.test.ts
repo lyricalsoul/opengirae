@@ -39,7 +39,7 @@ describe("validateCustomEmoji", () => {
   });
 
   test.each(['🥉', '🥈', '🥇'])("rejects the bot's own rarity marker %s with a friendly message", (emoji) => {
-    expect(validateCustomEmoji(emoji)).toContain('raridade das cartas');
+    expect(validateCustomEmoji(emoji)).toContain('raridade dos cards');
   });
 });
 

@@ -228,26 +228,26 @@ describe("parseCommandArguments - CARD/CATEGORY/SUBCATEGORY not-found paths", ()
   test("CARD by a nonexistent numeric ID gets a specific not-found message", async () => {
     const specs: CommandArgumentSpec[] = [{ name: 'card', type: CommandArgumentType.CARD }];
     const result = await parseCommandArguments(specs, [String(IMPOSSIBLE_ID)], fakeCtx([]));
-    expect(result).toEqual({ ok: false, message: 'Não encontrei um personagem com esse ID.' });
+    expect(result).toEqual({ ok: false, message: 'Não encontrei um card com esse ID.' });
   });
 
   test("CATEGORY by a nonexistent numeric ID gets a not-found message listing valid categories", async () => {
     const specs: CommandArgumentSpec[] = [{ name: 'category', type: CommandArgumentType.CATEGORY }];
     const result = await parseCommandArguments(specs, [String(IMPOSSIBLE_ID)], fakeCtx([]));
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.message).toContain('Categoria não encontrada.');
+    if (!result.ok) expect(result.message).toContain('Não encontrei essa categoria.');
   });
 
   test("SUBCATEGORY by a nonexistent numeric ID gets a specific not-found message", async () => {
     const specs: CommandArgumentSpec[] = [{ name: 'subcategory', type: CommandArgumentType.SUBCATEGORY }];
     const result = await parseCommandArguments(specs, [String(IMPOSSIBLE_ID)], fakeCtx([]));
-    expect(result).toEqual({ ok: false, message: 'Não encontrei uma subcategoria com esse ID.' });
+    expect(result).toEqual({ ok: false, message: 'Não encontrei uma coleção com esse ID.' });
   });
 
   test("CARD by a name nobody has ever used gets the by-name not-found message", async () => {
     const specs: CommandArgumentSpec[] = [{ name: 'card', type: CommandArgumentType.CARD }];
     const result = await parseCommandArguments(specs, ['zzzznonexistentcardnamezzzz'], fakeCtx([]));
-    expect(result).toEqual({ ok: false, message: 'Não encontrei um personagem com esse nome.' });
+    expect(result).toEqual({ ok: false, message: 'Não encontrei um card com esse nome.' });
   });
 });
 
@@ -273,7 +273,7 @@ describe("parseCommandArguments - HEX_COLOR", () => {
   test("rejects an invalid hex with a specific message, not the generic usage fallback", async () => {
     const specs: CommandArgumentSpec[] = [{ name: 'color', type: CommandArgumentType.HEX_COLOR }];
     const result = await parseCommandArguments(specs, ['not-a-color'], fakeCtx([]));
-    expect(result).toEqual({ ok: false, message: 'Não consegui encontrar um código HEX válido. 😔' });
+    expect(result).toEqual({ ok: false, message: 'Não encontrei um código HEX válido. 😔' });
   });
 });
 
@@ -377,7 +377,7 @@ describe("parseCommandArguments - CATEGORY fuzzy search (fixed gap: previously e
     const specs: CommandArgumentSpec[] = [{ name: 'category', type: CommandArgumentType.CATEGORY }];
     const result = await parseCommandArguments(specs, ['zzzznonexistentcategoryzzzz'], fakeCtx([]));
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.message).toContain('Categoria não encontrada.');
+    if (!result.ok) expect(result.message).toContain('Não encontrei essa categoria.');
   });
 });
 
@@ -455,23 +455,23 @@ describe("SUBCATEGORY resolution success paths (parseSubcategory, via resolveSub
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.message).toContain('🔎');
-      expect(result.message).toContain('resultados encontrados');
+      expect(result.message).toContain('resultados');
       expect(result.message).toContain(`\`${dupAId}\``);
       expect(result.message).toContain(`\`${dupBId}\``);
-      expect(result.message).toContain('Use o ID para especificar.');
+      expect(result.message).toContain('Use o ID para escolher um.');
     }
   });
 
   test("a name nobody has ever used gets the by-name not-found message", async () => {
     const result = await resolveSubcategoryByIdOrName('zzzznonexistentsubcategoryzzzz');
-    expect(result).toEqual({ ok: false, message: 'Não encontrei uma subcategoria com esse nome.' });
+    expect(result).toEqual({ ok: false, message: 'Não encontrei uma coleção com esse nome.' });
   });
 
   // "/clc 2ne1" was resolving to subcategory ID 2 instead of searching by name, because
   // parseInt("2ne1", 10) === 2 - it stops at the first non-digit instead of rejecting the string.
   test("a name starting with digits (e.g. '2ne1') is treated as a name search, not truncated to a numeric ID", async () => {
     const digitPrefixed = await resolveSubcategoryByIdOrName(`${uniqueId}zzz-not-a-real-name`);
-    expect(digitPrefixed).toEqual({ ok: false, message: 'Não encontrei uma subcategoria com esse nome.' });
+    expect(digitPrefixed).toEqual({ ok: false, message: 'Não encontrei uma coleção com esse nome.' });
   });
 });
 
@@ -494,7 +494,7 @@ describe("CARD resolution by alias (parseCard, via resolveCardByIdOrName)", () =
 
   test("an alias nobody set falls through to the by-name not-found message", async () => {
     const result = await resolveCardByIdOrName('zzzznonexistentcardaliaszzzz');
-    expect(result).toEqual({ ok: false, message: 'Não encontrei um personagem com esse nome.' });
+    expect(result).toEqual({ ok: false, message: 'Não encontrei um card com esse nome.' });
   });
 });
 

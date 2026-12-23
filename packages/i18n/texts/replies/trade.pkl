@@ -38,7 +38,7 @@ cards = new Dynamic {
   }
   missing = new Text.Text { pt = "Você não tem esse card."; en = "You don't have that card." }
   insufficient = new Text.Text {
-    pt = "Não foi possível completar a troca: **{name}** não tem mais um dos cards oferecidos."
+    pt = "A troca não deu certo: **{name}** não tem mais um dos cards oferecidos."
     en = "The trade couldn't go through: **{name}** no longer has one of the cards on offer."
   }
 }
@@ -79,7 +79,7 @@ disco = new Dynamic {
   }
   missing = new Text.Text { pt = "Você não tem esse item."; en = "You don't have that item." }
   insufficient = new Text.Text {
-    pt = "Não foi possível completar a troca: **{name}** não tem mais um dos itens oferecidos, ou ele deixou de estar trocável."
+    pt = "A troca não deu certo: **{name}** não tem mais um dos itens oferecidos, ou ele não está mais marcado como trocável."
     en = "The trade couldn't go through: **{name}** no longer has one of the items on offer, or it's not up for trade anymore."
   }
 }
@@ -169,12 +169,12 @@ offer = new Dynamic {
     pt = "Vish... a troca entre {proposer} e {target} foi cancelada. Será que se arrependeram? 😅"
     en = "Yikes... the trade between {proposer} and {target} was called off. Second thoughts? 😅"
   }
-  done = new Text.Text { pt = "🎉 Troca realizada com sucesso!"; en = "🎉 The trade went through!" }
+  done = new Text.Text { pt = "🎉 Troca feita!"; en = "🎉 Trade done!" }
 }
 change = new Dynamic {
   notFound = new Text.Text { pt = "`{id}`: não encontrei esse ID."; en = "`{id}`: I couldn't find that ID." }
   added = new Text.Text { pt = "✅ **Na troca:**"; en = "✅ **In the trade:**" }
   removed = new Text.Text { pt = "✅ **Fora da troca:**"; en = "✅ **Out of the trade:**" }
-  notAdded = new Text.Text { pt = "❌ **Não foi possível adicionar:**"; en = "❌ **Couldn't add:**" }
-  notRemoved = new Text.Text { pt = "❌ **Não foi possível remover:**"; en = "❌ **Couldn't remove:**" }
+  notAdded = new Text.Text { pt = "❌ **Não deu para adicionar:**"; en = "❌ **Couldn't add:**" }
+  notRemoved = new Text.Text { pt = "❌ **Não deu para remover:**"; en = "❌ **Couldn't remove:**" }
 }

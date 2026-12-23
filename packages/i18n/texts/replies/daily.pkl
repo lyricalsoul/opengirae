@@ -17,17 +17,17 @@ days = new Text.Plural {
   one { pt = "{count} dia"; en = "{count} day" }
   other { pt = "{count} dias"; en = "{count} days" }
 }
-got = new Text.Text { pt = "💰 Você obteve **{coins}** moedas! 💰"; en = "💰 You got **{coins}** coins! 💰" }
+got = new Text.Text { pt = "💰 Você ganhou **{coins}** moedas! 💰"; en = "💰 You got **{coins}** coins! 💰" }
 weekly = new Text.Text {
-  pt = "🔥 Vi aqui e você obteve seu daily por uma semana sem falta! Que dedicação...\nTe dei mais dinheiro pelo seu esforço."
-  en = "🔥 I see you've collected your daily for a whole week! Such dedication...\nI gave you extra money for the effort."
+  pt = "🔥 Você pegou seu daily por uma semana sem falta! Que dedicação...\nTe dei mais dinheiro pelo esforço."
+  en = "🔥 You've collected your daily for a whole week! Such dedication...\nI gave you extra money for the effort."
 }
 monthly = new Text.Text {
-  pt = "🥵 Vi aqui e você obteve seu daily por um mês sem falta! Que dedicação...\nTe dei mais {draws} giros por dia e mais dinheiro pelos seus esforços."
-  en = "🥵 I see you've collected your daily for a whole month! Such dedication...\nI raised your draw limit by {draws} and gave you extra money for the effort."
+  pt = "🥵 Você pegou seu daily por um mês sem falta! Que dedicação...\nAumentei seu limite em {draws} giros e te dei mais dinheiro pelo esforço."
+  en = "🥵 You've collected your daily for a whole month! Such dedication...\nI raised your draw limit by {draws} and gave you extra money for the effort."
 }
 nextBonus = new Text.Text {
   pt = "📆 Continue pegando seu daily todo dia por mais **{days}** para receber um bônus."
   en = "📆 Keep collecting your daily for **{days}** more to get a bonus."
 }
-streak = new Text.Text { pt = "🚒 **{days}** pegando o daily consecutivamente"; en = "🚒 **{days}** in a row" }
+streak = new Text.Text { pt = "🚒 Pegando o daily sem falta há **{days}**"; en = "🚒 **{days}** in a row" }

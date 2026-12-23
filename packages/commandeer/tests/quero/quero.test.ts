@@ -90,7 +90,7 @@ describe("/quero list with no favorites", () => {
 
   test("shows the empty-state message, no photo, no pagination", async () => {
     const page = await renderPage(0, authorId, 'telegram', repliesIn('pt'));
-    expect(page?.content).toContain('_Nenhuma coleção encontrada._');
+    expect(page?.content).toContain('_Nenhuma coleção ainda._');
     expect(page?.photoUrl).toBeUndefined();
     expect(page?.hasNext).toBe(false);
     expect(page?.totalPages).toBe(1);

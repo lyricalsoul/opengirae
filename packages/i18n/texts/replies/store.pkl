@@ -8,7 +8,7 @@ background = new Dynamic {
   many = new Text.Text { pt = "papéis de parede"; en = "wallpapers" }
   title = new Text.Text { pt = "🛍 Loja de papéis de parede"; en = "🛍 Wallpaper store" }
   howTo = new Text.Text { pt = "Para ver um desses itens, use `/bg id`."; en = "To see one of these, use `/bg ID`." }
-  askBuy = new Text.Text { pt = "Confirma a compra deste papel de parede?"; en = "Buy this wallpaper?" }
+  askBuy = new Text.Text { pt = "Comprar este papel de parede?"; en = "Buy this wallpaper?" }
 }
 sticker = new Dynamic {
   one = new Text.Text { pt = "sticker"; en = "sticker" }
@@ -18,7 +18,7 @@ sticker = new Dynamic {
     pt = "Para ver um desses itens, use `/sticker id`."
     en = "To see one of these, use `/sticker ID`."
   }
-  askBuy = new Text.Text { pt = "Confirma a compra deste sticker?"; en = "Buy this sticker?" }
+  askBuy = new Text.Text { pt = "Comprar este sticker?"; en = "Buy this sticker?" }
 }
 total = new Text.Plural {
   one { pt = "`{count}` item no total."; en = "Items in total: `{count}`." }
@@ -26,19 +26,19 @@ total = new Text.Plural {
 }
 none = new Text.Text { pt = "_Nenhum item para mostrar._"; en = "_No items to show._" }
 price = new Text.Text { pt = "{price} moedas"; en = "{price} coins" }
-owned = new Text.Text { pt = "✅ Você possui este item."; en = "✅ You own this item." }
+owned = new Text.Text { pt = "✅ Você já tem este item."; en = "✅ You already have this item." }
 equip = new Text.Text { pt = "✅ Equipar"; en = "✅ Equip" }
 buy = new Text.Text { pt = "💸 Comprar"; en = "💸 Buy" }
 equipNow = new Text.Text { pt = "✅ Equipar agora"; en = "✅ Equip now" }
 notFound = new Text.Text { pt = "Não encontrei esse item na loja."; en = "I couldn't find that item in the store." }
-alreadyOwned = new Text.Text { pt = "Você já possui **{title}**."; en = "You already own **{title}**." }
+alreadyOwned = new Text.Text { pt = "Você já tem **{title}**."; en = "You already own **{title}**." }
 notEnoughCoins = new Text.Text { pt = "Você não tem moedas suficientes."; en = "You don't have enough coins." }
 bought = new Text.Text {
   pt = "🛍 Você comprou **{title}**!\n💸 -{price} moedas"
   en = "🛍 You bought **{title}**!\n💸 -{price} coins"
 }
 equipFailed = new Text.Text { pt = "Não deu para equipar."; en = "Couldn't equip it." }
-notOwned = new Text.Text { pt = "Você não possui este item."; en = "You don't own this item." }
+notOwned = new Text.Text { pt = "Você não tem este item."; en = "You don't own this item." }
 equipped = new Text.Text { pt = "✅ {title} equipado!"; en = "✅ {title} equipped!" }
 refund = new Dynamic {
   none = new Text.Text {

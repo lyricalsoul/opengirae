@@ -19,14 +19,14 @@ tooSmall = new Text.Text {
   en = "🏦 Your bank doesn't allow a pix under **{min} coins**"
 }
 ask = new Text.Text {
-  pt = "Quer fazer o pix de **{coins}** para **{name}**?"
-  en = "Send a pix of **{coins}** to **{name}**?"
+  pt = "Quer fazer um pix de **{coins} moedas** para **{name}**?"
+  en = "Send a pix of **{coins} coins** to **{name}**?"
 }
 received = new Text.Text {
   pt = "💵 {name} te fez um pix de **{coins}** moedas!"
   en = "💵 {name} sent you a pix of **{coins}** coins!"
 }
 done = new Text.Text {
-  pt = "💵 Pronto! O pix no valor de **{coins}** foi depositado na conta de **{name}**."
-  en = "💵 Done! Your pix of **{coins}** landed in **{name}**'s account."
+  pt = "💵 Pronto! Seu pix de **{coins} moedas** caiu na conta de **{name}**."
+  en = "💵 Done! Your pix of **{coins} coins** landed in **{name}**'s account."
 }

@@ -29,11 +29,11 @@ commands {
   }
   ["wlcat"] {
     description {
-      pt = "Adiciona ou remove todos os cards de uma subcategoria da sua lista de desejos"
+      pt = "Adiciona ou remove todos os cards de uma coleção da sua lista de desejos"
       en = "Adds or removes every card of a subcategory on your wish list"
     }
     usage {
-      pt = "/wlcat <id ou nome da subcategoria>"
+      pt = "/wlcat <id ou nome da coleção>"
       en = "/wlcat <subcategory ID or name>"
     }
   }

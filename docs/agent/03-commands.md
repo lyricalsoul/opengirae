@@ -169,7 +169,8 @@ fill(pick(t.daily.days, count), { count })                            // pick: o
 
 - **Someone other than the author reads their own language:** a DM, a hook, a `@Page` or `@QuickView` (they get no ctx)
   use `await repliesFor(platform, platformId)`. `ctx.locale` is the author's even in a ctx made by `sideCtx`.
-- **Staff read Portuguese**: staff commands and messages to the review group keep their text in the code. In a public
+- **Staff read Portuguese**: staff commands and messages to the review group keep their text in the code. What a staff
+  command sends to a *player* doesn't: use `dmUser` and `texts/replies/notices.pkl`. In a public
   command's file, end those lines with `// staff`, or the test takes them for a forgotten translation.
 - Usage: `replyUsage(ctx, XCommand.info)`, and pass `ctx.locale` to the `resolve...ByIdOrName` helpers, or their errors come in Portuguese.
 - **List filters** (`pageFilters.ts`) name what they show with `is: 'rare'`, one of the entries of `texts/replies/filters.pkl`. Pass
@@ -178,12 +179,15 @@ fill(pick(t.daily.days, count), { count })                            // pick: o
 - A text kept for later (Redis, a page's cache) is in the language of whoever made it. Save the `locale` with it, as
   `bulkDrawSummary.ts` does, so the rest of the page matches.
 - **Before writing one of these by hand, use the shared one:** `replyPage` (first page of a list, with its filter and
-  arrow buttons) and `pageOf` (the "page 1 of 3" line), `confirmByAuthor` in `services/prompts.ts` (a yes/no question),
-  `cardLabel`, `entryLabel` and `copies` in `services/items.ts` (how a card, an album or "3x" is written), and `dmUser` in
+  arrow buttons) and `pageOf` (the "page 1 of 3" line), `confirmByAuthor` and `askAuthor` in `services/prompts.ts` (a
+  yes/no question that is deleted, or edited into the result), `cardLabel`, `entryLabel` and `copies` in `services/labels.ts` (how a card, an album or "3x" is written), and `dmUser` in
   `services/users/dm.ts` (a DM in the reader's language).
 - A command that exists for cards and for the Discoteca has one body that takes an `ItemKind` (`cardItems` or
   `discotecaItems`), as in `services/sell.ts`. Give both the same text keys.
 - `services/` never imports from `commands/`: the loader is still importing those, and the cycle breaks at startup.
+- Say "card" and "coleção", never "carta", "personagem" or "subcategoria", and write like someone talking: "não deu
+  para", not "não foi possível"; no "com sucesso".
+- Button data holds 64 bytes in Telegram, counting the handler, page and user id of a `@Page`: pass ids, not text.
 - Escape values with `escapeMarkdown()` before `fill`, which doesn't. Names from the database aren't translated.
 
 ## `@CommandArgument`: declarative argument parsing

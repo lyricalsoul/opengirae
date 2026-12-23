@@ -4,21 +4,21 @@ import "../../types/Text.pkl"
 notFound = new Dynamic {
   card = new Dynamic {
     id = new Text.Text {
-      pt = "Não encontrei um personagem com esse ID."
+      pt = "Não encontrei um card com esse ID."
       en = "I couldn't find a card with that ID."
     }
     name = new Text.Text {
-      pt = "Não encontrei um personagem com esse nome."
+      pt = "Não encontrei um card com esse nome."
       en = "I couldn't find a card with that name."
     }
   }
   subcategory = new Dynamic {
     id = new Text.Text {
-      pt = "Não encontrei uma subcategoria com esse ID."
+      pt = "Não encontrei uma coleção com esse ID."
       en = "I couldn't find a collection with that ID."
     }
     name = new Text.Text {
-      pt = "Não encontrei uma subcategoria com esse nome."
+      pt = "Não encontrei uma coleção com esse nome."
       en = "I couldn't find a collection with that name."
     }
   }
@@ -74,24 +74,24 @@ notFound = new Dynamic {
   }
 }
 category = new Text.Text {
-  pt = "Categoria não encontrada. As seguintes categorias estão disponíveis:"
-  en = "I couldn't find that category. These are the ones available:"
+  pt = "Não encontrei essa categoria. Estas são as que existem:"
+  en = "I couldn't find that category. These are the ones there are:"
 }
 genre = new Text.Text {
-  pt = "Gênero não encontrado. Os seguintes gêneros estão disponíveis:"
-  en = "I couldn't find that genre. These are the ones available:"
+  pt = "Não encontrei esse gênero. Estes são os que existem:"
+  en = "I couldn't find that genre. These are the ones there are:"
 }
-artist = new Text.Text { pt = "Artista não encontrado."; en = "I couldn't find that artist." }
-results = new Text.Text { pt = "🔎 **{count}** resultados encontrados:"; en = "🔎 **{count}** results found:" }
+artist = new Text.Text { pt = "Não encontrei esse artista."; en = "I couldn't find that artist." }
+results = new Text.Text { pt = "🔎 Encontrei **{count}** resultados:"; en = "🔎 I found **{count}** results:" }
 moreResults = new Text.Text { pt = "_e mais {count}..._"; en = "_and {count} more..._" }
-useId = new Text.Text { pt = "Use o ID para especificar."; en = "Use the ID to pick one." }
+useId = new Text.Text { pt = "Use o ID para escolher um."; en = "Use the ID to pick one." }
 tooManyIds = new Text.Text {
   pt = "Você só pode escolher até {max} por vez."
   en = "You can only pick up to {max} at a time."
 }
 price = new Text.Text { pt = "{price} moedas"; en = "{price} coins" }
 hexColor = new Text.Text {
-  pt = "Não consegui encontrar um código HEX válido. 😔"
+  pt = "Não encontrei um código HEX válido. 😔"
   en = "I couldn't find a valid HEX code. 😔"
 }
 emoji = new Text.Text { pt = "🤔 Mande um emoji de verdade, por favor."; en = "🤔 Please send a real emoji." }

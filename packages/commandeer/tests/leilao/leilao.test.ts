@@ -579,10 +579,10 @@ describe("/leilao", () => {
         await AuctionsDB.addWatch(userId, missingCardId);
         await fx.ownCard(userId, ownedCardId, 3);
 
-        // filter '1' = "que você possui" (ownedCount > 0), see WISH_FILTERS in leilao.ts
+        // filter '1' = "que você tem" (ownedCount > 0), see WISH_FILTERS in leilao.ts
         const filteredArg = buildFilterArg(['1'], '');
         const page = await LeilaoCommand.leilaoWishPage(filteredArg, 0, platformId, 'telegram');
-        expect(page!.content).toContain('🔎 Mostrando apenas cards **que você possui**');
+        expect(page!.content).toContain('🔎 Mostrando apenas cards **que você tem**');
         expect(page!.content).toContain('Test Leilao Cmd Wish List Filter Owned');
         expect(page!.content).not.toContain('Test Leilao Cmd Wish List Filter Missing');
       });

@@ -3,8 +3,8 @@ import "../../types/Text.pkl"
 
 status = new Text.Text { pt = "🤖 **Status da bot**: {status}"; en = "🤖 **Bot status**: {status}" }
 ok = new Text.Text { pt = "🟢 OK"; en = "🟢 OK" }
-slow = new Text.Text { pt = "🟡 POSSÍVEL LENTIDÃO"; en = "🟡 MAY BE SLOW" }
-down = new Text.Text { pt = "🔴 INTERRUPÇÃO"; en = "🔴 DISRUPTED" }
+slow = new Text.Text { pt = "🟡 POSSÍVEL LENTIDÃO"; en = "🟡 POSSIBLY SLOW" }
+down = new Text.Text { pt = "🔴 INTERRUPÇÃO"; en = "🔴 OUTAGE" }
 images = new Text.Text { pt = "🖼 **Gerador de imagem**: {status}"; en = "🖼 **Image generator**: {status}" }
 online = new Text.Text { pt = "🟢 online"; en = "🟢 online" }
 offline = new Text.Text { pt = "🔴 offline"; en = "🔴 offline" }

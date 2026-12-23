@@ -9,7 +9,7 @@ description {
 commands {
   ["girar"] {
     description {
-      pt = "Tente a sorte e puxe uma carta!"
+      pt = "Tente a sorte e puxe um card!"
       en = "Try your luck and draw a card!"
     }
     usage {

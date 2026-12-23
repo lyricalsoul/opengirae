@@ -2,7 +2,7 @@
 import "../../types/Text.pkl"
 
 balance = new Text.Text {
-  pt = "🏧 Finanças de **{name}**\n\n💴 **Moedas**: `{coins}`\n🃏 **Cartas**: `{cards}`"
+  pt = "🏧 Finanças de **{name}**\n\n💴 **Moedas**: `{coins}`\n🃏 **Cards**: `{cards}`"
   en = "🏧 **{name}'s finances**\n\n💴 **Coins**: `{coins}`\n🃏 **Cards**: `{cards}`"
 }
 treasury = new Text.Text {

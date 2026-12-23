@@ -29,7 +29,7 @@ discard = new Text.Text { pt = "Descartar"; en = "Discard" }
 deleteCard = new Text.Text { pt = "Deletar card"; en = "Delete card" }
 quantity = new Text.Text { pt = "Quantidade a descartar"; en = "How many to discard" }
 estimate = new Text.Text {
-  pt = "Você receberá aproximadamente {coins} moedas. Essa ação não pode ser desfeita."
+  pt = "Você vai receber cerca de {coins} moedas. Não dá para desfazer."
   en = "You'll get about {coins} coins. This can't be undone."
 }
 noLongerOwned = new Text.Text {

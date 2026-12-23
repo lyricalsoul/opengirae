@@ -10,8 +10,8 @@ owners = new Text.Plural {
   other { pt = "{count} pessoas com este card"; en = "{count} people have this card" }
 }
 drawn = new Text.Plural {
-  one { pt = "{count} vez girado"; en = "Drawn {count} time" }
-  other { pt = "{count} vezes girado"; en = "Drawn {count} times" }
+  one { pt = "Girado {count} vez"; en = "Drawn {count} time" }
+  other { pt = "Girado {count} vezes"; en = "Drawn {count} times" }
 }
 cardsOf = new Text.Text { pt = "Cards de **{name}**"; en = "**{name}**'s cards" }
 total = new Text.Text { pt = "`{count}` cards no total."; en = "Cards in total: `{count}`." }
@@ -24,9 +24,9 @@ link = new Dynamic {
   yours = new Text.Text { pt = "Veja seus cards aqui"; en = "See your cards here" }
   theirs = new Text.Text { pt = "Veja os cards de {name} aqui"; en = "See {name}'s cards here" }
   progress = new Text.Text { pt = "Veja seu progresso aqui"; en = "See your progress here" }
-  neverUsed = new Text.Text { pt = "Esse usuário nunca usou a bot!"; en = "That person has never used the bot!" }
+  neverUsed = new Text.Text { pt = "Essa pessoa nunca usou a bot!"; en = "That person has never used the bot!" }
   private = new Text.Text {
-    pt = "Esse usuário tem o modo de privacidade ativo e não é possível ver os cards dele. 🔒"
+    pt = "Essa pessoa ativou o modo privado, então não dá para ver os cards dela. 🔒"
     en = "That person has private mode on, so you can't see their cards. 🔒"
   }
 }
@@ -44,10 +44,10 @@ duplicates = new Dynamic {
 }
 category = new Dynamic {
   pick = new Text.Text { pt = "Escolha uma categoria:"; en = "Pick a category:" }
-  none = new Text.Text { pt = "_Nenhuma subcategoria._"; en = "_No collections._" }
-  total = new Text.Text { pt = "`{count}` subcategorias no total."; en = "Collections in total: `{count}`." }
+  none = new Text.Text { pt = "_Nenhuma coleção._"; en = "_No collections._" }
+  total = new Text.Text { pt = "`{count}` coleções no total."; en = "Collections in total: `{count}`." }
   howTo = new Text.Text {
-    pt = "Para ver uma dessas subcategorias, use `/clc id`."
+    pt = "Para ver uma dessas coleções, use `/clc id`."
     en = "To see one of these collections, use `/clc ID`."
   }
 }

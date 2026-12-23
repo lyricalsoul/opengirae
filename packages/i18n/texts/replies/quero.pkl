@@ -2,7 +2,7 @@
 import "../../types/Text.pkl"
 
 title = new Text.Text { pt = "Lista de coleções favoritas"; en = "Favorite collections" }
-empty = new Text.Text { pt = "_Nenhuma coleção encontrada._"; en = "_No collections yet._" }
+empty = new Text.Text { pt = "_Nenhuma coleção ainda._"; en = "_No collections yet._" }
 howTo = new Text.Text {
   pt = "Para adicionar ou remover, use `/quero id`."
   en = "To add or remove one, use `/quero ID`."
@@ -16,7 +16,7 @@ added = new Text.Text {
   en = "**{name}** added to your favorite collections."
 }
 tooMany = new Text.Text {
-  pt = "Você só pode adicionar/remover até {max} coleções de uma vez."
+  pt = "Você só pode adicionar ou remover até {max} coleções por vez."
   en = "You can only add or remove up to {max} collections at a time."
 }
 notFound = new Text.Text {

@@ -34,7 +34,7 @@ album = new Text.Text {
   en = "💿 **Favorite album** - **{name}** by **{artist}**"
 }
 editHint = new Text.Text {
-  pt = "*quer editar seu perfil? use `/profile edit` para informações*"
+  pt = "*quer editar seu perfil? use `/profile edit` para ver como*"
   en = "*want to change your profile? use `/profile edit` to see how*"
 }
 howToEdit = new Text.Text {

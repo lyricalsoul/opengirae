@@ -2,7 +2,7 @@
 import "../../types/Text.pkl"
 
 none = new Text.Text {
-  pt = "😊 Você não tem nenhuma carta elegível para cativeiro ainda. Use /girar ou troque cartas no @grupogirae!"
+  pt = "😊 Você ainda não tem cópias suficientes de nenhum card para um cativeiro. Use /girar ou troque cards no @grupogirae!"
   en = "😊 You don't have enough copies of any card for a cativeiro yet. Use /girar or trade cards in @grupogirae!"
 }
 of = new Text.Text { pt = "Cativeiros de **{name}**"; en = "**{name}**'s cativeiros" }
@@ -12,7 +12,7 @@ active = new Text.Plural {
 }
 useUpload = new Text.Text { pt = "Use `/upload id`."; en = "Use `/upload ID`." }
 notEligible = new Text.Text {
-  pt = "😅 Esse card não está elegível para cativeiro ainda. Use /cativeiros para ver quais estão liberados."
+  pt = "😅 Você ainda não tem cópias suficientes desse card para um cativeiro. Use /cativeiros para ver quais já estão prontos."
   en = "😅 You don't have enough copies of that card for a cativeiro yet. Use /cativeiros to see which ones are ready."
 }
 howToUpload = new Text.Text {
@@ -20,28 +20,28 @@ howToUpload = new Text.Text {
   en = "📌 Reply to a photo or video of up to 20 MB with `/upload ID` to customize your card!\n\n🎥 Videos have to be 9:16 or 3:4.\n🖼️ Photos have to be 3:4.\n\n✨ To customize your card with an emoji, use `/emojicard ID emoji`."
 }
 tooBig = new Text.Text {
-  pt = "😔 Essa mídia passa de 20 MB e eu não posso aceitar ela... Tente comprimir ou enviar uma versão mais leve?"
+  pt = "😔 Esse arquivo passa de 20 MB e eu não consigo aceitar... Consegue comprimir ou mandar uma versão mais leve?"
   en = "😔 That file is over 20 MB and I can't take it... Could you compress it or send a lighter version?"
 }
 noMedia = new Text.Text {
-  pt = "😔 Não encontrei nenhum vídeo ou foto. Responda a mensagem com a mídia e tente de novo!"
+  pt = "😔 Não encontrei nenhum vídeo ou foto. Responda à mensagem que tem a mídia e tente de novo!"
   en = "😔 I couldn't find a video or photo. Reply to the message that has it and try again!"
 }
 received = new Text.Text {
-  pt = "📮 Recebemos sua submissão do card {card}! Estamos processando e nossa equipe vai revisar assim que possível."
-  en = "📮 We got your submission for the card {card}! We're processing it, and our team will review it as soon as possible."
+  pt = "📮 Recebi sua personalização do card {card}! A staff vai revisar e eu aviso o resultado."
+  en = "📮 I got your customization for the card {card}! The staff will review it, and I'll tell you the result."
 }
 approved = new Text.Text {
-  pt = "🎉 Parabéns! Seu card {card} foi personalizado com sucesso!"
-  en = "🎉 Congratulations! Your card {card} is now customized!"
+  pt = "🎉 Parabéns! A staff aprovou a personalização do seu card {card}!"
+  en = "🎉 Congratulations! The staff approved your customization for the card {card}!"
 }
 rejected = new Text.Text {
-  pt = "😔 Hmm, sua submissão para o card {card} não seguiu o formato aceito para ser personalizado.\n\nDê uma olhadinha nas dimensões pedidas em /upload e tente de novo!"
-  en = "😔 Hmm, your submission for the card {card} wasn't in a format we can accept.\n\nTake a look at the sizes listed in /upload and try again!"
+  pt = "😔 Hmm, a staff não aprovou a personalização do card {card}, porque ela não segue o formato pedido.\n\nConfira as dimensões em /upload e tente de novo!"
+  en = "😔 Hmm, the staff didn't approve your customization for the card {card}, because it's not in the right format.\n\nCheck the sizes in /upload and try again!"
 }
 emoji = new Dynamic {
   rarity = new Text.Text {
-    pt = "😅 Esse emoji já é usado pela bot para mostrar a raridade das cartas. Escolha outro!"
+    pt = "😅 Esse emoji já é usado pela bot para mostrar a raridade dos cards. Escolha outro!"
     en = "😅 The bot already uses that emoji to show how rare a card is. Pick another one!"
   }
   lostCopies = new Text.Text {

@@ -6,8 +6,8 @@ invalidId = new Text.Text {
   en = "`{id}` isn't a valid card ID. No cards were removed."
 }
 notEnough = new Text.Text {
-  pt = "Você não possui esses cards em quantidade suficiente."
-  en = "You don't have enough of those cards."
+  pt = "Você não tem cópias suficientes desses cards."
+  en = "You don't have enough copies of those cards."
 }
 ask = new Text.Plural {
   one { pt = "🗑 Descartar este card?"; en = "🗑 Discard this card?" }
@@ -18,13 +18,13 @@ askCollection = new Text.Plural {
   other { pt = "🗑 Descartar toda a sua coleção **{name}** (**{count}** cards)?"; en = "🗑 Discard your whole **{name}** collection (**{count}** cards)?" }
 }
 reward = new Text.Text {
-  pt = "Você receberá **{coins}** moedas. Essa ação não pode ser desfeita."
+  pt = "Você vai receber **{coins}** moedas. Não dá para desfazer."
   en = "You'll get **{coins}** coins. This can't be undone."
 }
 cancelled = new Text.Text { pt = "❌ Descarte cancelado."; en = "❌ Discard cancelled." }
 changed = new Text.Text {
-  pt = "Você não possui mais o card `{id}` em quantidade suficiente. Nenhum card foi removido. Tente novamente."
-  en = "You no longer have enough of card `{id}`. No cards were removed. Try again."
+  pt = "Você não tem mais cópias suficientes do card `{id}`. Nenhum card foi removido. Tente de novo."
+  en = "You no longer have enough copies of card `{id}`. No cards were removed. Try again."
 }
 done = new Text.Plural {
   one { pt = "🗑 Card descartado. Você recebeu **{coins}** moedas."; en = "🗑 Card discarded. You got **{coins}** coins." }
@@ -44,8 +44,8 @@ disco = new Dynamic {
     en = "`{id}` isn't a valid ID. Nothing was sold."
   }
   notEnough = new Text.Text {
-    pt = "Você não possui esses álbuns ou singles em quantidade suficiente."
-    en = "You don't have enough of those albums or singles."
+    pt = "Você não tem cópias suficientes desses álbuns ou singles."
+    en = "You don't have enough copies of those albums or singles."
   }
   ask = new Text.Plural {
     one { pt = "🗑 Vender este item?"; en = "🗑 Sell this item?" }
@@ -53,8 +53,8 @@ disco = new Dynamic {
   }
   cancelled = new Text.Text { pt = "❌ Venda cancelada."; en = "❌ Sale cancelled." }
   changed = new Text.Text {
-    pt = "Você não possui mais o item `{id}` em quantidade suficiente. Nada foi vendido. Tente novamente."
-    en = "You no longer have enough of item `{id}`. Nothing was sold. Try again."
+    pt = "Você não tem mais cópias suficientes do item `{id}`. Nada foi vendido. Tente de novo."
+    en = "You no longer have enough copies of item `{id}`. Nothing was sold. Try again."
   }
   done = new Text.Plural {
     one { pt = "🗑 Item vendido. Você recebeu **{coins}** moedas."; en = "🗑 Item sold. You got **{coins}** coins." }
