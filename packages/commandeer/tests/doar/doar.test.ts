@@ -8,7 +8,7 @@ import { auditLogs } from "@girae/database/schemas/audit";
 import { eq, and, or } from "drizzle-orm";
 import DoarCommand from "../../commands/cards/doar";
 
-describe("/doar (and its alias /micar) donate cards as a one-sided trade", () => {
+describe("/doar donates cards as a one-sided trade", () => {
   const fx = new TestFixtures();
   const donorPlatformId = "test-doar-donor";
   const recipientPlatformId = "test-doar-recipient";

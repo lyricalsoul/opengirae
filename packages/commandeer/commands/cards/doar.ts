@@ -20,7 +20,6 @@ export default class DoarCommand extends Command {
   static override info = {
     name: 'doar',
     ...commandText('doar'),
-    aliases: ['micar', 'imicae'],
     useWorkflow: true,
   }
 

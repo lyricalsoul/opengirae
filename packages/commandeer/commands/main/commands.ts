@@ -51,8 +51,8 @@ function describe(name: string) {
   return { name, usage, description: info.description, aliases: info.aliases ?? [], subs }
 }
 
-// these still work in the bot, but stay off the public page: old jokes, and names two commands share
-const UNLISTED_ALIASES = new Set(['carimbar', 'gozar', 'sentar', 'micar', 'imicae'])
+// these still work in the bot, but stay off the public page
+const UNLISTED_ALIASES = new Set(['carimbar', 'gozar', 'sentar'])
 
 // the part of the website's /commands page that has no language; bun run commands:export writes it there
 export const publicCommands = () => CATEGORIES.map(({ id, commands }) => ({ id, commands: commands.map(name => {

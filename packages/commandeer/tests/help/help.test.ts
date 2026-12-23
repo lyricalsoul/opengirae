@@ -27,6 +27,11 @@ describe("/help", () => {
     expect([...listed].sort()).toEqual([...publicNames].sort());
   });
 
+  test("no name or alias belongs to two commands", () => {
+    const names = listCommands().flatMap(({ module }) => [...new Set([module.info.name, ...(module.info.aliases ?? [])])]);
+    expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
+  });
+
   test("the home page has one button per category and no staff for a regular user", async () => {
     const home = (await page(""))!;
     expect(home.extraRows.flat().map(b => b.arg)).toEqual(CATEGORIES.map(c => c.id));
