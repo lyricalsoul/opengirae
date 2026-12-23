@@ -395,17 +395,17 @@ export class AuctionsDB {
     if (amount < minimum) throw new AuctionBidError('below_minimum');
     if (amount > auction.capPrice) throw new AuctionBidError('above_cap');
 
-    // debit the new bidder first - if they can't afford it, throw before anything else changes
+    // refund before charging: whoever raises their own bid only needs the difference. a refused charge rolls the refund back
+    if (auction.currentBidderId !== null && auction.currentBid !== null) {
+      await client.update(users).set({ coins: sql`${users.coins} + ${auction.currentBid}` }).where(eq(users.id, auction.currentBidderId));
+    }
+
     const [debited] = await client
       .update(users)
       .set({ coins: sql`${users.coins} - ${amount}` })
       .where(and(eq(users.id, bidderId), gte(users.coins, amount)))
       .returning();
     if (!debited) throw new AuctionBidError('insufficient_coins');
-
-    if (auction.currentBidderId !== null && auction.currentBid !== null) {
-      await client.update(users).set({ coins: sql`${users.coins} + ${auction.currentBid}` }).where(eq(users.id, auction.currentBidderId));
-    }
 
     const inOvertime = auction.expiresAt.getTime() - now.getTime() < ANTI_SNIPE_WINDOW_MS;
     const newExpiresAt = inOvertime ? new Date(auction.expiresAt.getTime() + ANTI_SNIPE_EXTENSION_MS) : auction.expiresAt;

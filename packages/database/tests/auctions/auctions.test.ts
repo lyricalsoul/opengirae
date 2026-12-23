@@ -694,6 +694,18 @@ describe("AuctionsDB", () => {
       expect(afterMarking.filter(c => c.auctionId === auction.id)).toHaveLength(0);
     });
 
+    test("raising your own bid only needs the difference, since the old bid comes back", async () => {
+      const auction = await freshAuction("Test Leilao SelfRebid Difference");
+      const bidder = await freshSeller();
+      const higher = auction.startingBid + auction.bidIncrement;
+      await db.update(users).set({ coins: higher }).where(eq(users.id, bidder));
+
+      expect((await AuctionsDB.placeBid(auction.id, bidder, auction.startingBid)).ok).toBe(true);
+      expect((await AuctionsDB.placeBid(auction.id, bidder, higher, { allowSelfRebid: true })).ok).toBe(true);
+      const [row] = await db.select({ coins: users.coins }).from(users).where(eq(users.id, bidder));
+      expect(row!.coins).toBe(0);
+    });
+
     test("a confirmed self-rebid doesn't notify the bidder as outbid by themselves, and later being genuinely outbid notifies once, not twice", async () => {
       const auction = await freshAuction("Test Leilao Outbox SelfRebid");
       const bidderA = await freshSeller();
