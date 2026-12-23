@@ -19,7 +19,7 @@ async function renderPage(targetUserIdArg: string, page: number, viewerId?: numb
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const cardLines = rows.length > 0
-    ? rows.map(c => `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}** — _${escapeMarkdown(c.subcategoryName ?? '?')}_ \`${c.viewerOwnedCount}x\` ${cativeiroEmoji(c.viewerOwnedCount)}`).join('\n')
+    ? rows.map(c => `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}** — _${escapeMarkdown(c.subcategoryName ?? '?')}_${c.viewerOwnedCount > 0 ? ` \`${c.viewerOwnedCount}x\` ${cativeiroEmoji(c.viewerOwnedCount)}` : ''}`).join('\n')
     : '_A lista de desejos está vazia._'
   const pageInfo = totalPages > 1 ? `${EMOJI.page} Página \`${page + 1}\` de **${totalPages}**\n` : ''
 

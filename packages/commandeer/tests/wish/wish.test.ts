@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, sentMessages, TestFixtures, waitFor } from "@girae/tests";
 import { CardsDB } from "@girae/database/cards";
 import { db } from "@girae/database/index";
 import { wishlist } from "@girae/database/schemas/cards";
@@ -72,5 +72,20 @@ describe("/wish (alias /wl) toggles cards on the caller's wishlist, single or bu
 
   test("viewing your own wishlist (no args) resolves without throwing", async () => {
     await WishCommand.execute(ctx([])); // no throw = pass; see 03-commands.md on why not asserting reply content
+  });
+
+  test("the count only shows on cards the viewer owns", async () => {
+    await fx.ownCard(viewerId, cardAId, 2);
+    await CardsDB.addToWishlist(viewerId, cardAId);
+    await CardsDB.addToWishlist(viewerId, cardBId);
+
+    const start = sentMessages.length;
+    await WishCommand.execute(ctx([]));
+    const text = () => sentMessages.slice(start).map(m => m.text ?? m.caption ?? m.content ?? '').join('\n');
+    await waitFor(() => text().includes('Test Wish Card B'));
+
+    const line = (name: string) => text().split('\n').find(l => l.includes(name))!;
+    expect(line('Test Wish Card A')).toContain('2x');
+    expect(line('Test Wish Card B')).not.toContain('0x');
   });
 });
