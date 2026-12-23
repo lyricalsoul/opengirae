@@ -74,7 +74,6 @@ export type MessageReply = string | {
     buttons?: ButtonSpec[];
     buttonRows?: ButtonSpec[][];
     captionOnly?: boolean;
-    embedFields?: { name: string; value: string; inline?: boolean }[];
 }
 
 const WORKFLOW_TTL_SECONDS = 1 * 60 * 60
@@ -126,7 +125,7 @@ const resolveButton = (cmd: IncomingCommand, b: ButtonSpec) => ({
 export const reply = maybeStep('reply', async (cmd: IncomingCommand, content: MessageReply | InlineReplyOptions): Promise<string | undefined> => {
     if (typeof content === 'string' || !('options' in content)) {
         const {
-            content: text, photoUrl, isVideo, audioUrl, audioFileId, audio, editMessageId, captionOnly, embedFields, buttons: singleRow, buttonRows,
+            content: text, photoUrl, isVideo, audioUrl, audioFileId, audio, editMessageId, captionOnly, buttons: singleRow, buttonRows,
         } = typeof content === 'string' ? { content } as Exclude<MessageReply, string> : content;
         const buttons = (buttonRows ?? (singleRow && [singleRow]))?.map(row => row.map(b => resolveButton(cmd, b)));
 
@@ -157,7 +156,6 @@ export const reply = maybeStep('reply', async (cmd: IncomingCommand, content: Me
             buttons,
             interactionToken,
             embedColor: await getEmbedColor(cmd),
-            embedFields,
         } satisfies PendingResponse, responseJobOptions(method))
         return settleReply(job)
     }

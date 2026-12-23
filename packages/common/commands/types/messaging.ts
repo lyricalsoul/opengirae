@@ -76,7 +76,6 @@ export interface PendingResponse {
   // Discord only: the author's favoriteColor, used as the embed's accent color.
   embedColor?: string;
   // Discord only: rendered as embed fields (side-by-side when inline); ignored by Telegram.
-  embedFields?: { name: string; value: string; inline?: boolean }[];
 }
 
 export interface IncomingCommand {

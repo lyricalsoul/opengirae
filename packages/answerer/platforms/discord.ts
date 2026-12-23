@@ -55,13 +55,12 @@ async function fetchAsAttachment(photoUrl: string): Promise<{ file: { blob: Blob
   }
 }
 
-async function buildEmbedAndFile(content?: string, photoUrl?: string, embedColor?: string, embedFields?: PendingResponse['embedFields']) {
+async function buildEmbedAndFile(content?: string, photoUrl?: string, embedColor?: string) {
   const attachment = photoUrl ? await fetchAsAttachment(photoUrl) : undefined
   const embeds = [{
     description: unescapeHtmlEntities(content),
     color: hexToDiscordColor(embedColor),
     image: photoUrl ? { url: attachment?.embedImageUrl ?? photoUrl } : undefined,
-    fields: embedFields,
     timestamp: new Date().toISOString(),
     footer: { text: 'Giraê' },
   }]
@@ -78,7 +77,7 @@ export async function sendDiscordAnswer(response: PendingResponse): Promise<Send
     case 'sendMessage':
     case 'sendPhoto':
     case 'sendAnimation': {
-      const { embeds, files } = await buildEmbedAndFile(response.content, response.photoUrl, response.embedColor, response.embedFields)
+      const { embeds, files } = await buildEmbedAndFile(response.content, response.photoUrl, response.embedColor)
       const msg = await manager.sendMessage(BigInt(response.chatId), {
         embeds,
         files,
@@ -95,7 +94,7 @@ export async function sendDiscordAnswer(response: PendingResponse): Promise<Send
     case 'editMessageText':
     case 'editMessageCaption':
     case 'editMessageMedia': {
-      const { embeds, files } = await buildEmbedAndFile(response.content, response.photoUrl, response.embedColor, response.embedFields)
+      const { embeds, files } = await buildEmbedAndFile(response.content, response.photoUrl, response.embedColor)
       if (response.interactionToken) {
         const msg = await manager.editOriginalInteractionResponse(response.interactionToken, {
           embeds,
