@@ -7,15 +7,12 @@
 
 	let { data } = $props();
 
-	// svelte-ignore state_referenced_locally -- kept in sync via $effect below (is this needed?)
+	// svelte-ignore state_referenced_locally -- loaded once, then edited here
 	let items = $state(data.items.filter((item) => item.type !== 'profile'));
-	$effect(() => {
-		items = data.items.filter((item) => item.type !== 'profile');
-	});
 
 	let query = $state('');
 	let typeFilter = $state<'all' | 'background' | 'sticker'>('all');
-	let page = $state(1);
+	let requestedPage = $state(1);
 	const pageSize = 24;
 
 	const typeTabs = [
@@ -33,6 +30,8 @@
 	);
 
 	let totalPages = $derived(Math.max(1, Math.ceil(filtered.length / pageSize)));
+	// deleting the last item of the last page leaves that page empty
+	let page = $derived(Math.min(requestedPage, totalPages));
 	let paged = $derived(filtered.slice((page - 1) * pageSize, page * pageSize));
 
 	let backgrounds = $derived(paged.filter((item) => item.type === 'background'));
@@ -41,7 +40,7 @@
 	$effect(() => {
 		query;
 		typeFilter;
-		page = 1;
+		requestedPage = 1;
 	});
 
 	type Item = (typeof data.items)[number];
@@ -199,9 +198,9 @@
 
 {#if totalPages > 1}
 	<div class="mt-8 flex items-center justify-center gap-3">
-		<Button variant="ghost" disabled={page === 1} onclick={() => page--}>Anterior</Button>
+		<Button variant="ghost" disabled={page === 1} onclick={() => (requestedPage = page - 1)}>Anterior</Button>
 		<span class="text-ink-dim text-sm">Página {page} de {totalPages}</span>
-		<Button variant="ghost" disabled={page === totalPages} onclick={() => page++}>Próxima</Button>
+		<Button variant="ghost" disabled={page === totalPages} onclick={() => (requestedPage = page + 1)}>Próxima</Button>
 	</div>
 {/if}
 

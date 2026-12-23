@@ -32,7 +32,9 @@
 		loadingMore = true;
 		try {
 			const result = await trpc().auctions.list.query(listInput(rows.length));
-			rows = [...rows, ...result.rows];
+			// an auction created meanwhile shifts the pages, and a repeated id crashes the table
+			const seen = new Set(rows.map((r) => r.auction.id));
+			rows = [...rows, ...result.rows.filter((r) => !seen.has(r.auction.id))];
 			total = result.total;
 		} catch {
 			toast.error('Falha ao carregar mais leilões');

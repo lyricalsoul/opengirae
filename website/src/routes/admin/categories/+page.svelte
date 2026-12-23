@@ -5,16 +5,11 @@
 	import { toast } from '$lib/stores/toast.svelte';
 	import {
 		createGrid,
-		ModuleRegistry,
-		AllCommunityModule,
-		themeQuartz,
-		colorSchemeDark,
 		type GridApi,
 		type GridOptions,
 		type ICellRendererParams
 	} from 'ag-grid-community';
-
-	ModuleRegistry.registerModules([AllCommunityModule]);
+	import { gridTheme } from '$lib/grid';
 
 	let { data } = $props();
 
@@ -45,17 +40,8 @@
 		return button;
 	}
 
-	const theme = themeQuartz.withPart(colorSchemeDark).withParams({
-		accentColor: 'var(--color-magenta)',
-		backgroundColor: 'var(--color-panel)',
-		foregroundColor: 'var(--color-ink)',
-		borderColor: 'var(--color-line)',
-		fontFamily: 'inherit',
-		wrapperBorderRadius: 16
-	});
-
 	const gridOptions: GridOptions<Category> = {
-		theme,
+		theme: gridTheme,
 		// svelte-ignore state_referenced_locally -- deliberate: categories are a small curated set, loaded once
 		rowData: data.categories,
 		getRowId: (params) => String(params.data.id),
@@ -128,8 +114,8 @@
 		if (editId === null) return;
 		const rowNode = gridApi?.getRowNode(String(editId));
 		const prev = rowNode?.data;
-		const patch = { name, emoji, subcategoriesOnDraw, isHidden, drawImageUrl: drawImageUrl || undefined };
-		if (rowNode?.data) rowNode.setData({ ...rowNode.data, ...patch, drawImageUrl: drawImageUrl || null });
+		const patch = { name, emoji, subcategoriesOnDraw, isHidden, drawImageUrl: drawImageUrl || null };
+		if (rowNode?.data) rowNode.setData({ ...rowNode.data, ...patch });
 		try {
 			await trpc().categories.updateCategory.mutate({ id: editId, ...patch });
 			toast.success('Categoria atualizada');

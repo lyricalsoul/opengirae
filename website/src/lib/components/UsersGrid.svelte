@@ -4,20 +4,16 @@
 	import DonationHistoryModal from '$lib/components/DonationHistoryModal.svelte';
 	import {
 		createGrid,
-		ModuleRegistry,
-		AllCommunityModule,
-		themeQuartz,
-		colorSchemeDark,
 		type GridApi,
 		type GridOptions,
 		type ICellRendererParams,
 		type IDatasource
 	} from 'ag-grid-community';
+	import { gridTheme } from '$lib/grid';
+	import { debounced } from '$lib/debounced.svelte';
 	import { trpc } from '$lib/trpc/client';
 	import { toast } from '$lib/stores/toast.svelte';
 	import UserActionsMenu from '$lib/components/UserActionsMenu.svelte';
-
-	ModuleRegistry.registerModules([AllCommunityModule]);
 
 	type UserRow = {
 		id: number;
@@ -33,9 +29,10 @@
 	let gridDiv: HTMLDivElement;
 	let gridApi: GridApi<UserRow> | undefined;
 	let query = $state('');
+	const search = debounced(() => query);
 
 	$effect(() => {
-		query;
+		search.current;
 		gridApi?.purgeInfiniteCache();
 	});
 
@@ -161,15 +158,6 @@
 		}
 	}
 
-	const theme = themeQuartz.withPart(colorSchemeDark).withParams({
-		accentColor: 'var(--color-magenta)',
-		backgroundColor: 'var(--color-panel)',
-		foregroundColor: 'var(--color-ink)',
-		borderColor: 'var(--color-line)',
-		fontFamily: 'inherit',
-		wrapperBorderRadius: 16
-	});
-
 	const pageSize = 20;
 	const sortableFields = ['displayName', 'coins', 'usedDraws', 'isBanned', 'isAdmin'] as const;
 
@@ -181,7 +169,7 @@
 				const result = await trpc().users.list.query({
 					offset: params.startRow,
 					limit: params.endRow - params.startRow,
-					query: query || undefined,
+					query: search.current || undefined,
 					sortField,
 					sortDir: sort?.sort ?? undefined
 				});
@@ -194,7 +182,7 @@
 	};
 
 	const gridOptions: GridOptions<UserRow> = {
-		theme,
+		theme: gridTheme,
 		rowModelType: 'infinite',
 		datasource,
 		cacheBlockSize: pageSize,

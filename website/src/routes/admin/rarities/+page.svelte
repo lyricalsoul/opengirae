@@ -5,16 +5,11 @@
 	import { toast } from '$lib/stores/toast.svelte';
 	import {
 		createGrid,
-		ModuleRegistry,
-		AllCommunityModule,
-		themeQuartz,
-		colorSchemeDark,
 		type GridApi,
 		type GridOptions,
 		type ICellRendererParams
 	} from 'ag-grid-community';
-
-	ModuleRegistry.registerModules([AllCommunityModule]);
+	import { gridTheme } from '$lib/grid';
 
 	let { data } = $props();
 
@@ -37,17 +32,8 @@
 		return button;
 	}
 
-	const theme = themeQuartz.withPart(colorSchemeDark).withParams({
-		accentColor: 'var(--color-magenta)',
-		backgroundColor: 'var(--color-panel)',
-		foregroundColor: 'var(--color-ink)',
-		borderColor: 'var(--color-line)',
-		fontFamily: 'inherit',
-		wrapperBorderRadius: 16
-	});
-
 	const gridOptions: GridOptions<Rarity> = {
-		theme,
+		theme: gridTheme,
 		// svelte-ignore state_referenced_locally -- deliberate: rarities are a small curated set, loaded once
 		rowData: data.rarities,
 		getRowId: (params) => String(params.data.id),

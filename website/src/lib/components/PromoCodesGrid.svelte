@@ -3,18 +3,13 @@
 	import Modal from '$lib/components/Modal.svelte';
 	import {
 		createGrid,
-		ModuleRegistry,
-		AllCommunityModule,
-		themeQuartz,
-		colorSchemeDark,
 		type GridApi,
 		type GridOptions,
 		type ICellRendererParams
 	} from 'ag-grid-community';
+	import { gridTheme } from '$lib/grid';
 	import { trpc } from '$lib/trpc/client';
 	import { toast } from '$lib/stores/toast.svelte';
-
-	ModuleRegistry.registerModules([AllCommunityModule]);
 
 	type PromoCodeRow = {
 		id: number;
@@ -52,6 +47,15 @@
 		}
 	}
 
+	async function copyLink(link: string) {
+		try {
+			await navigator.clipboard.writeText(link);
+			toast.success('Link copiado!');
+		} catch {
+			toast.error('Não foi possível copiar o link');
+		}
+	}
+
 	function openCreateDialog() {
 		newDraws = 0;
 		newCoins = 0;
@@ -61,6 +65,7 @@
 		createDialogOpen = true;
 	}
 
+	let creating = $state(false);
 	async function confirmCreate(e: SubmitEvent) {
 		e.preventDefault();
 		if (!newExpiresAt) {
@@ -72,6 +77,13 @@
 		if (newDraws > 0) rewards['usedDraws'] = newDraws;
 		if (newCoins > 0) rewards['coins'] = newCoins;
 
+		if (creating) return;
+		if (Object.keys(rewards).length === 0) {
+			toast.error('Escolha pelo menos uma recompensa');
+			return;
+		}
+
+		creating = true;
 		try {
 			const res = await trpc().promoCodes.create.mutate({
 				rewards,
@@ -83,8 +95,10 @@
 			generatedLink = `https://t.me/${botUsername}?start=${res.code}`;
 			toast.success('Código criado com sucesso');
 			await loadRows();
-		} catch (err) {
+		} catch {
 			toast.error('Erro ao criar código');
+		} finally {
+			creating = false;
 		}
 	}
 
@@ -111,11 +125,8 @@
 		
 		const copyBtn = document.createElement('button');
 		copyBtn.textContent = 'Copiar Link';
-		copyBtn.className = 'text-xs bg-line px-2 py-1 rounded hover:bg-line-dim transition-colors';
-		copyBtn.onclick = () => {
-			navigator.clipboard.writeText(`https://t.me/${botUsername}?start=${code}`);
-			toast.success('Link copiado!');
-		};
+		copyBtn.className = 'text-xs bg-line px-2 py-1 rounded hover:bg-bg-soft transition-colors';
+		copyBtn.onclick = () => copyLink(`https://t.me/${botUsername}?start=${code}`);
 
 		wrap.append(span, copyBtn);
 		return wrap;
@@ -125,7 +136,7 @@
 		if (!params.data) return '';
 		const btn = document.createElement('button');
 		btn.textContent = 'Deletar';
-		btn.className = 'text-xs bg-danger/20 text-danger px-2 py-1 rounded font-bold hover:bg-danger/30 h-max self-center';
+		btn.className = 'text-magenta bg-magenta/15 hover:bg-magenta/25 h-max self-center rounded px-2 py-1 text-xs font-bold';
 		btn.onclick = () => deleteCode(params.data!.id);
 		
 		const wrap = document.createElement('div');
@@ -137,23 +148,14 @@
 	function rewardsRenderer(params: ICellRendererParams<PromoCodeRow>) {
 		if (!params.data) return '';
 		const rewards = params.data.rewards;
-		let str = [];
+		const str: string[] = [];
 		if (rewards['usedDraws']) str.push(`${rewards['usedDraws']} Giros`);
 		if (rewards['coins']) str.push(`${rewards['coins']} Moedas`);
 		return str.join(', ');
 	}
 
-	const theme = themeQuartz.withPart(colorSchemeDark).withParams({
-		accentColor: 'var(--color-magenta)',
-		backgroundColor: 'var(--color-panel)',
-		foregroundColor: 'var(--color-ink)',
-		borderColor: 'var(--color-line)',
-		fontFamily: 'inherit',
-		wrapperBorderRadius: 16
-	});
-
 	const gridOptions: GridOptions<PromoCodeRow> = {
-		theme,
+		theme: gridTheme,
 		rowModelType: 'clientSide',
 		rowData: rows,
 		domLayout: 'autoHeight',
@@ -178,7 +180,7 @@
 </script>
 
 <div class="mb-4 flex items-center justify-between">
-	<button class="btn btn-primary" onclick={openCreateDialog}>Criar Código</button>
+	<button class="btn btn-default" onclick={openCreateDialog}>Criar Código</button>
 </div>
 
 <div bind:this={gridDiv}></div>
@@ -189,7 +191,7 @@
 			<span class="text-ink-dim text-sm">Código criado com sucesso! Compartilhe o link abaixo:</span>
 			<div class="flex gap-2">
 				<input type="text" class="field flex-1 font-mono" readonly value={generatedLink} />
-				<button class="btn btn-secondary" onclick={() => { navigator.clipboard.writeText(generatedLink!); toast.success('Copiado!'); }}>Copiar</button>
+				<button class="btn btn-default" onclick={() => copyLink(generatedLink!)}>Copiar</button>
 			</div>
 		</div>
 		<div class="flex justify-end mt-4">
@@ -200,28 +202,36 @@
 			
 			<div class="flex gap-4">
 				<div class="flex-1">
-					<label class="block text-sm text-ink-dim mb-1 font-bold">Giros a dar</label>
-					<input type="number" min="0" bind:value={newDraws} class="field w-full" />
+					<label class="text-ink-dim block text-sm font-bold">
+						Giros a dar
+						<input type="number" min="0" bind:value={newDraws} class="field mt-1 w-full" />
+					</label>
 				</div>
 				<div class="flex-1">
-					<label class="block text-sm text-ink-dim mb-1 font-bold">Moedas a dar</label>
-					<input type="number" min="0" bind:value={newCoins} class="field w-full" />
+					<label class="text-ink-dim block text-sm font-bold">
+						Moedas a dar
+						<input type="number" min="0" bind:value={newCoins} class="field mt-1 w-full" />
+					</label>
 				</div>
 			</div>
 
 			<div>
-				<label class="block text-sm text-ink-dim mb-1 font-bold">Data de Expiração</label>
-				<input type="datetime-local" bind:value={newExpiresAt} class="field w-full" required />
+				<label class="text-ink-dim block text-sm font-bold">
+					Data de Expiração
+					<input type="datetime-local" bind:value={newExpiresAt} class="field mt-1 w-full" required />
+				</label>
 			</div>
 
 			<div>
-				<label class="block text-sm text-ink-dim mb-1 font-bold">Limite de Usos (opcional)</label>
-				<input type="number" min="1" bind:value={newMaxUses} placeholder="Ex: 100 (vazio = ilimitado)" class="field w-full" />
+				<label class="text-ink-dim block text-sm font-bold">
+					Limite de Usos (opcional)
+					<input type="number" min="1" bind:value={newMaxUses} placeholder="Ex: 100 (vazio = ilimitado)" class="field mt-1 w-full" />
+				</label>
 			</div>
 
 			<div class="mt-4 flex justify-end gap-2">
 				<button type="button" class="btn btn-ghost" onclick={() => (createDialogOpen = false)}>Cancelar</button>
-				<button type="submit" class="btn btn-primary">Criar Código</button>
+				<button type="submit" class="btn btn-default" disabled={creating}>Criar Código</button>
 			</div>
 		</form>
 	{/if}

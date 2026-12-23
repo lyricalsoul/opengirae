@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { trpc } from '$lib/trpc/client';
+	import type { AllocationId } from '@girae/database/schemas/economy';
 	import { toast } from '$lib/stores/toast.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import { Pencil } from 'lucide-svelte';
@@ -8,9 +9,12 @@
 
 	const formatter = new Intl.NumberFormat('pt-BR');
 
+	// rate * 100 alone shows 0.07 as 7.000000000000001
+	const toPercent = (rate: number) => String(Math.round(rate * 10000) / 100);
+
 	// rates are stored as raw multipliers (1 = 100%) but edited/shown here as percentages
-	let inflationPercent = $state(String(data.state.inflationRate * 100));
-	let incomeInflationPercent = $state(String(data.state.incomeInflationRate * 100));
+	let inflationPercent = $state(toPercent(data.state.inflationRate));
+	let incomeInflationPercent = $state(toPercent(data.state.incomeInflationRate));
 	let savingPrices = $state(false);
 	let savingIncome = $state(false);
 
@@ -41,7 +45,7 @@
 		savingPrices = true;
 		try {
 			const updated = await trpc().economy.setInflationRate.mutate({ rate: percent / 100 });
-			inflationPercent = String(updated.inflationRate * 100);
+			inflationPercent = toPercent(updated.inflationRate);
 			toast.success('Taxa de inflação de preços atualizada');
 		} catch {
 			toast.error('Falha ao atualizar a taxa de inflação de preços');
@@ -59,7 +63,7 @@
 		savingIncome = true;
 		try {
 			const updated = await trpc().economy.setIncomeInflationRate.mutate({ rate: percent / 100 });
-			incomeInflationPercent = String(updated.incomeInflationRate * 100);
+			incomeInflationPercent = toPercent(updated.incomeInflationRate);
 			toast.success('Taxa de inflação de renda atualizada');
 		} catch {
 			toast.error('Falha ao atualizar a taxa de inflação de renda');
@@ -106,13 +110,13 @@
 	let syncing = $state(false);
 
 	let allocationModalOpen = $state(false);
-	let editingAllocationId = $state<string | null>(null);
+	let editingAllocationId = $state<AllocationId | null>(null);
 	let editingAllocationName = $state('');
 	let editingAllocationPercentage = $state('');
 	let savingAllocation = $state(false);
 
 	function openAllocationEdit(allocation: (typeof allocations)[number]) {
-		editingAllocationId = allocation.allocationId;
+		editingAllocationId = allocation.allocationId as AllocationId;
 		editingAllocationName = allocation.name;
 		editingAllocationPercentage = String(allocation.percentage);
 		allocationModalOpen = true;
@@ -128,7 +132,7 @@
 		savingAllocation = true;
 		try {
 			allocations = await trpc().economy.updateAllocation.mutate({
-				allocationId: editingAllocationId as any,
+				allocationId: editingAllocationId,
 				name: editingAllocationName,
 				percentage,
 			});
@@ -155,8 +159,6 @@
 
 	// --- /leilao sale fee (kill switch lives on the Configurações page, alongside Discoteca's) ---
 
-	// rate * 100 alone shows 0.07 as 7.000000000000001
-	const toPercent = (rate: number) => String(Math.round(rate * 10000) / 100);
 	let saleFeePercent = $state(toPercent(data.state.auctionSaleFeeRate));
 	let savingAuctionFee = $state(false);
 

@@ -6,17 +6,13 @@
 	import { toast } from '$lib/stores/toast.svelte';
 	import {
 		createGrid,
-		ModuleRegistry,
-		AllCommunityModule,
-		themeQuartz,
-		colorSchemeDark,
 		type GridApi,
 		type GridOptions,
 		type ICellRendererParams,
 		type IDatasource
 	} from 'ag-grid-community';
-
-	ModuleRegistry.registerModules([AllCommunityModule]);
+	import { gridTheme } from '$lib/grid';
+	import { debounced } from '$lib/debounced.svelte';
 
 	type SubcategoryRow = {
 		id: number;
@@ -28,6 +24,7 @@
 		imageUrl: string | null;
 		emoji: string | null;
 		rarityModifier: number;
+		cardCount: number;
 	};
 
 	let { data } = $props();
@@ -35,10 +32,11 @@
 	let gridDiv: HTMLDivElement;
 	let gridApi: GridApi<SubcategoryRow> | undefined;
 	let query = $state('');
+	const search = debounced(() => query);
 	let categoryFilter = $state<number | 'all'>('all');
 
 	$effect(() => {
-		query;
+		search.current;
 		categoryFilter;
 		gridApi?.purgeInfiniteCache();
 	});
@@ -85,15 +83,6 @@
 		}
 	}
 
-	const theme = themeQuartz.withPart(colorSchemeDark).withParams({
-		accentColor: 'var(--color-magenta)',
-		backgroundColor: 'var(--color-panel)',
-		foregroundColor: 'var(--color-ink)',
-		borderColor: 'var(--color-line)',
-		fontFamily: 'inherit',
-		wrapperBorderRadius: 16
-	});
-
 	const pageSize = 20;
 
 	const datasource: IDatasource = {
@@ -103,7 +92,7 @@
 				const result = await trpc().categories.subcategoriesPaged.query({
 					offset: params.startRow,
 					limit: params.endRow - params.startRow,
-					query: query || undefined,
+					query: search.current || undefined,
 					categoryId: categoryFilter === 'all' ? undefined : categoryFilter,
 					sortField: sort?.colId === 'name' || sort?.colId === 'rarityModifier' ? sort.colId : undefined,
 					sortDir: sort?.sort ?? undefined
@@ -117,7 +106,7 @@
 	};
 
 	const gridOptions: GridOptions<SubcategoryRow> = {
-		theme,
+		theme: gridTheme,
 		rowModelType: 'infinite',
 		datasource,
 		cacheBlockSize: pageSize,
@@ -177,7 +166,7 @@
 		dialogOpen = true;
 	}
 
-	async function openEdit(row: SubcategoryRow) {
+	function openEdit(row: SubcategoryRow) {
 		dialogMode = 'edit';
 		editId = row.id;
 		name = row.name;
@@ -190,55 +179,49 @@
 		dialogOpen = true;
 	}
 
+	let saving = $state(false);
 	async function save(e: SubmitEvent) {
 		e.preventDefault();
-		dialogOpen = false;
+		if (saving || categoryId === null) return;
+		saving = true;
 
 		if (dialogMode === 'create') {
-			if (categoryId === null) return;
 			try {
 				await trpc().categories.createSubcategory.mutate({ name, categoryId });
 				gridApi?.purgeInfiniteCache();
+				dialogOpen = false;
 				toast.success('Subcategoria criada');
 			} catch {
 				toast.error('Falha ao criar subcategoria');
+			} finally {
+				saving = false;
 			}
 			return;
 		}
 
-		if (editId === null || categoryId === null) return;
 		const tagList = tags
 			.split(',')
 			.map((t) => t.trim())
 			.filter(Boolean);
 		try {
+			if (editId === null) return;
 			await trpc().categories.updateSubcategory.mutate({
 				id: editId,
 				name,
 				categoryId,
 				tags: tagList,
 				isSecondary,
-				imageUrl: imageUrl || undefined,
-				emoji: emoji || undefined,
+				imageUrl: imageUrl || null,
+				emoji: emoji || null,
 				rarityModifier
 			});
-			const category = data.categories.find((c) => c.id === categoryId);
-			const rowNode = gridApi?.getRowNode(String(editId));
-			if (rowNode?.data)
-				rowNode.setData({
-					...rowNode.data,
-					name,
-					categoryId,
-					categoryName: category?.name ?? rowNode.data.categoryName,
-					tags: tagList,
-					isSecondary,
-					imageUrl: imageUrl || null,
-					emoji: emoji || null,
-					rarityModifier
-				});
+			gridApi?.refreshInfiniteCache();
+			dialogOpen = false;
 			toast.success('Subcategoria atualizada');
 		} catch {
 			toast.error('Falha ao atualizar subcategoria');
+		} finally {
+			saving = false;
 		}
 	}
 
@@ -345,7 +328,7 @@
 		{/if}
 		<div class="mt-2 flex justify-end gap-2">
 			<button type="button" class="btn btn-ghost" onclick={() => (dialogOpen = false)}>Cancelar</button>
-			<button type="submit" class="btn btn-default">Salvar</button>
+			<button type="submit" class="btn btn-default" disabled={saving}>Salvar</button>
 		</div>
 	</form>
 </Modal>

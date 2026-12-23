@@ -12,17 +12,6 @@
 	let query = $state('');
 	let results = $state<Result[]>([]);
 	let labels = $state<Record<number, string>>({});
-	let stringValue = $state<string[]>(selected.map(String));
-
-	// keeps the combobox's own value in sync with the bindable `selected` prop in both directions
-	$effect(() => {
-		const next = selected.map(String);
-		if (next.join(',') !== stringValue.join(',')) stringValue = next;
-	});
-	$effect(() => {
-		const next = stringValue.map(Number);
-		if (next.join(',') !== selected.join(',')) selected = next;
-	});
 
 	let debounceHandle: ReturnType<typeof setTimeout>;
 	$effect(() => {
@@ -33,7 +22,8 @@
 			return;
 		}
 		debounceHandle = setTimeout(async () => {
-			const rows = await trpc().categories.searchSubcategories.query({ query: q, limit: 20 });
+			const rows = await trpc().categories.searchSubcategories.query({ query: q, limit: 20 }).catch(() => []);
+			if (q !== query) return;
 			results = rows.filter((r) => r.id !== excludeId);
 			for (const r of rows) labels[r.id] = r.name;
 		}, 250);
@@ -47,7 +37,8 @@
 				.categories.subcategory.query({ id })
 				.then((row) => {
 					if (row) labels[id] = row.name;
-				});
+				})
+				.catch(() => {});
 		}
 	});
 
@@ -70,8 +61,8 @@
 		</div>
 	{/if}
 
-	<Combobox.Root type="multiple" bind:value={stringValue} items={results.map((r) => ({ value: String(r.id), label: r.name }))}>
-		<Combobox.Input bind:value={query} placeholder="Buscar subcategoria…" class="field" />
+	<Combobox.Root type="multiple" value={selected.map(String)} onValueChange={(value) => (selected = value.map(Number))} items={results.map((r) => ({ value: String(r.id), label: r.name }))}>
+		<Combobox.Input oninput={(e) => (query = e.currentTarget.value)} placeholder="Buscar subcategoria…" class="field" />
 		<Combobox.Portal>
 			<Combobox.Content class="menu-content max-h-60 overflow-y-auto" sideOffset={4}>
 				{#each results as r (r.id)}

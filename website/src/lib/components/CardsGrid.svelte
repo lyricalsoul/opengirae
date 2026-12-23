@@ -5,19 +5,15 @@
 	import SubcategoryPicker from '$lib/components/SubcategoryPicker.svelte';
 	import {
 		createGrid,
-		ModuleRegistry,
-		AllCommunityModule,
-		themeQuartz,
-		colorSchemeDark,
 		type GridApi,
 		type GridOptions,
 		type ICellRendererParams,
 		type IDatasource
 	} from 'ag-grid-community';
+	import { gridTheme } from '$lib/grid';
+	import { debounced } from '$lib/debounced.svelte';
 	import { trpc } from '$lib/trpc/client';
 	import { toast } from '$lib/stores/toast.svelte';
-
-	ModuleRegistry.registerModules([AllCommunityModule]);
 
 	type CardRow = {
 		id: number;
@@ -40,9 +36,10 @@
 	let gridDiv: HTMLDivElement;
 	let gridApi: GridApi<CardRow> | undefined;
 	let query = $state('');
+	const search = debounced(() => query);
 
 	$effect(() => {
-		query;
+		search.current;
 		gridApi?.purgeInfiniteCache();
 	});
 
@@ -107,15 +104,6 @@
 		}
 	}
 
-	const theme = themeQuartz.withPart(colorSchemeDark).withParams({
-		accentColor: 'var(--color-magenta)',
-		backgroundColor: 'var(--color-panel)',
-		foregroundColor: 'var(--color-ink)',
-		borderColor: 'var(--color-line)',
-		fontFamily: 'inherit',
-		wrapperBorderRadius: 16
-	});
-
 	const pageSize = 20;
 
 	const datasource: IDatasource = {
@@ -125,7 +113,7 @@
 				const result = await trpc().cards.list.query({
 					offset: params.startRow,
 					limit: params.endRow - params.startRow,
-					query: query || undefined,
+					query: search.current || undefined,
 					sortField: sort?.colId === 'name' || sort?.colId === 'rarityModifier' ? sort.colId : undefined,
 					sortDir: sort?.sort ?? undefined
 				});
@@ -138,7 +126,7 @@
 	};
 
 	const gridOptions: GridOptions<CardRow> = {
-		theme,
+		theme: gridTheme,
 		rowModelType: 'infinite',
 		datasource,
 		cacheBlockSize: pageSize,
@@ -150,7 +138,7 @@
 		defaultColDef: { sortable: true, filter: false, resizable: true },
 		columnDefs: [
 			{ headerName: '', cellRenderer: thumbnailCellRenderer, sortable: false, width: 60 },
-			{ headerName: 'ID', field: 'id', width: 70 },
+			{ headerName: 'ID', field: 'id', sortable: false, width: 70 },
 			{ headerName: 'Nome', field: 'name', flex: 2, minWidth: 180 },
 			{ headerName: 'Raridade', field: 'rarityName', cellRenderer: rarityCellRenderer, sortable: false, width: 130 },
 			{ headerName: 'Categoria', field: 'categoryName', sortable: false, width: 140 },
@@ -200,6 +188,7 @@
 	});
 
 	function openCreate() {
+		editRequest++;
 		formMode = 'create';
 		editId = null;
 		formName = '';
@@ -212,13 +201,19 @@
 		formDialogOpen = true;
 	}
 
+	let editRequest = 0;
 	async function openEdit(row: CardRow) {
-		formMode = 'edit';
-		editId = row.id;
-		formDialogOpen = true;
+		const request = ++editRequest;
 		try {
 			const full = await trpc().cards.get.query({ id: row.id });
-			if (!full) return;
+			// opening before this is in would show the last card's values, ready to be saved over this one
+			if (request !== editRequest) return;
+			if (!full) {
+				toast.error('Essa carta não existe mais');
+				return;
+			}
+			formMode = 'edit';
+			editId = row.id;
 			formName = full.name;
 			formImageUrl = full.imageUrl ?? '';
 			formRarityId = full.rarityId;
@@ -226,16 +221,17 @@
 			formCategoryId = full.categoryId;
 			formSubcategoryId = full.subcategoryId;
 			formSecondaryIds = full.secondarySubcategoryIds;
+			formDialogOpen = true;
 		} catch {
 			toast.error('Falha ao carregar carta');
-			formDialogOpen = false;
 		}
 	}
 
+	let saving = $state(false);
 	async function saveForm(e: SubmitEvent) {
 		e.preventDefault();
-		if (formRarityId === null || formSubcategoryId === null) return;
-		formDialogOpen = false;
+		if (saving || formRarityId === null || formSubcategoryId === null) return;
+		saving = true;
 
 		if (formMode === 'create') {
 			try {
@@ -247,15 +243,18 @@
 					secondarySubcategoryIds: formSecondaryIds
 				});
 				gridApi?.purgeInfiniteCache();
+				formDialogOpen = false;
 				toast.success('Carta criada');
 			} catch {
 				toast.error('Falha ao criar carta');
+			} finally {
+				saving = false;
 			}
 			return;
 		}
 
-		if (editId === null) return;
 		try {
+			if (editId === null) return;
 			await trpc().cards.update.mutate({
 				id: editId,
 				name: formName,
@@ -268,28 +267,15 @@
 				subcategoryId: formSubcategoryId,
 				secondarySubcategoryIds: formSecondaryIds
 			});
-			const rarity = rarities.find((r) => r.id === formRarityId);
-			const category = categories.find((c) => c.id === formCategoryId);
-			const subcategory = formSubcategories.find((s) => s.id === formSubcategoryId);
-			const rowNode = gridApi?.getRowNode(String(editId));
-			if (rowNode?.data) {
-				rowNode.setData({
-					...rowNode.data,
-					name: formName,
-					imageUrl: formImageUrl,
-					rarityModifier: formRarityModifier,
-					rarityName: rarity?.name ?? rowNode.data.rarityName,
-					rarityEmoji: rarity?.emoji ?? rowNode.data.rarityEmoji,
-					categoryName: category?.name ?? rowNode.data.categoryName,
-					subcategoryName: subcategory?.name ?? rowNode.data.subcategoryName
-				});
-			}
+			gridApi?.refreshInfiniteCache();
+			formDialogOpen = false;
 			toast.success('Carta atualizada');
 		} catch {
 			toast.error('Falha ao atualizar carta');
+		} finally {
+			saving = false;
 		}
 	}
-
 
 	let deleteDialogOpen = $state(false);
 	let deleteTarget = $state<CardRow | null>(null);
@@ -317,7 +303,6 @@
 			toast.error('Falha ao excluir carta');
 		}
 	}
-
 
 	let forceDeleteDialogOpen = $state(false);
 	let forceDeleteTarget = $state<CardRow | null>(null);
@@ -376,7 +361,7 @@
 		{/if}
 		<label class="text-ink-dim text-xs">
 			Categoria
-			<select bind:value={formCategoryId} class="field mt-1">
+			<select bind:value={formCategoryId} onchange={() => (formSubcategoryId = null)} class="field mt-1">
 				{#each categories as category (category.id)}
 					<option value={category.id}>{category.emoji} {category.name}</option>
 				{/each}
@@ -384,7 +369,7 @@
 		</label>
 		<label class="text-ink-dim text-xs">
 			Subcategoria principal
-			<select bind:value={formSubcategoryId} class="field mt-1">
+			<select bind:value={formSubcategoryId} class="field mt-1" required>
 				<option value={null} disabled>Selecione…</option>
 				{#each formSubcategories as sub (sub.id)}
 					<option value={sub.id}>{sub.name}</option>
@@ -399,7 +384,7 @@
 		</div>
 		<div class="mt-2 flex justify-end gap-2">
 			<button type="button" class="btn btn-ghost" onclick={() => (formDialogOpen = false)}>Cancelar</button>
-			<button type="submit" class="btn btn-default">Salvar</button>
+			<button type="submit" class="btn btn-default" disabled={saving}>Salvar</button>
 		</div>
 	</form>
 </Modal>
