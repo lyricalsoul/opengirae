@@ -30,6 +30,8 @@ packages/commandeer/commands/<category>/<name>.ts
   }
   static override async execute(ctx: IncomingCommand, args?) { ... }
   ```
+  **Add every new public command to a category in `CATEGORIES` (`main/commands.ts`)**: `/help` shows
+  only what is listed there, and `tests/help` fails if one is missing. Staff commands are added alone.
   Set `usage` on every command, not just ones with a literal `Uso:` string —
   it's the automatic fallback message.
 - **Guards**: declared per-command via `info.guards` (an array of guard
@@ -188,6 +190,9 @@ command's own `execute()` by calling the *same* `renderPage()` function the
 `@Page` handler calls, and the same `pageNavRow()` helper — don't hand-build
 page 0's button row separately.
 
+The handler receives `(arg, page, authorId, platform, chatId)`. Guards are **not** re-checked on a
+page click, so a page with staff-only content checks for itself (see `main/commands.ts`).
+
 Filters on top of pagination: `@girae/common/utilities/pageFilters`
 (`parseFilterArg`/`buildFilterArg`/`applyFilters`/`filterAdviceText`/
 `filterButtonsRow`) — see `cards/clc.ts` for the reference usage.
@@ -262,10 +267,10 @@ duplicating a workflow's logic behind a "button version."
   the caller's transaction). `executeTrade` and `executeMixedTrade` are thin
   `maybeTransaction` wrappers over it - change trade behaviour there, once. Same idea in
   `DiscotecaDB`: every "take N copies" path goes through the private `decrementEntry`.
-- **Any reply rendering a user-sized list (card/entry count) needs a cap** —
-  `/doar *`/`/doardisco *` are uncapped, so `/doacoes`/`/doacoesdisco` could
-  blow past Telegram's ~4096 char limit; grep `*LIST_LIMIT` for the existing
-  slice-and-`…e mais N` pattern before inventing another.
+- **Any reply rendering a user-sized list needs a page or a cap**: Telegram rejects text over 4096
+  chars and the user gets no answer at all (`/compare` and `/help` did this in prod). A list people
+  browse gets a `@Page` (`cards/compare.ts` pages two lists at once); a confirmation or the result of
+  a bulk action uses `capLines()` (`@girae/common/utilities/capLines`), which adds `…e mais N`.
 
 ## Testing: every new DB method and every command with real branching needs a test
 
