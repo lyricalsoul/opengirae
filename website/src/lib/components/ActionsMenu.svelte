@@ -1,13 +1,15 @@
+<script lang="ts" module>
+	export interface Action {
+		label: string;
+		onSelect: () => void;
+		danger?: boolean;
+	}
+</script>
+
 <script lang="ts">
 	import { DropdownMenu } from 'bits-ui';
 
-	let {
-		onEdit,
-		onDelete
-	}: {
-		onEdit: () => void;
-		onDelete: () => void;
-	} = $props();
+	let { actions }: { actions: Action[] } = $props();
 </script>
 
 <DropdownMenu.Root>
@@ -20,8 +22,9 @@
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Portal>
 		<DropdownMenu.Content class="menu-content" sideOffset={4} align="end">
-			<DropdownMenu.Item onSelect={onEdit} class="menu-item">Editar</DropdownMenu.Item>
-			<DropdownMenu.Item onSelect={onDelete} class="menu-item menu-item-danger">Excluir</DropdownMenu.Item>
+			{#each actions as { label, onSelect, danger } (label)}
+				<DropdownMenu.Item {onSelect} class={['menu-item', danger && 'menu-item-danger']}>{label}</DropdownMenu.Item>
+			{/each}
 		</DropdownMenu.Content>
 	</DropdownMenu.Portal>
 </DropdownMenu.Root>

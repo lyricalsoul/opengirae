@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, onDestroy, mount, unmount } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import DonationHistoryModal from '$lib/components/DonationHistoryModal.svelte';
 	import {
@@ -13,7 +13,7 @@
 	import { debounced } from '$lib/debounced.svelte';
 	import { trpc } from '$lib/trpc/client';
 	import { toast } from '$lib/stores/toast.svelte';
-	import UserActionsMenu from '$lib/components/UserActionsMenu.svelte';
+	import { actionsCell } from '$lib/actionsCell';
 
 	type UserRow = {
 		id: number;
@@ -128,35 +128,13 @@
 		return span;
 	}
 
-	class ActionsCellRenderer {
-		eGui!: HTMLDivElement;
-		instance?: object;
-
-		init(params: ICellRendererParams<UserRow>) {
-			this.eGui = document.createElement('div');
-			this.eGui.className = 'flex h-full items-center';
-			if (!params.data) return;
-			this.instance = mount(UserActionsMenu, {
-				target: this.eGui,
-				props: {
-					isBanned: params.data!.isBanned,
-					isAdmin: params.data!.isAdmin,
-					onBan: () => openBanDialog(params.data!.id),
-					onUnban: () => unban(params.data!.id),
-					onToggleAdmin: () => toggleAdmin(params.data!.id, params.data!.isAdmin),
-					onViewHistory: () => openHistory(params.data!.id, params.data!.displayName)
-				}
-			});
-		}
-
-		getGui() {
-			return this.eGui;
-		}
-
-		destroy() {
-			if (this.instance) unmount(this.instance);
-		}
-	}
+	const ActionsCell = actionsCell<UserRow>((row) => [
+		{ label: 'Ver histórico de doações', onSelect: () => openHistory(row.id, row.displayName) },
+		row.isBanned
+			? { label: 'Desbanir', onSelect: () => unban(row.id) }
+			: { label: 'Banir', onSelect: () => openBanDialog(row.id), danger: true },
+		{ label: row.isAdmin ? 'Remover admin' : 'Tornar admin', onSelect: () => toggleAdmin(row.id, row.isAdmin) }
+	]);
 
 	const pageSize = 20;
 	const sortableFields = ['displayName', 'coins', 'usedDraws', 'isBanned', 'isAdmin'] as const;
@@ -203,7 +181,7 @@
 			},
 			{ headerName: 'Banido', field: 'isBanned', cellRenderer: badgeCellRenderer, width: 110 },
 			{ headerName: 'Admin', field: 'isAdmin', cellRenderer: badgeCellRenderer, width: 110 },
-			{ headerName: '', cellRenderer: ActionsCellRenderer, sortable: false, width: 70 }
+			{ headerName: '', cellRenderer: ActionsCell, sortable: false, width: 70 }
 		]
 	};
 

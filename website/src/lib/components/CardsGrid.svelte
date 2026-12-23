@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { onMount, onDestroy, mount, unmount } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
 	import Modal from '$lib/components/Modal.svelte';
-	import CardActionsMenu from '$lib/components/CardActionsMenu.svelte';
+	import { actionsCell } from '$lib/actionsCell';
 	import SubcategoryPicker from '$lib/components/SubcategoryPicker.svelte';
 	import {
 		createGrid,
@@ -77,32 +77,11 @@
 		return span;
 	}
 
-	class ActionsCellRenderer {
-		eGui!: HTMLDivElement;
-		instance?: object;
-
-		init(params: ICellRendererParams<CardRow>) {
-			this.eGui = document.createElement('div');
-			this.eGui.className = 'flex h-full items-center';
-			if (!params.data) return;
-			this.instance = mount(CardActionsMenu, {
-				target: this.eGui,
-				props: {
-					onEdit: () => openEdit(params.data!),
-					onDelete: () => openDelete(params.data!),
-					onForceDelete: () => openForceDelete(params.data!)
-				}
-			});
-		}
-
-		getGui() {
-			return this.eGui;
-		}
-
-		destroy() {
-			if (this.instance) unmount(this.instance);
-		}
-	}
+	const ActionsCell = actionsCell<CardRow>((row) => [
+		{ label: 'Editar', onSelect: () => openEdit(row) },
+		{ label: 'Excluir', onSelect: () => openDelete(row) },
+		{ label: 'Forçar exclusão', onSelect: () => openForceDelete(row), danger: true }
+	]);
 
 	const pageSize = 20;
 
@@ -149,7 +128,7 @@
 				valueFormatter: (p) => `${p.value}%`,
 				width: 90
 			},
-			{ headerName: '', cellRenderer: ActionsCellRenderer, sortable: false, width: 70 }
+			{ headerName: '', cellRenderer: ActionsCell, sortable: false, width: 70 }
 		]
 	};
 

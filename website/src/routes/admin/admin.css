@@ -120,7 +120,7 @@ dialog::backdrop {
 	border-color: var(--color-magenta);
 }
 
-/* bits-ui DropdownMenu content/item, shared by UserActionsMenu and UserMenu */
+/* bits-ui DropdownMenu content/item, shared by ActionsMenu and UserMenu */
 .menu-content {
 	z-index: 50;
 	min-width: 10rem;

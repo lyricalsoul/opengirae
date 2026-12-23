@@ -3,7 +3,7 @@
 	import { toast } from '$lib/stores/toast.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import Modal from '$lib/components/Modal.svelte';
-	import ItemActionsMenu from '$lib/components/ItemActionsMenu.svelte';
+	import ActionsMenu from '$lib/components/ActionsMenu.svelte';
 
 	let { data } = $props();
 
@@ -116,6 +116,12 @@
 			toast.error('Falha ao excluir item');
 		}
 	}
+
+	const actionsOf = (item: Parameters<typeof openEdit>[0]) => [
+		{ label: 'Editar', onSelect: () => openEdit(item) },
+		{ label: item.isAvailable ? 'Ocultar' : 'Ativar', onSelect: () => toggleAvailable(item.id, item.isAvailable) },
+		{ label: 'Excluir', onSelect: () => openDelete(item), danger: true }
+	];
 </script>
 
 <h1 class="text-ink mb-6 text-2xl font-bold">Loja</h1>
@@ -157,12 +163,7 @@
 							{#if !item.isAvailable}· oculto{/if}
 						</p>
 					</div>
-					<ItemActionsMenu
-						isAvailable={item.isAvailable}
-						onEdit={() => openEdit(item)}
-						onToggleAvailable={() => toggleAvailable(item.id, item.isAvailable)}
-						onDelete={() => openDelete(item)}
-					/>
+					<ActionsMenu actions={actionsOf(item)} />
 				</div>
 			</div>
 		{/each}
@@ -184,12 +185,7 @@
 							{#if !item.isAvailable}· oculto{/if}
 						</p>
 					</div>
-					<ItemActionsMenu
-						isAvailable={item.isAvailable}
-						onEdit={() => openEdit(item)}
-						onToggleAvailable={() => toggleAvailable(item.id, item.isAvailable)}
-						onDelete={() => openDelete(item)}
-					/>
+					<ActionsMenu actions={actionsOf(item)} />
 				</div>
 			</div>
 		{/each}

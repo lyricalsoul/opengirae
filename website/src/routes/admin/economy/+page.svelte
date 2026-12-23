@@ -28,7 +28,7 @@
 		const rows = [
 			{ label: '/daily (dia normal)', base: data.baseRates.dailyBase },
 			...Object.entries(data.baseRates.cardDiscardRewards).map(([rarity, base]) => ({
-				label: `Descartar carta ${rarity}`,
+				label: `Descartar card ${rarity}`,
 				base
 			}))
 		];
@@ -164,7 +164,7 @@
 
 	async function saveAuctionFee() {
 		const percent = Number(saleFeePercent);
-		if (isNaN(percent) || percent < 0 || percent > 100) {
+		if (!saleFeePercent.trim() || isNaN(percent) || percent < 0 || percent > 100) {
 			toast.error('A taxa tem que ficar entre 0% e 100%');
 			return;
 		}

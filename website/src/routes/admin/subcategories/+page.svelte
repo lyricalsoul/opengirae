@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { onMount, onDestroy, mount, unmount } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
 	import Modal from '$lib/components/Modal.svelte';
-	import RowActionsMenu from '$lib/components/RowActionsMenu.svelte';
+	import { actionsCell } from '$lib/actionsCell';
 	import { trpc } from '$lib/trpc/client';
 	import { toast } from '$lib/stores/toast.svelte';
 	import {
@@ -57,31 +57,10 @@
 		return span;
 	}
 
-	class ActionsCellRenderer {
-		eGui!: HTMLDivElement;
-		instance?: object;
-
-		init(params: ICellRendererParams<SubcategoryRow>) {
-			this.eGui = document.createElement('div');
-			this.eGui.className = 'flex h-full items-center';
-			if (!params.data) return;
-			this.instance = mount(RowActionsMenu, {
-				target: this.eGui,
-				props: {
-					onEdit: () => openEdit(params.data!),
-					onDelete: () => openDelete(params.data!)
-				}
-			});
-		}
-
-		getGui() {
-			return this.eGui;
-		}
-
-		destroy() {
-			if (this.instance) unmount(this.instance);
-		}
-	}
+	const ActionsCell = actionsCell<SubcategoryRow>((row) => [
+		{ label: 'Editar', onSelect: () => openEdit(row) },
+		{ label: 'Excluir', onSelect: () => openDelete(row), danger: true }
+	]);
 
 	const pageSize = 20;
 
@@ -128,7 +107,7 @@
 				valueFormatter: (p) => `${p.value}%`,
 				width: 90
 			},
-			{ headerName: '', cellRenderer: ActionsCellRenderer, sortable: false, width: 70 }
+			{ headerName: '', cellRenderer: ActionsCell, sortable: false, width: 70 }
 		]
 	};
 
