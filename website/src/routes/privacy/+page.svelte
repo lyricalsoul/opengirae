@@ -4,7 +4,7 @@
 
 <main lang="en">
 	<h1>Privacy Policy</h1>
-	<p><strong>Last updated:</strong> July 22, 2026</p>
+	<p><strong>Last updated:</strong> December 23, 2026</p>
 	<p>This Privacy Policy explains what data Giraê (&quot;we,&quot; &quot;us,&quot; &quot;the bot,&quot; &quot;the platform&quot;) collects when you use our Telegram/Discord bot and related services, how we use it, and what choices you have.</p>
 	<p>Giraê is a card-collecting game bot. Playing requires interacting with it through Telegram or Discord, and some data collection is unavoidable to make the game work (tracking your cards, trades, currency, and similar gameplay state).</p>
 	<h2>1. Data We Collect</h2>
