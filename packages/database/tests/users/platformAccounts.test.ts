@@ -78,4 +78,19 @@ describe("UsersDB platform-account methods", () => {
     const stillNew = await UsersDB.getUserByPlatformAccount('telegram', platformId);
     expect(stillNew?.displayName).toBe("New Name");
   });
+
+  test("touchUsername remembers the language of each account, and an update without one keeps it", async () => {
+    const { id, platformId } = await fx.user({ displayName: "Speaker", platform: 'telegram' });
+    const saved = () => db.select({ language: linkedAccounts.language }).from(linkedAccounts).where(eq(linkedAccounts.userId, id)).then(rows => rows[0]?.language);
+    expect(await saved()).toBeNull();
+
+    await UsersDB.touchUsername('telegram', platformId, undefined, undefined, undefined, 'pt-br');
+    expect(await saved()).toBe('pt-br');
+    await UsersDB.touchUsername('telegram', platformId, undefined, "Speaker");
+    expect(await saved()).toBe('pt-br');
+    await UsersDB.touchUsername('telegram', platformId, undefined, "Speaker", undefined, 'en');
+    expect(await saved()).toBe('en');
+    await UsersDB.touchUsername('discord', platformId, undefined, undefined, undefined, 'fr');
+    expect(await saved()).toBe('en');
+  });
 });

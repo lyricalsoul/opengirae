@@ -81,6 +81,7 @@ export const linkedAccounts = pgTable("linked_accounts", {
   userId: integer().notNull().references(() => users.id),
   platform: text().notNull(), // 'telegram' | 'discord'
   platformId: text().notNull(),
+  language: text(), // as the platform reports it, like 'pt-br'
   createdAt: timestamp().notNull().defaultNow(),
 }, (t) => [
   unique().on(t.platform, t.platformId),

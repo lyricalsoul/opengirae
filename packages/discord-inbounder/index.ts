@@ -49,6 +49,7 @@ const bot = createBot({
       token: true,
       channelId: true,
       guildId: true,
+      locale: true,
       data: true,
       member: true,
       user: true,
@@ -101,7 +102,7 @@ const bot = createBot({
       }
       const chat: MessageChat = { id: interaction.channelId.toString(), title: '' }
 
-      UsersDB.touchUsername('discord', author.id, undefined, author.name, author.avatarUrl).catch(() => undefined)
+      UsersDB.touchUsername('discord', author.id, undefined, author.name, author.avatarUrl, interaction.locale).catch(() => undefined)
 
       if (interaction.type === InteractionTypes.ApplicationCommand) {
         if (!interaction.data?.name) return

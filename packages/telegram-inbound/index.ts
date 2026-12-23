@@ -72,7 +72,7 @@ tg.on('message', async (msg) => {
   }
 
   const authorId = msg.author.id.toString()
-  UsersDB.touchUsername('telegram', authorId, msg.author.username, msg.author.firstName).catch(() => undefined)
+  UsersDB.touchUsername('telegram', authorId, msg.author.username, msg.author.firstName, undefined, msg.author.language).catch(() => undefined)
 
   // most group messages are just people talking: nothing waits on them, so skip the file lookups and don't hold up the next update
   if (!content?.startsWith('/') && !(await hasPendingText(chat.id, authorId))) {

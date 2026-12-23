@@ -183,20 +183,25 @@ export class UsersDB {
       .then(rows => rows[0]);
   })
 
-  static touchUsername = maybeTransaction('touchUsername', async (client, platform: Platform, platformId: string, username: string | undefined, displayName?: string, avatarUrl?: string) => {
+  static touchUsername = maybeTransaction('touchUsername', async (client, platform: Platform, platformId: string, username: string | undefined, displayName?: string, avatarUrl?: string, language?: string) => {
     const set: Partial<typeof users.$inferInsert> = {};
     const changed = [];
     if (username) { set.username = username; changed.push(sql`${users.username} IS DISTINCT FROM ${username}`); }
     if (displayName) { set.displayName = displayName; changed.push(sql`${users.displayName} IS DISTINCT FROM ${displayName}`); }
     if (avatarUrl) { set.avatarUrl = avatarUrl; changed.push(sql`${users.avatarUrl} IS DISTINCT FROM ${avatarUrl}`); }
-    if (changed.length === 0) return;
+    if (changed.length === 0 && !language) return;
 
     const [link] = await client
-      .select({ userId: linkedAccounts.userId })
+      .select({ id: linkedAccounts.id, userId: linkedAccounts.userId, language: linkedAccounts.language })
       .from(linkedAccounts)
       .where(and(eq(linkedAccounts.platform, platform), eq(linkedAccounts.platformId, platformId)))
       .limit(1);
     if (!link) return;
+
+    if (language && language !== link.language) {
+      await client.update(linkedAccounts).set({ language }).where(eq(linkedAccounts.id, link.id));
+    }
+    if (changed.length === 0) return;
 
     await client
       .update(users)
