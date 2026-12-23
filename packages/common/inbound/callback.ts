@@ -1,4 +1,5 @@
 import type { StoredStep, Message, IncomingCommand, PendingResponse, Platform } from '../commands/types'
+import { repliesFor } from '../replies'
 import { rawClient, resumeQueue, quickViewQueue, pageQueue, commandQueue, responseQueue } from '../queue'
 
 const ackCallback = (platform: Platform, callbackQueryId: string, content: string) =>
@@ -85,14 +86,14 @@ export async function processCallback(
   const raw = await rawClient.hGet(redisKey, eventName)
 
   if (!raw) {
-    await ackCallback(platform, callbackQueryId, 'Essa ação expirou...')
+    await ackCallback(platform, callbackQueryId, (await repliesFor(platform, clickerUserId)).t.common.actionExpired)
     return
   }
 
   const step: StoredStep = JSON.parse(raw)
 
   if (step.restricted === 'author' && !step.authorIds.includes(clickerUserId)) {
-    await ackCallback(platform, callbackQueryId, 'Esse comando não é pra você...')
+    await ackCallback(platform, callbackQueryId, (await repliesFor(platform, clickerUserId)).t.common.notYourCommand)
     return
   }
 

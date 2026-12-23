@@ -13,7 +13,7 @@ that another process needs to see.
 | `@girae/common` | Shared types (`Message`, `IncomingCommand`, `PendingResponse`, ...), the `Command`/`CommandArgument`/`Subcommand`/`QuickView`/`Page` decorators, BullMQ queue definitions, the messaging API (`reply`, `awaitTextReply`, `awaitMultiPartyChoice`), logger, avatar refresh, Ditto (image-gen) client, Mistral client. Nothing platform-specific lives here. |
 | `@girae/database` | One `*DB` class per domain (`CardsDB`, `UsersDB`, `VanitiesDB`, `AuditDB`, `PromoDB`) in `packages/database/{name}.ts`, plus Drizzle schemas in `packages/database/schemas/`. See `03-commands.md`'s database conventions section. |
 | `@girae/services` | Home for third-party service integrations. `apple-music/` wraps `@syncfm/applemusic-api` (search, full-resource fetch, artwork URL resolution, cached/tagged preview-audio processing) for Discoteca (Phase 2+). `@girae/common`'s `mistral.ts` migrates here in a later, separate change. |
-| `@girae/i18n` | Player-facing texts in Portuguese and English. Written in `texts/**.pkl` (one small file per area), turned by `bun run i18n:build` into the committed `generated/<language>/`. `index.ts` has `fill` (placeholders), `plural` and `toLocale`. The language each player's app reports is saved on every message in `linked_accounts.language` (`UsersDB.touchUsername`); nothing reads it yet, the Mini App gets the same value from Telegram when it opens. |
+| `@girae/i18n` | Player-facing texts in Portuguese and English. Written in `texts/**.pkl` (one small file per area), turned by `bun run i18n:build` into the committed `generated/<language>/`. `index.ts` has `fill` (placeholders), `plural` and `toLocale`. The language each player's app reports is saved on every message in `linked_accounts.language` (`UsersDB.touchUsername`), and `users.language` holds the `/idioma` choice, which wins. `UsersDB.getLocale` resolves both; `@girae/common/replies` gives the reply texts (see `03-commands.md`). |
 | `@girae/telegram-inbound` | Long-polls (or webhooks) Telegram via `telegramsjs`, normalizes an incoming Telegram message into the platform-agnostic `Message` shape, and pushes it onto `commandQueue`. Also handles Telegram-only quirks (topic/thread reply detection, `@othertbot` mention stripping, avatar refresh throttling). |
 | `@girae/discord-inbounder` | Same job for Discord, via `discordeno`. Discord commands are real slash commands (registered every time it starts, and by the staff's `/sync`), not free-text `/name` parsing — see `packages/commandeer/services/discordCommands.ts`. |
 | `@girae/commandeer` | The actual command engine: loads every file under `commands/{all,isAdmin}/`, resolves `@CommandArgument`s, runs guards, dispatches to the matching `Command`/`@Subcommand`/`@QuickView`/`@Page` handler, and (for `useWorkflow: true` commands) launches a DBOS workflow. Pushes replies onto `responseQueue`. Also loads `hooks/*.ts` the same way (see "Hooks" below) and emits domain events (`cards:new`) from inside command bodies. |
@@ -95,7 +95,7 @@ file imports may open a connection or a listener at import time either: the repl
 - **The player guide** (`/guia`) has one file per section in `packages/i18n/texts/guide/`, all of the type in
   `types/Guide.pkl`; the order is in `website/src/lib/guide.ts`. Its numbers are placeholders filled from the constants the
   bot runs on (`packages/database/constants.ts`, `auctionRules.ts`), so changing a constant updates the page. What the
-  database holds (copies for a cativeiro, the 10% sale fee) is written by hand, as are the bot messages in the examples: change
+  database holds (copies for a cativeiro, the 10% sale fee) is written by hand, as are the bot messages in the examples (one `text` per language once that command's replies are translated): change
   a rule or one of those messages and the guide needs the same change. A test fails when it mentions a command that doesn't exist.
 - **Every public page renders `<Meta title description preview />`** (`lib/Meta.svelte`): title, description, language links
   and the tags link previews read. The images are drawn by `bun scripts/previews.ts` into `static/previews/`, one per page
@@ -105,8 +105,9 @@ file imports may open a connection or a listener at import time either: the repl
   reader lands on the Portuguese page. A new public page goes under `routes/[[lang=lang]]/`.
 - **Mini App texts** are in `packages/i18n/texts/app/`, one file per tab plus `common.pkl`. A component imports
   `{ t, fill, num, coins, pick }` from `$lib/app/texts` and reads `t.store.title`; numbers go through `num` or `coins`.
-  `texts.test.ts` fails when a component has text of its own. The language is the one Telegram reports in the launch data,
-  read once in the browser (the server only renders the spinner), or the browser's outside Telegram. Names from the
+  `texts.test.ts` fails when a component has text of its own. The language is the `/idioma` choice, which the layout asks for
+  before drawing any tab, then what Telegram reports, then the browser's. `t` and `locale` change at that moment, so read them inside
+  components and functions, never in a module-level constant. Names from the
   database (cards, collections, categories, store items) are shown as they are; rarities are translated in `cards.pkl`.
 - **The admin is in Portuguese only**, written in its components.
 - **Type-checking the website**: `bun run check`. The website stays on TypeScript 6 because

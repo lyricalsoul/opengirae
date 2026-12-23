@@ -1,0 +1,21 @@
+// What more than one command says.
+import "../../types/Text.pkl"
+
+usage = new Text.Text { pt = "Uso: `{usage}`"; en = "Usage: `{usage}`" }
+page = new Text.Text { pt = "Página `{page}` de **{total}**"; en = "Page `{page}` of **{total}**" }
+collectionCompleted = new Text.Text {
+  pt = "🎉 Você completou a coleção **{name}**!"
+  en = "🎉 You completed the **{name}** collection!"
+}
+alreadyDrawing = new Text.Text {
+  pt = "Você já está girando. Aguarde a mensagem com o resultado. 🎰"
+  en = "You're already drawing. Wait for the message with the result. 🎰"
+}
+banned = new Text.Text { pt = "Você está banido de usar a Giraê."; en = "You're banned from using Giraê." }
+joinChannel = new Text.Text {
+  pt = "Você precisa entrar no nosso canal de suporte @canalgirae para usar a bot! [Entre e tente novamente](https://t.me/canalgirae). 📢"
+  en = "You need to join our support channel, @canalgirae, to use the bot! [Join it and try again](https://t.me/canalgirae). 📢"
+}
+actionExpired = new Text.Text { pt = "Essa ação expirou..."; en = "This action has expired..." }
+notYourCommand = new Text.Text { pt = "Esse comando não é pra você..."; en = "This command isn't for you..." }
+notYourAction = new Text.Text { pt = "Essa ação não é sua! 😅"; en = "This isn't yours to press! 😅" }

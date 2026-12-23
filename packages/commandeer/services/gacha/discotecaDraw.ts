@@ -6,13 +6,13 @@ import { DRAW_TIMEOUT_SECONDS } from '@girae/database/constants'
 import { reply, buildInteractiveButtons } from '@girae/common/dbos/messaging'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
+import { repliesIn } from '@girae/common/replies'
 import { TYPE_EMOJI } from '../../commands/discoteca/disco'
 import { updateGirarStep } from './girarClaim'
 import { outOfDrawsMessage } from './outOfDraws'
 import type { IncomingCommand } from '@girae/common/commands/types'
 
 const GENRE_SELECTED_EVENT = 'discotecaGenreSelected'
-const SELECTION_EXPIRED_MESSAGE = '⏱ Sua seleção expirou. Use /girar novamente.'
 const GENRES_PER_TYPE = 3
 
 interface DiscotecaGenreOption {
@@ -28,6 +28,8 @@ export async function runDiscotecaDraw(
   chatId: string,
   messageId: string | undefined,
 ): Promise<void> {
+  const say = repliesIn(ctx.locale)
+  const { t } = say
   const [albumPool, singlePool] = await Promise.all([
     GachaLogic.getDiscotecaSubcategoriesForDraw(true),
     GachaLogic.getDiscotecaSubcategoriesForDraw(false),
@@ -37,12 +39,12 @@ export async function runDiscotecaDraw(
   const singleGenres = GachaLogic.selectSubcategories(singlePool, GENRES_PER_TYPE, user.luckModifier)
 
   if (albumGenres.length === 0 && singleGenres.length === 0) {
-    await reply(ctx, { content: 'Não há álbuns ou singles catalogados para girar ainda.', editMessageId: messageId })
+    await reply(ctx, { content: t.girar.discoteca.empty, editMessageId: messageId })
     return
   }
 
   if (!(await UsersDB.consumeDraw(user.id))) {
-    await reply(ctx, outOfDrawsMessage())
+    await reply(ctx, outOfDrawsMessage(say))
     return
   }
 
@@ -59,7 +61,7 @@ export async function runDiscotecaDraw(
     rows.push(cols)
   }
 
-  const genreContent = `💽 Escolha um gênero da Discoteca:`
+  const genreContent = t.girar.discoteca.pickGenre
 
   await reply(ctx, {
     content: genreContent,
@@ -76,7 +78,7 @@ export async function runDiscotecaDraw(
 
   const genreSelection = await DBOS.recv<{ value: number, messageId?: string }>(GENRE_SELECTED_EVENT, DRAW_TIMEOUT_SECONDS)
   if (!genreSelection?.value) {
-    await reply(ctx, SELECTION_EXPIRED_MESSAGE)
+    await reply(ctx, t.girar.expired)
     return
   }
   const subcategoryId = genreSelection.value
@@ -88,7 +90,7 @@ export async function runDiscotecaDraw(
   const drawnEntry = GachaLogic.selectCard(entryPool, user.luckModifier)
 
   if (!drawnEntry) {
-    await reply(ctx, { content: 'Não tinha nenhum álbum ou single nesse gênero... menos um giro pra você...', editMessageId: resultMessageId })
+    await reply(ctx, { content: t.girar.discoteca.noEntries, editMessageId: resultMessageId })
     return
   }
 
@@ -101,7 +103,7 @@ export async function runDiscotecaDraw(
   const typeEmoji = TYPE_EMOJI[details.type]
   const photoUrl = details.type === 'album' ? (details.animatedArtworkUrl ?? details.artworkUrl) : details.artworkUrl
 
-  const text = `🎰 Parabéns, você ganhou e vai levar:
+  const text = `${t.girar.won}
 
 ${details.rarityEmoji} \`${details.id}\`. **${escapeMarkdown(details.name)}**
 ${typeEmoji} _${escapeMarkdown(details.artistName)}_ — ${escapeMarkdown(chosenGenre?.name ?? '')}

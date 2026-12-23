@@ -17,6 +17,10 @@ export default {
       "usage": "/link [code]",
       "subs": {}
     },
+    "idioma": {
+      "description": "Picks the language the bot speaks with you",
+      "subs": {}
+    },
     "ping": {
       "description": "Checks whether the bot is online",
       "usage": "/ping",

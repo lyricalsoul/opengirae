@@ -11,6 +11,8 @@ import { REVIEW_CHAT_ID, REVIEW_THREAD_ID } from '../cards/upload'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import GirarCommand from './girar'
 import { TRADES } from '../../services/trade/kinds'
+import { fill } from '@girae/i18n'
+import { repliesIn } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
 
 const CATIVEIRO_CANCEL_EVENT = 'clear:cativeiroCancel'
@@ -25,6 +27,7 @@ export default class ClearCommand extends Command {
 
   @DBOS.workflow()
   static override async execute(ctx: IncomingCommand) {
+    const { t } = repliesIn(ctx.locale)
     // must match girarClaim.ts's claimKey - was pointing at a dead namespace nothing wrote to
     const lockKey = `girar:active:${ctx.message.author.id}:${ctx.message.chat.id}`;
     const existingLock = await rawClient.get(lockKey);
@@ -44,14 +47,14 @@ export default class ClearCommand extends Command {
         } catch (e) { }
       }
 
-      await reply(ctx, "✅ Seu giro pendente foi cancelado com sucesso.");
+      await reply(ctx, t.clear.drawCancelled);
       return;
     }
 
     let cancelledTrade = false;
     for (const trade of TRADES) cancelledTrade = await trade.cancel(ctx.message.author.id) || cancelledTrade;
     if (cancelledTrade) {
-      await reply(ctx, "✅ Sua troca pendente foi cancelada com sucesso.");
+      await reply(ctx, t.clear.tradeCancelled);
       return;
     }
 
@@ -59,29 +62,29 @@ export default class ClearCommand extends Command {
     const pendingSubmission = user ? await CardsDB.getPendingCativeiroSubmissionForUser(user.id) : undefined;
 
     if (!pendingSubmission) {
-      await reply(ctx, "Você não tem nenhum giro, troca ou upload pendente.");
+      await reply(ctx, t.clear.nothingPending);
       return;
     }
 
     const card = await CardsDB.getCardWithDetails(pendingSubmission.cardId);
     const messageId = await reply(ctx, {
-      content: `Você tem uma personalização pendente para o card ${card?.rarityEmoji ?? ''} \`${pendingSubmission.cardId}\`. **${escapeMarkdown(card?.name ?? '?')}**. Quer cancelá-la?`,
+      content: fill(t.clear.ask, { card: `${card?.rarityEmoji ?? ''} \`${pendingSubmission.cardId}\`. **${escapeMarkdown(card?.name ?? '?')}**` }),
       eventName: CATIVEIRO_CANCEL_EVENT,
       restricted: 'author',
-      options: [{ title: '✅ Sim, cancelar', data: true }, { title: '❌ Não', data: false }],
+      options: [{ title: t.clear.yes, data: true }, { title: t.clear.no, data: false }],
     });
 
     const selection = await recvPrompt<{ value: boolean, messageId?: string }>(CATIVEIRO_CANCEL_EVENT);
     const confirmedMessageId = selection?.messageId ?? messageId;
 
     if (!selection?.value) {
-      if (confirmedMessageId) await reply(ctx, { content: '❌ Ok, mantendo sua submissão pendente.', editMessageId: confirmedMessageId });
+      if (confirmedMessageId) await reply(ctx, { content: t.clear.kept, editMessageId: confirmedMessageId });
       return;
     }
 
     const result = await CardsDB.cancelCativeiroSubmission(pendingSubmission.id, user!.id);
     if (!result.ok) {
-      await reply(ctx, { content: '⚠️ Essa submissão já foi revisada.', editMessageId: confirmedMessageId });
+      await reply(ctx, { content: t.clear.alreadyReviewed, editMessageId: confirmedMessageId });
       return;
     }
 
@@ -94,6 +97,6 @@ export default class ClearCommand extends Command {
       isVideo: submission.mediaType === 'video',
     });
 
-    await reply(ctx, { content: '✅ Sua submissão pendente foi cancelada.', editMessageId: confirmedMessageId });
+    await reply(ctx, { content: t.clear.submissionCancelled, editMessageId: confirmedMessageId });
   }
 }

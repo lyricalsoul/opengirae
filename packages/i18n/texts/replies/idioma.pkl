@@ -1,0 +1,11 @@
+// /idioma
+import "../../types/Text.pkl"
+
+current = new Text.Text {
+  pt = "🌐 A Giraê fala **português** com você. Escolha outro idioma se preferir:"
+  en = "🌐 Giraê speaks **English** with you. Pick another language if you like:"
+}
+note = new Text.Text {
+  pt = "Os nomes dos cards e das coleções não mudam."
+  en = "Some commands still answer in Portuguese while we translate them. Card and collection names stay the same."
+}

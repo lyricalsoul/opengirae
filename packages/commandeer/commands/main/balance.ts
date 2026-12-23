@@ -4,6 +4,8 @@ import { UsersDB } from '@girae/database/users'
 import { CardsDB } from '@girae/database/cards'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { fill } from '@girae/i18n'
+import { repliesIn } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
 
 export default class BalanceCommand extends Command {
@@ -20,13 +22,8 @@ export default class BalanceCommand extends Command {
     }
 
     const cardsCount = await CardsDB.getUserCardsCount(user.id)
-    const formatter = new Intl.NumberFormat('pt-BR')
 
-    const text = `🏧 Finanças de **${escapeMarkdown(ctx.message.author.name)}**
-
-💴 **Moedas**: \`${formatter.format(user.coins)}\`
-🃏 **Cartas**: \`${formatter.format(cardsCount)}\``
-
-    await reply(ctx, text)
+    const { t, num } = repliesIn(ctx.locale)
+    await reply(ctx, fill(t.money.balance, { name: escapeMarkdown(ctx.message.author.name), coins: num(user.coins), cards: num(cardsCount) }))
   }
 }

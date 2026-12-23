@@ -5,7 +5,7 @@ import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
 import { calculateCardDiscardReward } from '@girae/database/constants'
 import { reply, recvPrompt } from '@girae/common/dbos/messaging'
-import { MAX_IDS, TOO_MANY_IDS, parseIdQuantities, splitByOwned } from '../../services/commandArguments'
+import { MAX_IDS, tooManyIds, parseIdQuantities, splitByOwned } from '../../services/commandArguments'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { commandText } from '../../services/commandText'
@@ -26,7 +26,7 @@ export default class DelCommand extends Command {
     const tokens = args.ids.split(/\s+/).filter(Boolean)
 
     if (tokens.length > MAX_IDS) {
-      await reply(ctx, TOO_MANY_IDS)
+      await reply(ctx, tooManyIds())
       return
     }
 

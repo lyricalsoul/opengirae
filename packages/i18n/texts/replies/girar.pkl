@@ -1,0 +1,71 @@
+// /girar, /girarauto and the Discoteca draw.
+import "../../types/Text.pkl"
+
+alreadyBatch = new Text.Text {
+  pt = "Você já está girando em lote. Aguarde a mensagem com o resumo. 🎰"
+  en = "You're already drawing a batch. Wait for the message with the summary. 🎰"
+}
+welcome = new Text.Text {
+  pt = "🎲 Olá, **{name}**! Bem-vindo de volta. Pronto para girar?\n🎨 Você tem **{left}** de **{max}** giros restantes.\n\n🕹 Escolha uma categoria:"
+  en = "🎲 Hi, **{name}**! Welcome back. Ready to draw?\n🎨 You have **{left}** of **{max}** draws left.\n\n🕹 Pick a category:"
+}
+expired = new Text.Text {
+  pt = "⏱ Sua seleção expirou. Use /girar novamente."
+  en = "⏱ Your selection expired. Use /girar again."
+}
+noCollections = new Text.Text {
+  pt = "Nenhuma subcategoria disponível nesta categoria!"
+  en = "There are no collections available in this category!"
+}
+pickCollection = new Text.Text {
+  pt = "🎰 Escolha uma coleção de **{category}**:"
+  en = "🎰 Pick a collection from **{category}**:"
+}
+noCards = new Text.Text {
+  pt = "Não tinha nenhum card nessa categoria... menos um giro pra você..."
+  en = "There were no cards in that category... one less draw for you..."
+}
+unknownCollection = new Text.Text { pt = "Desconhecida"; en = "Unknown" }
+won = new Text.Text {
+  pt = "🎰 Parabéns, você ganhou e vai levar:"
+  en = "🎰 Congratulations, you won and get to keep:"
+}
+noCategories = new Text.Text {
+  pt = "Não há categorias disponíveis para girar no momento."
+  en = "There are no categories to draw from right now."
+}
+outOfDraws = new Text.Text {
+  pt = "Ah... sinto muito, mas você já girou os cards que podia por agora. 😣\nVocê receberá mais giros **{when}**."
+  en = "Ah... I'm so sorry, but you've used all your draws for now. 😣\nYou'll get more **{when}**."
+}
+nothingDrawn = new Text.Text {
+  pt = "Nenhum card foi sorteado dessa vez... tente novamente mais tarde. 😔"
+  en = "No cards came out this time... try again later. 😔"
+}
+summary = new Text.Plural {
+  one { pt = "🎲 Você usou **{count}** giro! Aqui está o que você ganhou:"; en = "🎲 You used **{count}** draw! Here's what you won:" }
+  other { pt = "🎲 Você usou **{count}** giros! Aqui está o que você ganhou:"; en = "🎲 You used **{count}** draws! Here's what you won:" }
+}
+categoryUnavailable = new Text.Text {
+  pt = "Essa categoria não está disponível para girar no momento."
+  en = "You can't draw from that category right now."
+}
+noFavorites = new Text.Text {
+  pt = "Você ainda não marcou nenhuma coleção como favorita. Use `/quero id ou nome` ou marque pelo site (`/cols`) antes de usar `/girarauto`."
+  en = "You haven't picked a favorite collection yet. Use `/quero ID or name` or pick one in the web app (`/cols`) before using `/girarauto`."
+}
+favoritesUnavailable = new Text.Text {
+  pt = "Suas coleções favoritas estão em categorias indisponíveis no momento. Marque outras com `/quero` antes de usar `/girarauto`."
+  en = "Your favorite collections are in categories that aren't available right now. Pick others with `/quero` before using `/girarauto`."
+}
+discoteca = new Dynamic {
+  empty = new Text.Text {
+    pt = "Não há álbuns ou singles catalogados para girar ainda."
+    en = "There are no albums or singles to draw yet."
+  }
+  pickGenre = new Text.Text { pt = "💽 Escolha um gênero da Discoteca:"; en = "💽 Pick a genre from the Discoteca:" }
+  noEntries = new Text.Text {
+    pt = "Não tinha nenhum álbum ou single nesse gênero... menos um giro pra você..."
+    en = "There were no albums or singles in that genre... one less draw for you..."
+  }
+}

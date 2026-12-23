@@ -12,12 +12,12 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { outOfDrawsMessage } from '../../services/gacha/outOfDraws'
 import { claimGirar, getGirarActive, updateGirarStep, releaseGirar } from '../../services/gacha/girarClaim'
-import { buildBulkDrawSummary, renderBulkDrawSummaryPage, cacheBulkDrawSummary, loadBulkDrawSummary } from '../../services/gacha/bulkDrawSummary'
+import { buildBulkDrawSummary, renderBulkDrawSummaryPage, cacheBulkDrawSummary, completionLines, loadBulkDrawSummary } from '../../services/gacha/bulkDrawSummary'
 import { runDiscotecaDraw } from '../../services/gacha/discotecaDraw'
 import { emitCardsNew } from '../../loaders/hooks'
+import { fill } from '@girae/i18n'
+import { repliesIn } from '@girae/common/replies'
 import { commandText, subText } from '../../services/commandText'
-
-const SELECTION_EXPIRED_MESSAGE = '⏱ Sua seleção expirou. Use /girar novamente.'
 
 export default class GirarCommand extends Command {
   static override info = {
@@ -34,6 +34,8 @@ export default class GirarCommand extends Command {
 
   @DBOS.workflow()
   static override async execute(ctx: IncomingCommand) {
+    const say = repliesIn(ctx.locale);
+    const { t } = say;
     const authorId = ctx.message.author.id;
     const chatId = ctx.message.chat.id;
 
@@ -41,7 +43,7 @@ export default class GirarCommand extends Command {
     if (!claimed) {
       const existing = await getGirarActive(authorId, chatId);
       if (existing?.kind === 'batch') {
-        await reply(ctx, 'Você já está girando em lote. Aguarde a mensagem com o resumo. 🎰');
+        await reply(ctx, t.girar.alreadyBatch);
         return;
       }
       if (existing?.step) {
@@ -60,7 +62,7 @@ export default class GirarCommand extends Command {
     }
 
     if (user.usedDraws >= user.maxDraws) {
-      await reply(ctx, outOfDrawsMessage());
+      await reply(ctx, outOfDrawsMessage(say));
       await releaseGirar(authorId, chatId, ctx.workflowIDToBeAssigned);
       return;
     }
@@ -76,7 +78,11 @@ export default class GirarCommand extends Command {
         ...(discotecaEnabled ? [{ title: '💽 Discoteca', data: GirarCommand.DISCOTECA_CATEGORY_ID }] : []),
       ]
       const categoryRows = [...Array(Math.ceil(categories.length / 2)).fill(2), ...(discotecaEnabled ? [1] : [])]
-      const categoryContent = `🎲 Olá, **${mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name)}**! Bem-vindo de volta. Pronto para girar?\n🎨 Você tem **${remainingDraws}** de **${user.maxDraws}** giros restantes.\n\n🕹 Escolha uma categoria:`
+      const categoryContent = fill(t.girar.welcome, {
+        name: mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name),
+        left: remainingDraws,
+        max: user.maxDraws,
+      })
 
       await reply(ctx, {
         content: categoryContent,
@@ -92,7 +98,7 @@ export default class GirarCommand extends Command {
 
       const categorySelection = await DBOS.recv<{ value: number, messageId?: string }>(GirarCommand.CATEGORY_SELECTED_EVENT, DRAW_TIMEOUT_SECONDS)
       if (!categorySelection?.value) {
-        await reply(ctx, SELECTION_EXPIRED_MESSAGE)
+        await reply(ctx, t.girar.expired)
         return
       }
       const categoryId = categorySelection.value
@@ -114,13 +120,13 @@ export default class GirarCommand extends Command {
       );
 
       if (selectedSubcategories.length === 0) {
-        await reply(ctx, "Nenhuma subcategoria disponível nesta categoria!");
+        await reply(ctx, t.girar.noCollections);
         return;
       }
 
       // spent before the options are shown, so an expired prompt can't be used to reroll
       if (!(await UsersDB.consumeDraw(user.id))) {
-        await reply(ctx, outOfDrawsMessage())
+        await reply(ctx, outOfDrawsMessage(say))
         return
       }
 
@@ -130,7 +136,7 @@ export default class GirarCommand extends Command {
 
       const subcategoryOptions = selectedSubcategories.map((c, i) => ({ title: GirarCommand.NUMBER_EMOJIS[i] ?? `${i + 1}.`, data: c.id }))
       const subcategoryRows = Array(Math.ceil(selectedSubcategories.length / 2)).fill(2)
-      const subcategoryContent = `🎰 Escolha uma coleção de **${escapeMarkdown(category.name)}**:\n\n${subcategoryList}`
+      const subcategoryContent = `${fill(t.girar.pickCollection, { category: escapeMarkdown(category.name) })}\n\n${subcategoryList}`
 
       await reply(ctx, {
         content: subcategoryContent,
@@ -147,7 +153,7 @@ export default class GirarCommand extends Command {
 
       const subcategorySelection = await DBOS.recv<{ value: number, messageId?: string }>(GirarCommand.SUBCATEGORY_SELECTED_EVENT, DRAW_TIMEOUT_SECONDS)
       if (!subcategorySelection?.value) {
-        await reply(ctx, SELECTION_EXPIRED_MESSAGE)
+        await reply(ctx, t.girar.expired)
         return
       }
       const subcategoryId = subcategorySelection.value
@@ -157,7 +163,7 @@ export default class GirarCommand extends Command {
       const drawnCard = GachaLogic.selectCard(cardPool, user.luckModifier);
 
       if (!drawnCard) {
-        await reply(ctx, "Não tinha nenhum card nessa categoria... menos um giro pra você...");
+        await reply(ctx, t.girar.noCards);
         return;
       }
 
@@ -169,18 +175,17 @@ export default class GirarCommand extends Command {
         CardsDB.getSecondarySubcategoryNames(drawnCard.id),
       ]);
 
-      const subcategoryName = cardDetails?.subcategoryName ?? 'Desconhecida';
+      const subcategoryName = cardDetails?.subcategoryName ?? t.girar.unknownCollection;
       const count = userCard?.count ?? 1;
       const subcategoryNames = [subcategoryName, ...tags].map(escapeMarkdown).join(' / ');
-      const completionLines = (userCard?.completedSubcategories ?? [])
-        .map(c => `🎉 Você completou a coleção **${escapeMarkdown(c.subcategoryName)}**!`).join('\n');
+      const completed = completionLines(say, userCard?.completedSubcategories ?? []);
 
-      const text = `🎰 Parabéns, você ganhou e vai levar:
+      const text = `${t.girar.won}
 
 ${drawnCard.rarityEmoji} \`${drawnCard.id}\`. **${escapeMarkdown(drawnCard.name)}**
 ${category.emoji} _${subcategoryNames}_
 
-👾 \`${user.id}\`. ${mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name)} (\`${count}x\`)${completionLines ? `\n\n${completionLines}` : ''}`;
+👾 \`${user.id}\`. ${mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name)} (\`${count}x\`)${completed ? `\n\n${completed}` : ''}`;
 
       await reply(ctx, {
         content: text,
@@ -198,19 +203,21 @@ ${category.emoji} _${subcategoryNames}_
 
   @Subcommand({ name: '*', description: subText('girar', '*') })
   static async all(ctx: IncomingCommand) {
+    const say = repliesIn(ctx.locale);
+    const { t } = say;
     const authorId = ctx.message.author.id;
     const chatId = ctx.message.chat.id;
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, authorId);
     if (!user) return;
 
     if (user.usedDraws >= user.maxDraws) {
-      await reply(ctx, outOfDrawsMessage());
+      await reply(ctx, outOfDrawsMessage(say));
       return;
     }
 
     const claimed = await claimGirar(authorId, chatId, { workflowID: ctx.workflowIDToBeAssigned, kind: 'batch' });
     if (!claimed) {
-      await reply(ctx, 'Você já está girando. Aguarde a mensagem com o resultado. 🎰');
+      await reply(ctx, t.common.alreadyDrawing);
       return;
     }
 
@@ -218,14 +225,14 @@ ${category.emoji} _${subcategoryNames}_
       const drawCount = user.maxDraws - user.usedDraws;
       const categories = (await CardsDB.getCategories()).filter(c => !c.isHidden);
       if (categories.length === 0) {
-        await reply(ctx, 'Não há categorias disponíveis para girar no momento.');
+        await reply(ctx, t.girar.noCategories);
         return;
       }
 
       const categoryOrder = Array.from({ length: drawCount }, () => categories[Math.floor(Math.random() * categories.length)]!.id);
       const incomeInflationRate = await EconomyDB.getIncomeInflationRate();
       const { draws, countsByCard } = await GachaLogic.runBulkDraws(user.id, categoryOrder, user.luckModifier, incomeInflationRate);
-      const summary = await buildBulkDrawSummary(draws, { splitFavorites: false });
+      const summary = await buildBulkDrawSummary(draws, say, { splitFavorites: false });
 
       if (draws.length === 0) {
         await reply(ctx, summary.header);
@@ -235,13 +242,12 @@ ${category.emoji} _${subcategoryNames}_
       const runId = ctx.workflowIDToBeAssigned;
       await cacheBulkDrawSummary(runId, summary);
 
-      const completionLines = countsByCard.flatMap(c => c.completedSubcategories ?? [])
-        .map(c => `🎉 Você completou a coleção **${escapeMarkdown(c.subcategoryName)}**!`).join('\n');
+      const completed = completionLines(say, countsByCard.flatMap(c => c.completedSubcategories ?? []));
 
       const firstPage = renderBulkDrawSummaryPage(summary, 0);
       const navRow = pageNavRow('girarall', runId, 0, firstPage.hasNext, firstPage.totalPages);
       await reply(ctx, {
-        content: completionLines ? `${firstPage.content}\n\n${completionLines}` : firstPage.content,
+        content: completed ? `${firstPage.content}\n\n${completed}` : firstPage.content,
         photoUrl: firstPage.photoUrl,
         buttonRows: navRow.length ? [navRow] : undefined,
       });

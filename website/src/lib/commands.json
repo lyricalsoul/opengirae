@@ -555,6 +555,15 @@
         "subs": []
       },
       {
+        "name": "idioma",
+        "aliases": [
+          "language",
+          "lingua",
+          "língua"
+        ],
+        "subs": []
+      },
+      {
         "name": "ping",
         "aliases": [
           "pong"

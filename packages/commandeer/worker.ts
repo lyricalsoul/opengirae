@@ -7,6 +7,7 @@ import { info, error } from '@girae/common/logger'
 import { findQuickView, findPage } from './loaders/commands'
 import type { PendingResponse, Platform } from '@girae/common/commands/types'
 import { listenForReplies, pageNavSteps, reply, responseJobOptions } from '@girae/common/dbos/messaging'
+import { repliesFor } from '@girae/common/replies'
 import { CardsDB } from '@girae/database/cards'
 import { uploadFromUrl } from '@girae/common/utilities/storage'
 import { buildCtx } from './services/syntheticCtx'
@@ -87,7 +88,7 @@ export const pageWorker = new Worker(PAGE_QUEUE_NAME, async (job) => {
   const entry = findPage(handler)
   if (!entry) return
   if (entry.restricted && clickerUserId !== authorId) {
-    await ackPageCallback(platform, callbackQueryId, 'Essa ação não é sua! 😅')
+    await ackPageCallback(platform, callbackQueryId, (await repliesFor(platform, clickerUserId)).t.common.notYourAction)
     return
   }
 

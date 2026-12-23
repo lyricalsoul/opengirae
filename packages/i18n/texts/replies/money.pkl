@@ -1,0 +1,11 @@
+// /balance and /receita
+import "../../types/Text.pkl"
+
+balance = new Text.Text {
+  pt = "🏧 Finanças de **{name}**\n\n💴 **Moedas**: `{coins}`\n🃏 **Cartas**: `{cards}`"
+  en = "🏧 **{name}'s finances**\n\n💴 **Coins**: `{coins}`\n🃏 **Cards**: `{cards}`"
+}
+treasury = new Text.Text {
+  pt = "🦁 Receita Federal da Giraê\n\n💰 Total arrecadado: **{total}** moedas\n🧾 Você contribuiu com **{yours}** moedas"
+  en = "🦁 Giraê's Revenue Service\n\n💰 Collected so far: **{total}** coins\n🧾 You've put in **{yours}** coins"
+}

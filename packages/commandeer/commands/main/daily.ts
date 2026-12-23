@@ -4,9 +4,11 @@ import { UsersDB } from '@girae/database/users'
 import { MONTHLY_STREAK_DRAWS } from '@girae/database/constants'
 import { EconomyDB } from '@girae/database/economy'
 import type { IncomingCommand } from '@girae/common/commands/types'
+import { fill } from '@girae/i18n'
+import { repliesIn, type Replies } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
 
-function getTimeUntilMidnight(): string {
+function alreadyCollectedText({ t, pick }: Replies): string {
   const now = new Date();
   const nextMidnight = new Date(now);
   nextMidnight.setUTCHours(3, 0, 0, 0);
@@ -19,7 +21,10 @@ function getTimeUntilMidnight(): string {
   const diffHrs = Math.floor(diffMs / (1000 * 60 * 60));
   const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
 
-  return `${diffHrs} hora${diffHrs === 1 ? '' : 's'} e ${diffMins} minuto${diffMins === 1 ? '' : 's'}`;
+  return fill(t.daily.alreadyCollected, {
+    hours: fill(pick(t.daily.hours, diffHrs), { count: diffHrs }),
+    minutes: fill(pick(t.daily.minutes, diffMins), { count: diffMins }),
+  });
 }
 
 export default class DailyCommand extends Command {
@@ -33,7 +38,9 @@ export default class DailyCommand extends Command {
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
-    const alreadyCollected = () => reply(ctx, `Você já pegou sua recompensa diária hoje. 😊\nVolte daqui ${getTimeUntilMidnight()}.`)
+    const say = repliesIn(ctx.locale)
+    const { t, num, pick } = say
+    const alreadyCollected = () => reply(ctx, alreadyCollectedText(say))
     if (user.hasGottenDaily) {
       await alreadyCollected()
       return
@@ -45,14 +52,14 @@ export default class DailyCommand extends Command {
     let weeklyBonus = ''
 
     if (streak % 7 === 0) {
-      weeklyBonus = '🔥 Vi aqui e você obteve seu daily por uma semana sem falta! Que dedicação...\nTe dei mais dinheiro pelo seu esforço.\n\n'
+      weeklyBonus = `${t.daily.weekly}\n\n`
       added += 100
     }
 
     if (streak % 30 === 0) {
       extraDraws = MONTHLY_STREAK_DRAWS
       added += 400
-      weeklyBonus = '🥵 Vi aqui e você obteve seu daily por um mês sem falta! Que dedicação...\nTe dei mais dois giros por dia e mais dinheiro pelos seus esforços.\n\n'
+      weeklyBonus = `${fill(t.daily.monthly, { draws: MONTHLY_STREAK_DRAWS })}\n\n`
     }
 
     added = added * 2
@@ -64,11 +71,7 @@ export default class DailyCommand extends Command {
       return
     }
 
-    const formatter = new Intl.NumberFormat('pt-BR')
-    const addedFormatted = formatter.format(added)
-
-    const replyText = `💰 Você obteve **${addedFormatted}** moedas! 💰\n\n${weeklyBonus}📆 Continue pegando seu daily todo dia por mais **${daysToNextBonus} dia${daysToNextBonus === 1 ? '' : 's'}** para receber um bônus.\n🚒 **${streak} dia${streak === 1 ? '' : 's'}** pegando o daily consecutivamente`
-
-    await reply(ctx, replyText)
+    const days = (count: number) => fill(pick(t.daily.days, count), { count })
+    await reply(ctx, `${fill(t.daily.got, { coins: num(added) })}\n\n${weeklyBonus}${fill(t.daily.nextBonus, { days: days(daysToNextBonus) })}\n${fill(t.daily.streak, { days: days(streak) })}`)
   }
 }

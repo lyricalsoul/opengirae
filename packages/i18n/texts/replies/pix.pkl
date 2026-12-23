@@ -1,0 +1,34 @@
+// /pix
+import "../../types/Text.pkl"
+
+toYourself = new Text.Text {
+  pt = "Você não pode fazer pix para você mesmo! 😅"
+  en = "You can't send a pix to yourself! 😅"
+}
+banned = new Text.Text {
+  pt = "Você está banido de usar a Giraê e não pode fazer pix."
+  en = "You're banned from using Giraê and can't send a pix."
+}
+declined = new Text.Text { pt = "💳 Pix recusado, sem coca hoje…"; en = "💳 Pix declined, no Coke for you today…" }
+cancelled = new Text.Text {
+  pt = "📉 Pix cancelado! Será que tem dinheiro mesmo?"
+  en = "📉 Pix cancelled! Do you even have the money?"
+}
+tooSmall = new Text.Text {
+  pt = "🏦 Seu banco não autoriza pix menor que **{min} moedas**"
+  en = "🏦 Your bank doesn't allow a pix under **{min} coins**"
+}
+ask = new Text.Text {
+  pt = "Quer fazer o pix de **{coins}** para **{name}**?"
+  en = "Send a pix of **{coins}** to **{name}**?"
+}
+confirm = new Text.Text { pt = "✅ Confirmar"; en = "✅ Confirm" }
+cancel = new Text.Text { pt = "❌ Cancelar"; en = "❌ Cancel" }
+received = new Text.Text {
+  pt = "💵 {name} te fez um pix de **{coins}** moedas!"
+  en = "💵 {name} sent you a pix of **{coins}** coins!"
+}
+done = new Text.Text {
+  pt = "💵 Pronto! O pix no valor de **{coins}** foi depositado na conta de **{name}**."
+  en = "💵 Done! Your pix of **{coins}** landed in **{name}**'s account."
+}

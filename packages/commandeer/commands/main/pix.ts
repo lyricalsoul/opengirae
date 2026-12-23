@@ -8,7 +8,9 @@ import { buildCtx } from '../../services/syntheticCtx'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
-import { commandText } from '../../services/commandText'
+import { fill } from '@girae/i18n'
+import { repliesFor, repliesIn } from '@girae/common/replies'
+import { replyUsage, commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'pix:confirm'
 
@@ -25,13 +27,14 @@ export default class PixCommand extends Command {
     { name: 'amountRaw', type: CommandArgumentType.STRING, nullable: true },
   ])
   static override async execute(ctx: IncomingCommand, args: { target: string; amountRaw?: string }) {
+    const { t, num } = repliesIn(ctx.locale)
     if (!args.amountRaw) {
-      await reply(ctx, `Uso: \`${PixCommand.info.usage}\``)
+      await replyUsage(ctx, PixCommand.info)
       return
     }
 
     if (args.target === ctx.message.author.id) {
-      await reply(ctx, 'Você não pode fazer pix para você mesmo! 😅')
+      await reply(ctx, t.pix.toYourself)
       return
     }
 
@@ -39,13 +42,13 @@ export default class PixCommand extends Command {
     const sender = await UsersDB.getUserByPlatformAccount(platform, ctx.message.author.id)
     if (!sender) return
     if (sender.isBanned) {
-      await reply(ctx, 'Você está banido de usar a Giraê e não pode fazer pix.')
+      await reply(ctx, t.pix.banned)
       return
     }
 
     const recipient = await UsersDB.getUserByPlatformAccount(platform, args.target)
     if (!recipient || recipient.isBanned) {
-      await reply(ctx, '💳 Pix recusado, sem coca hoje…')
+      await reply(ctx, t.pix.declined)
       return
     }
 
@@ -55,51 +58,51 @@ export default class PixCommand extends Command {
       amount = sender.coins
     } else {
       if (/^-?\d+\.\d+$/.test(trimmed)) {
-        await reply(ctx, '📉 Pix cancelado! Será que tem dinheiro mesmo?')
+        await reply(ctx, t.pix.cancelled)
         return
       }
       if (!/^-?\d+$/.test(trimmed)) {
-        await reply(ctx, `Uso: \`${PixCommand.info.usage}\``)
+        await replyUsage(ctx, PixCommand.info)
         return
       }
       amount = parseInt(trimmed, 10)
     }
 
     if (amount < 0 || amount > sender.coins) {
-      await reply(ctx, '💳 Pix recusado, sem coca hoje…')
+      await reply(ctx, t.pix.declined)
       return
     }
     if (amount < MIN_PIX_COINS) {
-      await reply(ctx, `🏦 Seu banco não autoriza pix menor que **${MIN_PIX_COINS.toLocaleString('pt-BR')} moedas**`)
+      await reply(ctx, fill(t.pix.tooSmall, { min: num(MIN_PIX_COINS) }))
       return
     }
 
-    const amountFormatted = amount.toLocaleString('pt-BR')
     await reply(ctx, {
-      content: `Quer fazer o pix de **${amountFormatted}** para **${escapeMarkdown(recipient.displayName)}**?`,
+      content: fill(t.pix.ask, { coins: num(amount), name: escapeMarkdown(recipient.displayName) }),
       eventName: CONFIRM_EVENT,
       restricted: 'author',
-      options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
+      options: [{ title: t.pix.confirm, data: true }, { title: t.pix.cancel, data: false }],
     })
 
     const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
     if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
     if (!confirmSelection?.value) {
-      await reply(ctx, '📉 Pix cancelado! Será que tem dinheiro mesmo?')
+      await reply(ctx, t.pix.cancelled)
       return
     }
 
     const ok = await UsersDB.transferCoins(sender.id, recipient.id, amount)
     if (!ok) {
-      await reply(ctx, '💳 Pix recusado, sem coca hoje…')
+      await reply(ctx, t.pix.declined)
       return
     }
 
     await AuditDB.log(sender.id, 'coins.pix', { recipientUserId: recipient.id, amount })
 
+    const theirs = await repliesFor(platform, args.target)
     const dm = buildCtx(platform, args.target, recipient.displayName, args.target)
-    await reply(dm, `💵 ${mention(platform, ctx.message.author.id, sender.displayName)} te fez um pix de **${amountFormatted}** moedas!`)
+    await reply(dm, fill(theirs.t.pix.received, { name: mention(platform, ctx.message.author.id, sender.displayName), coins: theirs.num(amount) }))
 
-    await reply(ctx, `💵 Pronto! O pix no valor de **${amountFormatted}** foi depositado na conta de **${escapeMarkdown(recipient.displayName)}**.`)
+    await reply(ctx, fill(t.pix.done, { coins: num(amount), name: escapeMarkdown(recipient.displayName) }))
   }
 }

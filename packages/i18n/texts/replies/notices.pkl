@@ -1,0 +1,11 @@
+// Private messages that follow a draw.
+import "../../types/Text.pkl"
+
+collectionReward = new Text.Text {
+  pt = "🎉 Parabéns! Você completou a coleção **{name}** e recebeu **{coins}** moedas."
+  en = "🎉 Congratulations! You completed the **{name}** collection and got **{coins}** coins."
+}
+cativeiroReady = new Text.Text {
+  pt = "🎉 Parabéns! Você agora tem **{count}x** {card} e já pode personalizar esse card com um vídeo/foto e emoji de sua preferência.\n\nPara mais informações, use /upload ou /cativeiros."
+  en = "🎉 Congratulations! You now have **{count}x** {card} and can customize this card with a video or photo and an emoji of your choice.\n\nTo learn more, use /upload or /cativeiros."
+}

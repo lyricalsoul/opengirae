@@ -102,7 +102,7 @@ separate from the folders in `packages/commandeer/commands/`.
 
 - `usage` is `/command <needed> [optional] (note)`. The website colors each part by those signs. Translate what
   is inside them, never the command or subcommand names. Leave `usage` out when the command takes nothing.
-- `usage` is also the automatic "Uso: ..." reply when an argument can't be read.
+- `usage` is also the automatic "Uso: ..." ("Usage: ...") reply when an argument can't be read.
 - A subcommand's aliases don't get entries, only its `name`.
 - Descriptions have at most 100 characters, because Discord refuses longer ones.
 - Write the English as a person would say it, not word for word. Game words already chosen: giro = draw,
@@ -139,12 +139,44 @@ Don't work around these with a fallback text: they exist so that no key is forgo
 
 **Staff commands** (any `guards`) are exempt: write `description` and `usage` in the code, in Portuguese.
 
-**Replies aren't translated yet.** Write them in Portuguese in the command, as before, and don't build a
-mechanism of your own. The bot always shows the Portuguese descriptions too, and English command names don't
-exist yet. The language of each player is already saved in `linked_accounts.language`, ready for that step.
-
 **A new category** needs its own `.pkl` file (`amends "../../types/CommandCategory.pkl"`) and a line with its
 emoji in `ORDER` (`commands/main/commands.ts`).
+
+## Replies, in every language
+
+`ctx.locale` is the language of whoever sent the command: their `/idioma` choice (`users.language`), or what their
+app reports (`linked_accounts.language`). `executeCommand` sets it. Texts are in `packages/i18n/texts/replies/`, one
+small file per command or feature, with `common.pkl` for what several share.
+
+**Translated so far:** the `girar` category, `/idioma`, argument errors (`commandArguments.ts`) and the checks before every
+command. The others still have Portuguese in the code. Translate a whole category at a time, and add it to
+`TRANSLATED` in `tests/commandText/englishReplies.test.ts`, which then fails on Portuguese left in those files.
+A new command goes straight to `texts/replies/`, whatever its category.
+
+```pkl
+// texts/replies/pix.pkl
+import "../../types/Text.pkl"
+
+tooSmall = new Text.Text { pt = "Mínimo: **{min} moedas**"; en = "Minimum: **{min} coins**" }
+days = new Text.Plural { one { pt = "{count} dia"; en = "{count} day" }; other { pt = "{count} dias"; en = "{count} days" } }
+```
+
+```ts
+import { fill } from '@girae/i18n'
+import { repliesIn, repliesFor } from '@girae/common/replies'
+
+const { t, num, pick } = repliesIn(ctx.locale)
+await reply(ctx, fill(t.pix.tooSmall, { min: num(MIN_PIX_COINS) }))   // num: 2.000 or 2,000
+fill(pick(t.daily.days, count), { count })                            // pick: one or other
+```
+
+- **Someone other than the author reads their own language:** a DM, a hook, a `@Page` or `@QuickView` (they get no ctx)
+  use `await repliesFor(platform, platformId)`. `ctx.locale` is the author's even in a ctx made by `sideCtx`.
+- **Staff read Portuguese**: staff commands and messages to the review group keep their text in the code.
+- Usage: `replyUsage(ctx, XCommand.info)`, and pass `ctx.locale` to the `resolve...ByIdOrName` helpers, or their errors come in Portuguese.
+- A text kept for later (Redis, a page's cache) is in the language of whoever made it. Save the `locale` with it, as
+  `bulkDrawSummary.ts` does, so the rest of the page matches.
+- Escape values with `escapeMarkdown()` before `fill`, which doesn't. Names from the database aren't translated.
 
 ## `@CommandArgument`: declarative argument parsing
 
@@ -517,7 +549,7 @@ exactly, don't default to a generic/corporate tone:
   `Tenta`, `Confere`, `Verifica`, `Me chama`. This goes for the Mini App and the website too.
 - **Portuguese first, informal "você."** Casual contractions are fine
   (`"Vish..."`, `"Chega de..."`). English aliases exist alongside Portuguese
-  ones, but reply text itself is Portuguese (only descriptions and usages are translated so far).
+  ones. The English of a reply keeps the same humor, not the same words.
 - **Markdown, not HTML.** `**bold**`, `` `code` ``, `_italic_` — never `<b>`/
   `<code>`/`<i>`. `processMarkdown()` in `packages/answerer/platforms/telegram.ts`
   handles the conversion to whatever Telegram needs.
@@ -558,8 +590,8 @@ exactly, don't default to a generic/corporate tone:
 3. Declare a `@CommandArgument` spec for anything beyond a no-arg command —
    check whether an existing type already covers the lookup.
 4. Pick aliases that match the tone above and, for a staff command, its `guards`.
-5. Public command? Add its texts in every language, then run `bun run i18n:build` and
-   `bun run commands:export`. See "Command texts, in every language".
+5. Public command? Add its texts and replies in every language, then run `bun run i18n:build` and
+   `bun run commands:export`. See "Command texts" and "Replies, in every language".
 6. Reuse `EMOJI`/`cativeiroEmoji` from `constants.ts`.
 7. Write the DB-method test(s) and the command E2E test(s) — see "Testing"
    above. Don't treat this as optional.

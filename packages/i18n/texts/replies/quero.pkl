@@ -1,0 +1,27 @@
+// /quero
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Lista de coleções favoritas"; en = "Favorite collections" }
+empty = new Text.Text { pt = "_Nenhuma coleção encontrada._"; en = "_No collections yet._" }
+howTo = new Text.Text {
+  pt = "Para adicionar ou remover, use `/quero id`."
+  en = "To add or remove one, use `/quero ID`."
+}
+removed = new Text.Text {
+  pt = "**{name}** removida das suas coleções favoritas."
+  en = "**{name}** removed from your favorite collections."
+}
+added = new Text.Text {
+  pt = "**{name}** adicionada às suas coleções favoritas."
+  en = "**{name}** added to your favorite collections."
+}
+tooMany = new Text.Text {
+  pt = "Você só pode adicionar/remover até {max} coleções de uma vez."
+  en = "You can only add or remove up to {max} collections at a time."
+}
+notFound = new Text.Text {
+  pt = "Não encontrei coleções com os IDs: {ids}"
+  en = "I couldn't find collections with these IDs: {ids}"
+}
+addedList = new Text.Text { pt = "**Adicionadas:**"; en = "**Added:**" }
+removedList = new Text.Text { pt = "**Removidas:**"; en = "**Removed:**" }

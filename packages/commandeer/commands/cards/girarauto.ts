@@ -5,14 +5,14 @@ import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
 import { GachaLogic } from '@girae/database/gacha'
 import type { IncomingCommand } from '@girae/common/commands/types'
-import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { EMOJI } from '../../constants'
 import { outOfDrawsMessage } from '../../services/gacha/outOfDraws'
 import { claimGirar, releaseGirar } from '../../services/gacha/girarClaim'
-import { buildBulkDrawSummary, renderBulkDrawSummaryPage, cacheBulkDrawSummary, loadBulkDrawSummary } from '../../services/gacha/bulkDrawSummary'
+import { buildBulkDrawSummary, renderBulkDrawSummaryPage, cacheBulkDrawSummary, completionLines, loadBulkDrawSummary } from '../../services/gacha/bulkDrawSummary'
 import { resolveCategoryByIdOrName } from '../../services/commandArguments'
 import { emitCardsNew } from '../../loaders/hooks'
-import { commandText } from '../../services/commandText'
+import { repliesIn } from '@girae/common/replies'
+import { replyUsage, commandText } from '../../services/commandText'
 
 export function parseQuantity(raw: string | undefined, remaining: number): number | null {
   if (!raw) return null
@@ -29,6 +29,8 @@ export default class GirarAutoCommand extends Command {
   }
 
   static override async execute(ctx: IncomingCommand) {
+    const say = repliesIn(ctx.locale);
+    const { t } = say;
     const authorId = ctx.message.author.id;
     const chatId = ctx.message.chat.id;
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, authorId);
@@ -36,13 +38,13 @@ export default class GirarAutoCommand extends Command {
 
     const remaining = user.maxDraws - user.usedDraws;
     if (remaining <= 0) {
-      await reply(ctx, outOfDrawsMessage());
+      await reply(ctx, outOfDrawsMessage(say));
       return;
     }
 
     const requested = parseQuantity(ctx.args[0], remaining);
     if (requested === null) {
-      await reply(ctx, `Uso: \`${GirarAutoCommand.info.usage}\``);
+      await replyUsage(ctx, GirarAutoCommand.info);
       return;
     }
     const drawCount = Math.min(requested, remaining);
@@ -55,21 +57,21 @@ export default class GirarAutoCommand extends Command {
     const categoryFilterArg = ctx.args.slice(1).join(' ').trim();
     if (categoryFilterArg) {
       // Focus mode: draw only within this category; no favorites needed, but still prioritized if present.
-      const outcome = await resolveCategoryByIdOrName(categoryFilterArg);
+      const outcome = await resolveCategoryByIdOrName(categoryFilterArg, ctx.locale);
       if (!outcome.ok) {
-        await reply(ctx, outcome.message ?? `Uso: \`${GirarAutoCommand.info.usage}\``);
+        await (outcome.message ? reply(ctx, outcome.message) : replyUsage(ctx, GirarAutoCommand.info));
         return;
       }
       const category = outcome.value as { id: number; isHidden: boolean };
       if (category.isHidden) {
-        await reply(ctx, 'Essa categoria não está disponível para girar no momento.');
+        await reply(ctx, t.girar.categoryUnavailable);
         return;
       }
       goalCategoryIds = [category.id];
       favoriteSubcategoryIds = new Set(goals.filter(g => g.categoryId === category.id).map(g => g.subcategoryId));
     } else {
       if (goals.length === 0) {
-        await reply(ctx, `Você ainda não marcou nenhuma coleção como favorita. Use \`/quero id ou nome\` ou marque pelo site (\`/cols\`) antes de usar \`/girarauto\`. ${EMOJI.goal}`);
+        await reply(ctx, `${t.girar.noFavorites} ${EMOJI.goal}`);
         return;
       }
 
@@ -77,7 +79,7 @@ export default class GirarAutoCommand extends Command {
       const categoriesById = new Map(categories.map(c => [c.id, c]));
       goalCategoryIds = [...new Set(goals.map(g => g.categoryId))].filter(id => !categoriesById.get(id)?.isHidden);
       if (goalCategoryIds.length === 0) {
-        await reply(ctx, `Suas coleções favoritas estão em categorias indisponíveis no momento. Marque outras com \`/quero\` antes de usar \`/girarauto\`. ${EMOJI.goal}`);
+        await reply(ctx, `${t.girar.favoritesUnavailable} ${EMOJI.goal}`);
         return;
       }
       favoriteSubcategoryIds = new Set(goals.map(g => g.subcategoryId));
@@ -87,14 +89,14 @@ export default class GirarAutoCommand extends Command {
 
     const claimed = await claimGirar(authorId, chatId, { workflowID: ctx.workflowIDToBeAssigned, kind: 'batch' });
     if (!claimed) {
-      await reply(ctx, 'Você já está girando. Aguarde a mensagem com o resultado. 🎰');
+      await reply(ctx, t.common.alreadyDrawing);
       return;
     }
 
     try {
       const incomeInflationRate = await EconomyDB.getIncomeInflationRate();
       const { draws, countsByCard } = await GachaLogic.runBulkDraws(user.id, categoryOrder, user.luckModifier, incomeInflationRate, favoriteSubcategoryIds);
-      const summary = await buildBulkDrawSummary(draws, { splitFavorites: true });
+      const summary = await buildBulkDrawSummary(draws, say, { splitFavorites: true });
 
       if (draws.length === 0) {
         await reply(ctx, summary.header);
@@ -104,13 +106,12 @@ export default class GirarAutoCommand extends Command {
       const runId = ctx.workflowIDToBeAssigned;
       await cacheBulkDrawSummary(runId, summary);
 
-      const completionLines = countsByCard.flatMap(c => c.completedSubcategories ?? [])
-        .map(c => `🎉 Você completou a coleção **${escapeMarkdown(c.subcategoryName)}**!`).join('\n');
+      const completed = completionLines(say, countsByCard.flatMap(c => c.completedSubcategories ?? []));
 
       const firstPage = renderBulkDrawSummaryPage(summary, 0);
       const navRow = pageNavRow('girarauto', runId, 0, firstPage.hasNext, firstPage.totalPages);
       await reply(ctx, {
-        content: completionLines ? `${firstPage.content}\n\n${completionLines}` : firstPage.content,
+        content: completed ? `${firstPage.content}\n\n${completed}` : firstPage.content,
         photoUrl: firstPage.photoUrl,
         buttonRows: navRow.length ? [navRow] : undefined,
       });

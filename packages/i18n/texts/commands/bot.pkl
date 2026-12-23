@@ -33,6 +33,12 @@ commands {
       en = "/link [code]"
     }
   }
+  ["idioma"] {
+    description {
+      pt = "Escolhe o idioma em que a bot fala com você"
+      en = "Picks the language the bot speaks with you"
+    }
+  }
   ["ping"] {
     description {
       pt = "Verifica se a bot está online"

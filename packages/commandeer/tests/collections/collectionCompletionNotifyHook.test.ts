@@ -26,7 +26,7 @@ describe("CollectionCompletionNotifyHook.onCardsNew", () => {
     await CollectionCompletionNotifyHook.onCardsNew(event);
 
     const dm = sentMessages.find((m: any) => m.chatId === event.telegramId);
-    expect(dm?.text).toContain("🎉 Parabéns! Você completou a coleção <strong>Barbie</strong> e recebeu <strong>1875</strong> moedas.");
+    expect(dm?.text).toContain("🎉 Parabéns! Você completou a coleção <strong>Barbie</strong> e recebeu <strong>1.875</strong> moedas.");
   });
 
   test("multiple completed subcategories each get their own DM", async () => {

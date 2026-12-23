@@ -8,6 +8,9 @@ import { UsersDB } from "@girae/database/users";
 import { resolveCommandArguments } from "./commandArguments";
 import { hasJoinedSupportChannel } from "./supportChannel";
 import { reply } from "@girae/common/dbos/messaging";
+import { repliesIn } from "@girae/common/replies";
+import { toLocale } from "@girae/i18n";
+import { usageIn } from "./commandText";
 
 async function runCommand(
   targetClass: any,
@@ -19,7 +22,7 @@ async function runCommand(
   const invokeArgs: unknown[] = [cmdCtx];
 
   if (specs) {
-    const resolved = await resolveCommandArguments(specs, cmdCtx, targetClass.info.usage ?? '');
+    const resolved = await resolveCommandArguments(specs, cmdCtx, usageIn(targetClass.info, cmdCtx.locale));
     if (!resolved) return; // resolveCommandArguments already replied with the usage/error message
     invokeArgs.push(resolved);
   }
@@ -33,29 +36,35 @@ async function runCommand(
   }
 }
 
-export async function executeCommand(cmd: IncomingCommand) {
-  const command = findCommand(cmd.name);
+export async function executeCommand(incoming: IncomingCommand) {
+  const command = findCommand(incoming.name);
 
   if (!command) {
-    info('commandeer', `Got a command I can't handle: ${cmd.name}`);
+    info('commandeer', `Got a command I can't handle: ${incoming.name}`);
     return;
   }
 
+  const { platform, author } = incoming.message;
   const user = await UsersDB.ensureUser({
-    platform: cmd.message.platform,
-    platformId: cmd.message.author.id,
-    displayName: cmd.message.author.name,
-    avatarUrl: cmd.message.author.avatarUrl,
+    platform,
+    platformId: author.id,
+    displayName: author.name,
+    avatarUrl: author.avatarUrl,
+    language: author.language,
   });
+  // a button's click doesn't say the language, so only that case asks the database again
+  const language = user?.language ?? author.language;
+  const cmd = { ...incoming, locale: language ? toLocale(language) : await UsersDB.getLocale(platform, author.id) };
+  const { t } = repliesIn(cmd.locale);
 
   if (cmd.name !== 'start' && user?.isBanned) {
-    await reply(cmd, user.banMessage || 'Você está banido de usar a Giraê.');
+    await reply(cmd, user.banMessage || t.common.banned);
     return;
   }
 
   if (cmd.message.platform === 'telegram' && cmd.name !== 'start' && user) {
     if (!(await hasJoinedSupportChannel(user, cmd.message.author.id))) {
-      await reply(cmd, 'Você precisa entrar no nosso canal de suporte @canalgirae para usar a bot! [Entre e tente novamente](https://t.me/canalgirae). 📢');
+      await reply(cmd, t.common.joinChannel);
       return;
     }
   }
