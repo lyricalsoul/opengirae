@@ -147,6 +147,20 @@ describe("music on the profile", () => {
     expect(await lastReply(sentMessages)).toMatchObject({ animation: "https://generator.example.com/results/result.mp4" });
   });
 
+  test("the text names the song and the album, each only if there is one", async () => {
+    const text = async (favorites: { album?: number, song?: number }) => {
+      await music(favorites);
+      await ProfileCommand.execute(fakeCtx({ name: 'perfil', authorId, platform: 'telegram' }), {});
+      return (await lastReply(sentMessages) as any).caption as string;
+    };
+    const both = await text({ album, song: otherSong });
+    expect(both).toContain("🎵 <strong>Tocando</strong> - <strong>pm-other-song</strong> por <strong>");
+    expect(both).toContain("💿 <strong>Álbum favorito</strong> - <strong>pm-animated</strong> por <strong>");
+    expect(await text({ album })).not.toContain("Tocando");
+    expect(await text({ song: otherSong })).not.toContain("Álbum favorito");
+    expect(await text({})).not.toMatch(/Tocando|Álbum favorito/);
+  });
+
   test("the still fallback is sent as a photo", async () => {
     await music({ album, song: ownSong });
     await ProfileCommand.execute(fakeCtx({ name: 'perfil', authorId, platform: 'telegram' }), {});

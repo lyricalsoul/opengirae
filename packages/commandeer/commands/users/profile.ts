@@ -2,6 +2,7 @@ import { Command, Subcommand, CommandArgument, CommandArgumentType } from '@gira
 import { reply } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import { CardsDB } from '@girae/database/cards'
+import { DiscotecaDB } from '@girae/database/discoteca'
 import { DEFAULT_AVATAR_URL } from '@girae/database/constants'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { generateProfileImage } from '@girae/common/ditto'
@@ -47,15 +48,24 @@ export default class ProfileCommand extends Command {
     const refreshedUser = ctx.message.platform === 'telegram' ? await refreshAvatar(tg, targetTelegramId, user.displayName) : null
     const avatarUrl = refreshedUser?.avatarUrl || user.avatarUrl || DEFAULT_AVATAR_URL
 
-    const [profileData, music] = await Promise.all([
+    const { favoriteDiscotecaSingleId: songId, favoriteDiscotecaAlbumId: albumId } = profile
+    const [profileData, music, song, album] = await Promise.all([
       buildProfileData(ctx.message.platform, targetTelegramId, { avatarURL: avatarUrl }),
       buildProfileMusic(profile, ctx.message.platform),
+      songId ? DiscotecaDB.getEntryWithDetails(songId) : undefined,
+      albumId ? DiscotecaDB.getEntryWithDetails(albumId) : undefined,
     ])
     const image = profileData ? await generateProfileImage({ ...profileData, music }) : null
 
     const favCardText = favoriteCard
       ? `\n\n${profileData?.favoriteCardEmoji ?? favoriteCard.rarityEmoji} \`${favoriteCard.id}\`. **${escapeMarkdown(favoriteCard.name)}**\n${favoriteCard.categoryEmoji ?? ''} _${escapeMarkdown(favoriteCard.subcategoryName ?? '')}_`
       : ''
+
+    const musicLines = [
+      song && `🎵 **Tocando** - **${escapeMarkdown(song.name)}** por **${escapeMarkdown(song.artistName)}**`,
+      album && `💿 **Álbum favorito** - **${escapeMarkdown(album.name)}** por **${escapeMarkdown(album.artistName)}**`,
+    ].filter(Boolean)
+    const musicText = musicLines.length ? `\n\n${musicLines.join('\n')}` : ''
 
     const drawsLeft = user.maxDraws - user.usedDraws
     const cardsCount = profileData?.totalCards ?? 0
@@ -65,7 +75,7 @@ export default class ProfileCommand extends Command {
 🌠 **Reputação** - _${profile.reputation} ponto${profile.reputation === 1 ? '' : 's'}_
 🃏 **Cartas** - _${cardsCount} ${cardsCount === 1 ? 'colecionável' : 'colecionáveis'}_
 💸 **Moedas** - _${user.coins} moeda${user.coins === 1 ? '' : 's'}_
-🎲 **Giros** - _${drawsLeft} giro${drawsLeft === 1 ? '' : 's'} sobrando_${favCardText}
+🎲 **Giros** - _${drawsLeft} giro${drawsLeft === 1 ? '' : 's'} sobrando_${favCardText}${musicText}
 
 *quer editar seu perfil? use \`/profile edit\` para informações*
 `
