@@ -1,0 +1,31 @@
+/// One section of the player guide. The page order is in website/src/lib/guide.ts.
+module Guide
+
+import "Text.pkl"
+
+/// A message as the bot sends it, so always in Portuguese. `meaning` explains it.
+class Message {
+  from: "player"|"bot"
+  text: String
+  buttons: Listing<String>
+}
+
+class Chat {
+  messages: Listing<Message>
+  meaning: Text.Text
+}
+
+/// A tab of the web app and the command that opens it.
+class Tab {
+  command: String
+  name: Text.Text
+  text: Text.Text
+}
+
+title: Text.Text
+/// {numbers} come from website/src/lib/guide.ts, which reads them from the bot's own code.
+before: Listing<Text.Text>
+steps: Listing<Text.Text>
+tabs: Listing<Tab>
+after: Listing<Text.Text>
+chat: Chat?

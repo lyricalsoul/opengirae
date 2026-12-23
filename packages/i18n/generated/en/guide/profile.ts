@@ -1,0 +1,12 @@
+// written by bun run i18n:build, edit texts/guide/profile.pkl instead
+export default {
+  "title": "Setting up your profile",
+  "before": [
+    "/profile shows your profile, or that of whoever you reply to. Change the color with /favcolor, the text with /bio and the featured card with /favcard. Wallpapers and stickers come from /loja.",
+    "Pick a song with /favsingle and your profile becomes a video that plays it.",
+    "/privacy hides your profile, your cards and your wish list from everyone else."
+  ],
+  "steps": [],
+  "tabs": [],
+  "after": []
+} as const

@@ -1,0 +1,17 @@
+amends "../../types/Guide.pkl"
+
+title { pt = "Ganhar e gastar moedas"; en = "Earning and spending coins" }
+before {
+  new {
+    pt = "Use /daily uma vez por dia. O dia vira à meia-noite de Brasília. Quem não pula nenhum ganha um bônus a cada 7 dias e outro maior a cada 30, com mais {monthlyDraws} giros no limite para sempre."
+    en = "Use /daily once a day. The day resets at midnight in Brasília (UTC-3). Keep the streak and you get a bonus every 7 days and a bigger one every 30, which also raises your draw limit by {monthlyDraws} for good."
+  }
+  new {
+    pt = "Card repetido vira moeda com /del, e os mais raros pagam mais. Completar uma coleção também dá um prêmio, uma vez por coleção."
+    en = "Turn spare copies into coins with /del. Rarer cards pay more. Completing a collection pays a prize too, once per collection."
+  }
+  new {
+    pt = "Se os giros acabarem, a /loja vende até {packages} pacotes por dia, cada um maior e mais caro que o anterior. As moedas também compram papéis de parede, stickers e cards em leilão."
+    en = "If you run out of draws, /loja (the store) sells up to {packages} packs a day, each one bigger and pricier than the last. Coins also buy wallpapers, stickers and cards at auction."
+  }
+}

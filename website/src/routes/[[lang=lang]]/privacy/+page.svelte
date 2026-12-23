@@ -1,10 +1,10 @@
 <script lang="ts">
+	import Meta from '$lib/Meta.svelte';
+
 	let { data } = $props();
 </script>
 
-<svelte:head>
-	<title>{data.site.header.privacyTitle}</title>
-</svelte:head>
+<Meta title={data.site.header.privacyTitle} description={data.site.header.privacyDescription} preview="home" />
 
 <main>
 	<data.Policy />

@@ -1,7 +1,8 @@
 @font-face{font-family:"Schibsted Grotesk";src:url('./art/schibsted-grotesk.woff2') format("woff2");font-weight:400 900;font-display:swap}
 /* accents come from the admin panel (admin.css) */
-:root{--ink:#120e16;--magenta:#ff2e88;--cyan:#33e6da;--yellow:#ffc530;--bg:#fff;--fg:#120e16;--sticker:none}
-[data-theme=dark]{color-scheme:dark;--bg:#120e16;--fg:#f4ece8;--sticker:drop-shadow(0 0 1px #f4ece8) drop-shadow(3px 0 0 #f4ece8) drop-shadow(-3px 0 0 #f4ece8) drop-shadow(0 3px 0 #f4ece8) drop-shadow(0 -3px 0 #f4ece8)}
+/* the text colors are darker or lighter than the accents so small text stays readable */
+:root{--command:#c2005c;--required:#1f49c9;--optional:#8a4b00;--ink:#120e16;--magenta:#ff2e88;--cyan:#33e6da;--yellow:#ffc530;--bg:#fff;--fg:#120e16;--sticker:none}
+[data-theme=dark]{color-scheme:dark;--command:#ff6fae;--required:var(--cyan);--optional:var(--yellow);--bg:#120e16;--fg:#f4ece8;--sticker:drop-shadow(0 0 1px #f4ece8) drop-shadow(3px 0 0 #f4ece8) drop-shadow(-3px 0 0 #f4ece8) drop-shadow(0 3px 0 #f4ece8) drop-shadow(0 -3px 0 #f4ece8)}
 *{box-sizing:border-box;margin:0}
 body{background:var(--bg);color:var(--fg);font:500 1.1875rem/1.45 "Schibsted Grotesk",Helvetica,Arial,sans-serif;overflow-x:hidden}
 svg,img{display:block;width:100%;height:auto}
@@ -109,6 +110,7 @@ footer nav{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.5rem 2rem;margin-to
   header>a{width:5.5rem;flex:none}
   header nav{gap:0 .9rem;flex-wrap:wrap;justify-content:flex-end}
   header nav>*{font-size:.875rem;white-space:nowrap}
+  header nav .extra{display:none}
   .hero{grid-template-columns:1fr;padding:6.5rem 1.25rem 7rem}
   .hero h1{width:100%}
   .machine{width:118%;margin:1rem 0 0 -9%}

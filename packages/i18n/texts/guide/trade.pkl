@@ -1,0 +1,51 @@
+amends "../../types/Guide.pkl"
+
+title { pt = "Trocar cards"; en = "Trading" }
+before {
+  new {
+    pt = "No grupo, responda a uma mensagem da pessoa com /trade."
+    en = "In the group, reply to one of the other person's messages with /trade."
+  }
+}
+chat {
+  messages {
+    new { from = "player"; text = "/trade" }
+    new {
+      from = "bot"
+      text = "Léo, você quer trocar cartas com Bia?\n\nBia, você ainda pode cancelar clicando em recusar!"
+      buttons { "✅ Aceitar"; "❌ Recusar" }
+    }
+  }
+  meaning {
+    pt = "Só quem foi convidado pode aceitar. Os dois podem recusar."
+    en = "She asks Léo about a trade with Bia. Only Léo can accept (✅), but either of them can call it off (❌)."
+  }
+}
+steps {
+  new {
+    pt = "Com o convite aceito, vocês dois apertam 💱 Iniciar troca. O botão abre a conversa de cada um com a Giraê."
+    en = "Once the invite is accepted, you both press 💱 Iniciar troca. It opens each person's own chat with Giraê."
+  }
+  new {
+    pt = "Ali, mande /add com o nome ou o ID do card. Para tirar, /remove. Cada lado oferece até {tradeLimit} cards, e os dois veem a mesa mudar."
+    en = "There, send /add with a card's name or ID, or /remove to take it back. Each side can offer up to {tradeLimit} cards, and you both see the table change."
+  }
+  new {
+    pt = "Quando gostar do que está na mesa, aperte 🤝 Estou pronto."
+    en = "When you like what's on the table, press 🤝 Estou pronto (I'm ready)."
+  }
+  new {
+    pt = "Com os dois prontos, voltem ao grupo e apertem ✅ Finalizar troca. Os cards só mudam de dono depois do segundo clique."
+    en = "When you're both ready, go back to the group and press ✅ Finalizar troca. The cards change hands on the second click."
+  }
+}
+after {
+  new {
+    pt = "Cópias contam no limite: `/add 13675:2` põe dois Louro José e deixa um lugar livre. Se ninguém terminar em {tradeMinutes} minutos, a troca expira. Para desistir antes, mande /clear."
+    en = "Copies count toward the limit: `/add 13675:2` puts down two of the same card and leaves room for one more. A trade expires after {tradeMinutes} minutes. To drop out sooner, send /clear."
+  }
+  new {
+    pt = "Se for um card por outro, /strade pula a mesa e pede só um clique da outra pessoa. Para dar um card sem pedir nada, use /doar."
+    en = "For a straight one-for-one swap, /strade skips the table and only needs one click from the other person. To give a card away, use /doar."
+  }
+}

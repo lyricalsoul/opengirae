@@ -1,0 +1,17 @@
+amends "../../types/Guide.pkl"
+
+title { pt = "Fazer a lista de desejos"; en = "Making a wish list" }
+before {
+  new {
+    pt = "Mande /wish com o nome ou o ID de um card que você quer. Se falta muita coisa de uma coleção, /wishfaltanteclc põe tudo na lista de uma vez."
+    en = "Send /wish with the name or ID of a card you want. If you're missing a lot of a collection, /wishfaltanteclc adds all of it at once."
+  }
+  new {
+    pt = "Para saber se vale propor uma troca, responda a alguém com /compare. Ela mostra o que você tem que a pessoa quer, e o contrário."
+    en = "To see if a trade is worth proposing, reply to someone with /compare. She lists what you have that they want, and the other way around."
+  }
+  new {
+    pt = "Só aparecem ali os cards marcados como trocáveis. Marque os seus com /troco, ou use /autotroca para os novos já chegarem marcados."
+    en = "Only cards marked as tradeable show up there. Mark yours with /troco, or use /autotroca so new ones arrive already marked."
+  }
+}

@@ -1,0 +1,87 @@
+import { fill } from '@girae/i18n';
+import type * as en from '@girae/i18n/en/guide/index';
+import type * as pt from '@girae/i18n/pt/guide/index';
+import {
+	ANTI_SNIPE_EXTENSION_MS,
+	ANTI_SNIPE_WINDOW_MS,
+	AUCTION_DURATION_MS,
+	CAP_MULTIPLIER,
+	MAX_AUCTIONS_PER_DAY,
+	RELIST_COOLDOWN_MS
+} from '@girae/database/auctionRules';
+import {
+	DRAWS_PER_HOUR,
+	GIRO_PACKAGE_TIERS,
+	MAX_ITEMS_PER_TRADE_SIDE,
+	MONTHLY_STREAK_DRAWS,
+	STARTING_DRAWS,
+	TRADE_TIMEOUT_SECONDS
+} from '@girae/database/constants';
+
+const MINUTE = 60_000;
+
+// the bot runs on these same constants, so the guide can't fall behind
+const NUMBERS = {
+	drawLimit: STARTING_DRAWS,
+	drawsPerHour: DRAWS_PER_HOUR,
+	monthlyDraws: MONTHLY_STREAK_DRAWS,
+	packages: GIRO_PACKAGE_TIERS.length,
+	tradeLimit: MAX_ITEMS_PER_TRADE_SIDE,
+	tradeMinutes: TRADE_TIMEOUT_SECONDS / 60,
+	capTimes: CAP_MULTIPLIER,
+	auctionMinutes: AUCTION_DURATION_MS / MINUTE,
+	relistMinutes: RELIST_COOLDOWN_MS / MINUTE,
+	auctionsPerDay: MAX_AUCTIONS_PER_DAY,
+	lastMinutes: ANTI_SNIPE_WINDOW_MS / MINUTE,
+	extraMinutes: ANTI_SNIPE_EXTENSION_MS / MINUTE
+};
+
+export type SectionId = keyof typeof pt;
+export type Message = { from: string; text: string; buttons: readonly string[] };
+export type Section = {
+	title: string;
+	before: readonly string[];
+	steps: readonly string[];
+	tabs: readonly { command: string; name: string; text: string }[];
+	after: readonly string[];
+	chat?: { messages: readonly Message[]; meaning: string };
+};
+
+// the order a new player meets things
+const ORDER: SectionId[] = ['start', 'draw', 'coins', 'wish', 'trade', 'sell', 'bid', 'app', 'cativeiro', 'profile'];
+
+const withNumbers = (text: string) => (fill as (text: string, values: typeof NUMBERS) => string)(text, NUMBERS);
+
+export const guideSections = (texts: typeof pt | typeof en): (Section & { id: SectionId })[] =>
+	ORDER.map((id) => {
+		const section: Section = texts[id];
+		return {
+			...section,
+			id,
+			before: section.before.map(withNumbers),
+			steps: section.steps.map(withNumbers),
+			after: section.after.map(withNumbers),
+			chat: section.chat && { ...section.chat, meaning: withNumbers(section.chat.meaning) }
+		};
+	});
+
+const KINDS = [
+	['bold', /^\*\*(.+)\*\*$/],
+	['code', /^`(.+)`$/],
+	['italic', /^_(.+)_$/],
+	['command', /^(\/[a-z]+)$/],
+	['account', /^(@[a-z]+)$/]
+] as const;
+
+// the bot's own markdown, plus commands and telegram accounts
+export const pieces = (text: string) =>
+	text
+		.split(/(\*\*.+?\*\*|`.+?`|(?<![\p{L}\d])_.+?_(?![\p{L}\d])|(?<![\p{L}\d/])[/@][a-z]+)/u)
+		.filter(Boolean)
+		.map((piece) => {
+			for (const [kind, pattern] of KINDS) {
+				const found = piece.match(pattern);
+				if (found) return { kind, text: found[1]! };
+			}
+			return { kind: 'text' as const, text: piece };
+		});

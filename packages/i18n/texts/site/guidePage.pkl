@@ -1,0 +1,23 @@
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Como jogar Giraê"; en = "How to play Giraê" }
+description = new Text.Text {
+  pt = "Como girar, trocar cards, dar lance em leilão e usar o mini app da Giraê."
+  en = "How to draw and trade cards, bid at auctions and use Giraê's web app."
+}
+// Drawn by website/scripts/lettering.py.
+heading = new Text.Text { pt = "Como jogar."; en = "How to play." }
+intro = new Text.Text {
+  pt = "Para começar, basta entrar no canal e mandar /girar. O resto você lê quando precisar."
+  en = "To start, join the channel and send /girar. Read the rest when you need it. Giraê only answers in Portuguese for now, so the examples show her real messages with an explanation under each."
+}
+sections = new Text.Text { pt = "Nesta página"; en = "On this page" }
+allCommands = new Text.Text { pt = "Ver todos os comandos"; en = "See every command" }
+cardsTab = new Text.Text {
+  pt = "Aba Cards do mini app, com os cards separados por coleção"
+  en = "The web app's Cards tab, with cards grouped by collection"
+}
+collectionsTab = new Text.Text {
+  pt = "Aba Coleções do mini app, com uma barra de progresso em cada coleção"
+  en = "The web app's Coleções tab, with a progress bar on each collection"
+}

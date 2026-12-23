@@ -1,0 +1,36 @@
+amends "../../types/Guide.pkl"
+
+title { pt = "Dar lance"; en = "Bidding" }
+before {
+  new {
+    pt = "Mande /leilao para abrir a lista de leilões. No chat, `/leilao lance 412` dá o lance mínimo no leilão 412, e `/leilao lance 412 45000` dá o valor que você quiser."
+    en = "Send /leilao to open the list of auctions. In the chat, `/leilao lance 412` places the lowest possible bid on auction 412, and `/leilao lance 412 45000` bids the amount you choose."
+  }
+  new {
+    pt = "As moedas saem da sua conta na hora do lance. Se alguém passar você, elas voltam e a Giraê avisa."
+    en = "The coins leave your balance when you bid. If someone outbids you, they come back and Giraê tells you."
+  }
+}
+chat {
+  messages {
+    new {
+      from = "bot"
+      text = "⚠️ **Lance Superado!**\n\n🔨 Seu lance de **31000 moedas** no leilão `412` (🥇 **Louro José**) foi ultrapassado.\n\n📈 **Lance atual:** **32500 moedas**"
+      buttons { "👀 Ver leilão"; "💰 Dar lance" }
+    }
+  }
+  meaning {
+    pt = "Dar lance oferece o valor mínimo para você voltar à frente."
+    en = "Your bid of 31,000 was beaten and the top bid is now 32,500. The first button shows the auction and the second offers the lowest bid that puts you back on top."
+  }
+}
+after {
+  new {
+    pt = "Um lance nos últimos {lastMinutes} minutos dá mais {extraMinutes} ao leilão, e nessa reta final cada lance precisa subir mais."
+    en = "A bid in the last {lastMinutes} minutes adds {extraMinutes} more to the clock, and in that final stretch each bid has to go up by more."
+  }
+  new {
+    pt = "Mande `/leilao wish` com o nome de um card e a Giraê avisa quando alguém puser ele em leilão."
+    en = "Send `/leilao wish` with a card's name and Giraê messages you when someone puts it up."
+  }
+}

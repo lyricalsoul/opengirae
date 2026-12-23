@@ -1,6 +1,7 @@
 import "../../types/Text.pkl"
 
 nav = new Text.Text { pt = "Principal"; en = "Main" }
+guide = new Text.Text { pt = "Como jogar"; en = "How to play" }
 commands = new Text.Text { pt = "Comandos"; en = "Commands" }
 openBot = new Text.Text { pt = "Abrir a bot"; en = "Open the bot" }
 lightsOn = new Text.Text { pt = "Acender a luz"; en = "Lights on" }
@@ -8,3 +9,12 @@ lightsOff = new Text.Text { pt = "Apagar a luz"; en = "Lights off" }
 // The link to the page in the other language, written in that language.
 otherLanguage = new Text.Text { pt = "English"; en = "Português" }
 privacyTitle = new Text.Text { pt = "Política de Privacidade - giraê"; en = "Privacy Policy - giraê" }
+privacyDescription = new Text.Text {
+  pt = "Quais dados a Giraê guarda e como apagar os seus."
+  en = "What data Giraê keeps and how to delete yours."
+}
+// Read aloud in place of the preview image, by apps that show one for a link.
+preview = new Text.Text {
+  pt = "Título desenhado à mão e, ao lado, cards ou o fliperama da Giraê"
+  en = "A hand-drawn title next to cards or Giraê's arcade machine"
+}

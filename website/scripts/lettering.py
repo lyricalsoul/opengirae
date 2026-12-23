@@ -103,6 +103,7 @@ TITLES=[
     (["Dou três","na Amy."],YELLOW|MEDIUM), (["I'll give 3","for Amy."],YELLOW|MEDIUM),
     (["Capricha","no perfil."],PINK|MEDIUM), (["Dress up","your profile."],PINK|MEDIUM),
     (["Gira aê."],CYAN|BIG), (["Take a spin."],CYAN|BIG),
+    (["Como jogar."],CYAN|BIG), (["How to play."],CYAN|BIG),
     (["Comandos."],PINK|BIG), (["Commands."],PINK|BIG),
 ]
 WORDS=["Tem card de","dinossauro,","drag queen,","capacitor,","Saci,","Monster,","brainrot","e do Vasco.",

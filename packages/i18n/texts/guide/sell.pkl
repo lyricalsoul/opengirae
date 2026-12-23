@@ -1,0 +1,33 @@
+amends "../../types/Guide.pkl"
+
+title { pt = "Vender em leilão"; en = "Selling at auction" }
+before {
+  new {
+    pt = "Marque o card como trocável com /troco e mande `/leilao criar` com o nome ou o ID dele. A Giraê mostra o preço e pede para você confirmar."
+    en = "Mark the card as tradeable with /troco, then send `/leilao criar` with its name or ID. Giraê shows the price and asks you to confirm."
+  }
+}
+chat {
+  messages {
+    new { from = "player"; text = "/leilao criar louro josé" }
+    new {
+      from = "bot"
+      text = "📣 **ATENÇÃO!**\nEstá prestes a iniciar o leilão de 🥇. **Louro José**!\n\n💵 **Lance inicial**: 30000 moedas\n🚀 **Teto**: 90000 moedas\n\n🏷️ Quando vender, é cobrada uma taxa de **10%** sobre o valor recebido.\n\n⚠️ _A sua carta ficará bloqueada até o leilão terminar._"
+      buttons { "✅ Confirmar"; "❌ Cancelar" }
+    }
+  }
+  meaning {
+    pt = "O lance inicial depende da raridade. O teto é {capTimes} vezes esse valor, e quem der o teto leva na hora."
+    en = "The starting bid (lance inicial) depends on the rarity. The cap (teto) is {capTimes} times that, and whoever bids it wins on the spot. Giraê keeps 10% of the sale."
+  }
+}
+after {
+  new {
+    pt = "O leilão dura {auctionMinutes} minutos e o card fica guardado até o fim. Se ninguém der lance, ele volta para você sem custo, e dá para leiloar de novo depois de {relistMinutes} minutos."
+    en = "An auction lasts {auctionMinutes} minutes and Giraê holds the card until it ends. If nobody bids, you get it back for free and can list it again after {relistMinutes} minutes."
+  }
+  new {
+    pt = "Você pode abrir {auctionsPerDay} leilões por dia. Para desistir de um, `/leilao cancelar` devolve o card a você e as moedas a quem deu lance."
+    en = "You can open {auctionsPerDay} auctions a day. To call one off, `/leilao cancelar` returns the card to you and the coins to the top bidder."
+  }
+}

@@ -1,0 +1,13 @@
+amends "../../types/Guide.pkl"
+
+title { pt = "Entrar no canal"; en = "Joining the channel" }
+before {
+  new {
+    pt = "Abra a conversa com a @giraebot no Telegram e entre no canal @canalgirae. Enquanto você não entrar, ela só responde ao /start."
+    en = "Open a chat with @giraebot on Telegram and join her channel, @canalgirae. Until you do, she only answers /start."
+  }
+  new {
+    pt = "Dá para girar sozinho, na conversa com ela. Para trocar cards, vá para um grupo em que ela esteja."
+    en = "You can draw cards alone, in your chat with her. To trade, find a group she's in."
+  }
+}

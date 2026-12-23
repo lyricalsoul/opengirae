@@ -29,7 +29,7 @@ describe('landing cards', () => {
 	});
 });
 
-for (const [locale, { landing, commandsPage }] of Object.entries({ pt, en })) {
+for (const [locale, { landing, commandsPage, guidePage }] of Object.entries({ pt, en })) {
 	describe(`texts in ${locale}`, () => {
 		test('every topic and profile has its text', () => {
 			expect(landing.topics).toHaveLength(TOPICS.length);
@@ -37,7 +37,7 @@ for (const [locale, { landing, commandsPage }] of Object.entries({ pt, en })) {
 		});
 		test('every drawn text has a drawing (if not, run website/scripts/lettering.py)', () => {
 			const { hero, captivity, trade, profile, end, cardsOf, topics } = landing;
-			const drawn = [...[hero, captivity, trade, profile, end, commandsPage].map((t) => t.heading), cardsOf, ...topics.map((t) => t.word)];
+			const drawn = [...[hero, captivity, trade, profile, end, commandsPage, guidePage].map((t) => t.heading), cardsOf, ...topics.map((t) => t.word)];
 			const missing = drawn.filter((text) => !(slug(text) in boxes) || !existsSync(`${import.meta.dir}/lettering/${slug(text)}.svg`));
 			expect(missing).toEqual([]);
 		});

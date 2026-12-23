@@ -1,0 +1,17 @@
+amends "../../types/Guide.pkl"
+
+title { pt = "Montar o perfil"; en = "Setting up your profile" }
+before {
+  new {
+    pt = "/profile mostra o seu perfil, ou o de quem você responder. Mude a cor com /favcolor, o texto com /bio e o card em destaque com /favcard. O papel de parede e o sticker vêm da /loja."
+    en = "/profile shows your profile, or that of whoever you reply to. Change the color with /favcolor, the text with /bio and the featured card with /favcard. Wallpapers and stickers come from /loja."
+  }
+  new {
+    pt = "Escolha uma música com /favsingle e o perfil vira um vídeo com ela tocando."
+    en = "Pick a song with /favsingle and your profile becomes a video that plays it."
+  }
+  new {
+    pt = "/privacy esconde dos outros o seu perfil, os seus cards e a sua lista de desejos."
+    en = "/privacy hides your profile, your cards and your wish list from everyone else."
+  }
+}

@@ -1,0 +1,51 @@
+amends "../../types/Guide.pkl"
+
+title { pt = "Usar o mini app"; en = "Using the web app" }
+before {
+  new {
+    pt = "O mini app abre dentro do Telegram, sem instalar nada. É mais fácil que o chat para ver a coleção inteira ou mexer em muitos cards. Cada aba tem um comando que leva a ela."
+    en = "The web app opens inside Telegram, with nothing to install. It beats the chat for browsing your whole collection or handling many cards at once. It's in Portuguese for now. Each tab has a command that opens it."
+  }
+}
+tabs {
+  new {
+    command = "cards"
+    name { pt = "Cards"; en = "Cards" }
+    text {
+      pt = "Sua coleção e sua lista de desejos. Toque em um card para favoritar, marcar como trocável ou descartar. Em Selecionar, você descarta vários de uma vez."
+      en = "Your collection and your wish list. Tap a card to make it your favorite, mark it as tradeable or discard it. Selecionar lets you discard several at once."
+    }
+  }
+  new {
+    command = "cols"
+    name { pt = "Coleções"; en = "Coleções (collections)" }
+    text {
+      pt = "Quanto falta em cada coleção. Próximas mostra as que você está mais perto de fechar."
+      en = "How far along you are in each collection. Próximas shows the ones you're closest to finishing."
+    }
+  }
+  new {
+    command = "loja"
+    name { pt = "Loja"; en = "Loja (store)" }
+    text {
+      pt = "Giros extras, papéis de parede, stickers e 6 cards lendários, que mudam a cada 6 horas."
+      en = "Extra draws, wallpapers, stickers and 6 legendary cards that change every 6 hours."
+    }
+  }
+  new {
+    command = "leilao"
+    name { pt = "Leilão"; en = "Leilão (auctions)" }
+    text {
+      pt = "Os leilões abertos, com o tempo correndo. Dá para dar lance ali mesmo e acompanhar os seus."
+      en = "The open auctions, with the clock running. You can bid right there and keep an eye on your own."
+    }
+  }
+  new {
+    command = "inv"
+    name { pt = "Inventário"; en = "Inventário (inventory)" }
+    text {
+      pt = "O que você comprou na loja. Troque papel de parede, sticker, cor, biografia, álbum e música, e veja o perfil antes de salvar."
+      en = "What you bought in the store. Change your wallpaper, sticker, color, bio, album and song, and preview the profile before saving."
+    }
+  }
+}

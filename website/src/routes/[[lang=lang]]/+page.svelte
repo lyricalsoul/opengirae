@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { page } from '$app/state';
+	import Meta from '$lib/Meta.svelte';
 	import button from '$lib/landing/art/btn.svg?url';
 	import tradeFrame from '$lib/landing/art/f-trade.svg?url';
 	import profileFrame from '$lib/landing/art/f-profile.svg?url';
@@ -23,6 +23,11 @@
 	const t = $derived(data.site.landing);
 	const topics = $derived(TOPICS.map((topic, i) => ({ ...topic, ...t.topics[i]!, drawing: lettering(t.topics[i]!.word) })));
 
+	const links = $derived([
+		{ href: localized('/guia', data.locale), label: data.site.header.guide },
+		{ href: localized('/commands', data.locale), label: data.site.header.commands }
+	]);
+
 	const BOT = 'https://t.me/giraebot';
 	const PROFILES = [profileBlack, profileOrange, profileBlue, profilePurple, profilePink];
 	let topic = $state(5);
@@ -34,18 +39,10 @@
 	}
 </script>
 
-<svelte:head>
-	<title>giraê</title>
-	<meta name="description" content={t.description} />
-	<meta property="og:title" content="giraê" />
-	<meta property="og:description" content={t.description} />
-	<meta property="og:image" content="{page.url.origin}/og.jpg" />
-	<meta property="og:url" content="{page.url.origin}{page.url.pathname}" />
-	<meta name="twitter:card" content="summary_large_image" />
-</svelte:head>
+<Meta title="giraê" description={t.description} preview="home" />
 
 <div>
-	<Header link={{ href: localized('/commands', data.locale), label: data.site.header.commands }} />
+	<Header {links} />
 	<main>
 		<section class="hero">
 			<div>
@@ -112,7 +109,7 @@
 		<London text={t.bus} />
 		<!-- a full page load, so this page's styles don't follow the visitor to the privacy policy -->
 		<nav aria-label={t.end.links}>
-			<a href={localized('/commands', data.locale)}>{data.site.header.commands}</a>
+			{#each links as { href, label } (href)}<a {href}>{label}</a>{/each}
 			<a href="https://t.me/canalgirae">{t.end.channel}</a>
 			<a href="https://github.com/lyricalsoul/opengirae">{t.end.source}</a>
 			<a href={localized('/privacy', data.locale)} data-sveltekit-reload>{t.end.privacy}</a>
