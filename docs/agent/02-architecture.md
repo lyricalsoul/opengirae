@@ -53,6 +53,12 @@ and when to reach for each.
 `packages/common/inbound/handler.ts`, and if one exists, resumes the waiting
 DBOS workflow via `DBOS.send` instead of being dropped.
 
+**Loading commands outside commandeer** (`discord-inbounder` does it for the slash command list):
+`loaders/commands.ts` imports the queue first on purpose. Without that, Bun 1.3 ran the command
+files before the Redis connection was ready and the process crashed on every boot. Nothing a command
+file imports may open a connection or a listener at import time either: the reply listener is opened by
+`listenForReplies()`, from commandeer's `worker.ts`. `discord-inbounder/tests/boot.test.ts` covers both.
+
 ## Mini App / website conventions
 
 - **Rules shared with the server live in `@girae/database/auctionRules`** (pure, no db

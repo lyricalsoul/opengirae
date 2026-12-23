@@ -14,11 +14,14 @@ import { maybeStep } from "./maybeStep"
 // how long a caller waits to learn the sent message's id. The job itself isn't cancelled - a rate-limited message still goes out, just later.
 const REPLY_WAIT_MS = 60_000
 
-const responseQueueEvents = new QueueEvents(RESPONSE_QUEUE_NAME, { connection })
+let responseQueueEvents: QueueEvents | undefined
+
+// commandeer calls this on boot, so the first reply doesn't race the listener. The inbounders import this file through the commands but never wait for a reply, and an idle listener there once used a whole cpu core.
+export const listenForReplies = () => responseQueueEvents ??= new QueueEvents(RESPONSE_QUEUE_NAME, { connection })
 
 async function settleReply(job: Awaited<ReturnType<typeof responseQueue.add>>): Promise<string | undefined> {
     try {
-        const result = await job.waitUntilFinished(responseQueueEvents, REPLY_WAIT_MS) as
+        const result = await job.waitUntilFinished(listenForReplies(), REPLY_WAIT_MS) as
             { messageId?: string; telegramFileId?: string; telegramFileUniqueId?: string } | undefined
         const audioEntryId = (job.data as { audio?: { entryId?: number } }).audio?.entryId
         if (audioEntryId && result?.telegramFileId && result.telegramFileUniqueId) {

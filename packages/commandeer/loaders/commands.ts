@@ -1,3 +1,5 @@
+// finishes connecting to redis before the import() of every command below: bun 1.3 runs them too early otherwise, and the process crashes on boot
+import "@girae/common/queue"
 import { join } from "path"
 import type { Command } from "@girae/common/commands"
 import { Loadable } from "./base"

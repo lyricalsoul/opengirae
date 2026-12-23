@@ -6,7 +6,7 @@ import { DBOS } from '@girae/common/dbos'
 import { info, error } from '@girae/common/logger'
 import { findQuickView, findPage } from './loaders/commands'
 import type { PendingResponse, Platform } from '@girae/common/commands/types'
-import { pageNavSteps, reply, SLOW_SEND_PRIORITY } from '@girae/common/dbos/messaging'
+import { listenForReplies, pageNavSteps, reply, SLOW_SEND_PRIORITY } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { uploadFromUrl } from '@girae/common/utilities/storage'
 import { buildCtx } from './services/syntheticCtx'
@@ -15,6 +15,8 @@ import { mention } from '@girae/common/utilities/mention'
 import { REVIEW_CHAT_ID, REVIEW_THREAD_ID } from './commands/cards/upload'
 
 const QUEUE_WAIT_WARN_MS = 5000
+
+listenForReplies()
 
 export const commandWorker = new Worker(COMMAND_QUEUE_NAME, async (job) => {
   const waitMs = Date.now() - job.timestamp
