@@ -59,7 +59,7 @@ export class VanitiesDB {
         .leftJoin(boughtItems, eq(boughtItems.itemId, storeItems.id))
         .where(where)
         .groupBy(storeItems.id)
-        .orderBy(desc(sql`COUNT(${boughtItems.id})`))
+        .orderBy(desc(sql`COUNT(${boughtItems.id})`), desc(storeItems.id))
         .limit(limit)
         .offset(offset),
       client.select({ total: sql<number>`CAST(COUNT(*) AS INTEGER)` }).from(storeItems).where(where).then(r => r[0]?.total ?? 0),
@@ -192,7 +192,7 @@ export class VanitiesDB {
     if (!owned) return { ok: false, reason: 'not_owned' };
 
     const [item] = await client.select().from(storeItems).where(eq(storeItems.id, itemId)).limit(1);
-    if (!item) return { ok: false, reason: 'not_found' };
+    if (item?.type !== type) return { ok: false, reason: 'not_found' };
 
     const field = type === 'background' ? 'equipedBackgroundId' : 'equipedStickerId';
     await client.update(userProfiles).set({ [field]: itemId }).where(eq(userProfiles.userId, userId));

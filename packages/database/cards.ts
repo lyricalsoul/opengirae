@@ -2135,7 +2135,7 @@ export class CardsDB {
         .leftJoin(userCards, eq(userCards.cardId, cards.id))
         .where(where)
         .groupBy(cards.id, rarities.id, categories.id, subcategories.id)
-        .orderBy(orderBy)
+        .orderBy(orderBy, cards.id)
         .limit(limit)
         .offset(offset),
       client.select({ total: sql<number>`CAST(COUNT(*) AS INTEGER)` }).from(cards).where(where).then(r => r[0]?.total ?? 0),
@@ -2179,7 +2179,7 @@ export class CardsDB {
         .leftJoin(cardSubcategories, and(eq(cardSubcategories.subcategoryId, subcategories.id), eq(cardSubcategories.isMain, true)))
         .where(where)
         .groupBy(subcategories.id, categories.id)
-        .orderBy(orderBy)
+        .orderBy(orderBy, subcategories.id)
         .limit(limit)
         .offset(offset),
       client.select({ total: sql<number>`CAST(COUNT(*) AS INTEGER)` }).from(subcategories).where(where).then(r => r[0]?.total ?? 0),

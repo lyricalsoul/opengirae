@@ -32,4 +32,13 @@ describe("VanitiesDB.equipItem", () => {
     const [profile] = await db.select().from(userProfiles).where(eq(userProfiles.userId, userId));
     expect(profile!.equipedBackgroundId).toBe(itemId);
   });
+
+  test("refuses to equip a sticker as a background", async () => {
+    const stickerId = (await fx.storeItem({ title: `Test Equip Sticker ${Date.now()}`, type: 'sticker', price: 0 })).id;
+    await db.insert(boughtItems).values({ userId, itemId: stickerId });
+
+    expect(await VanitiesDB.equipItem(userId, 'background', stickerId)).toEqual({ ok: false, reason: 'not_found' });
+    const [profile] = await db.select().from(userProfiles).where(eq(userProfiles.userId, userId));
+    expect(profile!.equipedBackgroundId).not.toBe(stickerId);
+  });
 });

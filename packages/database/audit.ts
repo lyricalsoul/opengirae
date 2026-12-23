@@ -86,7 +86,7 @@ export class AuditDB {
     const where = and(inArray(auditLogs.action, DONATION_ACTIONS), membershipCond);
 
     const [rows, total] = await Promise.all([
-      client.select().from(auditLogs).where(where).orderBy(desc(auditLogs.createdAt)).limit(limit).offset(offset),
+      client.select().from(auditLogs).where(where).orderBy(desc(auditLogs.createdAt), desc(auditLogs.id)).limit(limit).offset(offset),
       client.select({ total: sql<number>`count(*)::int` }).from(auditLogs).where(where).then(r => r[0]?.total ?? 0),
     ]);
 
@@ -237,7 +237,7 @@ export class AuditDB {
     const where = and(inArray(auditLogs.action, DISCOTECA_DONATION_ACTIONS), membershipCond);
 
     const [rows, total] = await Promise.all([
-      client.select().from(auditLogs).where(where).orderBy(desc(auditLogs.createdAt)).limit(limit).offset(offset),
+      client.select().from(auditLogs).where(where).orderBy(desc(auditLogs.createdAt), desc(auditLogs.id)).limit(limit).offset(offset),
       client.select({ total: sql<number>`count(*)::int` }).from(auditLogs).where(where).then(r => r[0]?.total ?? 0),
     ]);
 

@@ -111,7 +111,7 @@ export class AuctionsDB {
     const limit: number = opts.limit ?? 20;
     const offset: number = opts.offset ?? 0;
     // 'urgency' matches listActiveAuctionsByCategory's preview order, so the mini app's "ver mais" reads consistently with the preview it came from.
-    const orderBy = opts.sortBy === 'urgency' ? [asc(rarities.weight), asc(auctions.expiresAt)] : [desc(auctions.createdAt)];
+    const orderBy = opts.sortBy === 'urgency' ? [asc(rarities.weight), asc(auctions.expiresAt), asc(auctions.id)] : [desc(auctions.createdAt), desc(auctions.id)];
     const statusFilter = opts.status === undefined ? 'active' : opts.status;
     const statusCondition = statusFilter ? eq(auctions.status, statusFilter) : undefined;
     // matches the card's own id, its name, OR its (main) subcategory's name - same "search by collection" behavior as ColecoesTab.
@@ -239,7 +239,7 @@ export class AuctionsDB {
         .innerJoin(categories, eq(categories.id, subcategories.categoryId))
         .where(auctionWhere)
         // preview slots favor the rarest cards first, then whichever is closest to closing within the same rarity tier.
-        .orderBy(asc(rarities.weight), asc(auctions.expiresAt));
+        .orderBy(asc(rarities.weight), asc(auctions.expiresAt), asc(auctions.id));
 
       for (const row of auctionRows) {
         const list = auctionsByCategory.get(row.categoryId) ?? [];

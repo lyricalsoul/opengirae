@@ -97,7 +97,7 @@ export class UsersDB {
     const orderBy = direction === 'desc' ? desc(column) : column;
 
     const [rows, total] = await Promise.all([
-      client.select().from(users).where(where).orderBy(orderBy).limit(limit).offset(offset),
+      client.select().from(users).where(where).orderBy(orderBy, users.id).limit(limit).offset(offset),
       client.select({ total: sql<number>`CAST(COUNT(*) AS INTEGER)` }).from(users).where(where).then(r => r[0]?.total ?? 0),
     ]);
 
