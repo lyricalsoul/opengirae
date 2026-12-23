@@ -68,7 +68,7 @@ describe("/addsingle", () => {
     // the saved-entry message now sends the preview audio too, so the answerer fetches its bytes
     const originalFetch = fetch;
     // @ts-expect-error bun-types declares fetch as a namespace, this reassignment is intentional
-    fetch = (async () => new Response(new Uint8Array([0]))) as unknown as typeof fetch;
+    fetch = (async (url: string, init?: any) => String(url).startsWith('https://api.telegram.org/') ? originalFetch(url, init) : new Response(new Uint8Array([0]))) as unknown as typeof fetch;
     const handle = await DBOS.startWorkflow(AddSingleCommand, { workflowID }).execute(runCtx, { query: 'test query' });
 
     await DBOS.send(workflowID, { value: { index: 0 } }, 'discoteca:pick');

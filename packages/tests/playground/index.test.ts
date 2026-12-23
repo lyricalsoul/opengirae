@@ -31,7 +31,8 @@ describe('running playground', () => {
   test('a command shows its reply, timings and payload, and clicks hang below it', async () => {
     await post('/send', { user: ana.platformId, chat: 'group', text: '/help' })
     const reply = await waitFor(async () => (await state()).messages.find((m: any) => m.from === 'bot' && m.buttons?.length))
-    const root = (await state()).events.find((e: any) => e.title === '/help')
+    // the reply shows up a moment before the command itself returns
+    const root = await waitFor(async () => (await state()).events.find((e: any) => e.title === '/help' && e.rows.some((r: any) => r.what === 'Ran')))
     expect(root.rows.map((r: any) => r.what)).toEqual(expect.arrayContaining(['Waited', 'Ran', 'Query', 'Sent reply']))
     expect(root.sent[0].method).toBe('sendMessage')
 

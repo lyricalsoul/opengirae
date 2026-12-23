@@ -25,9 +25,10 @@ describe("/setimgartist", () => {
   test("uploads the replied photo and stores it as the artist's banner", async () => {
     const artist = await fx.discotecaArtist({ name: "Test Banner Target Artist" });
 
+    const before = sentMessages.length;
     const originalFetch = fetch;
     // @ts-expect-error bun-types declares fetch as a namespace, this reassignment is intentional
-    fetch = (async () => new Response(new Uint8Array([0]))) as unknown as typeof fetch;
+    fetch = (async (url: string, init?: any) => String(url).startsWith('https://api.telegram.org/') ? originalFetch(url, init) : new Response(new Uint8Array([0]))) as unknown as typeof fetch;
     try {
       const runCtx = fakeCtx({
         name: 'setimgartist', authorId: staffPlatformId, args: [String(artist.id)], platform: 'telegram',
@@ -41,6 +42,6 @@ describe("/setimgartist", () => {
 
     const updated = await DiscotecaDB.getArtist(artist.id);
     expect(updated?.imageUrl).toBeTruthy();
-    expect(sentMessages.some(m => m.method === 'sendPhoto')).toBe(true);
+    expect(sentMessages.slice(before).some(m => m.method === 'sendPhoto')).toBe(true);
   });
 });
