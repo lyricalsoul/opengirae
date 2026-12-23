@@ -6,6 +6,7 @@ import { rawClient } from '@girae/common/queue'
 import { invalidateCachedUserId } from '@girae/common/cache/users'
 import { error } from '@girae/common/logger'
 import type { IncomingCommand } from '@girae/common/commands/types'
+import { commandText } from '../../services/commandText'
 
 const LINK_CODE_TTL_SECONDS = 5 * 60
 const LINK_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // no ambiguous chars (0/O, 1/I/L)
@@ -29,8 +30,7 @@ export const isPrivateLinkChat = (ctx: IncomingCommand) =>
 export default class LinkCommand extends Command {
   static override info = {
     name: 'link',
-    description: 'Vincula sua conta a outra plataforma (Telegram/Discord)',
-    usage: '/link [código]',
+    ...commandText('link'),
     useWorkflow: true,
     ephemeral: true,
   }

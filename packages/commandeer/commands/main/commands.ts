@@ -3,34 +3,33 @@ import { reply, pageNavRow, toPageButton } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import { findCommand, listCommands } from '../../loaders/commands'
 import { STAFF_GROUP_CHAT_ID } from '../../services/guards'
+import * as texts from '@girae/i18n/pt/commands/index'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { EMOJI } from '../../constants'
+import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 10
 const BUTTONS_PER_ROW = 3
 
 interface HelpCategory { id: string; emoji: string; title: string; description: string; commands: string[] }
 
-// tests/help fails if a public command is missing from here
-export const CATEGORIES: HelpCategory[] = [
-  { id: 'girar', emoji: '🎲', title: 'Giros', description: 'gire cards, colete seu daily e cuide das moedas',
-    commands: ['girar', 'girarauto', 'quero', 'daily', 'balance', 'pix', 'receita', 'clear'] },
-  { id: 'cards', emoji: '🃏', title: 'Cards', description: 'veja seus cards, coleções e cativeiros',
-    commands: ['card', 'cts', 'cards', 'duplicados', 'cat', 'clc', 'clcimg', 'cols', 'del', 'delclc', 'cativeiros', 'upload', 'emojicard'] },
-  { id: 'trocas', emoji: '🔄', title: 'Trocas', description: 'troque, doe e escolha o que é trocável',
-    commands: ['trade', 'strade', 'add', 'remove', 'doar', 'doarclc', 'troco', 'naotroco', 'trococat', 'naotrococat', 'autotroca'] },
-  { id: 'desejos', emoji: '💝', title: 'Desejos', description: 'monte sua lista de desejos e compare com a dos outros',
-    commands: ['wish', 'compare', 'wlcat', 'wishfaltanteclc', 'cwl'] },
-  { id: 'loja', emoji: '🛍', title: 'Loja', description: 'compre itens de perfil e participe de leilões',
-    commands: ['loja', 'inv', 'bg', 'sticker', 'comprar', 'reembolsar', 'leilao'] },
-  { id: 'perfil', emoji: '👤', title: 'Perfil', description: 'personalize seu perfil e veja os rankings',
-    commands: ['profile', 'bio', 'favcard', 'favcolor', 'favalbum', 'favsingle', 'rep', 'rank', 'privacy'] },
-  { id: 'disco', emoji: '💽', title: 'Discoteca', description: 'colecione e troque álbuns e singles',
-    commands: ['disco', 'albuns', 'singles', 'generos', 'wishdisco', 'tradedisco', 'stradedisco', 'adddisco', 'removedisco', 'doardisco', 'doarclcdisco', 'trocodisco', 'naotrocodisco', 'venderdisco'] },
-  { id: 'bot', emoji: '🤖', title: 'Bot', description: 'conta, ajuda e status',
-    commands: ['start', 'commands', 'link', 'ping'] },
-]
+const ORDER = [
+  ['girar', '🎲'],
+  ['cards', '🃏'],
+  ['trocas', '🔄'],
+  ['desejos', '💝'],
+  ['loja', '🛍'],
+  ['perfil', '👤'],
+  ['disco', '💽'],
+  ['bot', '🤖'],
+] as const
+
+// what each one holds is in packages/i18n/texts/commands. tests/help fails if a public command is missing there
+export const CATEGORIES: HelpCategory[] = ORDER.map(([id, emoji]) => {
+  const { title, description, commands } = texts[id]
+  return { id, emoji, title, description, commands: Object.keys(commands) }
+})
 
 const staffCategory = (): HelpCategory => ({
   id: 'staff', emoji: '🔧', title: 'Staff', description: 'administração da bot',
@@ -48,20 +47,20 @@ function describe(name: string) {
   // aliases share the entry of the subcommand they point to
   const subs = Object.entries(subcommands ?? {})
     .filter(([sub, entry], i, all) => !usage.includes(sub) && all.findIndex(([, e]) => e === entry) === i)
-    .map(([sub, entry]) => ({ usage: `/${name} ${sub}`, description: entry.description ?? '' }))
+    .map(([sub, entry]) => ({ name: sub, usage: `/${name} ${sub}`, description: entry.description ?? '' }))
   return { name, usage, description: info.description, aliases: info.aliases ?? [], subs }
 }
 
 // these still work in the bot, but stay off the public page: old jokes, and names two commands share
 const UNLISTED_ALIASES = new Set(['carimbar', 'gozar', 'sentar', 'micar', 'imicae'])
 
-// what the website's /commands page shows; bun run commands:export writes it there
-export const publicHelp = () => CATEGORIES.map(({ id, title, description, commands }) => ({ id, title, description, commands: commands.map(name => {
-  const help = describe(name)
-  return { ...help, aliases: help.aliases.filter(a => !UNLISTED_ALIASES.has(a)) }
+// the part of the website's /commands page that has no language; bun run commands:export writes it there
+export const publicCommands = () => CATEGORIES.map(({ id, commands }) => ({ id, commands: commands.map(name => {
+  const { aliases, subs } = describe(name)
+  return { name, aliases: aliases.filter(a => !UNLISTED_ALIASES.has(a)), subs: subs.map(s => s.name) }
 }) }))
 
-function commandText(name: string): string {
+function helpText(name: string): string {
   const { usage, description, subs } = describe(name)
   return `\`${usage}\`\n${escapeMarkdown(description)}${subs.map(s => `\n↳ \`${s.usage}\` — ${escapeMarkdown(s.description)}`).join('')}`
 }
@@ -83,7 +82,7 @@ export async function renderPage(categoryId: string, page: number, authorId: str
   }
 
   const totalPages = Math.ceil(open.commands.length / PAGE_SIZE)
-  const shown = open.commands.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(commandText).join('\n\n')
+  const shown = open.commands.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(helpText).join('\n\n')
   const pageInfo = totalPages > 1 ? `\n\n${EMOJI.page} Página \`${page + 1}\` de **${totalPages}**` : ''
   return {
     content: `${open.emoji} **${open.title}**\n_${open.description}_\n\n${shown}${pageInfo}`,
@@ -96,8 +95,7 @@ export async function renderPage(categoryId: string, page: number, authorId: str
 export default class CommandsCommand extends Command {
   static override info = {
     name: 'commands',
-    description: 'Mostra os comandos da bot, por categoria',
-    usage: '/commands',
+    ...commandText('commands'),
     aliases: ['comandos', 'help', 'ajuda']
   }
 

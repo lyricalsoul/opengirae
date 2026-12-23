@@ -1,0 +1,113 @@
+amends "../../types/CommandCategory.pkl"
+
+title { pt = "Perfil"; en = "Profile" }
+description {
+  pt = "personalize seu perfil e veja os rankings"
+  en = "customize your profile and see the rankings"
+}
+
+commands {
+  ["profile"] {
+    description {
+      pt = "Mostra o seu perfil ou o de outra pessoa"
+      en = "Shows your profile or someone else's"
+    }
+    usage {
+      pt = "/profile [@usuário]"
+      en = "/profile [@user]"
+    }
+    subs {
+      ["edit"] { pt = "Mostra como editar seu perfil"; en = "Shows how to edit your profile" }
+      ["emo"] { pt = "Ativa ou desativa os emojis do seu perfil"; en = "Turns your profile's emojis on or off" }
+      ["album"] { pt = "Mostra a capa do seu álbum favorito no lugar do sticker"; en = "Shows your favorite album's cover instead of the sticker" }
+      ["privacidade"] { pt = "Ativa ou desativa o modo privado"; en = "Turns private mode on or off" }
+    }
+  }
+  ["bio"] {
+    description {
+      pt = "Define sua biografia do perfil"
+      en = "Sets your profile's bio"
+    }
+    usage {
+      pt = "/bio <texto>"
+      en = "/bio <text>"
+    }
+  }
+  ["favcard"] {
+    description {
+      pt = "Define seu card favorito"
+      en = "Sets your favorite card"
+    }
+    usage {
+      pt = "/favcard <nome ou ID do card>"
+      en = "/favcard <card name or ID>"
+    }
+  }
+  ["favcolor"] {
+    description {
+      pt = "Define sua cor favorita do perfil"
+      en = "Sets your profile's favorite color"
+    }
+    usage {
+      pt = "/favcolor <#hex>"
+      en = "/favcolor <#hex>"
+    }
+  }
+  ["favalbum"] {
+    description {
+      pt = "Define seu álbum favorito"
+      en = "Sets your favorite album"
+    }
+    usage {
+      pt = "/favalbum <nome ou ID do álbum>"
+      en = "/favalbum <album name or ID>"
+    }
+  }
+  ["favsingle"] {
+    description {
+      pt = "Define seu single favorito"
+      en = "Sets your favorite single"
+    }
+    usage {
+      pt = "/favsingle <nome ou ID do single>"
+      en = "/favsingle <single name or ID>"
+    }
+  }
+  ["rep"] {
+    description {
+      pt = "Dá 1 ponto de reputação a outra pessoa, uma vez por dia"
+      en = "Gives someone 1 reputation point, once a day"
+    }
+    usage {
+      pt = "/rep @usuário (ou em resposta ao usuário)"
+      en = "/rep @user (or as a reply to the person)"
+    }
+  }
+  ["rank"] {
+    description {
+      pt = "Mostra os rankings da Giraê"
+      en = "Shows Giraê's rankings"
+    }
+    usage {
+      pt = "/rank <rep|dinheiro|cards|cativeiros|maiscat>"
+      en = "/rank <rep|dinheiro|cards|cativeiros|maiscat>"
+    }
+    subs {
+      ["rep"] { pt = "Ranking de reputação"; en = "Reputation ranking" }
+      ["dinheiro"] { pt = "Ranking de dinheiro"; en = "Coins ranking" }
+      ["cards"] { pt = "Ranking de cartas"; en = "Cards ranking" }
+      ["cativeiros"] { pt = "Ranking de cards mais repetidos"; en = "Ranking of the most repeated cards" }
+      ["maiscat"] { pt = "Ranking de quantidade de cativeiros"; en = "Ranking of who has the most cativeiros" }
+    }
+  }
+  ["privacy"] {
+    description {
+      pt = "Liga ou desliga o modo privado, que esconde seu perfil, cards e lista de desejos"
+      en = "Turns private mode on or off. It hides your profile, cards and wish list"
+    }
+    usage {
+      pt = "/privacy"
+      en = "/privacy"
+    }
+  }
+}

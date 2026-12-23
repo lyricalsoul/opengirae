@@ -2,6 +2,7 @@
 import "@girae/common/queue"
 import { join } from "path"
 import type { Command } from "@girae/common/commands"
+import { assertHasText } from "../services/commandText"
 import { Loadable } from "./base"
 
 interface LoadedCommand {
@@ -39,6 +40,8 @@ class CommandsLoader extends Loadable {
     })
 
     for (const cmd of this.commands) {
+      assertHasText(cmd.module)
+
       const registeredQuickViews = (cmd.module as any).quickViews as Record<string, { methodName: string }> | undefined
       for (const [name, entry] of Object.entries(registeredQuickViews ?? {})) {
         this.quickViews[name] = { module: cmd.module, methodName: entry.methodName }

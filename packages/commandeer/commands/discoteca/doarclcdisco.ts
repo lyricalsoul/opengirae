@@ -10,14 +10,14 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { capLines } from '@girae/common/utilities/capLines'
+import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'doarclcdisco:confirm'
 
 export default class DoarClcDiscoCommand extends Command {
   static override info = {
     name: 'doarclcdisco',
-    description: 'Doa todos os álbuns e singles que você tem de um artista',
-    usage: '/doarclcdisco <ID ou nome do usuário> <nome ou ID do artista> (ou em resposta ao usuário)',
+    ...commandText('doarclcdisco'),
     aliases: ['doarartistadisco'],
     useWorkflow: true,
   }

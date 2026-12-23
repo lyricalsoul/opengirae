@@ -8,14 +8,14 @@ import { reply, recvPrompt } from '@girae/common/dbos/messaging'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { capLines } from '@girae/common/utilities/capLines'
+import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'delclc:confirm'
 
 export default class DelClcCommand extends Command {
   static override info = {
     name: 'delclc',
-    description: 'Descarta todos os cards que você tem de uma coleção em troca de moedas',
-    usage: '/delclc <nome ou ID da coleção>',
+    ...commandText('delclc'),
     aliases: ['delcolecao', 'descartarclc'],
     useWorkflow: true,
   }

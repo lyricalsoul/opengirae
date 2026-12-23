@@ -1,11 +1,13 @@
 import { test, expect, describe } from 'bun:test';
-import { searchCommands, splitFields, splitUsage } from './commands';
+import * as en from '@girae/i18n/en/commands/index';
+import * as pt from '@girae/i18n/pt/commands/index';
+import { commandGroups, searchCommands, splitFields, splitUsage } from './commands';
 
-const names = (query: string) => searchCommands(query).flatMap((group) => group.commands.map((c) => c.name));
+const names = (query: string, texts: Parameters<typeof commandGroups>[0] = pt) => searchCommands(commandGroups(texts), query).flatMap((group) => group.commands.map((c) => c.name));
 
 describe('searchCommands', () => {
 	test('an empty search returns every group', () => {
-		expect(searchCommands('  ').length).toBeGreaterThan(5);
+		expect(searchCommands(commandGroups(pt), '  ').length).toBeGreaterThan(5);
 	});
 	test('ignores accents and case', () => {
 		expect(names('LEILAO')).toContain('leilao');
@@ -15,8 +17,13 @@ describe('searchCommands', () => {
 		expect(names('wishlist')).toContain('wish');
 		expect(names('/profile emo')).toEqual(['profile']);
 	});
+	test('searches the language on screen', () => {
+		expect(names('draw', en)).toContain('girar');
+		expect(names('auction', en)).toEqual(['leilao']);
+		expect(names('auction')).toEqual([]);
+	});
 	test('leaves out groups with nothing to show', () => {
-		expect(searchCommands('zzzz')).toEqual([]);
+		expect(searchCommands(commandGroups(pt), 'zzzz')).toEqual([]);
 	});
 });
 

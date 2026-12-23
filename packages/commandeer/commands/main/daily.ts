@@ -3,6 +3,7 @@ import { reply } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
 import type { IncomingCommand } from '@girae/common/commands/types'
+import { commandText } from '../../services/commandText'
 
 function getTimeUntilMidnight(): string {
   const now = new Date();
@@ -23,8 +24,7 @@ function getTimeUntilMidnight(): string {
 export default class DailyCommand extends Command {
   static override info = {
     name: 'daily',
-    description: 'Coleta recompensa diária de moedas',
-    usage: '/daily',
+    ...commandText('daily'),
     aliases: ['reward', 'recompensa', 'diario']
   }
 

@@ -10,6 +10,7 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { EMOJI } from '../../constants'
 import { parseFilterArg, buildFilterArg, applyFilters, filterAdviceText, filterButtonsRow, type FilterDef } from '@girae/common/utilities/pageFilters'
+import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'leilao:confirm'
 const WISH_PAGE_SIZE = 10
@@ -91,8 +92,7 @@ function bidFailureMessage(reason: string, capPrice: number, minimum: number): s
 export default class LeilaoCommand extends Command {
   static override info = {
     name: 'leilao',
-    description: 'Cria, cancela, mostra ou dá lance em leilões de cards',
-    usage: '/leilao [<ID> | criar <id ou nome do card> | cancelar [ID] | lance <ID> [valor] | wish [id ou nome do card]]',
+    ...commandText('leilao'),
     useWorkflow: true,
   }
 

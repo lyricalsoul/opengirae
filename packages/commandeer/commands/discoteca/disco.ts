@@ -10,6 +10,7 @@ import { EMOJI } from '../../constants'
 import { loadArtistCollection, ARTIST_FILTERS } from '../../services/discoteca/artistCollection'
 import { buildFilterArg, filterAdviceText, filterButtonsRow, parseFilterArg } from '@girae/common/utilities/pageFilters'
 import { entryFilterConditions, ENTRY_FILTERS } from '../../services/discoteca/entryFilters'
+import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 20
 export type EntryDetails = NonNullable<Awaited<ReturnType<typeof DiscotecaDB.getEntryWithDetails>>>
@@ -203,8 +204,7 @@ async function renderArtistCollectionPage(rawArg: string, page: number, viewerTe
 export default class DiscoCommand extends Command {
   static override info = {
     name: 'disco',
-    description: 'Mostra sua discoteca, ou busca um artista específico',
-    usage: '/disco [artista]',
+    ...commandText('disco'),
     aliases: ['mydisco', 'minhadisco', 'minhadiscografia', 'discoteca'],
   }
 

@@ -5,6 +5,7 @@ import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { EMOJI, cativeiroEmoji } from '../../constants'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 10
 
@@ -34,8 +35,7 @@ ${pageInfo}${EMOJI.browse} Use \`/troco id ou nome\` para trocar um deles.`
 export default class DuplicadosCommand extends Command {
   static override info = {
     name: 'duplicados',
-    description: 'Mostra seus cards duplicados',
-    usage: '/duplicados',
+    ...commandText('duplicados'),
     aliases: ['dup', 'dupes', 'duplicatas'],
   }
 

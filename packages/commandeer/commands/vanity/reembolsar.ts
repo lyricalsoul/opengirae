@@ -6,6 +6,7 @@ import { AuditDB } from '@girae/database/audit'
 import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'reembolsar:confirm'
 const TYPE_LABEL = { background: 'papel de parede', sticker: 'sticker' } as const
@@ -18,8 +19,7 @@ function minutesLeft(boughtAt: Date): number {
 export default class ReembolsarCommand extends Command {
   static override info = {
     name: 'reembolsar',
-    description: 'Devolve um item da loja comprado há menos de 1 hora',
-    usage: '/reembolsar [ID do item]',
+    ...commandText('reembolsar'),
     aliases: ['refund', 'estornar'],
     useWorkflow: true,
   }

@@ -5,6 +5,7 @@ import { SettingsDB } from '@girae/database/settings'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { EMOJI } from '../../constants'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 20
 
@@ -42,8 +43,7 @@ async function replyAllCategories(ctx: IncomingCommand, header: string) {
 export default class CategoryCommand extends Command {
   static override info = {
     name: 'cat',
-    description: 'Mostra uma categoria e suas subcategorias',
-    usage: '/cat [nome ou ID da categoria]',
+    ...commandText('cat'),
     aliases: ['cats', 'ctg'],
   }
 

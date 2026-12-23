@@ -3,12 +3,12 @@ import { reply } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
 import type { IncomingCommand } from '@girae/common/commands/types'
+import { commandText } from '../../services/commandText'
 
 export default class ReceitaCommand extends Command {
   static override info = {
     name: 'receita',
-    description: 'Mostra o total do tesouro da Giraê e quanto você já contribuiu',
-    usage: '/receita',
+    ...commandText('receita'),
     aliases: ['receitafederal', 'treasury'],
   }
 

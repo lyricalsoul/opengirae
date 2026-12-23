@@ -6,6 +6,7 @@ import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { resolveSubcategoryByIdOrName } from '../../services/commandArguments'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { EMOJI } from '../../constants'
+import { commandText } from '../../services/commandText'
 
 const MAX_IDS = 50
 const PAGE_SIZE = 10
@@ -40,8 +41,7 @@ export async function renderPage(page: number, viewerTelegramId: string, platfor
 export default class QueroCommand extends Command {
   static override info = {
     name: 'quero',
-    description: 'Marca ou desmarca uma coleção favorita para o /girarauto. Sozinho, lista as suas',
-    usage: '/quero [id ou nome da coleção]',
+    ...commandText('quero'),
   }
 
   static override async execute(ctx: IncomingCommand) {

@@ -5,12 +5,12 @@ import { UsersDB } from '@girae/database/users'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import type { EntryDetails } from './disco'
+import { commandText } from '../../services/commandText'
 
 export default class FavSingleCommand extends Command {
   static override info = {
     name: 'favsingle',
-    description: 'Define seu single favorito',
-    usage: '/favsingle <nome ou ID do single>',
+    ...commandText('favsingle'),
     aliases: ['favsgl'],
   }
 

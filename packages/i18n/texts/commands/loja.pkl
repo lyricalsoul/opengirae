@@ -1,0 +1,80 @@
+amends "../../types/CommandCategory.pkl"
+
+title { pt = "Loja"; en = "Store" }
+description {
+  pt = "compre itens de perfil e participe de leilões"
+  en = "buy profile items and take part in auctions"
+}
+
+commands {
+  ["loja"] {
+    description {
+      pt = "Abre a loja no mini app"
+      en = "Opens the store in the mini app"
+    }
+    usage {
+      pt = "/loja"
+      en = "/loja"
+    }
+  }
+  ["inv"] {
+    description {
+      pt = "Abre o seu inventário no mini app"
+      en = "Opens your inventory in the mini app"
+    }
+    usage {
+      pt = "/inv"
+      en = "/inv"
+    }
+  }
+  ["bg"] {
+    description {
+      pt = "Vê ou busca papéis de parede na loja"
+      en = "Shows or searches the store's backgrounds"
+    }
+    usage {
+      pt = "/bg [ID ou busca]"
+      en = "/bg [ID or search]"
+    }
+  }
+  ["sticker"] {
+    description {
+      pt = "Vê ou busca stickers na loja"
+      en = "Shows or searches the store's stickers"
+    }
+    usage {
+      pt = "/sticker [ID ou busca]"
+      en = "/sticker [ID or search]"
+    }
+  }
+  ["comprar"] {
+    description {
+      pt = "Compra um item da loja"
+      en = "Buys an item from the store"
+    }
+    usage {
+      pt = "/comprar <ID do item>"
+      en = "/comprar <item ID>"
+    }
+  }
+  ["reembolsar"] {
+    description {
+      pt = "Devolve um item da loja comprado há menos de 1 hora"
+      en = "Returns a store item bought less than 1 hour ago"
+    }
+    usage {
+      pt = "/reembolsar [ID do item]"
+      en = "/reembolsar [item ID]"
+    }
+  }
+  ["leilao"] {
+    description {
+      pt = "Cria, cancela, mostra ou dá lance em leilões de cards"
+      en = "Creates, cancels, shows or bids on card auctions"
+    }
+    usage {
+      pt = "/leilao [<ID> | criar <id ou nome do card> | cancelar [ID] | lance <ID> [valor] | wish [id ou nome do card]]"
+      en = "/leilao [<ID> | criar <card ID or name> | cancelar [ID] | lance <ID> [amount] | wish [card ID or name]]"
+    }
+  }
+}

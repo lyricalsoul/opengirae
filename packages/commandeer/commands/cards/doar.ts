@@ -12,14 +12,14 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { emitCardsNew } from '../../loaders/hooks'
+import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'doar:confirm'
 
 export default class DoarCommand extends Command {
   static override info = {
     name: 'doar',
-    description: 'Doa cards para outra pessoa',
-    usage: '/doar <ID ou nome do usuário> <id ou nome do card> [id2 id3 ...] (ID:15 doa 15 cópias; * doa tudo; também funciona em resposta ao usuário)',
+    ...commandText('doar'),
     aliases: ['micar', 'imicae'],
     useWorkflow: true,
   }

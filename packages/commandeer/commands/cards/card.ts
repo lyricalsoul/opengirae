@@ -9,6 +9,7 @@ import { EMOJI, cativeiroEmoji } from '../../constants'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { resolveDisplayEmoji } from '@girae/common/utilities/customEmoji'
+import { commandText } from '../../services/commandText'
 
 type CardDetails = NonNullable<Awaited<ReturnType<typeof CardsDB.getCardWithDetails>>>
 
@@ -85,8 +86,7 @@ ${EMOJI.owner} \`${user?.id ?? '?'}\`. ${mention(ctx.message.platform, ctx.messa
 export default class CardCommand extends Command {
   static override info = {
     name: 'card',
-    description: 'Mostra um card',
-    usage: '/card <nome ou ID do card>',
+    ...commandText('card'),
     aliases: ['view', 'ver'],
   }
 

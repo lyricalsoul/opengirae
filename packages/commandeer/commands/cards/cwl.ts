@@ -6,6 +6,7 @@ import { UsersDB } from '@girae/database/users'
 import { resolveCardByIdOrName } from '../../services/commandArguments'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'cwl:confirm'
 const MAX_CARDS = 50
@@ -13,8 +14,7 @@ const MAX_CARDS = 50
 export default class ClearWishlistCommand extends Command {
   static override info = {
     name: 'cwl',
-    description: 'Limpa a lista de desejos inteira, ou remove cards específicos dela',
-    usage: '/cwl [id ou nome do card]',
+    ...commandText('cwl'),
     aliases: ['cleanwl'],
     useWorkflow: true,
   }

@@ -7,7 +7,7 @@ import { listCommands } from "../../loaders/commands";
 import exported from "../../../../website/src/lib/commands.json";
 
 // a static import deadlocks: the loader awaits this command, which imports the loader
-const { CATEGORIES, publicHelp, renderPage } = await import("../../commands/main/commands");
+const { CATEGORIES, publicCommands, renderPage } = await import("../../commands/main/commands");
 
 describe("/help", () => {
   const fx = new TestFixtures();
@@ -58,6 +58,6 @@ describe("/help", () => {
   });
 
   test("the website's list matches the bot (if not, run bun run commands:export)", () => {
-    expect(exported).toEqual(publicHelp() as typeof exported);
+    expect(exported).toEqual(publicCommands() as typeof exported);
   });
 });

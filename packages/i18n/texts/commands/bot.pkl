@@ -1,0 +1,49 @@
+amends "../../types/CommandCategory.pkl"
+
+title { pt = "Bot"; en = "Bot" }
+description {
+  pt = "conta, ajuda e status"
+  en = "account, help and status"
+}
+
+commands {
+  ["start"] {
+    description {
+      pt = "Abre uma conversa privada com a bot"
+      en = "Opens a private chat with the bot"
+    }
+  }
+  ["commands"] {
+    description {
+      pt = "Mostra os comandos da bot, por categoria"
+      en = "Shows the bot's commands, by category"
+    }
+    usage {
+      pt = "/commands"
+      en = "/commands"
+    }
+  }
+  ["link"] {
+    description {
+      pt = "Vincula sua conta a outra plataforma (Telegram/Discord)"
+      en = "Links your account to another platform (Telegram/Discord)"
+    }
+    usage {
+      pt = "/link [código]"
+      en = "/link [code]"
+    }
+  }
+  ["ping"] {
+    description {
+      pt = "Verifica se a bot está online"
+      en = "Checks whether the bot is online"
+    }
+    usage {
+      pt = "/ping"
+      en = "/ping"
+    }
+    subs {
+      ["pong"] { pt = "Responde com ping"; en = "Replies with ping" }
+    }
+  }
+}

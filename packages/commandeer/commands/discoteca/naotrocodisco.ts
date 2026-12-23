@@ -5,14 +5,14 @@ import { DiscotecaDB } from '@girae/database/discoteca'
 import { resolveDiscotecaEntryByIdOrName } from '../../services/commandArguments'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { commandText } from '../../services/commandText'
 
 const MAX_ENTRIES = 50
 
 export default class NaoTrocoDiscoCommand extends Command {
   static override info = {
     name: 'naotrocodisco',
-    description: 'Marca álbuns e singles como não trocáveis',
-    usage: '/naotrocodisco <id ou nome> [id2 id3 ...]',
+    ...commandText('naotrocodisco'),
   }
 
   @CommandArgument([{ name: 'entriesRaw', type: CommandArgumentType.STRING, description: 'ID(s) ou nome do álbum/single' }])

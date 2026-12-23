@@ -1,0 +1,93 @@
+amends "../../types/CommandCategory.pkl"
+
+title { pt = "Giros"; en = "Draws" }
+description {
+  pt = "gire cards, colete seu daily e cuide das moedas"
+  en = "draw cards, collect your daily and look after your coins"
+}
+
+commands {
+  ["girar"] {
+    description {
+      pt = "Tente a sorte e puxe uma carta!"
+      en = "Try your luck and draw a card!"
+    }
+    usage {
+      pt = "/girar"
+      en = "/girar"
+    }
+    subs {
+      ["*"] { pt = "Gasta todos os giros que você ainda tem"; en = "Spends all the draws you have left" }
+    }
+  }
+  ["girarauto"] {
+    description {
+      pt = "Gira automaticamente nas categorias das suas coleções favoritas"
+      en = "Draws automatically from the categories of your favorite collections"
+    }
+    usage {
+      pt = "/girarauto <quantidade|*|all|tudo> [categoria]"
+      en = "/girarauto <amount|*|all> [category]"
+    }
+  }
+  ["quero"] {
+    description {
+      pt = "Marca ou desmarca uma coleção favorita para o /girarauto. Sozinho, lista as suas"
+      en = "Adds or removes a favorite collection for /girarauto. On its own, lists yours"
+    }
+    usage {
+      pt = "/quero [id ou nome da coleção]"
+      en = "/quero [collection ID or name]"
+    }
+  }
+  ["daily"] {
+    description {
+      pt = "Coleta recompensa diária de moedas"
+      en = "Collects your daily coins"
+    }
+    usage {
+      pt = "/daily"
+      en = "/daily"
+    }
+  }
+  ["balance"] {
+    description {
+      pt = "Mostra quantas moedas e quantos cards você tem"
+      en = "Shows how many coins and cards you have"
+    }
+    usage {
+      pt = "/balance"
+      en = "/balance"
+    }
+  }
+  ["pix"] {
+    description {
+      pt = "Faz um pix de moedas para outro usuário"
+      en = "Sends coins to someone else"
+    }
+    usage {
+      pt = "/pix <ID ou nome do usuário> <quantidade> (* envia tudo; também funciona em resposta ao usuário)"
+      en = "/pix <user ID or name> <amount> (* sends everything; also works as a reply to the person)"
+    }
+  }
+  ["receita"] {
+    description {
+      pt = "Mostra o total do tesouro da Giraê e quanto você já contribuiu"
+      en = "Shows how much is in Giraê's treasury and how much you've put in"
+    }
+    usage {
+      pt = "/receita"
+      en = "/receita"
+    }
+  }
+  ["clear"] {
+    description {
+      pt = "Cancela giros, trocas ou uploads pendentes"
+      en = "Cancels pending draws, trades or uploads"
+    }
+    usage {
+      pt = "/clear"
+      en = "/clear"
+    }
+  }
+}

@@ -1,12 +1,12 @@
 import { Command } from '@girae/common/commands'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { togglePrivacyMode } from '../../services/users/privacyToggle'
+import { commandText } from '../../services/commandText'
 
 export default class PrivacyCommand extends Command {
   static override info = {
     name: 'privacy',
-    description: 'Liga ou desliga o modo privado, que esconde seu perfil, cards e lista de desejos',
-    usage: '/privacy',
+    ...commandText('privacy'),
     aliases: ['privacidade'],
   }
 

@@ -5,14 +5,14 @@ import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { cativeiroEligibilityGuard, validateCustomEmoji } from '../../services/cards/cativeiro'
+import { commandText, subText } from '../../services/commandText'
 
 type CardDetails = NonNullable<Awaited<ReturnType<typeof CardsDB.getCardWithDetails>>>
 
 export default class EmojicardCommand extends Command {
   static override info = {
     name: 'emojicard',
-    description: 'Põe um emoji em um card do seu cativeiro',
-    usage: '/emojicard <id do card> <emoji>',
+    ...commandText('emojicard'),
   }
 
   @CommandArgument([
@@ -33,7 +33,7 @@ export default class EmojicardCommand extends Command {
     await reply(ctx, `✨ Prontinho! Seu card agora aparece como ${emoji} \`${args.card.id}\`. **${escapeMarkdown(args.card.name)}**.`)
   }
 
-  @Subcommand({ name: 'remover', description: 'Remove o emoji personalizado de um card' })
+  @Subcommand({ name: 'remover', description: subText('emojicard', 'remover') })
   @CommandArgument([{ name: 'card', type: CommandArgumentType.CARD }])
   static async remover(ctx: IncomingCommand, args: { card: CardDetails }) {
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)

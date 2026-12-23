@@ -7,6 +7,7 @@ import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { buildFilterArg } from '@girae/common/utilities/pageFilters'
 import { renderVanityBrowsePage } from '../../services/vanity/vanityBrowser'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { commandText } from '../../services/commandText'
 
 type VanityItem = NonNullable<Awaited<ReturnType<typeof VanitiesDB.getStoreItemById>>>
 
@@ -31,8 +32,7 @@ ${escapeMarkdown(item.description)}
 export default class BackgroundCommand extends Command {
   static override info = {
     name: 'bg',
-    description: 'Vê ou busca papéis de parede na loja',
-    usage: '/bg [ID ou busca]',
+    ...commandText('bg'),
     aliases: ['background', 'papeldeparede'],
   }
 

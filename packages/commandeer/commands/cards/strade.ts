@@ -12,6 +12,7 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { emitCardsNew } from '../../loaders/hooks'
+import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'strade:confirm'
 const INACTIVITY_TIMEOUT_SECONDS = 30 * 60
@@ -24,8 +25,7 @@ const cardLine = (card: CardWithDetails) => `${card.rarityEmoji} \`${card.id}\`.
 export default class SimpleTradeCommand extends Command {
   static override info = {
     name: 'strade',
-    description: 'Propõe a troca de um card por outro, sem abrir a mesa de troca',
-    usage: '/strade <card que você oferece> <card que você quer> (em resposta ao usuário)',
+    ...commandText('strade'),
     aliases: ['strocar', 'stroca'],
     useWorkflow: true,
   }

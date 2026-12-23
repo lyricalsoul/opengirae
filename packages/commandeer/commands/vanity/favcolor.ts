@@ -3,12 +3,12 @@ import { reply } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { getContrastingColor } from '../../utilities/color'
+import { commandText } from '../../services/commandText'
 
 export default class FavColorCommand extends Command {
   static override info = {
     name: 'favcolor',
-    description: 'Define sua cor favorita do perfil',
-    usage: '/favcolor <#hex>',
+    ...commandText('favcolor'),
     aliases: ['cor', 'color', 'corfav', 'corfavorita']
   }
 

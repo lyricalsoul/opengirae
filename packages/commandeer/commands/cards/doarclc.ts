@@ -12,14 +12,14 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { emitCardsNew } from '../../loaders/hooks'
 import { capLines } from '@girae/common/utilities/capLines'
+import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'doarclc:confirm'
 
 export default class DoarClcCommand extends Command {
   static override info = {
     name: 'doarclc',
-    description: 'Doa todos os cards que você tem de uma coleção',
-    usage: '/doarclc <ID ou nome do usuário> <nome ou ID da coleção> (ou em resposta ao usuário)',
+    ...commandText('doarclc'),
     aliases: ['doarcolecao', 'doarsub'],
     useWorkflow: true,
   }

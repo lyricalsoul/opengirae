@@ -11,6 +11,7 @@ import { DEFAULT_AVATAR_URL } from '@girae/database/constants'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
+import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'stradedisco:confirm'
 const INACTIVITY_TIMEOUT_SECONDS = 30 * 60
@@ -23,8 +24,7 @@ const entryLine = (entry: EntryWithDetails) => `${entry.rarityEmoji} \`${entry.i
 export default class SimpleTradeDiscoCommand extends Command {
   static override info = {
     name: 'stradedisco',
-    description: 'Propõe a troca de um álbum ou single por outro, sem abrir a mesa de troca',
-    usage: '/stradedisco <item que você oferece> <item que você quer> (em resposta ao usuário)',
+    ...commandText('stradedisco'),
     aliases: ['strocadisco'],
     useWorkflow: true,
   }

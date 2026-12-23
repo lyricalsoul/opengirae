@@ -4,12 +4,12 @@ import { UsersDB } from '@girae/database/users'
 import { CardsDB } from '@girae/database/cards'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { commandText } from '../../services/commandText'
 
 export default class BalanceCommand extends Command {
   static override info = {
     name: 'balance',
-    description: 'Mostra quantas moedas e quantos cards você tem',
-    usage: '/balance',
+    ...commandText('balance'),
     aliases: ['balanço', 'atm', 'balanco']
   }
 

@@ -7,6 +7,7 @@ import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { buildFilterArg } from '@girae/common/utilities/pageFilters'
 import { renderVanityBrowsePage } from '../../services/vanity/vanityBrowser'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { commandText } from '../../services/commandText'
 
 type VanityItem = NonNullable<Awaited<ReturnType<typeof VanitiesDB.getStoreItemById>>>
 
@@ -31,8 +32,7 @@ ${escapeMarkdown(item.description)}
 export default class StickerCommand extends Command {
   static override info = {
     name: 'sticker',
-    description: 'Vê ou busca stickers na loja',
-    usage: '/sticker [ID ou busca]',
+    ...commandText('sticker'),
     aliases: ['figurinha'],
   }
 

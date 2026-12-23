@@ -4,6 +4,7 @@ import { commandQueue, responseQueue } from '@girae/common/queue'
 import { getDittoMetadata } from '@girae/common/ditto'
 import { commitShortSha, commitMessage, REPO_URL } from '@girae/common/version'
 import type { IncomingCommand } from '@girae/common/commands/types'
+import { commandText, subText } from '../../services/commandText'
 
 const BACKLOG_SLOW_THRESHOLD = 20
 const BACKLOG_DOWN_THRESHOLD = 100
@@ -23,8 +24,7 @@ async function backlogStatus(): Promise<{ emoji: string; label: string }> {
 export default class PingCommand extends Command {
   static override info = {
     name: 'ping',
-    description: 'Verifica se a bot está online',
-    usage: '/ping',
+    ...commandText('ping'),
     aliases: ['pong'],
     discordEntrypointName: 'check',
   }
@@ -42,7 +42,7 @@ export default class PingCommand extends Command {
     })
   }
 
-  @Subcommand({ name: 'pong', description: 'Responde com ping' })
+  @Subcommand({ name: 'pong', description: subText('ping', 'pong') })
   static async pongSub(cmd: IncomingCommand) {
     await reply(cmd, '🏓 gnoP')
   }

@@ -3,12 +3,12 @@ import { reply } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import { MAX_BIO_LENGTH } from '@girae/database/constants'
 import type { IncomingCommand } from '@girae/common/commands/types'
+import { commandText } from '../../services/commandText'
 
 export default class BioCommand extends Command {
   static override info = {
     name: 'bio',
-    description: 'Define sua biografia do perfil',
-    usage: '/bio <texto>',
+    ...commandText('bio'),
     aliases: ['biografia', 'biography']
   }
 

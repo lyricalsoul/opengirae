@@ -1,0 +1,150 @@
+amends "../../types/CommandCategory.pkl"
+
+title { pt = "Discoteca"; en = "Record store" }
+description {
+  pt = "colecione e troque álbuns e singles"
+  en = "collect and trade albums and singles"
+}
+
+commands {
+  ["disco"] {
+    description {
+      pt = "Mostra sua discoteca, ou busca um artista específico"
+      en = "Shows your records, or searches for an artist"
+    }
+    usage {
+      pt = "/disco [artista]"
+      en = "/disco [artist]"
+    }
+  }
+  ["albuns"] {
+    description {
+      pt = "Mostra os álbuns da discoteca, ou busca um álbum específico"
+      en = "Shows the albums, or searches for one"
+    }
+    usage {
+      pt = "/albuns [busca]"
+      en = "/albuns [search]"
+    }
+  }
+  ["singles"] {
+    description {
+      pt = "Mostra os singles da discoteca, ou busca um single específico"
+      en = "Shows the singles, or searches for one"
+    }
+    usage {
+      pt = "/singles [busca]"
+      en = "/singles [search]"
+    }
+  }
+  ["generos"] {
+    description {
+      pt = "Mostra os gêneros da discoteca, ou os álbuns/singles de um gênero"
+      en = "Shows the genres, or the albums and singles of one genre"
+    }
+    usage {
+      pt = "/generos [gênero]"
+      en = "/generos [genre]"
+    }
+  }
+  ["wishdisco"] {
+    description {
+      pt = "Mostra ou edita sua lista de desejos da discoteca"
+      en = "Shows or edits your wish list of albums and singles"
+    }
+    usage {
+      pt = "/wishdisco [id ou nome do álbum/single]"
+      en = "/wishdisco [album or single ID or name]"
+    }
+  }
+  ["tradedisco"] {
+    description {
+      pt = "Começa uma troca de álbuns e singles com outra pessoa"
+      en = "Starts a trade of albums and singles with someone"
+    }
+    usage {
+      pt = "/tradedisco (em resposta ao usuário, ou /tradedisco @usuario)"
+      en = "/tradedisco (as a reply to the person, or /tradedisco @user)"
+    }
+  }
+  ["stradedisco"] {
+    description {
+      pt = "Propõe a troca de um álbum ou single por outro, sem abrir a mesa de troca"
+      en = "Offers one album or single for another, without opening a trade"
+    }
+    usage {
+      pt = "/stradedisco <item que você oferece> <item que você quer> (em resposta ao usuário)"
+      en = "/stradedisco <item you offer> <item you want> (as a reply to the person)"
+    }
+  }
+  ["adddisco"] {
+    description {
+      pt = "Põe álbuns e singles na troca em andamento"
+      en = "Adds albums and singles to the current trade"
+    }
+    usage {
+      pt = "/adddisco <nome ou ID> [ID2 ID3 ...] (ID:2 põe 2 cópias)"
+      en = "/adddisco <name or ID> [ID2 ID3 ...] (ID:2 adds 2 copies)"
+    }
+  }
+  ["removedisco"] {
+    description {
+      pt = "Tira álbuns e singles da troca em andamento"
+      en = "Takes albums and singles out of the current trade"
+    }
+    usage {
+      pt = "/removedisco <nome ou ID> [ID2 ID3 ...] (ID:2 tira 2 cópias)"
+      en = "/removedisco <name or ID> [ID2 ID3 ...] (ID:2 takes out 2 copies)"
+    }
+  }
+  ["doardisco"] {
+    description {
+      pt = "Doa álbuns e singles para outra pessoa"
+      en = "Gives albums and singles to someone else"
+    }
+    usage {
+      pt = "/doardisco <ID ou nome do usuário> <id ou nome do item> [id2 id3 ...] (ID:15 doa 15 cópias; * doa tudo; também funciona em resposta ao usuário)"
+      en = "/doardisco <user ID or name> <item ID or name> [id2 id3 ...] (ID:15 gives 15 copies; * gives everything; also works as a reply to the person)"
+    }
+  }
+  ["doarclcdisco"] {
+    description {
+      pt = "Doa todos os álbuns e singles que você tem de um artista"
+      en = "Gives away every album and single you have by an artist"
+    }
+    usage {
+      pt = "/doarclcdisco <ID ou nome do usuário> <nome ou ID do artista> (ou em resposta ao usuário)"
+      en = "/doarclcdisco <user ID or name> <artist name or ID> (or as a reply to the person)"
+    }
+  }
+  ["trocodisco"] {
+    description {
+      pt = "Marca álbuns e singles como trocáveis"
+      en = "Marks albums and singles as up for trade"
+    }
+    usage {
+      pt = "/trocodisco <id ou nome> [id2 id3 ...]"
+      en = "/trocodisco <ID or name> [id2 id3 ...]"
+    }
+  }
+  ["naotrocodisco"] {
+    description {
+      pt = "Marca álbuns e singles como não trocáveis"
+      en = "Marks albums and singles as not for trade"
+    }
+    usage {
+      pt = "/naotrocodisco <id ou nome> [id2 id3 ...]"
+      en = "/naotrocodisco <ID or name> [id2 id3 ...]"
+    }
+  }
+  ["venderdisco"] {
+    description {
+      pt = "Vende álbuns e singles por moedas"
+      en = "Sells albums and singles for coins"
+    }
+    usage {
+      pt = "/venderdisco <ID> [ID2] [ID3] ... (ID:15 vende 15 cópias)"
+      en = "/venderdisco <ID> [ID2] [ID3] ... (ID:15 sells 15 copies)"
+    }
+  }
+}

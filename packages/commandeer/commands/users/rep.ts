@@ -3,12 +3,12 @@ import { reply } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { mention } from '@girae/common/utilities/mention'
+import { commandText } from '../../services/commandText'
 
 export default class RepCommand extends Command {
   static override info = {
     name: 'rep',
-    description: 'Dá 1 ponto de reputação a outra pessoa, uma vez por dia',
-    usage: '/rep @usuário (ou em resposta ao usuário)',
+    ...commandText('rep'),
     aliases: ['reputacao', 'reputação'],
   }
 

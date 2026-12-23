@@ -2,12 +2,12 @@ import { Command, QuickView, CommandArgument, CommandArgumentType } from '@girae
 import { DBOS } from '@dbos-inc/dbos-sdk'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { cardTrade } from '../../services/trade/kinds'
+import { commandText } from '../../services/commandText'
 
 export default class TradeCommand extends Command {
   static override info = {
     name: 'trade',
-    description: 'Começa uma troca de cards com outra pessoa',
-    usage: '/trade (em resposta ao usuário, ou /trade @usuario)',
+    ...commandText('trade'),
     aliases: ['trocar', 'troca'],
     useWorkflow: true,
   }

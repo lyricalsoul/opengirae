@@ -7,6 +7,7 @@ import { EMOJI, cativeiroEmoji } from '../../constants'
 import { resolveCardByIdOrName } from '../../services/commandArguments'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { generateWishlistImage } from '@girae/common/ditto'
+import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 10
 
@@ -42,8 +43,7 @@ ${pageInfo}${EMOJI.browse} Para adicionar um card, use \`/wish id ou nome\`.`
 export default class WishCommand extends Command {
   static override info = {
     name: 'wish',
-    description: 'Mostra ou edita sua lista de desejos',
-    usage: '/wish [id ou nome do card]',
+    ...commandText('wish'),
     aliases: ['wishlist', 'wl'],
   }
 

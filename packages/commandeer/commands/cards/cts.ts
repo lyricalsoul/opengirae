@@ -6,6 +6,7 @@ import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { EMOJI, cativeiroEmoji } from '../../constants'
 import { applyFilters, filterAdviceText, filterButtonsRow, parseFilterArg, buildFilterArg, type FilterDef } from '@girae/common/utilities/pageFilters'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 10
 
@@ -107,8 +108,7 @@ ${pageInfo}${EMOJI.browse} Para ver um desses cards, use \`/card id\`.`
 export default class CardsListCommand extends Command {
   static override info = {
     name: 'cts',
-    description: 'Lista os seus cards',
-    usage: '/cts',
+    ...commandText('cts'),
   }
 
   static override async execute(ctx: IncomingCommand) {

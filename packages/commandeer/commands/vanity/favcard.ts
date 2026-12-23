@@ -4,14 +4,14 @@ import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { commandText } from '../../services/commandText'
 
 type CardDetails = NonNullable<Awaited<ReturnType<typeof CardsDB.getCardWithDetails>>>
 
 export default class FavCardCommand extends Command {
   static override info = {
     name: 'favcard',
-    description: 'Define seu card favorito',
-    usage: '/favcard <nome ou ID do card>',
+    ...commandText('favcard'),
     aliases: ['fav', 'favorito', 'favorite'],
   }
 

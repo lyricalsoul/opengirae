@@ -10,6 +10,7 @@ import { mention } from '@girae/common/utilities/mention'
 import { buildCtx } from '../../services/syntheticCtx'
 import { cativeiroEligibilityGuard, MAX_UPLOAD_BYTES, isVideoLike } from '../../services/cards/cativeiro'
 import type { cardCustomizationSubmissions } from '@girae/database/schemas/cards'
+import { commandText } from '../../services/commandText'
 
 type CardDetails = NonNullable<Awaited<ReturnType<typeof CardsDB.getCardWithDetails>>>
 type Submission = typeof cardCustomizationSubmissions.$inferSelect
@@ -47,8 +48,7 @@ async function postDecisionMessage(
 export default class UploadCommand extends Command {
   static override info = {
     name: 'upload',
-    description: 'Troca a imagem de um card do seu cativeiro por uma foto ou vídeo',
-    usage: '/upload <id do card> (quotando um vídeo ou foto)',
+    ...commandText('upload'),
   }
 
   @CommandArgument([{ name: 'card', type: CommandArgumentType.CARD, guard: cativeiroEligibilityGuard, nullable: true }])

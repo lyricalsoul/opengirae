@@ -8,6 +8,7 @@ import { FILTERS, loadSubcategoryCollection } from '../../services/cards/subcate
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { attemptSubcategoryCompletionReward } from '../../services/cards/collectionCompletion'
+import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 20
 
@@ -55,8 +56,7 @@ ${pageInfo}${EMOJI.browse} Para ver um desses cards, use \`/card id\`.`
 export default class CollectionCommand extends Command {
   static override info = {
     name: 'clc',
-    description: 'Mostra uma subcategoria e seus cards',
-    usage: '/clc <nome ou ID da subcategoria>',
+    ...commandText('clc'),
     aliases: ['sub', 'colec', 'collec', 'col'],
   }
 

@@ -1,10 +1,13 @@
 <script lang="ts">
 	import Header from '$lib/landing/Header.svelte';
 	import title from '$lib/landing/art/h-commands.svg?url';
-	import { searchCommands } from '$lib/commands';
+	import { commandGroups, searchCommands } from '$lib/commands';
+	import * as texts from '@girae/i18n/pt/commands/index';
+
+	const all = commandGroups(texts);
 
 	let query = $state('');
-	const groups = $derived(searchCommands(query));
+	const groups = $derived(searchCommands(all, query));
 </script>
 
 <svelte:head>

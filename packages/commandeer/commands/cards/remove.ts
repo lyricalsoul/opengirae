@@ -2,12 +2,12 @@ import { Command } from '@girae/common/commands'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { cardTrade } from '../../services/trade/kinds'
 import { changeOffer } from '../../services/trade/offerCommand'
+import { commandText } from '../../services/commandText'
 
 export default class RemoveCommand extends Command {
   static override info = {
     name: 'remove',
-    description: 'Tira cards da troca em andamento',
-    usage: '/remove <nome ou ID do card> [ID2 ID3 ...] (ID:2 tira 2 cópias)',
+    ...commandText('remove'),
     aliases: ['rem'],
   }
 

@@ -10,14 +10,14 @@ import { resolveDiscotecaEntryByIdOrName, resolveIdQuantities, splitByOwned } fr
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
+import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'doardisco:confirm'
 
 export default class DoarDiscoCommand extends Command {
   static override info = {
     name: 'doardisco',
-    description: 'Doa álbuns e singles para outra pessoa',
-    usage: '/doardisco <ID ou nome do usuário> <id ou nome do item> [id2 id3 ...] (ID:15 doa 15 cópias; * doa tudo; também funciona em resposta ao usuário)',
+    ...commandText('doardisco'),
     aliases: ['micardisco'],
     useWorkflow: true,
   }

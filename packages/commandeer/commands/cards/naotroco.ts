@@ -7,6 +7,7 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { EMOJI, cativeiroEmoji } from '../../constants'
 import { applyFilters, filterAdviceText, filterButtonsRow, parseFilterArg, buildFilterArg, type FilterDef } from '@girae/common/utilities/pageFilters'
+import { commandText } from '../../services/commandText'
 
 const MAX_CARDS = 50
 const PAGE_SIZE = 10
@@ -122,8 +123,7 @@ async function replyNonTradableList(ctx: IncomingCommand, viewer: { id: number }
 export default class NaoTrocoCommand extends Command {
   static override info = {
     name: 'naotroco',
-    description: 'Marca cards como não trocáveis. Sozinho, lista os que você já marcou',
-    usage: '/naotroco [id ou nome do card] [id2 id3 ...]',
+    ...commandText('naotroco'),
     aliases: ['nl', 'nt', 'dt', 'donttrade'],
   }
 

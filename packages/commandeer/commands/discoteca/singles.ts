@@ -4,12 +4,12 @@ import { UsersDB } from '@girae/database/users'
 import { showEntry, renderEntriesByTypePage, type EntryDetails } from './disco'
 import { buildFilterArg } from '@girae/common/utilities/pageFilters'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
+import { commandText } from '../../services/commandText'
 
 export default class SinglesCommand extends Command {
   static override info = {
     name: 'singles',
-    description: 'Mostra os singles da discoteca, ou busca um single específico',
-    usage: '/singles [busca]',
+    ...commandText('singles'),
     aliases: ['single'],
   }
 

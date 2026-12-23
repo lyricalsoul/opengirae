@@ -4,12 +4,12 @@ import { getBotUsername } from '../../services/botInfo'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { commandText } from '../../services/commandText'
 
 export default class CardsLinkCommand extends Command {
   static override info = {
     name: 'cards',
-    description: 'Abre os seus cards no mini app',
-    usage: '/cards',
+    ...commandText('cards'),
   }
 
   static override async execute(ctx: IncomingCommand) {

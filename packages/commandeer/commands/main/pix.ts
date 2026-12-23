@@ -7,6 +7,7 @@ import { buildCtx } from '../../services/syntheticCtx'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
+import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'pix:confirm'
 const MIN_AMOUNT = 1000
@@ -14,8 +15,7 @@ const MIN_AMOUNT = 1000
 export default class PixCommand extends Command {
   static override info = {
     name: 'pix',
-    description: 'Faz um pix de moedas para outro usuário',
-    usage: '/pix <ID ou nome do usuário> <quantidade> (* envia tudo; também funciona em resposta ao usuário)',
+    ...commandText('pix'),
     useWorkflow: true,
   }
 

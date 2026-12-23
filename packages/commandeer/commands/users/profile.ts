@@ -12,12 +12,12 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { tg } from '../../services/botInfo'
 import { buildProfileMusic, prepareProfileCover } from '../../services/discoteca/profileMusic'
 import { togglePrivacyMode } from '../../services/users/privacyToggle'
+import { commandText, subText } from '../../services/commandText'
 
 export default class ProfileCommand extends Command {
   static override info = {
     name: 'profile',
-    description: 'Mostra o seu perfil ou o de outra pessoa',
-    usage: '/profile [@usuário]',
+    ...commandText('profile'),
     aliases: ['perfil', 'pf', 'pfp', 'ppc'],
     discordEntrypointName: 'view',
   }
@@ -87,7 +87,7 @@ export default class ProfileCommand extends Command {
     })
   }
 
-  @Subcommand({ name: 'edit', description: 'Mostra como editar seu perfil', aliases: ['editar'] })
+  @Subcommand({ name: 'edit', description: subText('profile', 'edit'), aliases: ['editar'] })
   static async showEditHelp(ctx: IncomingCommand) {
     await reply(ctx, `🖼 **Como editar o perfil?**
 
@@ -108,7 +108,7 @@ export default class ProfileCommand extends Command {
 `)
   }
 
-  @Subcommand({ name: 'emo', description: 'Ativa ou desativa os emojis do seu perfil', aliases: ['emoji', 'emojis'] })
+  @Subcommand({ name: 'emo', description: subText('profile', 'emo'), aliases: ['emoji', 'emojis'] })
   @CommandArgument([{ name: 'enabled', type: CommandArgumentType.BOOLEAN, description: 'Ativar ou desativar' }])
   static async toggleEmojis(ctx: IncomingCommand, args: { enabled: boolean }) {
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
@@ -119,7 +119,7 @@ export default class ProfileCommand extends Command {
     await reply(ctx, hide ? 'Emojis escondidos com sucesso! 🎨' : 'Emojis ativados com sucesso! 🎨')
   }
 
-  @Subcommand({ name: 'album', description: 'Mostra a capa do seu álbum favorito no lugar do sticker', aliases: ['álbum'] })
+  @Subcommand({ name: 'album', description: subText('profile', 'album'), aliases: ['álbum'] })
   @CommandArgument([{ name: 'enabled', type: CommandArgumentType.BOOLEAN, description: 'Ativar ou desativar' }])
   static async toggleAlbumCover(ctx: IncomingCommand, args: { enabled: boolean }) {
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
@@ -136,7 +136,7 @@ export default class ProfileCommand extends Command {
     await reply(ctx, `Prontinho! A capa do seu álbum favorito agora aparece no lugar do sticker. 💿\nPara voltar atrás, use \`/profile album off\`.${hint}`)
   }
 
-  @Subcommand({ name: 'privacidade', description: 'Ativa ou desativa o modo privado', aliases: ['privacy'] })
+  @Subcommand({ name: 'privacidade', description: subText('profile', 'privacidade'), aliases: ['privacy'] })
   static async togglePrivacy(ctx: IncomingCommand) {
     await togglePrivacyMode(ctx)
   }

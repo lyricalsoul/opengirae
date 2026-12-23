@@ -8,6 +8,7 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { EMOJI, cativeiroEmoji } from '../../constants'
 import { applyFilters, filterAdviceText, filterButtonsRow, parseFilterArg, buildFilterArg, type FilterDef } from '@girae/common/utilities/pageFilters'
 import { generateWishlistImage } from '@girae/common/ditto'
+import { commandText } from '../../services/commandText'
 
 const MAX_CARDS = 50
 const PAGE_SIZE = 10
@@ -131,8 +132,7 @@ async function replyTradableList(ctx: IncomingCommand, viewer: { id: number }) {
 export default class TrocoCommand extends Command {
   static override info = {
     name: 'troco',
-    description: 'Marca cards como trocáveis. Sozinho, lista os que você já marcou',
-    usage: '/troco [id ou nome do card] [id2 id3 ...]',
+    ...commandText('troco'),
   }
 
   @CommandArgument([{ name: 'cardsRaw', type: CommandArgumentType.STRING, nullable: true, description: 'ID(s) ou nome do card' }])

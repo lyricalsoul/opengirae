@@ -4,12 +4,12 @@ import { UsersDB } from '@girae/database/users'
 import { CardsDB } from '@girae/database/cards'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { AUTOTROCA_BULK_QUICKVIEW, autotrocaContent, autotrocaBulkButton } from '../../services/cards/autotroca'
+import { commandText } from '../../services/commandText'
 
 export default class AutotrocaCommand extends Command {
   static override info = {
     name: 'autotroca',
-    description: 'Escolhe se os cards novos já chegam como trocáveis',
-    usage: '/autotroca',
+    ...commandText('autotroca'),
   }
 
   static override async execute(ctx: IncomingCommand) {

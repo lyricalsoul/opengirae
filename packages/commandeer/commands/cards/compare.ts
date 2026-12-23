@@ -6,6 +6,7 @@ import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { EMOJI, cativeiroEmoji } from '../../constants'
+import { commandText } from '../../services/commandText'
 
 type CardRow = { id: number; name: string; rarityName: string; rarityEmoji: string; ownedCount: number }
 
@@ -49,8 +50,7 @@ export async function renderPage(targetIdArg: string, page: number, viewerPlatfo
 export default class CompareCommand extends Command {
   static override info = {
     name: 'compare',
-    description: 'Mostra o que você tem que a outra pessoa quer, e o contrário',
-    usage: '/compare @usuário (ou em resposta ao usuário)',
+    ...commandText('compare'),
     aliases: ['comparar'],
   }
 

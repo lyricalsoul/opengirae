@@ -20,27 +20,27 @@ packages/commandeer/commands/<category>/<name>.ts
   ```ts
   static override info = {
     name: 'wish',
-    description: 'Mostra ou edita sua lista de desejos', // 100 characters at most, or discord refuses every command
-    usage: '/wish [id ou nome do card]',   // shown by /commands AND used as the
-                                            // fallback "Uso: ..." reply on a
-                                            // failed @CommandArgument resolution
+    ...commandText('wish'),                // description and usage, see Texts below
     aliases: ['wishlist', 'wl'],           // optional
     useWorkflow: true,                     // optional, see 04-dbos.md
     guards: ['isAdmin'],                   // optional, see Guards below
   }
   static override async execute(ctx: IncomingCommand, args?) { ... }
   ```
-  **Add every new public command to a category in `CATEGORIES` (`main/commands.ts`)**: `/help` shows
-  only what is listed there, and `tests/help` fails if one is missing. Staff commands are added alone.
+  **Texts**: a public command's description, usage and subcommand descriptions live in
+  `packages/i18n/texts/commands/<category>.pkl`, in every language, and that file is also what puts it in a
+  `/help` category, in that order. Edit it, then run `bun run i18n:build` (needs `brew install pkl`) and commit
+  `generated/` too. A missing language, a description over 100 characters (Discord refuses them) or a different
+  `{placeholder}` stops the build, and the bot refuses to start with a public command or subcommand that has no entry.
+  Staff commands (with `guards`) write `description` and `usage` in the code, in Portuguese only.
+  The usage is shown by `/help` and is the automatic "Uso: ..." reply when an argument can't be read.
   A command that takes copies of a card accepts `23137:15` or a repeated id. Read them with
   `resolveIdQuantities` (`services/commandArguments.ts`), which also handles a single name, or
   `parseIdQuantities` when names aren't allowed; `splitByOwned` separates what the user has enough of.
   `/add`, `/remove`, `/adddisco` and `/removedisco` are one function, `services/trade/offerCommand.ts`.
-  The website's `/commands` page reads `website/src/lib/commands.json`: after changing a public command's
-  name, description, usage, aliases, subcommands or category, run `bun run commands:export` (`tests/help`
-  fails when that file is out of date).
-  Set `usage` on every command, not just ones with a literal `Uso:` string —
-  it's the automatic fallback message.
+  The website's `/commands` page joins those texts with `website/src/lib/commands.json`: after changing a public
+  command's name, aliases, subcommands or category, run `bun run commands:export` (`tests/help` fails when that
+  file is out of date).
 - **Guards**: declared per-command via `info.guards` (an array of guard
   names, e.g. `guards: ['isAdmin']`) — no field, or an empty array, means
   public, and an unknown name denies everyone. `packages/commandeer/services/guards.ts` holds the actual guard

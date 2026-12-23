@@ -12,6 +12,7 @@ import { claimGirar, releaseGirar } from '../../services/gacha/girarClaim'
 import { buildBulkDrawSummary, renderBulkDrawSummaryPage, cacheBulkDrawSummary, loadBulkDrawSummary } from '../../services/gacha/bulkDrawSummary'
 import { resolveCategoryByIdOrName } from '../../services/commandArguments'
 import { emitCardsNew } from '../../loaders/hooks'
+import { commandText } from '../../services/commandText'
 
 export function parseQuantity(raw: string | undefined, remaining: number): number | null {
   if (!raw) return null
@@ -24,8 +25,7 @@ export function parseQuantity(raw: string | undefined, remaining: number): numbe
 export default class GirarAutoCommand extends Command {
   static override info = {
     name: 'girarauto',
-    description: 'Gira automaticamente nas categorias das suas coleções favoritas',
-    usage: '/girarauto <quantidade|*|all|tudo> [categoria]',
+    ...commandText('girarauto'),
   }
 
   static override async execute(ctx: IncomingCommand) {

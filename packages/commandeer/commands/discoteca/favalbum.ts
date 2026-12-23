@@ -6,12 +6,12 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { prepareProfileCover } from '../../services/discoteca/profileMusic'
 import type { EntryDetails } from './disco'
+import { commandText } from '../../services/commandText'
 
 export default class FavAlbumCommand extends Command {
   static override info = {
     name: 'favalbum',
-    description: 'Define seu álbum favorito',
-    usage: '/favalbum <nome ou ID do álbum>',
+    ...commandText('favalbum'),
     aliases: ['favalb'],
   }
 

@@ -5,13 +5,14 @@ import { PromoDB } from '@girae/database/promo'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { tradeByStartPayload } from '../../services/trade/kinds'
+import { commandText } from '../../services/commandText'
 
 const WELCOME_MESSAGE = `**👾 Boas-vindas à Giraê!**\n\n🕹 Digite / para ver meus comandos. O mais importante é, obviamente, o /girar.\n\n📢 Para usar a bot, entre no nosso canal @canalgirae [clicando aqui](https://t.me/canalgirae).`
 
 export default class StartCommand extends Command {
   static override info = {
     name: 'start',
-    description: 'Abre uma conversa privada com a bot',
+    ...commandText('start'),
   }
 
   @DBOS.workflow()

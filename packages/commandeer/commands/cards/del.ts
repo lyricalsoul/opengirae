@@ -8,14 +8,14 @@ import { reply, recvPrompt } from '@girae/common/dbos/messaging'
 import { MAX_IDS, TOO_MANY_IDS, parseIdQuantities, splitByOwned } from '../../services/commandArguments'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'del:confirm'
 
 export default class DelCommand extends Command {
   static override info = {
     name: 'del',
-    description: 'Descarta cards em troca de moedas',
-    usage: '/del <ID> [ID2] [ID3] ... (ID:15 descarta 15 cópias)',
+    ...commandText('del'),
     aliases: ['deletar'],
     useWorkflow: true,
   }

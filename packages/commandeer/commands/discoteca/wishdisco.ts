@@ -6,6 +6,7 @@ import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { EMOJI } from '../../constants'
 import { resolveDiscotecaEntryByIdOrName } from '../../services/commandArguments'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 10
 const TYPE_EMOJI: Record<'album' | 'single', string> = { album: '💽', single: '🎵' }
@@ -41,8 +42,7 @@ ${pageInfo}${EMOJI.browse} Para adicionar um álbum/single, use \`/wishdisco id 
 export default class WishDiscoCommand extends Command {
   static override info = {
     name: 'wishdisco',
-    description: 'Mostra ou edita sua lista de desejos da discoteca',
-    usage: '/wishdisco [id ou nome do álbum/single]',
+    ...commandText('wishdisco'),
     aliases: ['wishlistdisco', 'wldisco'],
   }
 

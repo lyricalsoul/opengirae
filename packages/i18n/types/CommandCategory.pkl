@@ -1,0 +1,18 @@
+/// A category of /help and of the website's /commands page. Aliases, options and guards stay in the command's code.
+open module CommandCategory
+
+import "Text.pkl"
+
+title: Text.Text
+description: Text.Text
+commands: Mapping<String, Command>
+
+const local function sameCommand(usage: Text.Text): Boolean = usage.pt.split(" ").first == usage.en.split(" ").first
+
+class Command {
+  /// Discord refuses more than 100 characters.
+  description: Text.Text(pt.length <= 100, en.length <= 100)
+  /// "/command <needed> [optional] (note)". Left out, it's just the command.
+  usage: Text.Text(sameCommand(this))?
+  subs: Mapping<String, Text.Text>
+}

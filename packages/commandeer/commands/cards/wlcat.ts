@@ -5,14 +5,14 @@ import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { capLines } from '@girae/common/utilities/capLines'
+import { commandText } from '../../services/commandText'
 
 type Subcategory = NonNullable<Awaited<ReturnType<typeof CardsDB.getSubcategory>>>
 
 export default class WishlistCategoryCommand extends Command {
   static override info = {
     name: 'wlcat',
-    description: 'Adiciona ou remove todos os cards de uma subcategoria da sua lista de desejos',
-    usage: '/wlcat <id ou nome da subcategoria>',
+    ...commandText('wlcat'),
     aliases: ['wlcol', 'wishcol'],
   }
 

@@ -7,6 +7,7 @@ import { renderEntryLine, renderCollectionMarker } from './disco'
 import { buildFilterArg, parseFilterArg, filterAdviceText, filterButtonsRow } from '@girae/common/utilities/pageFilters'
 import { entryFilterConditions, ENTRY_FILTERS } from '../../services/discoteca/entryFilters'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
+import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 20
 type Subcategory = NonNullable<Awaited<ReturnType<typeof DiscotecaDB.getSubcategory>>>
@@ -55,8 +56,7 @@ async function renderGenreEntriesPage(subcategoryId: number, userId: number, pag
 export default class GenerosCommand extends Command {
   static override info = {
     name: 'generos',
-    description: 'Mostra os gêneros da discoteca, ou os álbuns/singles de um gênero',
-    usage: '/generos [gênero]',
+    ...commandText('generos'),
     aliases: ['genero', 'genres', 'genre'],
   }
 

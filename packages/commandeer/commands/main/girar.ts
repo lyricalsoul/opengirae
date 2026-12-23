@@ -14,6 +14,7 @@ import { claimGirar, getGirarActive, updateGirarStep, releaseGirar } from '../..
 import { buildBulkDrawSummary, renderBulkDrawSummaryPage, cacheBulkDrawSummary, loadBulkDrawSummary } from '../../services/gacha/bulkDrawSummary'
 import { runDiscotecaDraw } from '../../services/gacha/discotecaDraw'
 import { emitCardsNew } from '../../loaders/hooks'
+import { commandText, subText } from '../../services/commandText'
 
 const SELECTION_TIMEOUT_SECONDS = 15 * 60
 const SELECTION_EXPIRED_MESSAGE = '⏱ Sua seleção expirou. Use /girar novamente.'
@@ -21,8 +22,7 @@ const SELECTION_EXPIRED_MESSAGE = '⏱ Sua seleção expirou. Use /girar novamen
 export default class GirarCommand extends Command {
   static override info = {
     name: 'girar',
-    description: 'Tente a sorte e puxe uma carta!',
-    usage: '/girar',
+    ...commandText('girar'),
     aliases: ['rodar', 'rechear', 'carimbar', 'draw', 'gi', 'mirar', 'sentar', 'gozar', 'eliana', 'micar', 'imicae'],
     useWorkflow: true
   }
@@ -196,7 +196,7 @@ ${category.emoji} _${subcategoryNames}_
     }
   }
 
-  @Subcommand({ name: '*', description: 'Gasta todos os giros que você ainda tem' })
+  @Subcommand({ name: '*', description: subText('girar', '*') })
   static async all(ctx: IncomingCommand) {
     const authorId = ctx.message.author.id;
     const chatId = ctx.message.chat.id;

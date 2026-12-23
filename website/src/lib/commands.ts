@@ -1,4 +1,8 @@
+import type * as texts from '@girae/i18n/pt/commands/index';
 import exported from './commands.json';
+
+type Texts = { [Id in keyof typeof texts]: { title: string; description: string; commands: Record<string, CommandText> } };
+type CommandText = { description: string; usage?: string; subs: Record<string, string> };
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
@@ -19,12 +23,31 @@ export function splitFields(fields: string) {
 	return pieces.map((text) => ({ text, optional: text.startsWith('[') || text === '...' }));
 }
 
-const groups = exported.map((group) => ({ ...group, commands: group.commands.map((c) => {
-		const { command, fields, note } = splitUsage(c.usage);
-		return { ...c, command, note, fields: splitFields(fields) };
-	}) }));
+export function commandGroups(texts: Texts) {
+	return exported.map(({ id, commands }) => {
+		const group = texts[id as keyof Texts];
+		return {
+			id,
+			title: group.title,
+			commands: commands.map(({ name, aliases, subs }) => {
+				const { description, usage = `/${name}`, subs: subTexts } = group.commands[name]!;
+				const { command, fields, note } = splitUsage(usage);
+				return {
+					name,
+					description,
+					aliases,
+					usage,
+					command,
+					note,
+					fields: splitFields(fields),
+					subs: subs.map((sub) => ({ usage: `/${name} ${sub}`, description: subTexts[sub]! }))
+				};
+			})
+		};
+	});
+}
 
-export function searchCommands(query: string) {
+export function searchCommands(groups: ReturnType<typeof commandGroups>, query: string) {
 	const wanted = plain(query.trim());
 	return groups
 		.map((group) => ({

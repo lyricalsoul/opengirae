@@ -8,14 +8,14 @@ import { reply, recvPrompt } from '@girae/common/dbos/messaging'
 import { MAX_IDS, TOO_MANY_IDS, parseIdQuantities, splitByOwned } from '../../services/commandArguments'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'venderdisco:confirm'
 
 export default class VenderDiscoCommand extends Command {
   static override info = {
     name: 'venderdisco',
-    description: 'Vende álbuns e singles por moedas',
-    usage: '/venderdisco <ID> [ID2] [ID3] ... (ID:15 vende 15 cópias)',
+    ...commandText('venderdisco'),
     aliases: ['deletardisco', 'deldisco'],
     useWorkflow: true,
   }

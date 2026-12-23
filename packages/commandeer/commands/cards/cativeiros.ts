@@ -7,6 +7,7 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { generateWishlistImage } from '@girae/common/ditto'
 import { cativeiroEmoji } from '../../constants'
 import { resolveDisplayEmoji } from '@girae/common/utilities/customEmoji'
+import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 10
 
@@ -53,8 +54,7 @@ Use \`/upload id\`.${pageInfo}`
 export default class CativeirosCommand extends Command {
   static override info = {
     name: 'cativeiros',
-    description: 'Mostra os cards que você já pode personalizar por ter cópias suficientes',
-    usage: '/cativeiros',
+    ...commandText('cativeiros'),
   }
 
   static override async execute(ctx: IncomingCommand) {

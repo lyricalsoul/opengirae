@@ -1,0 +1,120 @@
+amends "../../types/CommandCategory.pkl"
+
+title { pt = "Trocas"; en = "Trades" }
+description {
+  pt = "troque, doe e escolha o que é trocável"
+  en = "trade, give away and choose what's up for trade"
+}
+
+commands {
+  ["trade"] {
+    description {
+      pt = "Começa uma troca de cards com outra pessoa"
+      en = "Starts a card trade with someone"
+    }
+    usage {
+      pt = "/trade (em resposta ao usuário, ou /trade @usuario)"
+      en = "/trade (as a reply to the person, or /trade @user)"
+    }
+  }
+  ["strade"] {
+    description {
+      pt = "Propõe a troca de um card por outro, sem abrir a mesa de troca"
+      en = "Offers one card for another, without opening a trade"
+    }
+    usage {
+      pt = "/strade <card que você oferece> <card que você quer> (em resposta ao usuário)"
+      en = "/strade <card you offer> <card you want> (as a reply to the person)"
+    }
+  }
+  ["add"] {
+    description {
+      pt = "Põe cards na troca em andamento"
+      en = "Adds cards to the current trade"
+    }
+    usage {
+      pt = "/add <nome ou ID do card> [ID2 ID3 ...] (ID:2 põe 2 cópias)"
+      en = "/add <card name or ID> [ID2 ID3 ...] (ID:2 adds 2 copies)"
+    }
+  }
+  ["remove"] {
+    description {
+      pt = "Tira cards da troca em andamento"
+      en = "Takes cards out of the current trade"
+    }
+    usage {
+      pt = "/remove <nome ou ID do card> [ID2 ID3 ...] (ID:2 tira 2 cópias)"
+      en = "/remove <card name or ID> [ID2 ID3 ...] (ID:2 takes out 2 copies)"
+    }
+  }
+  ["doar"] {
+    description {
+      pt = "Doa cards para outra pessoa"
+      en = "Gives cards to someone else"
+    }
+    usage {
+      pt = "/doar <ID ou nome do usuário> <id ou nome do card> [id2 id3 ...] (ID:15 doa 15 cópias; * doa tudo; também funciona em resposta ao usuário)"
+      en = "/doar <user ID or name> <card ID or name> [id2 id3 ...] (ID:15 gives 15 copies; * gives everything; also works as a reply to the person)"
+    }
+  }
+  ["doarclc"] {
+    description {
+      pt = "Doa todos os cards que você tem de uma coleção"
+      en = "Gives away every card you have from a collection"
+    }
+    usage {
+      pt = "/doarclc <ID ou nome do usuário> <nome ou ID da coleção> (ou em resposta ao usuário)"
+      en = "/doarclc <user ID or name> <collection name or ID> (or as a reply to the person)"
+    }
+  }
+  ["troco"] {
+    description {
+      pt = "Marca cards como trocáveis. Sozinho, lista os que você já marcou"
+      en = "Marks cards as up for trade. On its own, lists the ones you've marked"
+    }
+    usage {
+      pt = "/troco [id ou nome do card] [id2 id3 ...]"
+      en = "/troco [card ID or name] [id2 id3 ...]"
+    }
+  }
+  ["naotroco"] {
+    description {
+      pt = "Marca cards como não trocáveis. Sozinho, lista os que você já marcou"
+      en = "Marks cards as not for trade. On its own, lists the ones you've marked"
+    }
+    usage {
+      pt = "/naotroco [id ou nome do card] [id2 id3 ...]"
+      en = "/naotroco [card ID or name] [id2 id3 ...]"
+    }
+  }
+  ["trococat"] {
+    description {
+      pt = "Marca todos os cards que você tem de uma coleção como trocáveis"
+      en = "Marks every card you have from a collection as up for trade"
+    }
+    usage {
+      pt = "/trococat <id ou nome da coleção>"
+      en = "/trococat <collection ID or name>"
+    }
+  }
+  ["naotrococat"] {
+    description {
+      pt = "Marca todos os cards que você tem de uma coleção como não trocáveis"
+      en = "Marks every card you have from a collection as not for trade"
+    }
+    usage {
+      pt = "/naotrococat <id ou nome da coleção>"
+      en = "/naotrococat <collection ID or name>"
+    }
+  }
+  ["autotroca"] {
+    description {
+      pt = "Escolhe se os cards novos já chegam como trocáveis"
+      en = "Chooses whether new cards arrive already up for trade"
+    }
+    usage {
+      pt = "/autotroca"
+      en = "/autotroca"
+    }
+  }
+}

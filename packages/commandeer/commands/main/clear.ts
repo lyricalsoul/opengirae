@@ -11,14 +11,14 @@ import { REVIEW_CHAT_ID, REVIEW_THREAD_ID } from '../cards/upload'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import GirarCommand from './girar'
 import { TRADES } from '../../services/trade/kinds'
+import { commandText } from '../../services/commandText'
 
 const CATIVEIRO_CANCEL_EVENT = 'clear:cativeiroCancel'
 
 export default class ClearCommand extends Command {
   static override info = {
     name: 'clear',
-    description: 'Cancela giros, trocas ou uploads pendentes',
-    usage: '/clear',
+    ...commandText('clear'),
     aliases: ['cancel', 'cancelar'],
     useWorkflow: true,
   }

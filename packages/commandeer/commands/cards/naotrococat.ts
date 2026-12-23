@@ -5,14 +5,14 @@ import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { capLines } from '@girae/common/utilities/capLines'
+import { commandText } from '../../services/commandText'
 
 type Subcategory = NonNullable<Awaited<ReturnType<typeof CardsDB.getSubcategory>>>
 
 export default class NaoTrocoCatCommand extends Command {
   static override info = {
     name: 'naotrococat',
-    description: 'Marca todos os cards que você tem de uma coleção como não trocáveis',
-    usage: '/naotrococat <id ou nome da coleção>',
+    ...commandText('naotrococat'),
     aliases: ['naotrococol', 'ntcat'],
   }
 

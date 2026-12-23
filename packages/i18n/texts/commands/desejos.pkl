@@ -1,0 +1,60 @@
+amends "../../types/CommandCategory.pkl"
+
+title { pt = "Desejos"; en = "Wish list" }
+description {
+  pt = "monte sua lista de desejos e compare com a dos outros"
+  en = "build your wish list and compare it with other people's"
+}
+
+commands {
+  ["wish"] {
+    description {
+      pt = "Mostra ou edita sua lista de desejos"
+      en = "Shows or edits your wish list"
+    }
+    usage {
+      pt = "/wish [id ou nome do card]"
+      en = "/wish [card ID or name]"
+    }
+  }
+  ["compare"] {
+    description {
+      pt = "Mostra o que você tem que a outra pessoa quer, e o contrário"
+      en = "Shows what you have that the other person wants, and the other way around"
+    }
+    usage {
+      pt = "/compare @usuário (ou em resposta ao usuário)"
+      en = "/compare @user (or as a reply to the person)"
+    }
+  }
+  ["wlcat"] {
+    description {
+      pt = "Adiciona ou remove todos os cards de uma subcategoria da sua lista de desejos"
+      en = "Adds or removes every card of a subcategory on your wish list"
+    }
+    usage {
+      pt = "/wlcat <id ou nome da subcategoria>"
+      en = "/wlcat <subcategory ID or name>"
+    }
+  }
+  ["wishfaltanteclc"] {
+    description {
+      pt = "Adiciona à lista de desejos todos os cards que faltam de uma coleção"
+      en = "Adds every card you're missing from a collection to your wish list"
+    }
+    usage {
+      pt = "/wishfaltanteclc <nome ou ID da coleção>"
+      en = "/wishfaltanteclc <collection name or ID>"
+    }
+  }
+  ["cwl"] {
+    description {
+      pt = "Limpa a lista de desejos inteira, ou remove cards específicos dela"
+      en = "Clears your whole wish list, or takes specific cards off it"
+    }
+    usage {
+      pt = "/cwl [id ou nome do card]"
+      en = "/cwl [card ID or name]"
+    }
+  }
+}

@@ -1,0 +1,143 @@
+amends "../../types/CommandCategory.pkl"
+
+title { pt = "Cards"; en = "Cards" }
+description {
+  pt = "veja seus cards, coleções e cativeiros"
+  en = "see your cards, collections and cativeiros"
+}
+
+commands {
+  ["card"] {
+    description {
+      pt = "Mostra um card"
+      en = "Shows a card"
+    }
+    usage {
+      pt = "/card <nome ou ID do card>"
+      en = "/card <card name or ID>"
+    }
+  }
+  ["cts"] {
+    description {
+      pt = "Lista os seus cards"
+      en = "Lists your cards"
+    }
+    usage {
+      pt = "/cts"
+      en = "/cts"
+    }
+  }
+  ["cards"] {
+    description {
+      pt = "Abre os seus cards no mini app"
+      en = "Opens your cards in the mini app"
+    }
+    usage {
+      pt = "/cards"
+      en = "/cards"
+    }
+  }
+  ["duplicados"] {
+    description {
+      pt = "Mostra seus cards duplicados"
+      en = "Shows your duplicate cards"
+    }
+    usage {
+      pt = "/duplicados"
+      en = "/duplicados"
+    }
+  }
+  ["cat"] {
+    description {
+      pt = "Mostra uma categoria e suas subcategorias"
+      en = "Shows a category and its subcategories"
+    }
+    usage {
+      pt = "/cat [nome ou ID da categoria]"
+      en = "/cat [category name or ID]"
+    }
+  }
+  ["clc"] {
+    description {
+      pt = "Mostra uma subcategoria e seus cards"
+      en = "Shows a subcategory and its cards"
+    }
+    usage {
+      pt = "/clc <nome ou ID da subcategoria>"
+      en = "/clc <subcategory name or ID>"
+    }
+  }
+  ["clcimg"] {
+    description {
+      pt = "Mostra os cards de uma subcategoria um por um, com imagem"
+      en = "Shows the cards of a subcategory one by one, with pictures"
+    }
+    usage {
+      pt = "/clcimg <nome ou ID da subcategoria>"
+      en = "/clcimg <subcategory name or ID>"
+    }
+  }
+  ["cols"] {
+    description {
+      pt = "Abre o progresso das suas coleções no mini app"
+      en = "Opens your collection progress in the mini app"
+    }
+    usage {
+      pt = "/cols"
+      en = "/cols"
+    }
+  }
+  ["del"] {
+    description {
+      pt = "Descarta cards em troca de moedas"
+      en = "Discards cards in exchange for coins"
+    }
+    usage {
+      pt = "/del <ID> [ID2] [ID3] ... (ID:15 descarta 15 cópias)"
+      en = "/del <ID> [ID2] [ID3] ... (ID:15 discards 15 copies)"
+    }
+  }
+  ["delclc"] {
+    description {
+      pt = "Descarta todos os cards que você tem de uma coleção em troca de moedas"
+      en = "Discards every card you have from a collection in exchange for coins"
+    }
+    usage {
+      pt = "/delclc <nome ou ID da coleção>"
+      en = "/delclc <collection name or ID>"
+    }
+  }
+  ["cativeiros"] {
+    description {
+      pt = "Mostra os cards que você já pode personalizar por ter cópias suficientes"
+      en = "Shows the cards you have enough copies of to customize"
+    }
+    usage {
+      pt = "/cativeiros"
+      en = "/cativeiros"
+    }
+  }
+  ["upload"] {
+    description {
+      pt = "Troca a imagem de um card do seu cativeiro por uma foto ou vídeo"
+      en = "Swaps the picture of a card in your cativeiro for a photo or video"
+    }
+    usage {
+      pt = "/upload <id do card> (quotando um vídeo ou foto)"
+      en = "/upload <card ID> (as a reply to a video or photo)"
+    }
+  }
+  ["emojicard"] {
+    description {
+      pt = "Põe um emoji em um card do seu cativeiro"
+      en = "Puts an emoji on a card in your cativeiro"
+    }
+    usage {
+      pt = "/emojicard <id do card> <emoji>"
+      en = "/emojicard <card ID> <emoji>"
+    }
+    subs {
+      ["remover"] { pt = "Remove o emoji personalizado de um card"; en = "Removes the custom emoji from a card" }
+    }
+  }
+}

@@ -4,12 +4,12 @@ import { UsersDB } from '@girae/database/users'
 import { showEntry, renderEntriesByTypePage, type EntryDetails } from './disco'
 import { buildFilterArg } from '@girae/common/utilities/pageFilters'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
+import { commandText } from '../../services/commandText'
 
 export default class AlbunsCommand extends Command {
   static override info = {
     name: 'albuns',
-    description: 'Mostra os álbuns da discoteca, ou busca um álbum específico',
-    usage: '/albuns [busca]',
+    ...commandText('albuns'),
     aliases: ['albums', 'album'],
   }
 

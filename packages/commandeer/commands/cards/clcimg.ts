@@ -9,6 +9,7 @@ import { FILTERS, loadSubcategoryCollection } from '../../services/cards/subcate
 import { FALLBACK_IMAGE } from './card'
 import { UsersDB } from '@girae/database/users'
 import { attemptSubcategoryCompletionReward } from '../../services/cards/collectionCompletion'
+import { commandText } from '../../services/commandText'
 
 async function renderPage(rawArg: string, page: number, viewerTelegramId: string, platform: Platform) {
   const loaded = await loadSubcategoryCollection(rawArg, viewerTelegramId, platform, page, 1)
@@ -51,8 +52,7 @@ ${pageInfo}${EMOJI.browse} Para ver mais detalhes desse card, use \`/card id\`.`
 export default class CollectionImageCommand extends Command {
   static override info = {
     name: 'clcimg',
-    description: 'Mostra os cards de uma subcategoria um por um, com imagem',
-    usage: '/clcimg <nome ou ID da subcategoria>',
+    ...commandText('clcimg'),
     aliases: ['subimg', 'colecimg'],
   }
 

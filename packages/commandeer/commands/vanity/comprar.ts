@@ -9,6 +9,7 @@ import { buildProfileData } from '@girae/common/profileData'
 import { generateProfileImage } from '@girae/common/ditto'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { commandText } from '../../services/commandText'
 
 const TYPE_LABEL = { background: 'papel de parede', sticker: 'sticker' } as const
 const CONFIRM_EVENT = 'comprar:confirm'
@@ -16,8 +17,7 @@ const CONFIRM_EVENT = 'comprar:confirm'
 export default class ComprarCommand extends Command {
   static override info = {
     name: 'comprar',
-    description: 'Compra um item da loja',
-    usage: '/comprar <ID do item>',
+    ...commandText('comprar'),
     useWorkflow: true
   }
 

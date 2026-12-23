@@ -5,12 +5,12 @@ import { reply } from '@girae/common/dbos/messaging'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { capLines } from '@girae/common/utilities/capLines'
+import { commandText } from '../../services/commandText'
 
 export default class WishFaltanteClcCommand extends Command {
   static override info = {
     name: 'wishfaltanteclc',
-    description: 'Adiciona à lista de desejos todos os cards que faltam de uma coleção',
-    usage: '/wishfaltanteclc <nome ou ID da coleção>',
+    ...commandText('wishfaltanteclc'),
   }
 
   @CommandArgument([{ name: 'subcategory', type: CommandArgumentType.SUBCATEGORY }])

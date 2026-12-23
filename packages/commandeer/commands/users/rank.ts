@@ -6,6 +6,7 @@ import { RankDB, type RankEntry, type CativeiroRankEntry, type RankPosition } fr
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { resolveDisplayEmoji } from '@girae/common/utilities/customEmoji'
+import { commandText, subText } from '../../services/commandText'
 
 const PAGE_SIZE = 10
 
@@ -90,8 +91,7 @@ async function renderPage(type: RankType, page: number, viewerTelegramId: string
 export default class RankCommand extends Command {
   static override info = {
     name: 'rank',
-    description: 'Mostra os rankings da Giraê',
-    usage: '/rank <rep|dinheiro|cards|cativeiros|maiscat>',
+    ...commandText('rank'),
     aliases: ['ranking', 'top'],
   }
 
@@ -99,27 +99,27 @@ export default class RankCommand extends Command {
     await reply(ctx, `Uso: \`${this.info.usage}\``)
   }
 
-  @Subcommand({ name: 'rep', description: 'Ranking de reputação' })
+  @Subcommand({ name: 'rep', description: subText('rank', 'rep') })
   static async rep(ctx: IncomingCommand) {
     await RankCommand.showPage('rep', ctx)
   }
 
-  @Subcommand({ name: 'dinheiro', description: 'Ranking de dinheiro', aliases: ['coins', 'moedas'] })
+  @Subcommand({ name: 'dinheiro', description: subText('rank', 'dinheiro'), aliases: ['coins', 'moedas'] })
   static async dinheiro(ctx: IncomingCommand) {
     await RankCommand.showPage('dinheiro', ctx)
   }
 
-  @Subcommand({ name: 'cards', description: 'Ranking de cartas', aliases: ['cartas'] })
+  @Subcommand({ name: 'cards', description: subText('rank', 'cards'), aliases: ['cartas'] })
   static async cards(ctx: IncomingCommand) {
     await RankCommand.showPage('cards', ctx)
   }
 
-  @Subcommand({ name: 'cativeiros', description: 'Ranking de cards mais repetidos' })
+  @Subcommand({ name: 'cativeiros', description: subText('rank', 'cativeiros') })
   static async cativeiros(ctx: IncomingCommand) {
     await RankCommand.showPage('cativeiros', ctx)
   }
 
-  @Subcommand({ name: 'maiscat', description: 'Ranking de quantidade de cativeiros' })
+  @Subcommand({ name: 'maiscat', description: subText('rank', 'maiscat') })
   static async maiscat(ctx: IncomingCommand) {
     await RankCommand.showPage('maiscat', ctx)
   }
