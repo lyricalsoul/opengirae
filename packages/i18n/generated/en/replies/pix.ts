@@ -6,8 +6,6 @@ export default {
   "cancelled": "📉 Pix cancelled! Do you even have the money?",
   "tooSmall": "🏦 Your bank doesn't allow a pix under **{min} coins**",
   "ask": "Send a pix of **{coins}** to **{name}**?",
-  "confirm": "✅ Confirm",
-  "cancel": "❌ Cancel",
   "received": "💵 {name} sent you a pix of **{coins}** coins!",
   "done": "💵 Done! Your pix of **{coins}** landed in **{name}**'s account."
 } as const

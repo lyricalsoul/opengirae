@@ -18,7 +18,7 @@ export default {
       },
       {
         "from": "bot",
-        "text": "🧳 `771`. **BT21**\n🎲 **8** cards no total, `5` na sua coleção.\n📊 Coleção 63% completa\n\n🥇 `6784`. **Tata** 🧳\n🥇 `6785`. **Cooky** `2x`\n🥈 `6780`. **Koya** `1x`\n🥈 `6782`. **RJ** 🧳\n🥈 `6783`. **Chimmy** `1x`\n🥉 `6776`. **Mang** `3x`\n🥉 `6777`. **Van** 🧳\n🥉 `6778`. **Shooky** `1x`\n\n👀 Para ver um desses cards, use `/card id`.",
+        "text": "🧳 `771`. **BT21**\n🎲 `5` of **8** cards in your collection.\n📊 Collection 63% complete\n\n🥇 `6784`. **Tata** 🧳\n🥇 `6785`. **Cooky** `2x`\n🥈 `6780`. **Koya** `1x`\n🥈 `6782`. **RJ** 🧳\n🥈 `6783`. **Chimmy** `1x`\n🥉 `6776`. **Mang** `3x`\n🥉 `6777`. **Van** 🧳\n🥉 `6778`. **Shooky** `1x`\n\n👀 To see one of these cards, use `/card ID`.",
         "buttons": [
           "☀",
           "🌙",
@@ -29,6 +29,6 @@ export default {
         ]
       }
     ],
-    "meaning": "This collection has 8 cards and you own 5. Each line ends with how many copies you have, or a 🧳 if you're missing the card. The 🌙 button shows only the missing ones."
+    "meaning": "Each line ends with how many copies you have, or a 🧳 if you're missing the card. The 🌙 button shows only the missing ones."
   }
 } as const

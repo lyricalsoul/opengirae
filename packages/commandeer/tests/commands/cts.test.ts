@@ -1,3 +1,4 @@
+import { repliesIn } from "@girae/common/replies";
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
 import { TestFixtures, fakeCtx } from "@girae/tests";
 import { db } from "@girae/database/index";
@@ -33,7 +34,7 @@ describe("/cts favorite card media", () => {
   });
 
   test("attaches the favorite card photo when the page content is short", async () => {
-    const page = await renderPage('', 0, platformId, 'telegram');
+    const page = await renderPage('', 0, platformId, 'telegram', repliesIn('pt'));
     expect(page?.content.length).toBeLessThanOrEqual(700);
     expect(page?.photoUrl).toBeDefined();
   });
@@ -66,7 +67,7 @@ describe("/cts favorite card media - long page", () => {
   afterAll(() => fx.cleanup());
 
   test("omits the favorite card photo once page content exceeds the caption-safe threshold", async () => {
-    const page = await renderPage('', 0, platformId, 'telegram');
+    const page = await renderPage('', 0, platformId, 'telegram', repliesIn('pt'));
     expect(page?.content.length).toBeGreaterThan(700);
     expect(page?.photoUrl).toBeUndefined();
     expect(page?.isVideo).toBeUndefined();
@@ -103,7 +104,7 @@ describe("/cts category filter", () => {
   afterAll(() => fx.cleanup());
 
   test("with no category selected, shows cards from every category and a button per category", async () => {
-    const page = await renderPage('', 0, platformId, 'telegram');
+    const page = await renderPage('', 0, platformId, 'telegram', repliesIn('pt'));
     expect(page?.content).toContain('Test Cts Cat A Card');
     expect(page?.content).toContain('Test Cts Cat B Card');
     const categoryRow = page?.extraRows[1];
@@ -111,7 +112,7 @@ describe("/cts category filter", () => {
   });
 
   test("selecting a category narrows the list to just that category's card", async () => {
-    const page = await renderPage(`:${categoryAId}`, 0, platformId, 'telegram');
+    const page = await renderPage(`:${categoryAId}`, 0, platformId, 'telegram', repliesIn('pt'));
     expect(page?.content).toContain('Test Cts Cat A Card');
     expect(page?.content).not.toContain('Test Cts Cat B Card');
     expect(page?.content).toContain('Mostrando apenas cards de');
@@ -119,7 +120,7 @@ describe("/cts category filter", () => {
 
   test("clicking the already-selected category's button again clears the filter", async () => {
     // toggling arg is what clicking ✅ produces: buildFilterArg(active, '') - no category suffix
-    const page = await renderPage('', 0, platformId, 'telegram');
+    const page = await renderPage('', 0, platformId, 'telegram', repliesIn('pt'));
     expect(page?.content).toContain('Test Cts Cat A Card');
     expect(page?.content).toContain('Test Cts Cat B Card');
   });

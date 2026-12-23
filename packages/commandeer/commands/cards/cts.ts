@@ -6,6 +6,8 @@ import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { EMOJI, cativeiroEmoji } from '../../constants'
 import { applyFilters, filterAdviceText, filterButtonsRow, parseFilterArg, buildFilterArg, type FilterDef } from '@girae/common/utilities/pageFilters'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { fill } from '@girae/i18n'
+import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 10
@@ -16,10 +18,10 @@ const MAX_CONTENT_LENGTH_FOR_PHOTO = 950
 type OwnedCardRow = Awaited<ReturnType<typeof CardsDB.getUserOwnedCards>>[number]
 
 const FILTERS: FilterDef<OwnedCardRow>[] = [
-  { id: '1', emoji: '🥉', description: 'com raridade comum', match: c => c.rarityName === 'Comum' },
-  { id: '2', emoji: '🥈', description: 'com raridade rara', match: c => c.rarityName === 'Raro' },
-  { id: '3', emoji: '🥇', description: 'com raridade lendária', match: c => c.rarityName === 'Lendário' },
-  { id: '4', emoji: '🔁', description: 'repetidas', match: c => c.ownedCount > 1 },
+  { id: '1', emoji: '🥉', is: 'common', match: c => c.rarityName === 'Comum' },
+  { id: '2', emoji: '🥈', is: 'rare', match: c => c.rarityName === 'Raro' },
+  { id: '3', emoji: '🥇', is: 'legendary', match: c => c.rarityName === 'Lendário' },
+  { id: '4', emoji: '🔁', is: 'duplicates', match: c => c.ownedCount > 1 },
 ]
 
 const CATEGORY_BUTTONS_PER_ROW = 6
@@ -40,7 +42,8 @@ async function resolveFavoriteCardMedia(userId: number, favoriteCardId: number |
   return { photoUrl, isVideo: owned?.customMediaType === 'video' }
 }
 
-export async function renderPage(rawArg: string, page: number, viewerTelegramId: string, platform: Platform) {
+export async function renderPage(rawArg: string, page: number, viewerTelegramId: string, platform: Platform, say: Replies) {
+  const { t } = say
   const { active, rest } = parseFilterArg(rawArg)
   const selectedCategoryId = rest ? parseInt(rest, 10) : undefined
 
@@ -63,21 +66,21 @@ export async function renderPage(rawArg: string, page: number, viewerTelegramId:
       const auctionMark = c.inAuction ? ` ${EMOJI.inAuction}` : ''
       return `${c.categoryEmoji ?? EMOJI.subcategory} ${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}** \`${totalCount}x\`${auctionMark} ${badge} — _${escapeMarkdown(c.subcategoryName ?? '?')}_`
     }).join('\n')
-    : '_Nenhum card para mostrar._'
-  const advice = filterAdviceText(FILTERS, active, cards.length, 'cards')
+    : t.common.noCards
+  const advice = filterAdviceText(FILTERS, active, cards.length, 'cards', say)
   const selectedCategory = selectedCategoryId === undefined ? undefined : allCards.find(c => c.categoryId === selectedCategoryId)
   const categoryAdvice = selectedCategory
-    ? `🔎 Mostrando apenas cards de **${escapeMarkdown(selectedCategory.categoryName ?? '?')}** (\`${cards.length}\` resultados)\n`
+    ? `${fill(t.cards.onlyFrom, { category: escapeMarkdown(selectedCategory.categoryName ?? '?'), count: cards.length })}\n`
     : ''
-  const pageInfo = totalPages > 1 ? `${EMOJI.page} Página \`${page + 1}\` de **${totalPages}**\n` : ''
+  const pageInfo = totalPages > 1 ? `${EMOJI.page} ${fill(t.common.page, { page: page + 1, total: totalPages })}\n` : ''
   const totalCopies = allCards.reduce((sum, c) => sum + c.ownedCount + (c.inAuction ? 1 : 0), 0)
 
-  const content = `👤 \`${viewer.id}\`. Cards de **${escapeMarkdown(viewer.displayName)}**
-${EMOJI.dice} \`${totalCopies}\` cards no total.
+  const content = `👤 \`${viewer.id}\`. ${fill(t.cards.cardsOf, { name: escapeMarkdown(viewer.displayName) })}
+${EMOJI.dice} ${fill(t.cards.total, { count: totalCopies })}
 ${advice}${categoryAdvice}
 ${rows}
 
-${pageInfo}${EMOJI.browse} Para ver um desses cards, use \`/card id\`.`
+${pageInfo}${EMOJI.browse} ${t.common.seeCard}`
 
   const media = content.length <= MAX_CONTENT_LENGTH_FOR_PHOTO
     ? await resolveFavoriteCardMedia(viewer.id, viewer.favoriteCardId)
@@ -112,16 +115,17 @@ export default class CardsListCommand extends Command {
   }
 
   static override async execute(ctx: IncomingCommand) {
+    const say = repliesIn(ctx.locale)
     const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!viewer) return
 
     const cardCount = await CardsDB.getUserCardsCount(viewer.id)
     if (cardCount === 0) {
-      await reply(ctx, 'Você ainda não tem nenhum card. 😔')
+      await reply(ctx, say.t.cards.none)
       return
     }
 
-    const page = await renderPage('', 0, ctx.message.author.id, ctx.message.platform)
+    const page = await renderPage('', 0, ctx.message.author.id, ctx.message.platform, say)
     if (!page) return
 
     const navRow = pageNavRow('cts', '', 0, page.hasNext, page.totalPages)
@@ -138,6 +142,6 @@ export default class CardsListCommand extends Command {
 
   @Page({ name: 'cts', restricted: true })
   static async ctsPage(arg: string, page: number, authorId: string, platform: Platform) {
-    return renderPage(arg, page, authorId, platform)
+    return renderPage(arg, page, authorId, platform, await repliesFor(platform, authorId))
   }
 }

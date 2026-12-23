@@ -8,6 +8,8 @@ import { reply, recvPrompt } from '@girae/common/dbos/messaging'
 import { MAX_IDS, tooManyIds, parseIdQuantities, splitByOwned } from '../../services/commandArguments'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { fill } from '@girae/i18n'
+import { repliesIn } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'del:confirm'
@@ -23,17 +25,18 @@ export default class DelCommand extends Command {
   @DBOS.workflow()
   @CommandArgument([{ name: 'ids', type: CommandArgumentType.STRING, description: 'IDs dos cards separados por espaço' }])
   static override async execute(ctx: IncomingCommand, args: { ids: string }) {
+    const { t, num, pick } = repliesIn(ctx.locale)
     const tokens = args.ids.split(/\s+/).filter(Boolean)
 
     if (tokens.length > MAX_IDS) {
-      await reply(ctx, tooManyIds())
+      await reply(ctx, tooManyIds(ctx.locale))
       return
     }
 
     const requestedQty = parseIdQuantities(tokens)
     if (!requestedQty) {
       const invalid = tokens.find(t => !parseIdQuantities([t]))!
-      await reply(ctx, `\`${escapeMarkdown(invalid)}\` não é um ID de card válido. Nenhum card foi removido.`)
+      await reply(ctx, fill(t.discard.invalidId, { id: escapeMarkdown(invalid) }))
       return
     }
 
@@ -47,7 +50,7 @@ export default class DelCommand extends Command {
     const finalIds = [...finalQty].flatMap(([id, count]) => Array<number>(count).fill(id))
 
     if (finalIds.length === 0) {
-      await reply(ctx, 'Você não possui esses cards em quantidade suficiente.')
+      await reply(ctx, t.discard.notEnough)
       return
     }
 
@@ -68,31 +71,31 @@ export default class DelCommand extends Command {
     }).join('\n')
 
     const messageId = await reply(ctx, {
-      content: `🗑 Descartar ${finalIds.length > 1 ? `${finalIds.length} cards` : 'este card'}?\n\n${list}\n\nVocê receberá **${estimatedTotal}** moedas. Essa ação não pode ser desfeita.`,
+      content: `${fill(pick(t.discard.ask, finalIds.length), { count: finalIds.length })}\n\n${list}\n\n${fill(t.discard.reward, { coins: num(estimatedTotal) })}`,
       eventName: CONFIRM_EVENT,
       restricted: 'author',
-      options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
+      options: [{ title: t.common.confirm, data: true }, { title: t.common.cancel, data: false }],
     })
 
     const selection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
     const confirmedMessageId = selection?.messageId ?? messageId
 
     if (!selection?.value) {
-      if (confirmedMessageId) await reply(ctx, { content: '❌ Descarte cancelado.', editMessageId: confirmedMessageId })
+      if (confirmedMessageId) await reply(ctx, { content: t.discard.cancelled, editMessageId: confirmedMessageId })
       return
     }
 
     const result = await CardsDB.discardUserCards(user.id, finalIds)
     if (!result.ok) {
       await reply(ctx, {
-        content: `Você não possui mais o card \`${result.cardId}\` em quantidade suficiente. Nenhum card foi removido.`,
+        content: fill(t.discard.changed, { id: result.cardId }),
         editMessageId: confirmedMessageId,
       })
       return
     }
 
     await reply(ctx, {
-      content: `🗑 ${finalIds.length > 1 ? `${finalIds.length} cards descartados` : 'Card descartado'}. Você recebeu **${result.totalCoinsAwarded}** moedas.`,
+      content: fill(pick(t.discard.done, finalIds.length), { count: finalIds.length, coins: num(result.totalCoinsAwarded) }),
       editMessageId: confirmedMessageId,
     })
   }

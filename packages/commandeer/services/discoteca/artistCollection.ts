@@ -6,13 +6,13 @@ import { applyFilters, parseFilterArg, type FilterDef } from '@girae/common/util
 export type ArtistEntryRow = Awaited<ReturnType<typeof DiscotecaDB.getEntriesForArtist>>[number]
 
 export const ARTIST_FILTERS: FilterDef<ArtistEntryRow>[] = [
-  { id: 'a', emoji: '💽', description: 'que são álbuns', match: e => e.type === 'album' },
-  { id: 's', emoji: '🎵', description: 'que são singles', match: e => e.type === 'single' },
-  { id: '1', emoji: '☀', description: 'que você possui', match: e => e.ownedCount > 0 },
-  { id: '2', emoji: '🌙', description: 'que você não possui', match: e => e.ownedCount === 0 },
-  { id: '3', emoji: '🥉', description: 'com raridade comum', match: e => e.rarityName === 'Comum' },
-  { id: '4', emoji: '🥈', description: 'com raridade rara', match: e => e.rarityName === 'Raro' },
-  { id: '5', emoji: '🥇', description: 'com raridade lendária', match: e => e.rarityName === 'Lendário' },
+  { id: 'a', emoji: '💽', is: 'albums', match: e => e.type === 'album' },
+  { id: 's', emoji: '🎵', is: 'singles', match: e => e.type === 'single' },
+  { id: '1', emoji: '☀', is: 'owned', match: e => e.ownedCount > 0 },
+  { id: '2', emoji: '🌙', is: 'missing', match: e => e.ownedCount === 0 },
+  { id: '3', emoji: '🥉', is: 'common', match: e => e.rarityName === 'Comum' },
+  { id: '4', emoji: '🥈', is: 'rare', match: e => e.rarityName === 'Raro' },
+  { id: '5', emoji: '🥇', is: 'legendary', match: e => e.rarityName === 'Lendário' },
 ]
 
 export async function loadArtistCollection(rawArg: string, viewerTelegramId: string, platform: Platform) {

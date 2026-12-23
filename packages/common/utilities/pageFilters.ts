@@ -1,7 +1,10 @@
+import { fill } from '@girae/i18n'
+import { repliesIn, type Replies } from '../replies'
+
 export interface FilterDef<T> {
   id: string
   emoji: string
-  description: string
+  is: keyof Replies['t']['filters']['by']
   match: (item: T) => boolean
 }
 
@@ -27,13 +30,12 @@ export function applyFilters<T>(items: T[], defs: FilterDef<T>[], active: string
   return items.filter(item => activeDefs.every(d => d.match(item)))
 }
 
-export function filterAdviceText<T>(defs: FilterDef<T>[], active: string[], resultCount: number, noun: string): string {
+export function filterAdviceText<T>(defs: FilterDef<T>[], active: string[], resultCount: number, noun: string, { t, locale }: Replies = repliesIn()): string {
   const activeDefs = defs.filter(d => active.includes(d.id))
   if (activeDefs.length === 0) return ''
 
-  const descs = activeDefs.map(d => d.description)
-  const joined = descs.length === 1 ? descs[0] : `${descs.slice(0, -1).join(', ')} e ${descs.slice(-1)}`
-  return `🔎 Mostrando apenas ${noun} **${joined}** (\`${resultCount}\` resultados)\n`
+  const filters = new Intl.ListFormat(locale).format(activeDefs.map(d => t.filters.by[d.is]))
+  return `${fill(t.filters.showing, { what: noun, filters, count: resultCount })}\n`
 }
 
 export function filterButtonsRow<T>(defs: FilterDef<T>[], active: string[], rest: string, page: number = 0) {

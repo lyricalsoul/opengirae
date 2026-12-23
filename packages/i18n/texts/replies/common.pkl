@@ -19,3 +19,11 @@ joinChannel = new Text.Text {
 actionExpired = new Text.Text { pt = "Essa ação expirou..."; en = "This action has expired..." }
 notYourCommand = new Text.Text { pt = "Esse comando não é pra você..."; en = "This command isn't for you..." }
 notYourAction = new Text.Text { pt = "Essa ação não é sua! 😅"; en = "This isn't yours to press! 😅" }
+confirm = new Text.Text { pt = "✅ Confirmar"; en = "✅ Confirm" }
+cancel = new Text.Text { pt = "❌ Cancelar"; en = "❌ Cancel" }
+andMore = new Text.Text { pt = "…e mais {count}"; en = "…and {count} more" }
+noCards = new Text.Text { pt = "_Nenhum card para mostrar._"; en = "_No cards to show._" }
+seeCard = new Text.Text {
+  pt = "Para ver um desses cards, use `/card id`."
+  en = "To see one of these cards, use `/card ID`."
+}

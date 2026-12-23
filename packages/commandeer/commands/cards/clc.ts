@@ -8,11 +8,14 @@ import { FILTERS, loadSubcategoryCollection } from '../../services/cards/subcate
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { attemptSubcategoryCompletionReward } from '../../services/cards/collectionCompletion'
+import { fill } from '@girae/i18n'
+import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 20
 
-async function renderPage(rawArg: string, page: number, viewerTelegramId: string, platform: Platform) {
+async function renderPage(rawArg: string, page: number, viewerTelegramId: string, platform: Platform, say: Replies) {
+  const { t } = say
   const loaded = await loadSubcategoryCollection(rawArg, viewerTelegramId, platform, page, PAGE_SIZE)
   if (!loaded) return null
   const { subcategory, category, rows: pageRows, totalCards, userOwnedCards, pct, filteredTotal, active, rest } = loaded
@@ -32,17 +35,17 @@ async function renderPage(rawArg: string, page: number, viewerTelegramId: string
       const trailing = totalCount > 0 ? `\`${totalCount}x\`${auctionMark}` : c.categoryEmoji
       return `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}** ${badge}${trailing}`
     }).join('\n')
-    : '_Nenhum card para mostrar._'
-  const advice = filterAdviceText(FILTERS, active, filteredTotal, 'cards')
-  const pageInfo = totalPages > 1 ? `${EMOJI.page} Página \`${page + 1}\` de **${totalPages}**\n` : ''
+    : t.common.noCards
+  const advice = filterAdviceText(FILTERS, active, filteredTotal, 'cards', say)
+  const pageInfo = totalPages > 1 ? `${EMOJI.page} ${fill(t.common.page, { page: page + 1, total: totalPages })}\n` : ''
 
   const content = `${category?.emoji ?? EMOJI.subcategory} \`${subcategory.id}\`. **${escapeMarkdown(subcategory.name)}**
-${EMOJI.dice} **${totalCards}** cards no total, \`${userOwnedCards}\` na sua coleção.
-${EMOJI.progress} Coleção ${pct}% completa
+${EMOJI.dice} ${fill(t.collection.total, { total: totalCards, owned: userOwnedCards })}
+${EMOJI.progress} ${fill(t.collection.progress, { percent: pct })}
 ${advice}
 ${rows}
 
-${pageInfo}${EMOJI.browse} Para ver um desses cards, use \`/card id\`.`
+${pageInfo}${EMOJI.browse} ${t.common.seeCard}`
 
   return {
     content,
@@ -63,7 +66,7 @@ export default class CollectionCommand extends Command {
   @CommandArgument([{ name: 'subcategory', type: CommandArgumentType.SUBCATEGORY, description: 'ID ou nome da subcategoria' }])
   static override async execute(ctx: IncomingCommand, args: { subcategory: NonNullable<Awaited<ReturnType<typeof CardsDB.getSubcategory>>> }) {
     const arg = buildFilterArg([], String(args.subcategory.id))
-    const page = await renderPage(arg, 0, ctx.message.author.id, ctx.message.platform)
+    const page = await renderPage(arg, 0, ctx.message.author.id, ctx.message.platform, repliesIn(ctx.locale))
     if (!page) return
 
     const navRow = pageNavRow('clc', arg, 0, page.hasNext, page.totalPages)
@@ -85,6 +88,6 @@ export default class CollectionCommand extends Command {
 
   @Page({ name: 'clc', restricted: true })
   static async clcPage(arg: string, page: number, authorId: string, platform: Platform) {
-    return renderPage(arg, page, authorId, platform)
+    return renderPage(arg, page, authorId, platform, await repliesFor(platform, authorId))
   }
 }

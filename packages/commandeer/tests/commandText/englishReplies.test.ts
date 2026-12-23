@@ -3,9 +3,10 @@ import { bootstrapCommandeerWorkers, fakeCtx, sentMessages, TestFixtures, waitFo
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
-import { subcategoryGoals } from "@girae/database/schemas/cards";
+import { subcategoryGoals, userCards } from "@girae/database/schemas/cards";
+import { CardsDB } from "@girae/database/cards";
 import { eq } from "drizzle-orm";
-import { findCommand } from "../../loaders/commands";
+import { findCommand, findPage, findQuickView } from "../../loaders/commands";
 import { resolveCommandArguments } from "../../services/commandArguments";
 import { CommandArgumentType } from "@girae/common/commands";
 
@@ -54,6 +55,38 @@ describe("the replies of the translated commands, in english", () => {
     await send("girar", [], "You'll get more");
   });
 
+  test("the card commands", async () => {
+    const categoryId = (await fx.category({ name: "Test English Category" })).id;
+    const subcategoryId = (await fx.subcategory({ categoryId, name: "Test English Collection" })).id;
+    const cardId = (await fx.card({ name: "Test English Card", subcategoryId })).id;
+    const page = async (name: string, arg: string) => {
+      const { module, methodName } = findPage(name)!;
+      return (await (module as any)[methodName](arg, 0, authorId, "telegram", authorId)).content as string;
+    };
+
+    await send("cts", [], "You don't have any cards yet");
+    await send("cards", [], "See your cards here");
+    await send("cols", [], "See your progress here");
+    await send("cativeiros", [], "You don't have enough copies of any card");
+    await send("duplicados", [], "You don't have any duplicate cards");
+
+    fx.onCleanup(async () => { await db.delete(userCards).where(eq(userCards.userId, userId)); });
+    await CardsDB.addUserCard(userId, cardId, 1);
+    await CardsDB.addUserCard(userId, cardId, 1);
+
+    expect(await page("cts", "")).toContain("**Test English**'s cards");
+    expect(await page("duplicados", String(userId))).toContain("`1` duplicate card.");
+    expect(await page("cat", String(categoryId))).toContain("Collections in total: `1`");
+    const collection = await page("clc", `16:${subcategoryId}`);
+    expect(collection).toContain("`1` of **1** cards in your collection");
+    expect(collection).toContain("Showing only cards **that you own and that you have extras of** (`1` found)");
+    expect(await page("clcimg", `:${subcategoryId}`)).toContain("Card `1` of **1**");
+    expect(await page("cardsearch", "Test English Card")).toContain("Use the ID to pick one.");
+
+    const info = findQuickView("cardinfo")!;
+    expect(await (info.module as any)[info.methodName](String(cardId), authorId, "telegram")).toContain("1 person has this card");
+  });
+
   test("the errors of arguments", async () => {
     const ctx = fakeCtx({ name: "card", args: ["-1"], authorId, platform: "telegram", locale: "en", chatId: authorId });
     expect(await resolveCommandArguments([{ name: "card", type: CommandArgumentType.CARD }], ctx, "/card")).toBeNull();
@@ -62,7 +95,7 @@ describe("the replies of the translated commands, in english", () => {
 });
 
 // add a category here once its replies are translated
-const TRANSLATED = ["girar"];
+const TRANSLATED = ["girar", "cards"];
 
 test("the translated commands have no portuguese left in the code", async () => {
   const names = [...CATEGORIES.filter(c => TRANSLATED.includes(c.id)).flatMap(c => c.commands), "idioma"];
@@ -71,8 +104,8 @@ test("the translated commands have no portuguese left in the code", async () => 
   for (const name of names) {
     const file = files.find(f => f.endsWith(`/${name}.ts`))!;
     const lines = (await Bun.file(`${import.meta.dir}/../../${file}`).text()).split("\n");
-    // names of commands and languages stay, and the review group reads portuguese
-    left.push(...lines.filter(l => /[áàâãéêíóôõúç]/i.test(l) && !/aliases:|^\s*\/\/|CANCELADO_PELO|const NAMES/.test(l)).map(l => `${file}: ${l.trim()}`));
+    // names of commands and languages stay, and so does what only the staff reads (end those lines with `// staff`)
+    left.push(...lines.filter(l => /[áàâãéêíóôõúç]/i.test(l) && !/aliases:|^\s*\/\/|\/\/ staff$|const NAMES|@CommandArgument|rarityName ===|name: '\w+', type: CommandArgumentType/.test(l)).map(l => `${file}: ${l.trim()}`));
   }
   expect(left).toEqual([]);
 });

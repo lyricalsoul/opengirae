@@ -1,0 +1,17 @@
+// The line that says which filters of a list are on. `by` has one entry per filter, named in the FILTERS of each list.
+import "../../types/Text.pkl"
+
+showing = new Text.Text {
+  pt = "🔎 Mostrando apenas {what} **{filters}** (`{count}` resultados)"
+  en = "🔎 Showing only {what} **{filters}** (`{count}` found)"
+}
+by = new Dynamic {
+  owned = new Text.Text { pt = "que você possui"; en = "that you own" }
+  missing = new Text.Text { pt = "que você não possui"; en = "that you don't own" }
+  common = new Text.Text { pt = "com raridade comum"; en = "that are common" }
+  rare = new Text.Text { pt = "com raridade rara"; en = "that are rare" }
+  legendary = new Text.Text { pt = "com raridade lendária"; en = "that are legendary" }
+  duplicates = new Text.Text { pt = "repetidas"; en = "that you have extras of" }
+  albums = new Text.Text { pt = "que são álbuns"; en = "that are albums" }
+  singles = new Text.Text { pt = "que são singles"; en = "that are singles" }
+}

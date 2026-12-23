@@ -1,5 +1,6 @@
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
+import { repliesIn } from '@girae/common/replies'
 import type { IncomingCommand } from '@girae/common/commands/types'
 
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -12,7 +13,7 @@ export async function cativeiroEligibilityGuard(card: CardDetails, ctx: Incoming
 
   const owned = await CardsDB.getUserCard(user.id, card.id)
   if (!owned || owned.count < card.cativeiroThreshold) {
-    return '😅 Esse card não está elegível para cativeiro ainda. Use /cativeiros para ver quais estão liberados.'
+    return repliesIn(ctx.locale).t.cativeiro.notEligible
   }
   return true
 }
@@ -34,7 +35,7 @@ export function containsRarityEmoji(str: string): boolean {
   return RARITY_EMOJI_REGEX.test(str)
 }
 
-export function validateCustomEmoji(value: string): boolean | string {
-  if (containsRarityEmoji(value)) return '😅 Esse emoji já é usado pela bot para mostrar a raridade das cartas. Escolha outro!'
+export function validateCustomEmoji(value: string, ctx?: IncomingCommand): boolean | string {
+  if (containsRarityEmoji(value)) return repliesIn(ctx?.locale).t.cativeiro.emoji.rarity
   return true
 }

@@ -74,7 +74,7 @@ describe("/delclc discards every card a user owns in a collection for coins", ()
 
     const confirmPrompt = sentMessages.slice(startIndex).find(m => typeof m.text === 'string' && m.text.includes('Descartar toda'));
     expect(confirmPrompt).toBeDefined();
-    expect(confirmPrompt!.text).toInclude('<strong>3</strong> carta(s)');
+    expect(confirmPrompt!.text).toInclude('<strong>3</strong> cards');
 
     await DBOS.send(workflowID, { value: true }, 'delclc:confirm');
     await handle.getResult();

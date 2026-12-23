@@ -143,7 +143,7 @@ async function parseCard(raw: string, locale?: Locale, ctx?: IncomingCommand, op
   if (results.length === 0) return { ok: false, message: repliesIn(locale).t.arguments.notFound.card.name }
   if (results.length > 1) {
     if (opts?.paginatedAmbiguous && ctx) {
-      const rendered = await renderCardSearchResults(raw, 0)
+      const rendered = await renderCardSearchResults(raw, 0, repliesIn(locale))
       const navRow = pageNavRow('cardsearch', raw, 0, rendered.hasNext, rendered.totalPages)
       await reply(ctx, { content: rendered.content, buttonRows: navRow.length ? [navRow] : [] })
       return { ok: false, handled: true }

@@ -25,11 +25,11 @@ type WishRow = Awaited<ReturnType<typeof AuctionsDB.getWatchlist>>[number]
 
 // same dimensions as /clc's FILTERS (cards/clc.ts) - own copy since the row shapes differ.
 const WISH_FILTERS: FilterDef<WishRow>[] = [
-  { id: '1', emoji: '☀', description: 'que você possui', match: c => c.ownedCount > 0 },
-  { id: '2', emoji: '🌙', description: 'que você não possui', match: c => c.ownedCount === 0 },
-  { id: '3', emoji: '🥉', description: 'com raridade comum', match: c => c.rarityName === 'Comum' },
-  { id: '4', emoji: '🥈', description: 'com raridade rara', match: c => c.rarityName === 'Raro' },
-  { id: '5', emoji: '🥇', description: 'com raridade lendária', match: c => c.rarityName === 'Lendário' },
+  { id: '1', emoji: '☀', is: 'owned', match: c => c.ownedCount > 0 },
+  { id: '2', emoji: '🌙', is: 'missing', match: c => c.ownedCount === 0 },
+  { id: '3', emoji: '🥉', is: 'common', match: c => c.rarityName === 'Comum' },
+  { id: '4', emoji: '🥈', is: 'rare', match: c => c.rarityName === 'Raro' },
+  { id: '5', emoji: '🥇', is: 'legendary', match: c => c.rarityName === 'Lendário' },
 ]
 
 async function renderWishPage(rawArg: string, page: number, viewer: { id: number; displayName: string }) {

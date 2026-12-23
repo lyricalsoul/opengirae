@@ -15,8 +15,8 @@ type StoreItemRow = Awaited<ReturnType<typeof VanitiesDB.listStoreItemsByType>>[
 
 function filtersFor(ownedIds: Set<number>): FilterDef<StoreItemRow>[] {
   return [
-    { id: '1', emoji: '✅', description: 'que você possui', match: i => ownedIds.has(i.id) },
-    { id: '2', emoji: '🆕', description: 'que você não possui', match: i => !ownedIds.has(i.id) },
+    { id: '1', emoji: '✅', is: 'owned', match: i => ownedIds.has(i.id) },
+    { id: '2', emoji: '🆕', is: 'missing', match: i => !ownedIds.has(i.id) },
   ]
 }
 

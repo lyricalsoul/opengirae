@@ -6,12 +6,12 @@ import { parseFilterArg, type FilterDef } from '@girae/common/utilities/pageFilt
 export type CardRow = Awaited<ReturnType<typeof CardsDB.getCardsInSubcategoryForUserFiltered>>[number]
 
 export const FILTERS: FilterDef<CardRow>[] = [
-  { id: '1', emoji: '☀', description: 'que você possui', match: c => c.ownedCount > 0 },
-  { id: '2', emoji: '🌙', description: 'que você não possui', match: c => c.ownedCount === 0 },
-  { id: '3', emoji: '🥉', description: 'com raridade comum', match: c => c.rarityName === 'Comum' },
-  { id: '4', emoji: '🥈', description: 'com raridade rara', match: c => c.rarityName === 'Raro' },
-  { id: '5', emoji: '🥇', description: 'com raridade lendária', match: c => c.rarityName === 'Lendário' },
-  { id: '6', emoji: '🔁', description: 'repetidas', match: c => c.ownedCount > 1 },
+  { id: '1', emoji: '☀', is: 'owned', match: c => c.ownedCount > 0 },
+  { id: '2', emoji: '🌙', is: 'missing', match: c => c.ownedCount === 0 },
+  { id: '3', emoji: '🥉', is: 'common', match: c => c.rarityName === 'Comum' },
+  { id: '4', emoji: '🥈', is: 'rare', match: c => c.rarityName === 'Raro' },
+  { id: '5', emoji: '🥇', is: 'legendary', match: c => c.rarityName === 'Lendário' },
+  { id: '6', emoji: '🔁', is: 'duplicates', match: c => c.ownedCount > 1 },
 ]
 
 const RARITY_NAME_BY_FILTER_ID: Record<string, string> = { '3': 'Comum', '4': 'Raro', '5': 'Lendário' }

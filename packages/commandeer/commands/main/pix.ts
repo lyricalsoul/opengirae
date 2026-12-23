@@ -81,7 +81,7 @@ export default class PixCommand extends Command {
       content: fill(t.pix.ask, { coins: num(amount), name: escapeMarkdown(recipient.displayName) }),
       eventName: CONFIRM_EVENT,
       restricted: 'author',
-      options: [{ title: t.pix.confirm, data: true }, { title: t.pix.cancel, data: false }],
+      options: [{ title: t.common.confirm, data: true }, { title: t.common.cancel, data: false }],
     })
 
     const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)

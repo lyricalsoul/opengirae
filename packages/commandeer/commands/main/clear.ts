@@ -92,7 +92,7 @@ export default class ClearCommand extends Command {
     const reviewCtx = buildCtx('telegram', ctx.message.author.id, ctx.message.author.name, submission.reviewChatId ?? REVIEW_CHAT_ID, REVIEW_THREAD_ID);
     if (submission.reviewMessageId) await deleteMsg(reviewCtx, submission.reviewMessageId);
     await reply(reviewCtx, {
-      content: `🚫 CANCELADO_PELO_USUÁRIO\n\n${mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name)} cancelou a submissão para o card ${card?.rarityEmoji ?? ''} \`${submission.cardId}\`. **${escapeMarkdown(card?.name ?? '?')}**.`,
+      content: `🚫 CANCELADO_PELO_USUÁRIO\n\n${mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name)} cancelou a submissão para o card ${card?.rarityEmoji ?? ''} \`${submission.cardId}\`. **${escapeMarkdown(card?.name ?? '?')}**.`, // staff
       photoUrl: submission.mediaUrl,
       isVideo: submission.mediaType === 'video',
     });

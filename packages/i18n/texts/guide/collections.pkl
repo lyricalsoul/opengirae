@@ -1,4 +1,5 @@
 amends "../../types/Guide.pkl"
+import "../../types/Text.pkl"
 
 title { pt = "Completar uma coleção"; en = "Completing a collection" }
 before {
@@ -12,28 +13,46 @@ chat {
     new { from = "player"; text = "/clc bt21" }
     new {
       from = "bot"
-      text = """
-        🧳 `771`. **BT21**
-        🎲 **8** cards no total, `5` na sua coleção.
-        📊 Coleção 63% completa
+      text = new Text.Text {
+        pt = """
+          🧳 `771`. **BT21**
+          🎲 **8** cards no total, `5` na sua coleção.
+          📊 Coleção 63% completa
 
-        🥇 `6784`. **Tata** 🧳
-        🥇 `6785`. **Cooky** `2x`
-        🥈 `6780`. **Koya** `1x`
-        🥈 `6782`. **RJ** 🧳
-        🥈 `6783`. **Chimmy** `1x`
-        🥉 `6776`. **Mang** `3x`
-        🥉 `6777`. **Van** 🧳
-        🥉 `6778`. **Shooky** `1x`
+          🥇 `6784`. **Tata** 🧳
+          🥇 `6785`. **Cooky** `2x`
+          🥈 `6780`. **Koya** `1x`
+          🥈 `6782`. **RJ** 🧳
+          🥈 `6783`. **Chimmy** `1x`
+          🥉 `6776`. **Mang** `3x`
+          🥉 `6777`. **Van** 🧳
+          🥉 `6778`. **Shooky** `1x`
 
-        👀 Para ver um desses cards, use `/card id`.
-        """
+          👀 Para ver um desses cards, use `/card id`.
+          """
+        en = """
+          🧳 `771`. **BT21**
+          🎲 `5` of **8** cards in your collection.
+          📊 Collection 63% complete
+
+          🥇 `6784`. **Tata** 🧳
+          🥇 `6785`. **Cooky** `2x`
+          🥈 `6780`. **Koya** `1x`
+          🥈 `6782`. **RJ** 🧳
+          🥈 `6783`. **Chimmy** `1x`
+          🥉 `6776`. **Mang** `3x`
+          🥉 `6777`. **Van** 🧳
+          🥉 `6778`. **Shooky** `1x`
+
+          👀 To see one of these cards, use `/card ID`.
+          """
+      }
       buttons { "☀"; "🌙"; "🥉"; "🥈"; "🥇"; "🔁" }
     }
   }
   meaning {
     pt = "No fim de cada linha está o número de cópias que você tem. A 🧳 marca os que faltam, e o botão 🌙 mostra só eles."
-    en = "This collection has 8 cards and you own 5. Each line ends with how many copies you have, or a 🧳 if you're missing the card. The 🌙 button shows only the missing ones."
+    en = "Each line ends with how many copies you have, or a 🧳 if you're missing the card. The 🌙 button shows only the missing ones."
   }
 }
 after {

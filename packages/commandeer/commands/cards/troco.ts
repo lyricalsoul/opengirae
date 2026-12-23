@@ -16,9 +16,9 @@ const PAGE_SIZE = 10
 type TradableCardRow = Awaited<ReturnType<typeof CardsDB.getUserTradableCards>>[number]
 
 const FILTERS: FilterDef<TradableCardRow>[] = [
-  { id: '1', emoji: '🥉', description: 'com raridade comum', match: c => c.rarityName === 'Comum' },
-  { id: '2', emoji: '🥈', description: 'com raridade rara', match: c => c.rarityName === 'Raro' },
-  { id: '3', emoji: '🥇', description: 'com raridade lendária', match: c => c.rarityName === 'Lendário' },
+  { id: '1', emoji: '🥉', is: 'common', match: c => c.rarityName === 'Comum' },
+  { id: '2', emoji: '🥈', is: 'rare', match: c => c.rarityName === 'Raro' },
+  { id: '3', emoji: '🥇', is: 'legendary', match: c => c.rarityName === 'Lendário' },
 ]
 
 const CATEGORY_BUTTONS_PER_ROW = 6

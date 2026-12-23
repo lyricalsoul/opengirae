@@ -10,6 +10,8 @@ import { mention } from '@girae/common/utilities/mention'
 import { buildCtx } from '../../services/syntheticCtx'
 import { cativeiroEligibilityGuard, MAX_UPLOAD_BYTES, isVideoLike } from '../../services/cards/cativeiro'
 import type { cardCustomizationSubmissions } from '@girae/database/schemas/cards'
+import { fill } from '@girae/i18n'
+import { repliesFor, repliesIn } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
 
 type CardDetails = NonNullable<Awaited<ReturnType<typeof CardsDB.getCardWithDetails>>>
@@ -25,13 +27,13 @@ const UPLOAD_JOB_OPTIONS = { attempts: 3, backoff: { type: 'exponential', delay:
 // Shared by cativeiroApprove/cativeiroReject: replaces the submission message with a decision message in the same topic.
 async function postDecisionMessage(
   submission: Submission, card: CardDetails | undefined,
-  verb: 'aprovou' | 'rejeitou', hashtagPrefix: 'APROVAÇÃO' | 'REJEIÇÃO',
+  verb: 'aprovou' | 'rejeitou', hashtagPrefix: 'APROVAÇÃO' | 'REJEIÇÃO', // staff
   reviewerName: string, clickerUserId: string, platform: Platform,
 ) {
   const isVideo = submission.mediaType === 'video'
   const emoji = isVideo ? '🎥' : '🖼️'
-  const hashtag = `#${hashtagPrefix}_DE_${isVideo ? 'VÍDEO' : 'FOTO'}`
-  const mediaLabel = isVideo ? 'o vídeo customizado' : 'a imagem customizada'
+  const hashtag = `#${hashtagPrefix}_DE_${isVideo ? 'VÍDEO' : 'FOTO'}` // staff
+  const mediaLabel = isVideo ? 'o vídeo customizado' : 'a imagem customizada' // staff
   const reviewerMention = mention(platform, clickerUserId, reviewerName)
   const submitterMention = mention(submission.submitterPlatform as 'telegram' | 'discord', submission.submitterPlatformId, submission.submitterName)
 
@@ -53,8 +55,9 @@ export default class UploadCommand extends Command {
 
   @CommandArgument([{ name: 'card', type: CommandArgumentType.CARD, guard: cativeiroEligibilityGuard, nullable: true }])
   static override async execute(ctx: IncomingCommand, args: { card?: CardDetails }) {
+    const { t } = repliesIn(ctx.locale)
     if (!args.card) {
-      await reply(ctx, '📌 Use `/upload id` respondendo a uma foto ou vídeo de até 20 MB para personalizar seu card!\n\n🎥 Vídeos devem estar nos formatos 9:16 ou 3:4.\n🖼️ Fotos devem estar no formato 3:4.\n\n✨ Para personalizar seu card com um emoji, use `/emojicard id emoji`.')
+      await reply(ctx, t.cativeiro.howToUpload)
       return
     }
 
@@ -62,13 +65,13 @@ export default class UploadCommand extends Command {
 
     // TODO: once the new file system is in place, MAX_UPLOAD should go to 50MB and the string above needs to change
     if ((source?.fileSizeBytes ?? 0) > MAX_UPLOAD_BYTES) {
-      await reply(ctx, '😔 Essa mídia passa de 20 MB e eu não posso aceitar ela... Tente comprimir ou enviar uma versão mais leve?')
+      await reply(ctx, t.cativeiro.tooBig)
       return
     }
 
     const photoUrl = source?.photoUrl
     if (!photoUrl) {
-      await reply(ctx, '😔 Não encontrei nenhum vídeo ou foto. Responda a mensagem com a mídia e tente de novo!')
+      await reply(ctx, t.cativeiro.noMedia)
       return
     }
 
@@ -91,7 +94,7 @@ export default class UploadCommand extends Command {
       },
     }, UPLOAD_JOB_OPTIONS)
 
-    await reply(ctx, `📮 Recebemos sua submissão do card ${args.card.rarityEmoji} \`${args.card.id}\`. **${escapeMarkdown(args.card.name)}**! Estamos processando e nossa equipe vai revisar assim que possível.`)
+    await reply(ctx, fill(t.cativeiro.received, { card: `${args.card.rarityEmoji} \`${args.card.id}\`. **${escapeMarkdown(args.card.name)}**` }))
   }
 
   @QuickView({ name: 'cativeiroApprove' })
@@ -105,20 +108,21 @@ export default class UploadCommand extends Command {
     const result = await CardsDB.approveCativeiroSubmission(submissionId)
     if (!result.ok) {
       return result.reason === 'not_eligible'
-        ? '⚠️ O usuário não tem mais cópias suficientes desse card - não é mais elegível para cativeiro.'
-        : '⚠️ Essa submissão já foi revisada.'
+        ? '⚠️ O usuário não tem mais cópias suficientes desse card - não é mais elegível para cativeiro.' // staff
+        : '⚠️ Essa submissão já foi revisada.' // staff
     }
 
     const { submission } = result
     await AuditDB.log(reviewer.id, 'cativeiro.approve', { submissionId, cardId: submission.cardId, userId: submission.userId })
 
     const card = await CardsDB.getCardWithDetails(submission.cardId)
-    await postDecisionMessage(submission, card, 'aprovou', 'APROVAÇÃO', reviewer.displayName, clickerUserId, platform)
+    await postDecisionMessage(submission, card, 'aprovou', 'APROVAÇÃO', reviewer.displayName, clickerUserId, platform) // staff
 
+    const { t } = await repliesFor(submission.submitterPlatform as Platform, submission.submitterPlatformId)
     // exclusively the player's own private chat, never wherever /upload was run from.
     const dm = buildCtx(submission.submitterPlatform as 'telegram' | 'discord', submission.submitterPlatformId, submission.submitterName, submission.submitterPlatformId)
     await reply(dm, {
-      content: `🎉 Parabéns! Seu card ${card?.rarityEmoji ?? ''} \`${submission.cardId}\`. **${escapeMarkdown(card?.name ?? '?')}** foi personalizado com sucesso!`,
+      content: fill(t.cativeiro.approved, { card: `${card?.rarityEmoji ?? ''} \`${submission.cardId}\`. **${escapeMarkdown(card?.name ?? '?')}**` }),
       photoUrl: submission.mediaUrl,
       isVideo: submission.mediaType === 'video',
     })
@@ -135,16 +139,17 @@ export default class UploadCommand extends Command {
     if (!reviewer) return 'Erro ao processar.'
 
     const result = await CardsDB.rejectCativeiroSubmission(submissionId)
-    if (!result.ok) return '⚠️ Essa submissão já foi revisada.'
+    if (!result.ok) return '⚠️ Essa submissão já foi revisada.' // staff
 
     const { submission } = result
     await AuditDB.log(reviewer.id, 'cativeiro.reject', { submissionId, cardId: submission.cardId, userId: submission.userId })
 
     const card = await CardsDB.getCardWithDetails(submission.cardId)
-    await postDecisionMessage(submission, card, 'rejeitou', 'REJEIÇÃO', reviewer.displayName, clickerUserId, platform)
+    await postDecisionMessage(submission, card, 'rejeitou', 'REJEIÇÃO', reviewer.displayName, clickerUserId, platform) // staff
 
+    const { t } = await repliesFor(submission.submitterPlatform as Platform, submission.submitterPlatformId)
     const dm = buildCtx(submission.submitterPlatform as 'telegram' | 'discord', submission.submitterPlatformId, submission.submitterName, submission.submitterPlatformId)
-    await reply(dm, `😔 Hmm, sua submissão para o card ${card?.rarityEmoji ?? ''} \`${submission.cardId}\`. **${escapeMarkdown(card?.name ?? '?')}** não seguiu o formato aceito para ser personalizado.\n\nDê uma olhadinha nas dimensões pedidas em /upload e tente de novo!`)
+    await reply(dm, fill(t.cativeiro.rejected, { card: `${card?.rarityEmoji ?? ''} \`${submission.cardId}\`. **${escapeMarkdown(card?.name ?? '?')}**` }))
 
     return '❌ Rejeitado.'
   }

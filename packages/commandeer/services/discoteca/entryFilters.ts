@@ -1,11 +1,11 @@
 import type { FilterDef } from '@girae/common/utilities/pageFilters'
 
 export const ENTRY_FILTERS: FilterDef<never>[] = [
-  { id: '1', emoji: '☀', description: 'que você possui', match: () => true },
-  { id: '2', emoji: '🌙', description: 'que você não possui', match: () => true },
-  { id: '3', emoji: '🥉', description: 'com raridade comum', match: () => true },
-  { id: '4', emoji: '🥈', description: 'com raridade rara', match: () => true },
-  { id: '5', emoji: '🥇', description: 'com raridade lendária', match: () => true },
+  { id: '1', emoji: '☀', is: 'owned', match: () => true },
+  { id: '2', emoji: '🌙', is: 'missing', match: () => true },
+  { id: '3', emoji: '🥉', is: 'common', match: () => true },
+  { id: '4', emoji: '🥈', is: 'rare', match: () => true },
+  { id: '5', emoji: '🥇', is: 'legendary', match: () => true },
 ]
 
 const RARITY_FILTER_NAMES: Record<string, string> = { '3': 'Comum', '4': 'Raro', '5': 'Lendário' }

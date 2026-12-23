@@ -1,0 +1,53 @@
+// /card, /cts, /cards, /cols, /duplicados and /cat
+import "../../types/Text.pkl"
+
+addToTrade = new Text.Text { pt = "➕ Trocar este card"; en = "➕ Trade this card" }
+removeFromTrade = new Text.Text { pt = "➖ Retirar este card da troca"; en = "➖ Take this card out of the trade" }
+notFound = new Text.Text { pt = "Não encontrei esse card."; en = "I couldn't find that card." }
+about = new Text.Text { pt = "Informações de {name}"; en = "About {name}" }
+owners = new Text.Plural {
+  one { pt = "{count} pessoa com este card"; en = "{count} person has this card" }
+  other { pt = "{count} pessoas com este card"; en = "{count} people have this card" }
+}
+drawn = new Text.Plural {
+  one { pt = "{count} vez girado"; en = "Drawn {count} time" }
+  other { pt = "{count} vezes girado"; en = "Drawn {count} times" }
+}
+cardsOf = new Text.Text { pt = "Cards de **{name}**"; en = "**{name}**'s cards" }
+total = new Text.Text { pt = "`{count}` cards no total."; en = "Cards in total: `{count}`." }
+onlyFrom = new Text.Text {
+  pt = "🔎 Mostrando apenas cards de **{category}** (`{count}` resultados)"
+  en = "🔎 Showing only cards from **{category}** (`{count}` found)"
+}
+none = new Text.Text { pt = "Você ainda não tem nenhum card. 😔"; en = "You don't have any cards yet. 😔" }
+link = new Dynamic {
+  yours = new Text.Text { pt = "Veja seus cards aqui"; en = "See your cards here" }
+  theirs = new Text.Text { pt = "Veja os cards de {name} aqui"; en = "See {name}'s cards here" }
+  progress = new Text.Text { pt = "Veja seu progresso aqui"; en = "See your progress here" }
+  neverUsed = new Text.Text { pt = "Esse usuário nunca usou a bot!"; en = "That person has never used the bot!" }
+  private = new Text.Text {
+    pt = "Esse usuário tem o modo de privacidade ativo e não é possível ver os cards dele. 🔒"
+    en = "That person has private mode on, so you can't see their cards. 🔒"
+  }
+}
+duplicates = new Dynamic {
+  of = new Text.Text { pt = "Cards duplicados de **{name}**"; en = "**{name}**'s duplicate cards" }
+  count = new Text.Plural {
+    one { pt = "`{count}` card duplicado."; en = "`{count}` duplicate card." }
+    other { pt = "`{count}` cards duplicados."; en = "`{count}` duplicate cards." }
+  }
+  none = new Text.Text { pt = "_Você não tem cards duplicados._"; en = "_You don't have any duplicate cards._" }
+  howTo = new Text.Text {
+    pt = "Use `/troco id ou nome` para trocar um deles."
+    en = "Use `/troco ID or name` to trade one of them."
+  }
+}
+category = new Dynamic {
+  pick = new Text.Text { pt = "Escolha uma categoria:"; en = "Pick a category:" }
+  none = new Text.Text { pt = "_Nenhuma subcategoria._"; en = "_No collections._" }
+  total = new Text.Text { pt = "`{count}` subcategorias no total."; en = "Collections in total: `{count}`." }
+  howTo = new Text.Text {
+    pt = "Para ver uma dessas subcategorias, use `/clc id`."
+    en = "To see one of these collections, use `/clc ID`."
+  }
+}

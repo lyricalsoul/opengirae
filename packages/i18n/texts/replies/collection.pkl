@@ -1,0 +1,13 @@
+// /clc and /clcimg
+import "../../types/Text.pkl"
+
+total = new Text.Text {
+  pt = "**{total}** cards no total, `{owned}` na sua coleção."
+  en = "`{owned}` of **{total}** cards in your collection."
+}
+progress = new Text.Text { pt = "Coleção {percent}% completa"; en = "Collection {percent}% complete" }
+cardOf = new Text.Text { pt = "Card `{page}` de **{total}**"; en = "Card `{page}` of **{total}**" }
+cardDetails = new Text.Text {
+  pt = "Para ver mais detalhes desse card, use `/card id`."
+  en = "For more about this card, use `/card ID`."
+}

@@ -4,11 +4,13 @@ import { CardsDB } from '@girae/database/cards'
 import { AuctionsDB } from '@girae/database/auctions'
 import { UsersDB } from '@girae/database/users'
 import { cardTrade } from '../../services/trade/kinds'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { EMOJI, cativeiroEmoji } from '../../constants'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { resolveDisplayEmoji } from '@girae/common/utilities/customEmoji'
+import { fill } from '@girae/i18n'
+import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
 
 type CardDetails = NonNullable<Awaited<ReturnType<typeof CardsDB.getCardWithDetails>>>
@@ -22,21 +24,22 @@ function randomObscuredName(): string {
   return Array.from({ length: 64 }, () => OBSCURE_CHARS[Math.floor(Math.random() * OBSCURE_CHARS.length)]).join('')
 }
 
-export async function renderCardSearchResults(query: string, page: number) {
+export async function renderCardSearchResults(query: string, page: number, { t }: Replies) {
   const results = await CardsDB.searchCardsByName(query, 100)
   const totalPages = Math.max(1, Math.ceil(results.length / CARD_SEARCH_PAGE_SIZE))
   const slice = results.slice(page * CARD_SEARCH_PAGE_SIZE, (page + 1) * CARD_SEARCH_PAGE_SIZE)
   const lines = slice.map(c => `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}** ${c.categoryEmoji ?? ''} _${escapeMarkdown(c.subcategoryName ?? '')}_`)
-  const pageInfo = totalPages > 1 ? `\n\n${EMOJI.page} Página \`${page + 1}\` de **${totalPages}**` : ''
+  const pageInfo = totalPages > 1 ? `\n\n${EMOJI.page} ${fill(t.common.page, { page: page + 1, total: totalPages })}` : ''
 
   return {
-    content: `🔎 **${results.length}** resultados encontrados:\n\n${lines.join('\n')}${pageInfo}\n\nUse o ID para especificar.`,
+    content: `${fill(t.arguments.results, { count: results.length })}\n\n${lines.join('\n')}${pageInfo}\n\n${t.arguments.useId}`,
     hasNext: page < totalPages - 1,
     totalPages,
   }
 }
 
 async function showCard(ctx: IncomingCommand, card: CardDetails) {
+  const { t } = repliesIn(ctx.locale)
   const activeTradePromise = cardTrade.getActiveSide(ctx.message.author.id)
   const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
   const [owned, tags, activeAuction] = await Promise.all([
@@ -68,10 +71,10 @@ ${EMOJI.owner} \`${user?.id ?? '?'}\`. ${mention(ctx.message.platform, ctx.messa
   if (activeTrade) {
     const inOffer = !!activeTrade.state.offers[activeTrade.side][card.id]
     if (!inOffer && count > 0) {
-      buttonRows.push([{ text: '➕ Trocar este card', quickView: { handler: 'tradeCard', arg: `add:${card.id}` }, color: 'success' }])
+      buttonRows.push([{ text: t.cards.addToTrade, quickView: { handler: 'tradeCard', arg: `add:${card.id}` }, color: 'success' }])
     }
     if (inOffer) {
-      buttonRows.push([{ text: '➖ Retirar este card da troca', quickView: { handler: 'tradeCard', arg: `remove:${card.id}` }, color: 'danger' }])
+      buttonRows.push([{ text: t.cards.removeFromTrade, quickView: { handler: 'tradeCard', arg: `remove:${card.id}` }, color: 'danger' }])
     }
   }
 
@@ -96,24 +99,25 @@ export default class CardCommand extends Command {
   }
 
   @Page({ name: 'cardsearch', restricted: true })
-  static async cardSearchPage(arg: string, page: number) {
-    return renderCardSearchResults(arg, page)
+  static async cardSearchPage(arg: string, page: number, authorId: string, platform: Platform) {
+    return renderCardSearchResults(arg, page, await repliesFor(platform, authorId))
   }
 
   @QuickView({ name: 'cardinfo' })
-  static async cardinfo(arg: string): Promise<string> {
+  static async cardinfo(arg: string, clickerUserId: string, platform: Platform): Promise<string> {
+    const { t, pick } = await repliesFor(platform, clickerUserId)
     const cardId = parseInt(arg, 10)
     const card = await CardsDB.getCardWithDetails(cardId)
-    if (!card) return 'Não encontrei esse card.'
+    if (!card) return t.cards.notFound
 
     const [owners, copies] = await Promise.all([
       CardsDB.getCardOwnerCount(cardId),
       CardsDB.getCardTotalCopies(cardId),
     ])
 
-    return `${card.rarityEmoji} Informações de ${card.name}
+    return `${card.rarityEmoji} ${fill(t.cards.about, { name: card.name })}
 
-${EMOJI.ownersCount} ${owners} pessoa${owners === 1 ? '' : 's'} com este card
-${EMOJI.circulation} ${copies} vez${copies === 1 ? '' : 'es'} girado`
+${EMOJI.ownersCount} ${fill(pick(t.cards.owners, owners), { count: owners })}
+${EMOJI.circulation} ${fill(pick(t.cards.drawn, copies), { count: copies })}`
   }
 }

@@ -148,7 +148,7 @@ emoji in `ORDER` (`commands/main/commands.ts`).
 app reports (`linked_accounts.language`). `executeCommand` sets it. Texts are in `packages/i18n/texts/replies/`, one
 small file per command or feature, with `common.pkl` for what several share.
 
-**Translated so far:** the `girar` category, `/idioma`, argument errors (`commandArguments.ts`) and the checks before every
+**Translated so far:** the `girar` and `cards` categories, `/idioma`, argument errors (`commandArguments.ts`) and the checks before every
 command. The others still have Portuguese in the code. Translate a whole category at a time, and add it to
 `TRANSLATED` in `tests/commandText/englishReplies.test.ts`, which then fails on Portuguese left in those files.
 A new command goes straight to `texts/replies/`, whatever its category.
@@ -172,8 +172,12 @@ fill(pick(t.daily.days, count), { count })                            // pick: o
 
 - **Someone other than the author reads their own language:** a DM, a hook, a `@Page` or `@QuickView` (they get no ctx)
   use `await repliesFor(platform, platformId)`. `ctx.locale` is the author's even in a ctx made by `sideCtx`.
-- **Staff read Portuguese**: staff commands and messages to the review group keep their text in the code.
+- **Staff read Portuguese**: staff commands and messages to the review group keep their text in the code. In a public
+  command's file, end those lines with `// staff`, or the test takes them for a forgotten translation.
 - Usage: `replyUsage(ctx, XCommand.info)`, and pass `ctx.locale` to the `resolve...ByIdOrName` helpers, or their errors come in Portuguese.
+- **List filters** (`pageFilters.ts`) name what they show with `is: 'rare'`, one of the entries of `texts/replies/filters.pkl`. Pass
+  the replies to `filterAdviceText` and the locale to `capLines`; without them both write Portuguese.
+- Before adding a text, look in `common.pkl`: confirm and cancel buttons, page numbers and empty lists are there.
 - A text kept for later (Redis, a page's cache) is in the language of whoever made it. Save the `locale` with it, as
   `bulkDrawSummary.ts` does, so the rest of the page matches.
 - Escape values with `escapeMarkdown()` before `fill`, which doesn't. Names from the database aren't translated.

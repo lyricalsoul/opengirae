@@ -22,8 +22,6 @@ ask = new Text.Text {
   pt = "Quer fazer o pix de **{coins}** para **{name}**?"
   en = "Send a pix of **{coins}** to **{name}**?"
 }
-confirm = new Text.Text { pt = "✅ Confirmar"; en = "✅ Confirm" }
-cancel = new Text.Text { pt = "❌ Cancelar"; en = "❌ Cancel" }
 received = new Text.Text {
   pt = "💵 {name} te fez um pix de **{coins}** moedas!"
   en = "💵 {name} sent you a pix of **{coins}** coins!"

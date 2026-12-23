@@ -2,8 +2,15 @@ import { CardsDB } from '@girae/database/cards'
 import { reply } from '@girae/common/dbos/messaging'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { error } from '@girae/common/logger'
+import { fill } from '@girae/i18n'
+import { repliesFor } from '@girae/common/replies'
 import type { Platform } from '@girae/common/commands/types'
 import { buildCtx } from '../syntheticCtx'
+
+export async function sendCollectionReward(platform: Platform, telegramId: string, displayName: string, collection: string, coins: number): Promise<void> {
+  const { t, num } = await repliesFor(platform, telegramId)
+  await reply(buildCtx(platform, telegramId, displayName, telegramId), fill(t.notices.collectionReward, { name: escapeMarkdown(collection), coins: num(coins) }))
+}
 
 // claims the reward and DMs on a fresh claim - used by /clc and /clcimg, which have no cards:new event to react to. Never throws.
 export async function attemptSubcategoryCompletionReward(
@@ -16,8 +23,7 @@ export async function attemptSubcategoryCompletionReward(
     const subcategory = await CardsDB.getSubcategory(subcategoryId)
     if (!subcategory) return
 
-    const dm = buildCtx(platform, telegramId, displayName, telegramId)
-    await reply(dm, `🎉 Parabéns! Você completou a coleção **${escapeMarkdown(subcategory.name)}** e recebeu **${result.coinsAwarded}** moedas.`)
+    await sendCollectionReward(platform, telegramId, displayName, subcategory.name, result.coinsAwarded)
   } catch (e) {
     error('commandeer', `attemptSubcategoryCompletionReward(${userId}, ${subcategoryId}) failed: ${e}`)
   }

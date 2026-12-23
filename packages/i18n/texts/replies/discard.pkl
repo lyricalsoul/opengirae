@@ -1,0 +1,40 @@
+// /del and /delclc
+import "../../types/Text.pkl"
+
+invalidId = new Text.Text {
+  pt = "`{id}` não é um ID de card válido. Nenhum card foi removido."
+  en = "`{id}` isn't a valid card ID. No cards were removed."
+}
+notEnough = new Text.Text {
+  pt = "Você não possui esses cards em quantidade suficiente."
+  en = "You don't have enough of those cards."
+}
+ask = new Text.Plural {
+  one { pt = "🗑 Descartar este card?"; en = "🗑 Discard this card?" }
+  other { pt = "🗑 Descartar {count} cards?"; en = "🗑 Discard {count} cards?" }
+}
+askCollection = new Text.Plural {
+  one { pt = "🗑 Descartar toda a sua coleção **{name}** (**{count}** card)?"; en = "🗑 Discard your whole **{name}** collection (**{count}** card)?" }
+  other { pt = "🗑 Descartar toda a sua coleção **{name}** (**{count}** cards)?"; en = "🗑 Discard your whole **{name}** collection (**{count}** cards)?" }
+}
+reward = new Text.Text {
+  pt = "Você receberá **{coins}** moedas. Essa ação não pode ser desfeita."
+  en = "You'll get **{coins}** coins. This can't be undone."
+}
+cancelled = new Text.Text { pt = "❌ Descarte cancelado."; en = "❌ Discard cancelled." }
+changed = new Text.Text {
+  pt = "Você não possui mais o card `{id}` em quantidade suficiente. Nenhum card foi removido. Tente novamente."
+  en = "You no longer have enough of card `{id}`. No cards were removed. Try again."
+}
+done = new Text.Plural {
+  one { pt = "🗑 Card descartado. Você recebeu **{coins}** moedas."; en = "🗑 Card discarded. You got **{coins}** coins." }
+  other { pt = "🗑 {count} cards descartados. Você recebeu **{coins}** moedas."; en = "🗑 {count} cards discarded. You got **{coins}** coins." }
+}
+emptyCollection = new Text.Text {
+  pt = "Você não tem nenhum card da coleção **{name}** para descartar."
+  en = "You don't have any cards from the **{name}** collection to discard."
+}
+collectionDone = new Text.Plural {
+  one { pt = "🗑 Coleção **{name}** descartada (**{count}** card). Você recebeu **{coins}** moedas."; en = "🗑 **{name}** collection discarded (**{count}** card). You got **{coins}** coins." }
+  other { pt = "🗑 Coleção **{name}** descartada (**{count}** cards). Você recebeu **{coins}** moedas."; en = "🗑 **{name}** collection discarded (**{count}** cards). You got **{coins}** coins." }
+}

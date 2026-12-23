@@ -8,5 +8,10 @@ export default {
   "joinChannel": "Você precisa entrar no nosso canal de suporte @canalgirae para usar a bot! [Entre e tente novamente](https://t.me/canalgirae). 📢",
   "actionExpired": "Essa ação expirou...",
   "notYourCommand": "Esse comando não é pra você...",
-  "notYourAction": "Essa ação não é sua! 😅"
+  "notYourAction": "Essa ação não é sua! 😅",
+  "confirm": "✅ Confirmar",
+  "cancel": "❌ Cancelar",
+  "andMore": "…e mais {count}",
+  "noCards": "_Nenhum card para mostrar._",
+  "seeCard": "Para ver um desses cards, use `/card id`."
 } as const
