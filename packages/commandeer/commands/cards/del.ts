@@ -5,6 +5,7 @@ import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
 import { calculateCardDiscardReward } from '@girae/database/constants'
 import { reply, recvPrompt } from '@girae/common/dbos/messaging'
+import { parseIdQuantities } from '../../services/commandArguments'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 
@@ -15,7 +16,7 @@ export default class DelCommand extends Command {
   static override info = {
     name: 'del',
     description: 'Descarta cards em troca de moedas',
-    usage: '/del <ID> [ID2] [ID3] ...',
+    usage: '/del <ID> [ID2] [ID3] ... (ID:15 descarta 15 cópias)',
     aliases: ['deletar'],
     useWorkflow: true,
   }
@@ -30,18 +31,12 @@ export default class DelCommand extends Command {
       return
     }
 
-    const cardIds: number[] = []
-    for (const token of tokens) {
-      if (!/^\d+$/.test(token)) {
-        await reply(ctx, `\`${escapeMarkdown(token)}\` não é um ID de card válido. Nenhum card foi removido.`)
-        return
-      }
-      cardIds.push(parseInt(token, 10))
+    const requestedQty = parseIdQuantities(tokens)
+    if (!requestedQty) {
+      const invalid = tokens.find(t => !parseIdQuantities([t]))!
+      await reply(ctx, `\`${escapeMarkdown(invalid)}\` não é um ID de card válido. Nenhum card foi removido.`)
+      return
     }
-
-    // a repeated ID means "discard that many copies" (e.g. `864 864` = 2x card 864)
-    const requestedQty = new Map<number, number>()
-    for (const id of cardIds) requestedQty.set(id, (requestedQty.get(id) ?? 0) + 1)
 
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return

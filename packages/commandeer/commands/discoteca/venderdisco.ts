@@ -5,6 +5,7 @@ import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
 import { calculateCardDiscardReward } from '@girae/database/constants'
 import { reply, recvPrompt } from '@girae/common/dbos/messaging'
+import { parseIdQuantities } from '../../services/commandArguments'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 
@@ -15,7 +16,7 @@ export default class VenderDiscoCommand extends Command {
   static override info = {
     name: 'venderdisco',
     description: 'Vende álbuns e singles por moedas',
-    usage: '/venderdisco <ID> [ID2] [ID3] ...',
+    usage: '/venderdisco <ID> [ID2] [ID3] ... (ID:15 vende 15 cópias)',
     aliases: ['deletardisco', 'deldisco'],
     useWorkflow: true,
   }
@@ -30,17 +31,12 @@ export default class VenderDiscoCommand extends Command {
       return
     }
 
-    const entryIds: number[] = []
-    for (const token of tokens) {
-      if (!/^\d+$/.test(token)) {
-        await reply(ctx, `\`${escapeMarkdown(token)}\` não é um ID válido. Nada foi removido.`)
-        return
-      }
-      entryIds.push(parseInt(token, 10))
+    const requestedQty = parseIdQuantities(tokens)
+    if (!requestedQty) {
+      const invalid = tokens.find(t => !parseIdQuantities([t]))!
+      await reply(ctx, `\`${escapeMarkdown(invalid)}\` não é um ID válido. Nada foi removido.`)
+      return
     }
-
-    const requestedQty = new Map<number, number>()
-    for (const id of entryIds) requestedQty.set(id, (requestedQty.get(id) ?? 0) + 1)
 
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return

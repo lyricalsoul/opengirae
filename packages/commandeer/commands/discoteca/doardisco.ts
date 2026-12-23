@@ -6,7 +6,7 @@ import { AuditDB } from '@girae/database/audit'
 import { reply } from '@girae/common/dbos/messaging'
 import { resolveDonationParties, confirmByAuthor, reportTransferFailure } from '../../services/donations/shared'
 import { buildCtx } from '../../services/syntheticCtx'
-import { resolveDiscotecaEntryByIdOrName } from '../../services/commandArguments'
+import { parseIdQuantities, resolveDiscotecaEntryByIdOrName } from '../../services/commandArguments'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
@@ -18,7 +18,7 @@ export default class DoarDiscoCommand extends Command {
   static override info = {
     name: 'doardisco',
     description: 'Doa álbuns e singles para outra pessoa',
-    usage: '/doardisco <ID ou nome do usuário> <id ou nome do item> [id2 id3 ...] (* doa tudo; também funciona em resposta ao usuário)',
+    usage: '/doardisco <ID ou nome do usuário> <id ou nome do item> [id2 id3 ...] (ID:15 doa 15 cópias; * doa tudo; também funciona em resposta ao usuário)',
     aliases: ['micardisco'],
     useWorkflow: true,
   }
@@ -53,24 +53,19 @@ export default class DoarDiscoCommand extends Command {
       successList = ''
     } else {
       const tokens = args.entriesRaw.split(/\s+/).filter(Boolean)
-      const requestedQty = new Map<number, number>()
+      let requestedQty = parseIdQuantities(tokens)
 
-      if (tokens.length === 1 || !tokens.every(t => /^\d+$/.test(t))) {
+      // a lone id goes through the lookup too, for its "not found" message
+      if (!requestedQty || /^\d+$/.test(args.entriesRaw.trim())) {
         const outcome = await resolveDiscotecaEntryByIdOrName(args.entriesRaw)
         if (!outcome.ok) {
           await reply(ctx, outcome.message ?? `Uso: \`${DoarDiscoCommand.info.usage}\``)
           return
         }
-        requestedQty.set((outcome.value as { id: number }).id, 1)
-      } else {
-        if (tokens.length > MAX_ENTRIES) {
-          await reply(ctx, `Você só pode doar até ${MAX_ENTRIES} itens de uma vez.`)
-          return
-        }
-        for (const t of tokens) {
-          const id = parseInt(t, 10)
-          requestedQty.set(id, (requestedQty.get(id) ?? 0) + 1)
-        }
+        requestedQty = new Map([[(outcome.value as { id: number }).id, 1]])
+      } else if (tokens.length > MAX_ENTRIES) {
+        await reply(ctx, `Você só pode doar até ${MAX_ENTRIES} itens de uma vez.`)
+        return
       }
 
       const owned = await DiscotecaDB.getOwnedEntryQuantities(donor.id, [...requestedQty.keys()])

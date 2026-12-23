@@ -174,4 +174,33 @@ describe("/doar (and its alias /micar) donate cards as a one-sided trade", () =>
     expect(await ownedCount(donorId, cardAId)).toBe(0);
     expect(await ownedCount(recipientId, cardAId)).toBe(recipientCountBefore);
   });
+
+  test("id:quantity donates that many copies, alone or next to other cards", async () => {
+    await fx.ownCard(donorId, cardAId, 5);
+    await fx.ownCard(donorId, cardCId, 1);
+    const donorBefore = [await ownedCount(donorId, cardAId), await ownedCount(donorId, cardCId)];
+    const recipientBefore = await ownedCount(recipientId, cardAId);
+
+    const single = await runToConfirm([`${cardAId}:3`]);
+    await DBOS.send(single.workflowID, { value: true }, 'doar:confirm');
+    await single.handle.getResult();
+    expect(await ownedCount(donorId, cardAId)).toBe(donorBefore[0]! - 3);
+    expect(await ownedCount(recipientId, cardAId)).toBe(recipientBefore + 3);
+
+    const mixed = await runToConfirm([`${cardAId}:2`, String(cardCId)]);
+    await DBOS.send(mixed.workflowID, { value: true }, 'doar:confirm');
+    await mixed.handle.getResult();
+    expect(await ownedCount(donorId, cardAId)).toBe(donorBefore[0]! - 5);
+    expect(await ownedCount(donorId, cardCId)).toBe(donorBefore[1]! - 1);
+  });
+
+  test("id:quantity above what the donor owns moves nothing", async () => {
+    await fx.ownCard(donorId, cardBId, 1);
+    const before = await ownedCount(donorId, cardBId);
+    const workflowID = Bun.randomUUIDv7();
+    const raw = `${cardBId}:999999999`;
+    const handle = await DBOS.startWorkflow(DoarCommand, { workflowID }).execute(runCtx([raw], workflowID), { target: recipientPlatformId, cardsRaw: raw });
+    await handle.getResult();
+    expect(await ownedCount(donorId, cardBId)).toBe(before);
+  });
 });

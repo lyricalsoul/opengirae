@@ -32,6 +32,8 @@ packages/commandeer/commands/<category>/<name>.ts
   ```
   **Add every new public command to a category in `CATEGORIES` (`main/commands.ts`)**: `/help` shows
   only what is listed there, and `tests/help` fails if one is missing. Staff commands are added alone.
+  A command that takes copies of a card (`/doar`, `/del`, `/doardisco`, `/venderdisco`) reads its ids with
+  `parseIdQuantities` (`services/commandArguments.ts`): `23137:15` or a repeated id.
   Set `usage` on every command, not just ones with a literal `Uso:` string —
   it's the automatic fallback message.
 - **Guards**: declared per-command via `info.guards` (an array of guard

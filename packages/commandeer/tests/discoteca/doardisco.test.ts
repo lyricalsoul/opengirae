@@ -103,6 +103,17 @@ describe("/doardisco (and its alias /micardisco) donate discoteca entries as a o
     expect(await ownedCount(recipientId, entryAId)).toBe(recipientCountBefore + 2);
   });
 
+  test("id:quantity donates that many copies", async () => {
+    await own(donorId, entryAId, 5);
+    const before = [await ownedCount(donorId, entryAId), await ownedCount(recipientId, entryAId)];
+    const { workflowID, handle } = await runToConfirm([`${entryAId}:3`]);
+    await DBOS.send(workflowID, { value: true }, 'doardisco:confirm');
+    await handle.getResult();
+    expect(await ownedCount(donorId, entryAId)).toBe(before[0]! - 3);
+    expect(await ownedCount(recipientId, entryAId)).toBe(before[1]! + 3);
+    await db.delete(userDiscoteca).where(and(eq(userDiscoteca.userId, donorId), eq(userDiscoteca.entryId, entryAId)));
+  });
+
   test("* donates the donor's entire discoteca, full counts included", async () => {
     const bulkDonorPlatformId = "test-doardisco-bulk-donor";
     const bulkDonorId = (await fx.user({ displayName: "Test DoarDisco Bulk Donor", platform: 'telegram', platformId: bulkDonorPlatformId })).id;

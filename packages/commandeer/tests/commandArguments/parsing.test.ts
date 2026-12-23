@@ -1,7 +1,7 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
 import { CommandArgumentType, type CommandArgumentSpec } from "@girae/common/commands";
 import type { IncomingCommand } from "@girae/common/commands/types";
-import { splitPositionalTokens, parseCommandArguments, resolveCommandArguments, resolveSubcategoryByIdOrName, resolveCategoryByIdOrName, resolveCardByIdOrName } from "../../services/commandArguments";
+import { parseIdQuantities, splitPositionalTokens, parseCommandArguments, resolveCommandArguments, resolveSubcategoryByIdOrName, resolveCategoryByIdOrName, resolveCardByIdOrName } from "../../services/commandArguments";
 import { db } from "@girae/database/index";
 import { categories } from "@girae/database/schemas/cards";
 import { CardsDB } from "@girae/database/cards";
@@ -15,6 +15,15 @@ import { EconomyDB } from "@girae/database/economy";
 function fakeCtx(args: string[], opts: { replyToAuthorId?: string } = {}): IncomingCommand {
   return buildFakeCtx({ name: 'test', authorId: 'author-1', args, platform: 'none', replyToAuthorId: opts.replyToAuthorId });
 }
+
+describe("parseIdQuantities", () => {
+  test("reads id:quantity, and adds up a repeated id", () => {
+    expect(parseIdQuantities(['7:15', '8', '7'])).toEqual(new Map([[7, 16], [8, 1]]));
+  });
+  test("anything else is refused", () => {
+    for (const bad of ['7:0', '7:-1', '7:', ':7', '7:1.5', '7:2:3', 'ana']) expect(parseIdQuantities(['8', bad])).toBeUndefined();
+  });
+});
 
 describe("splitPositionalTokens", () => {
   test("single greedy STRING spec joins every token", () => {

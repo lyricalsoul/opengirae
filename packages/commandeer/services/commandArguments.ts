@@ -61,6 +61,18 @@ function ambiguousResultsMessage(lines: string[]): string {
   return `🔎 **${lines.length}** resultados encontrados:\n\n${shown.join('\n')}${extra}\n\nUse o ID para especificar.`
 }
 
+// `23137:15` is 15 copies, and a repeated id adds up. undefined when any token is something else
+export function parseIdQuantities(tokens: string[]): Map<number, number> | undefined {
+  const quantities = new Map<number, number>()
+  for (const token of tokens) {
+    const match = token.match(/^(\d+)(?::([1-9]\d*))?$/)
+    if (!match) return undefined
+    const id = parseInt(match[1]!, 10)
+    quantities.set(id, (quantities.get(id) ?? 0) + (match[2] ? parseInt(match[2], 10) : 1))
+  }
+  return quantities
+}
+
 export async function resolveCardByIdOrName(raw: string): Promise<ParseOutcome> {
   return parseCard(raw)
 }

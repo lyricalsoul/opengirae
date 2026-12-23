@@ -7,7 +7,7 @@ import { AuditDB } from '@girae/database/audit'
 import { reply } from '@girae/common/dbos/messaging'
 import { resolveDonationParties, confirmByAuthor, reportTransferFailure } from '../../services/donations/shared'
 import { buildCtx } from '../../services/syntheticCtx'
-import { resolveCardByIdOrName } from '../../services/commandArguments'
+import { parseIdQuantities, resolveCardByIdOrName } from '../../services/commandArguments'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
@@ -20,7 +20,7 @@ export default class DoarCommand extends Command {
   static override info = {
     name: 'doar',
     description: 'Doa cards para outra pessoa',
-    usage: '/doar <ID ou nome do usuário> <id ou nome do card> [id2 id3 ...] (* doa tudo; também funciona em resposta ao usuário)',
+    usage: '/doar <ID ou nome do usuário> <id ou nome do card> [id2 id3 ...] (ID:15 doa 15 cópias; * doa tudo; também funciona em resposta ao usuário)',
     aliases: ['micar', 'imicae'],
     useWorkflow: true,
   }
@@ -55,24 +55,19 @@ export default class DoarCommand extends Command {
       successList = ''
     } else {
       const tokens = args.cardsRaw.split(/\s+/).filter(Boolean)
-      const requestedQty = new Map<number, number>()
+      let requestedQty = parseIdQuantities(tokens)
 
-      if (tokens.length === 1 || !tokens.every(t => /^\d+$/.test(t))) {
+      // a lone id goes through the lookup too, for its "not found" message
+      if (!requestedQty || /^\d+$/.test(args.cardsRaw.trim())) {
         const outcome = await resolveCardByIdOrName(args.cardsRaw)
         if (!outcome.ok) {
           await reply(ctx, outcome.message ?? `Uso: \`${DoarCommand.info.usage}\``)
           return
         }
-        requestedQty.set((outcome.value as { id: number }).id, 1)
-      } else {
-        if (tokens.length > MAX_CARDS) {
-          await reply(ctx, `Você só pode doar até ${MAX_CARDS} cartas de uma vez.`)
-          return
-        }
-        for (const t of tokens) {
-          const id = parseInt(t, 10)
-          requestedQty.set(id, (requestedQty.get(id) ?? 0) + 1)
-        }
+        requestedQty = new Map([[(outcome.value as { id: number }).id, 1]])
+      } else if (tokens.length > MAX_CARDS) {
+        await reply(ctx, `Você só pode doar até ${MAX_CARDS} cartas de uma vez.`)
+        return
       }
 
       const owned = await CardsDB.getOwnedCardQuantities(donor.id, [...requestedQty.keys()])

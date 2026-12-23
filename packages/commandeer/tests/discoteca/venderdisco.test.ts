@@ -65,4 +65,17 @@ describe("/venderdisco", () => {
     const ctx = fakeCtx({ name: 'venderdisco', authorId: platformId, platform: 'telegram' });
     await VenderDiscoCommand.execute(ctx, { ids: '999999999' });
   });
+
+  test("id:quantity sells that many copies", async () => {
+    await db.delete(userDiscoteca).where(and(eq(userDiscoteca.userId, userId), eq(userDiscoteca.entryId, entryAId)));
+    await db.insert(userDiscoteca).values({ userId, entryId: entryAId, count: 5 });
+
+    const workflowID = Bun.randomUUIDv7();
+    const ctx = fakeCtx({ name: 'venderdisco', authorId: platformId, platform: 'telegram', workflowID });
+    const handle = await DBOS.startWorkflow(VenderDiscoCommand, { workflowID }).execute(ctx, { ids: `${entryAId}:3` });
+    await DBOS.send(workflowID, { value: true }, 'venderdisco:confirm');
+    await handle.getResult();
+
+    expect(await ownedCount(entryAId)).toBe(2);
+  });
 });
