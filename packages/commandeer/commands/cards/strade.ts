@@ -24,7 +24,7 @@ const cardLine = (card: CardWithDetails) => `${card.rarityEmoji} \`${card.id}\`.
 export default class SimpleTradeCommand extends Command {
   static override info = {
     name: 'strade',
-    description: 'Troca rápida de cartas com outro usuário',
+    description: 'Propõe a troca de um card por outro, sem abrir a mesa de troca',
     usage: '/strade <card que você oferece> <card que você quer> (em resposta ao usuário)',
     aliases: ['strocar', 'stroca'],
     useWorkflow: true,

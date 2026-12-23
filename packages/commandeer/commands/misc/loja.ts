@@ -6,7 +6,7 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 export default class LojaLinkCommand extends Command {
   static override info = {
     name: 'loja',
-    description: 'Envia o link para ver a loja no mini app',
+    description: 'Abre a loja no mini app',
     usage: '/loja',
   }
 

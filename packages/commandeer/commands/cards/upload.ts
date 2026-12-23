@@ -47,7 +47,7 @@ async function postDecisionMessage(
 export default class UploadCommand extends Command {
   static override info = {
     name: 'upload',
-    description: 'Envia um vídeo/foto para personalizar um card elegível para cativeiro',
+    description: 'Troca a imagem de um card do seu cativeiro por uma foto ou vídeo',
     usage: '/upload <id do card> (quotando um vídeo ou foto)',
   }
 

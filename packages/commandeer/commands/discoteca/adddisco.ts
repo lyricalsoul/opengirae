@@ -11,7 +11,7 @@ const MAX_ENTRIES = 50
 export default class AddDiscoCommand extends Command {
   static override info = {
     name: 'adddisco',
-    description: 'Adiciona rapidamente um ou vários álbuns/singles à troca em andamento',
+    description: 'Põe álbuns e singles na troca em andamento',
     usage: '/adddisco <nome ou ID> [ID2 ID3 ...]',
     aliases: ['adicionardisco'],
   }

@@ -8,7 +8,7 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 export default class CardsLinkCommand extends Command {
   static override info = {
     name: 'cards',
-    description: 'Envia o link para ver seus cards no mini app',
+    description: 'Abre os seus cards no mini app',
     usage: '/cards',
   }
 

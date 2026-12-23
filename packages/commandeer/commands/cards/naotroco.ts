@@ -122,7 +122,7 @@ async function replyNonTradableList(ctx: IncomingCommand, viewer: { id: number }
 export default class NaoTrocoCommand extends Command {
   static override info = {
     name: 'naotroco',
-    description: 'Marca cartas como não trocáveis, ou lista suas cartas não trocáveis se usado sem argumentos',
+    description: 'Marca cards como não trocáveis. Sozinho, lista os que você já marcou',
     usage: '/naotroco [id ou nome do card] [id2 id3 ...]',
     aliases: ['nl', 'nt', 'dt', 'donttrade'],
   }

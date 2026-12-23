@@ -14,7 +14,7 @@ const MAX_ENTRIES_PER_REQUEST = 50
 export default class VenderDiscoCommand extends Command {
   static override info = {
     name: 'venderdisco',
-    description: 'Vende um ou mais álbuns/singles em troca de moedas',
+    description: 'Vende álbuns e singles por moedas',
     usage: '/venderdisco <ID> [ID2] [ID3] ...',
     aliases: ['deletardisco', 'deldisco'],
     useWorkflow: true,

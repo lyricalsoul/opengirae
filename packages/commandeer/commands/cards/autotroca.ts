@@ -8,7 +8,7 @@ import { AUTOTROCA_BULK_QUICKVIEW, autotrocaContent, autotrocaBulkButton } from 
 export default class AutotrocaCommand extends Command {
   static override info = {
     name: 'autotroca',
-    description: 'Alterna se cards novos são trocáveis por padrão',
+    description: 'Escolhe se os cards novos já chegam como trocáveis',
     usage: '/autotroca',
   }
 

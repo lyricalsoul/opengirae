@@ -18,7 +18,7 @@ function minutesLeft(boughtAt: Date): number {
 export default class ReembolsarCommand extends Command {
   static override info = {
     name: 'reembolsar',
-    description: 'Reembolsa um item da loja comprado na última 1h',
+    description: 'Devolve um item da loja comprado há menos de 1 hora',
     usage: '/reembolsar [ID do item]',
     aliases: ['refund', 'estornar'],
     useWorkflow: true,

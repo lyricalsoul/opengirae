@@ -8,7 +8,7 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 export default class BalanceCommand extends Command {
   static override info = {
     name: 'balance',
-    description: 'Mostra seu saldo de moedas e quantidade de cartas',
+    description: 'Mostra quantas moedas e quantos cards você tem',
     usage: '/balance',
     aliases: ['balanço', 'atm', 'balanco']
   }

@@ -6,7 +6,7 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 export default class ColsLinkCommand extends Command {
   static override info = {
     name: 'cols',
-    description: 'Envia o link para ver seu progresso de coleções no mini app',
+    description: 'Abre o progresso das suas coleções no mini app',
     usage: '/cols',
     aliases: ['progresso', 'progress'],
   }

@@ -51,7 +51,7 @@ ${pageInfo}${EMOJI.browse} Para ver mais detalhes desse card, use \`/card id\`.`
 export default class CollectionImageCommand extends Command {
   static override info = {
     name: 'clcimg',
-    description: 'Mostra os cards de uma subcategoria, um por um, com a imagem de cada card',
+    description: 'Mostra os cards de uma subcategoria um por um, com imagem',
     usage: '/clcimg <nome ou ID da subcategoria>',
     aliases: ['subimg', 'colecimg'],
   }

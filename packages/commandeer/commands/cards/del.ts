@@ -14,7 +14,7 @@ const MAX_CARDS_PER_REQUEST = 50
 export default class DelCommand extends Command {
   static override info = {
     name: 'del',
-    description: 'Descarta um ou mais cards em troca de moedas',
+    description: 'Descarta cards em troca de moedas',
     usage: '/del <ID> [ID2] [ID3] ...',
     aliases: ['deletar'],
     useWorkflow: true,

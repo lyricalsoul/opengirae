@@ -85,8 +85,8 @@ ${EMOJI.owner} \`${user?.id ?? '?'}\`. ${mention(ctx.message.platform, ctx.messa
 export default class CardCommand extends Command {
   static override info = {
     name: 'card',
-    description: 'Busca e visualiza informações de uma carta',
-    usage: '/card <nome ou ID do personagem>',
+    description: 'Mostra um card',
+    usage: '/card <nome ou ID do card>',
     aliases: ['view', 'ver'],
   }
 

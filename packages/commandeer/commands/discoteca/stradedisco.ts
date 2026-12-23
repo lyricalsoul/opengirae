@@ -23,7 +23,7 @@ const entryLine = (entry: EntryWithDetails) => `${entry.rarityEmoji} \`${entry.i
 export default class SimpleTradeDiscoCommand extends Command {
   static override info = {
     name: 'stradedisco',
-    description: 'Troca rápida de álbuns/singles com outro usuário',
+    description: 'Propõe a troca de um álbum ou single por outro, sem abrir a mesa de troca',
     usage: '/stradedisco <item que você oferece> <item que você quer> (em resposta ao usuário)',
     aliases: ['strocadisco'],
     useWorkflow: true,

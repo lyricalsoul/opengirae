@@ -11,7 +11,7 @@ type CardDetails = NonNullable<Awaited<ReturnType<typeof CardsDB.getCardWithDeta
 export default class EmojicardCommand extends Command {
   static override info = {
     name: 'emojicard',
-    description: 'Personaliza um card elegível para cativeiro com um emoji',
+    description: 'Põe um emoji em um card do seu cativeiro',
     usage: '/emojicard <id do card> <emoji>',
   }
 

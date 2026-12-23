@@ -107,7 +107,7 @@ ${pageInfo}${EMOJI.browse} Para ver um desses cards, use \`/card id\`.`
 export default class CardsListCommand extends Command {
   static override info = {
     name: 'cts',
-    description: 'Mostra suas cartas em formato de lista',
+    description: 'Lista os seus cards',
     usage: '/cts',
   }
 

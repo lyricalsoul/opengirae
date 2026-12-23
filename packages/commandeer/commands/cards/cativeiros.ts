@@ -53,7 +53,7 @@ Use \`/upload id\`.${pageInfo}`
 export default class CativeirosCommand extends Command {
   static override info = {
     name: 'cativeiros',
-    description: 'Mostra seus cards elegíveis para customização de cativeiro',
+    description: 'Mostra os cards que você já pode personalizar por ter cópias suficientes',
     usage: '/cativeiros',
   }
 

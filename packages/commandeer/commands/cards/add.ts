@@ -11,8 +11,8 @@ const MAX_CARDS = 50
 export default class AddCommand extends Command {
   static override info = {
     name: 'add',
-    description: 'Adiciona rapidamente uma ou várias cartas à troca em andamento',
-    usage: '/add <nome ou ID do personagem> [ID2 ID3 ...]',
+    description: 'Põe cards na troca em andamento',
+    usage: '/add <nome ou ID do card> [ID2 ID3 ...]',
     aliases: ['adicionar'],
   }
 

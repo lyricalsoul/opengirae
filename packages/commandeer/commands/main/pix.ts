@@ -15,7 +15,7 @@ export default class PixCommand extends Command {
   static override info = {
     name: 'pix',
     description: 'Faz um pix de moedas para outro usuário',
-    usage: '/pix <ID ou nome do usuário> <quantidade> (ou * para doar tudo, ou em resposta ao usuário)',
+    usage: '/pix <ID ou nome do usuário> <quantidade> (* envia tudo; também funciona em resposta ao usuário)',
     useWorkflow: true,
   }
 

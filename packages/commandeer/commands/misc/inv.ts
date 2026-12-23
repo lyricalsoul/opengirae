@@ -6,7 +6,7 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 export default class InventoryLinkCommand extends Command {
   static override info = {
     name: 'inv',
-    description: 'Envia o link para ver seu inventário no mini app',
+    description: 'Abre o seu inventário no mini app',
     usage: '/inv',
     aliases: ['inventario', 'inventory'],
   }

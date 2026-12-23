@@ -5,7 +5,7 @@ import { togglePrivacyMode } from '../../services/users/privacyToggle'
 export default class PrivacyCommand extends Command {
   static override info = {
     name: 'privacy',
-    description: 'Ativa ou desativa o modo privado (esconde seu perfil, cards e lista de desejos de outros usuários)',
+    description: 'Liga ou desliga o modo privado, que esconde seu perfil, cards e lista de desejos',
     usage: '/privacy',
     aliases: ['privacidade'],
   }

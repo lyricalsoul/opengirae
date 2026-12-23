@@ -6,7 +6,7 @@ import { cardTrade } from '../../services/trade/kinds'
 export default class TradeCommand extends Command {
   static override info = {
     name: 'trade',
-    description: 'Inicia uma troca de cartas com outro usuário',
+    description: 'Começa uma troca de cards com outra pessoa',
     usage: '/trade (em resposta ao usuário, ou /trade @usuario)',
     aliases: ['trocar', 'troca'],
     useWorkflow: true,

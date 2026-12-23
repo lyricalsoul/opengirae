@@ -16,7 +16,7 @@ const CONFIRM_EVENT = 'doarclcdisco:confirm'
 export default class DoarClcDiscoCommand extends Command {
   static override info = {
     name: 'doarclcdisco',
-    description: 'Doa todos os álbuns/singles que você tem de um artista para outro usuário',
+    description: 'Doa todos os álbuns e singles que você tem de um artista',
     usage: '/doarclcdisco <ID ou nome do usuário> <nome ou ID do artista> (ou em resposta ao usuário)',
     aliases: ['doarartistadisco'],
     useWorkflow: true,

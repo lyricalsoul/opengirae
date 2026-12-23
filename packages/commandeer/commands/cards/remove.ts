@@ -11,8 +11,8 @@ const MAX_CARDS = 50
 export default class RemoveCommand extends Command {
   static override info = {
     name: 'remove',
-    description: 'Remove rapidamente uma ou várias cartas da troca em andamento',
-    usage: '/remove <nome ou ID do personagem> [ID2 ID3 ...]',
+    description: 'Tira cards da troca em andamento',
+    usage: '/remove <nome ou ID do card> [ID2 ID3 ...]',
     aliases: ['rem'],
   }
 

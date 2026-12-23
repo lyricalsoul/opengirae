@@ -49,7 +49,7 @@ export async function renderPage(targetIdArg: string, page: number, viewerPlatfo
 export default class CompareCommand extends Command {
   static override info = {
     name: 'compare',
-    description: 'Compara sua lista de desejos com a de outro usuário',
+    description: 'Mostra o que você tem que a outra pessoa quer, e o contrário',
     usage: '/compare @usuário (ou em resposta ao usuário)',
     aliases: ['comparar'],
   }

@@ -7,7 +7,7 @@ import { mention } from '@girae/common/utilities/mention'
 export default class RepCommand extends Command {
   static override info = {
     name: 'rep',
-    description: 'Dá um ponto de reputação a outro usuário (uma vez por dia)',
+    description: 'Dá 1 ponto de reputação a outra pessoa, uma vez por dia',
     usage: '/rep @usuário (ou em resposta ao usuário)',
     aliases: ['reputacao', 'reputação'],
   }

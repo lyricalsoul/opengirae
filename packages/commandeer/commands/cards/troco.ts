@@ -131,7 +131,7 @@ async function replyTradableList(ctx: IncomingCommand, viewer: { id: number }) {
 export default class TrocoCommand extends Command {
   static override info = {
     name: 'troco',
-    description: 'Marca cartas como trocáveis, ou lista suas cartas trocáveis se usado sem argumentos',
+    description: 'Marca cards como trocáveis. Sozinho, lista os que você já marcou',
     usage: '/troco [id ou nome do card] [id2 id3 ...]',
   }
 

@@ -17,7 +17,7 @@ const CATIVEIRO_CANCEL_EVENT = 'clear:cativeiroCancel'
 export default class ClearCommand extends Command {
   static override info = {
     name: 'clear',
-    description: 'Cancela giros, trocas ou uploads pendentes.',
+    description: 'Cancela giros, trocas ou uploads pendentes',
     usage: '/clear',
     aliases: ['cancel', 'cancelar'],
     useWorkflow: true,

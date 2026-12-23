@@ -11,7 +11,7 @@ const MAX_ENTRIES = 50
 export default class RemoveDiscoCommand extends Command {
   static override info = {
     name: 'removedisco',
-    description: 'Remove rapidamente um ou vários álbuns/singles da troca em andamento',
+    description: 'Tira álbuns e singles da troca em andamento',
     usage: '/removedisco <nome ou ID> [ID2 ID3 ...]',
     aliases: ['remdisco'],
   }

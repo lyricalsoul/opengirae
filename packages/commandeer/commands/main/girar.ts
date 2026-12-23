@@ -196,7 +196,7 @@ ${category.emoji} _${subcategoryNames}_
     }
   }
 
-  @Subcommand({ name: '*', description: 'Gasta todos os giros restantes, sem critério algum' })
+  @Subcommand({ name: '*', description: 'Gasta todos os giros que você ainda tem' })
   static async all(ctx: IncomingCommand) {
     const authorId = ctx.message.author.id;
     const chatId = ctx.message.chat.id;

@@ -18,7 +18,7 @@ const CONFIRM_EVENT = 'doarclc:confirm'
 export default class DoarClcCommand extends Command {
   static override info = {
     name: 'doarclc',
-    description: 'Doa todos os cards que você tem de uma coleção para outro usuário',
+    description: 'Doa todos os cards que você tem de uma coleção',
     usage: '/doarclc <ID ou nome do usuário> <nome ou ID da coleção> (ou em resposta ao usuário)',
     aliases: ['doarcolecao', 'doarsub'],
     useWorkflow: true,

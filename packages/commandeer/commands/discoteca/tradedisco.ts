@@ -6,7 +6,7 @@ import { discotecaTrade } from '../../services/trade/kinds'
 export default class TradeDiscoCommand extends Command {
   static override info = {
     name: 'tradedisco',
-    description: 'Inicia uma troca de álbuns/singles com outro usuário',
+    description: 'Começa uma troca de álbuns e singles com outra pessoa',
     usage: '/tradedisco (em resposta ao usuário, ou /tradedisco @usuario)',
     aliases: ['trocardisco'],
     useWorkflow: true,

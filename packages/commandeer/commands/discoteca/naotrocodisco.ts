@@ -11,7 +11,7 @@ const MAX_ENTRIES = 50
 export default class NaoTrocoDiscoCommand extends Command {
   static override info = {
     name: 'naotrocodisco',
-    description: 'Marca um ou vários álbuns/singles como não trocáveis',
+    description: 'Marca álbuns e singles como não trocáveis',
     usage: '/naotrocodisco <id ou nome> [id2 id3 ...]',
   }
 

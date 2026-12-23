@@ -17,8 +17,8 @@ const MAX_ENTRIES = 50
 export default class DoarDiscoCommand extends Command {
   static override info = {
     name: 'doardisco',
-    description: 'Doa um ou vários álbuns/singles para outro usuário',
-    usage: '/doardisco <ID ou nome do usuário> <id ou nome do item> [id2 id3 ...] (ou * para doar tudo, ou em resposta ao usuário)',
+    description: 'Doa álbuns e singles para outra pessoa',
+    usage: '/doardisco <ID ou nome do usuário> <id ou nome do item> [id2 id3 ...] (* doa tudo; também funciona em resposta ao usuário)',
     aliases: ['micardisco'],
     useWorkflow: true,
   }

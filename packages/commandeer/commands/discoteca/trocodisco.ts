@@ -11,7 +11,7 @@ const MAX_ENTRIES = 50
 export default class TrocoDiscoCommand extends Command {
   static override info = {
     name: 'trocodisco',
-    description: 'Marca um ou vários álbuns/singles como trocáveis',
+    description: 'Marca álbuns e singles como trocáveis',
     usage: '/trocodisco <id ou nome> [id2 id3 ...]',
   }
 

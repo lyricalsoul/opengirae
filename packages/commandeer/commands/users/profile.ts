@@ -16,7 +16,7 @@ import { togglePrivacyMode } from '../../services/users/privacyToggle'
 export default class ProfileCommand extends Command {
   static override info = {
     name: 'profile',
-    description: 'Mostra seu perfil de usuário',
+    description: 'Mostra o seu perfil ou o de outra pessoa',
     usage: '/profile [@usuário]',
     aliases: ['perfil', 'pf', 'pfp', 'ppc'],
     discordEntrypointName: 'view',

@@ -40,7 +40,7 @@ export async function renderPage(page: number, viewerTelegramId: string, platfor
 export default class QueroCommand extends Command {
   static override info = {
     name: 'quero',
-    description: 'Marca ou desmarca uma coleção favorita (para o /girarauto), ou lista as suas',
+    description: 'Marca ou desmarca uma coleção favorita para o /girarauto. Sozinho, lista as suas',
     usage: '/quero [id ou nome da coleção]',
   }
 
