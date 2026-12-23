@@ -34,6 +34,9 @@ packages/commandeer/commands/<category>/<name>.ts
   only what is listed there, and `tests/help` fails if one is missing. Staff commands are added alone.
   A command that takes copies of a card (`/doar`, `/del`, `/doardisco`, `/venderdisco`) reads its ids with
   `parseIdQuantities` (`services/commandArguments.ts`): `23137:15` or a repeated id.
+  The website's `/commands` page reads `website/src/lib/commands.json`: after changing a public command's
+  name, description, usage, aliases, subcommands or category, run `bun run commands:export` (`tests/help`
+  fails when that file is out of date).
   Set `usage` on every command, not just ones with a literal `Uso:` string —
   it's the automatic fallback message.
 - **Guards**: declared per-command via `info.guards` (an array of guard

@@ -42,14 +42,28 @@ async function isStaff(platform: Platform, authorId: string, chatId: string): Pr
   return !!(await UsersDB.getUserByPlatformAccount(platform, authorId))?.isAdmin
 }
 
-function commandText(name: string): string {
+function describe(name: string) {
   const { info, subcommands } = findCommand(name)!.module as typeof Command & { subcommands?: Record<string, { description?: string }> }
   const usage = info.usage ?? `/${name}`
   // aliases share the entry of the subcommand they point to
   const subs = Object.entries(subcommands ?? {})
     .filter(([sub, entry], i, all) => !usage.includes(sub) && all.findIndex(([, e]) => e === entry) === i)
-    .map(([sub, entry]) => `\n↳ \`/${name} ${sub}\` — ${escapeMarkdown(entry.description ?? '')}`)
-  return `\`${usage}\`\n${escapeMarkdown(info.description)}${subs.join('')}`
+    .map(([sub, entry]) => ({ usage: `/${name} ${sub}`, description: entry.description ?? '' }))
+  return { name, usage, description: info.description, aliases: info.aliases ?? [], subs }
+}
+
+// these still work in the bot, but stay off the public page: old jokes, and names two commands share
+const UNLISTED_ALIASES = new Set(['carimbar', 'gozar', 'sentar', 'micar', 'imicae'])
+
+// what the website's /commands page shows; bun run commands:export writes it there
+export const publicHelp = () => CATEGORIES.map(({ id, title, description, commands }) => ({ id, title, description, commands: commands.map(name => {
+  const help = describe(name)
+  return { ...help, aliases: help.aliases.filter(a => !UNLISTED_ALIASES.has(a)) }
+}) }))
+
+function commandText(name: string): string {
+  const { usage, description, subs } = describe(name)
+  return `\`${usage}\`\n${escapeMarkdown(description)}${subs.map(s => `\n↳ \`${s.usage}\` — ${escapeMarkdown(s.description)}`).join('')}`
 }
 
 export async function renderPage(categoryId: string, page: number, authorId: string, platform: Platform, chatId: string) {

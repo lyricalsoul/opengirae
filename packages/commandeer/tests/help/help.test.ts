@@ -4,9 +4,10 @@ import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { eq } from "drizzle-orm";
 import { listCommands } from "../../loaders/commands";
+import exported from "../../../../website/src/lib/commands.json";
 
 // a static import deadlocks: the loader awaits this command, which imports the loader
-const { CATEGORIES, renderPage } = await import("../../commands/main/commands");
+const { CATEGORIES, publicHelp, renderPage } = await import("../../commands/main/commands");
 
 describe("/help", () => {
   const fx = new TestFixtures();
@@ -54,5 +55,9 @@ describe("/help", () => {
     expect(await page("staff")).toBeNull();
     expect(await page("staff", 0, adminPlatformId)).not.toBeNull();
     expect(await page("staff", 0, userPlatformId, "-1004377125716")).not.toBeNull();
+  });
+
+  test("the website's list matches the bot (if not, run bun run commands:export)", () => {
+    expect(exported).toEqual(publicHelp() as typeof exported);
   });
 });

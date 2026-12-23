@@ -1,0 +1,745 @@
+[
+  {
+    "id": "girar",
+    "title": "Giros",
+    "description": "gire cards, colete seu daily e cuide das moedas",
+    "commands": [
+      {
+        "name": "girar",
+        "usage": "/girar",
+        "description": "Tente a sorte e puxe uma carta!",
+        "aliases": [
+          "rodar",
+          "rechear",
+          "draw",
+          "gi",
+          "mirar",
+          "eliana"
+        ],
+        "subs": [
+          {
+            "usage": "/girar *",
+            "description": "Gasta todos os giros que você ainda tem"
+          }
+        ]
+      },
+      {
+        "name": "girarauto",
+        "usage": "/girarauto <quantidade|*|all|tudo> [categoria]",
+        "description": "Gira automaticamente nas categorias das suas coleções favoritas",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "quero",
+        "usage": "/quero [id ou nome da coleção]",
+        "description": "Marca ou desmarca uma coleção favorita para o /girarauto. Sozinho, lista as suas",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "daily",
+        "usage": "/daily",
+        "description": "Coleta recompensa diária de moedas",
+        "aliases": [
+          "reward",
+          "recompensa",
+          "diario"
+        ],
+        "subs": []
+      },
+      {
+        "name": "balance",
+        "usage": "/balance",
+        "description": "Mostra quantas moedas e quantos cards você tem",
+        "aliases": [
+          "balanço",
+          "atm",
+          "balanco"
+        ],
+        "subs": []
+      },
+      {
+        "name": "pix",
+        "usage": "/pix <ID ou nome do usuário> <quantidade> (* envia tudo; também funciona em resposta ao usuário)",
+        "description": "Faz um pix de moedas para outro usuário",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "receita",
+        "usage": "/receita",
+        "description": "Mostra o total do tesouro da Giraê e quanto você já contribuiu",
+        "aliases": [
+          "receitafederal",
+          "treasury"
+        ],
+        "subs": []
+      },
+      {
+        "name": "clear",
+        "usage": "/clear",
+        "description": "Cancela giros, trocas ou uploads pendentes",
+        "aliases": [
+          "cancel",
+          "cancelar"
+        ],
+        "subs": []
+      }
+    ]
+  },
+  {
+    "id": "cards",
+    "title": "Cards",
+    "description": "veja seus cards, coleções e cativeiros",
+    "commands": [
+      {
+        "name": "card",
+        "usage": "/card <nome ou ID do card>",
+        "description": "Mostra um card",
+        "aliases": [
+          "view",
+          "ver"
+        ],
+        "subs": []
+      },
+      {
+        "name": "cts",
+        "usage": "/cts",
+        "description": "Lista os seus cards",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "cards",
+        "usage": "/cards",
+        "description": "Abre os seus cards no mini app",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "duplicados",
+        "usage": "/duplicados",
+        "description": "Mostra seus cards duplicados",
+        "aliases": [
+          "dup",
+          "dupes",
+          "duplicatas"
+        ],
+        "subs": []
+      },
+      {
+        "name": "cat",
+        "usage": "/cat [nome ou ID da categoria]",
+        "description": "Mostra uma categoria e suas subcategorias",
+        "aliases": [
+          "cats",
+          "ctg"
+        ],
+        "subs": []
+      },
+      {
+        "name": "clc",
+        "usage": "/clc <nome ou ID da subcategoria>",
+        "description": "Mostra uma subcategoria e seus cards",
+        "aliases": [
+          "sub",
+          "colec",
+          "collec",
+          "col"
+        ],
+        "subs": []
+      },
+      {
+        "name": "clcimg",
+        "usage": "/clcimg <nome ou ID da subcategoria>",
+        "description": "Mostra os cards de uma subcategoria um por um, com imagem",
+        "aliases": [
+          "subimg",
+          "colecimg"
+        ],
+        "subs": []
+      },
+      {
+        "name": "cols",
+        "usage": "/cols",
+        "description": "Abre o progresso das suas coleções no mini app",
+        "aliases": [
+          "progresso",
+          "progress"
+        ],
+        "subs": []
+      },
+      {
+        "name": "del",
+        "usage": "/del <ID> [ID2] [ID3] ... (ID:15 descarta 15 cópias)",
+        "description": "Descarta cards em troca de moedas",
+        "aliases": [
+          "deletar"
+        ],
+        "subs": []
+      },
+      {
+        "name": "delclc",
+        "usage": "/delclc <nome ou ID da coleção>",
+        "description": "Descarta todos os cards que você tem de uma coleção em troca de moedas",
+        "aliases": [
+          "delcolecao",
+          "descartarclc"
+        ],
+        "subs": []
+      },
+      {
+        "name": "cativeiros",
+        "usage": "/cativeiros",
+        "description": "Mostra os cards que você já pode personalizar por ter cópias suficientes",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "upload",
+        "usage": "/upload <id do card> (quotando um vídeo ou foto)",
+        "description": "Troca a imagem de um card do seu cativeiro por uma foto ou vídeo",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "emojicard",
+        "usage": "/emojicard <id do card> <emoji>",
+        "description": "Põe um emoji em um card do seu cativeiro",
+        "aliases": [],
+        "subs": [
+          {
+            "usage": "/emojicard remover",
+            "description": "Remove o emoji personalizado de um card"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "trocas",
+    "title": "Trocas",
+    "description": "troque, doe e escolha o que é trocável",
+    "commands": [
+      {
+        "name": "trade",
+        "usage": "/trade (em resposta ao usuário, ou /trade @usuario)",
+        "description": "Começa uma troca de cards com outra pessoa",
+        "aliases": [
+          "trocar",
+          "troca"
+        ],
+        "subs": []
+      },
+      {
+        "name": "strade",
+        "usage": "/strade <card que você oferece> <card que você quer> (em resposta ao usuário)",
+        "description": "Propõe a troca de um card por outro, sem abrir a mesa de troca",
+        "aliases": [
+          "strocar",
+          "stroca"
+        ],
+        "subs": []
+      },
+      {
+        "name": "add",
+        "usage": "/add <nome ou ID do card> [ID2 ID3 ...]",
+        "description": "Põe cards na troca em andamento",
+        "aliases": [
+          "adicionar"
+        ],
+        "subs": []
+      },
+      {
+        "name": "remove",
+        "usage": "/remove <nome ou ID do card> [ID2 ID3 ...]",
+        "description": "Tira cards da troca em andamento",
+        "aliases": [
+          "rem"
+        ],
+        "subs": []
+      },
+      {
+        "name": "doar",
+        "usage": "/doar <ID ou nome do usuário> <id ou nome do card> [id2 id3 ...] (ID:15 doa 15 cópias; * doa tudo; também funciona em resposta ao usuário)",
+        "description": "Doa cards para outra pessoa",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "doarclc",
+        "usage": "/doarclc <ID ou nome do usuário> <nome ou ID da coleção> (ou em resposta ao usuário)",
+        "description": "Doa todos os cards que você tem de uma coleção",
+        "aliases": [
+          "doarcolecao",
+          "doarsub"
+        ],
+        "subs": []
+      },
+      {
+        "name": "troco",
+        "usage": "/troco [id ou nome do card] [id2 id3 ...]",
+        "description": "Marca cards como trocáveis. Sozinho, lista os que você já marcou",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "naotroco",
+        "usage": "/naotroco [id ou nome do card] [id2 id3 ...]",
+        "description": "Marca cards como não trocáveis. Sozinho, lista os que você já marcou",
+        "aliases": [
+          "nl",
+          "nt",
+          "dt",
+          "donttrade"
+        ],
+        "subs": []
+      },
+      {
+        "name": "trococat",
+        "usage": "/trococat <id ou nome da coleção>",
+        "description": "Marca todos os cards que você tem de uma coleção como trocáveis",
+        "aliases": [
+          "trococol"
+        ],
+        "subs": []
+      },
+      {
+        "name": "naotrococat",
+        "usage": "/naotrococat <id ou nome da coleção>",
+        "description": "Marca todos os cards que você tem de uma coleção como não trocáveis",
+        "aliases": [
+          "naotrococol",
+          "ntcat"
+        ],
+        "subs": []
+      },
+      {
+        "name": "autotroca",
+        "usage": "/autotroca",
+        "description": "Escolhe se os cards novos já chegam como trocáveis",
+        "aliases": [],
+        "subs": []
+      }
+    ]
+  },
+  {
+    "id": "desejos",
+    "title": "Desejos",
+    "description": "monte sua lista de desejos e compare com a dos outros",
+    "commands": [
+      {
+        "name": "wish",
+        "usage": "/wish [id ou nome do card]",
+        "description": "Mostra ou edita sua lista de desejos",
+        "aliases": [
+          "wishlist",
+          "wl"
+        ],
+        "subs": []
+      },
+      {
+        "name": "compare",
+        "usage": "/compare @usuário (ou em resposta ao usuário)",
+        "description": "Mostra o que você tem que a outra pessoa quer, e o contrário",
+        "aliases": [
+          "comparar"
+        ],
+        "subs": []
+      },
+      {
+        "name": "wlcat",
+        "usage": "/wlcat <id ou nome da subcategoria>",
+        "description": "Adiciona ou remove todos os cards de uma subcategoria da sua lista de desejos",
+        "aliases": [
+          "wlcol",
+          "wishcol"
+        ],
+        "subs": []
+      },
+      {
+        "name": "wishfaltanteclc",
+        "usage": "/wishfaltanteclc <nome ou ID da coleção>",
+        "description": "Adiciona à lista de desejos todos os cards que faltam de uma coleção",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "cwl",
+        "usage": "/cwl [id ou nome do card]",
+        "description": "Limpa a lista de desejos inteira, ou remove cards específicos dela",
+        "aliases": [
+          "cleanwl"
+        ],
+        "subs": []
+      }
+    ]
+  },
+  {
+    "id": "loja",
+    "title": "Loja",
+    "description": "compre itens de perfil e participe de leilões",
+    "commands": [
+      {
+        "name": "loja",
+        "usage": "/loja",
+        "description": "Abre a loja no mini app",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "inv",
+        "usage": "/inv",
+        "description": "Abre o seu inventário no mini app",
+        "aliases": [
+          "inventario",
+          "inventory"
+        ],
+        "subs": []
+      },
+      {
+        "name": "bg",
+        "usage": "/bg [ID ou busca]",
+        "description": "Vê ou busca papéis de parede na loja",
+        "aliases": [
+          "background",
+          "papeldeparede"
+        ],
+        "subs": []
+      },
+      {
+        "name": "sticker",
+        "usage": "/sticker [ID ou busca]",
+        "description": "Vê ou busca stickers na loja",
+        "aliases": [
+          "figurinha"
+        ],
+        "subs": []
+      },
+      {
+        "name": "comprar",
+        "usage": "/comprar <ID do item>",
+        "description": "Compra um item da loja",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "reembolsar",
+        "usage": "/reembolsar [ID do item]",
+        "description": "Devolve um item da loja comprado há menos de 1 hora",
+        "aliases": [
+          "refund",
+          "estornar"
+        ],
+        "subs": []
+      },
+      {
+        "name": "leilao",
+        "usage": "/leilao [<ID> | criar <id ou nome do card> | cancelar [ID] | lance <ID> [valor] | wish [id ou nome do card]]",
+        "description": "Cria, cancela, mostra ou dá lance em leilões de cards",
+        "aliases": [],
+        "subs": []
+      }
+    ]
+  },
+  {
+    "id": "perfil",
+    "title": "Perfil",
+    "description": "personalize seu perfil e veja os rankings",
+    "commands": [
+      {
+        "name": "profile",
+        "usage": "/profile [@usuário]",
+        "description": "Mostra o seu perfil ou o de outra pessoa",
+        "aliases": [
+          "perfil",
+          "pf",
+          "pfp",
+          "ppc"
+        ],
+        "subs": [
+          {
+            "usage": "/profile edit",
+            "description": "Mostra como editar seu perfil"
+          },
+          {
+            "usage": "/profile emo",
+            "description": "Ativa ou desativa os emojis do seu perfil"
+          },
+          {
+            "usage": "/profile album",
+            "description": "Mostra a capa do seu álbum favorito no lugar do sticker"
+          },
+          {
+            "usage": "/profile privacidade",
+            "description": "Ativa ou desativa o modo privado"
+          }
+        ]
+      },
+      {
+        "name": "bio",
+        "usage": "/bio <texto>",
+        "description": "Define sua biografia do perfil",
+        "aliases": [
+          "biografia",
+          "biography"
+        ],
+        "subs": []
+      },
+      {
+        "name": "favcard",
+        "usage": "/favcard <nome ou ID do card>",
+        "description": "Define seu card favorito",
+        "aliases": [
+          "fav",
+          "favorito",
+          "favorite"
+        ],
+        "subs": []
+      },
+      {
+        "name": "favcolor",
+        "usage": "/favcolor <#hex>",
+        "description": "Define sua cor favorita do perfil",
+        "aliases": [
+          "cor",
+          "color",
+          "corfav",
+          "corfavorita"
+        ],
+        "subs": []
+      },
+      {
+        "name": "favalbum",
+        "usage": "/favalbum <nome ou ID do álbum>",
+        "description": "Define seu álbum favorito",
+        "aliases": [
+          "favalb"
+        ],
+        "subs": []
+      },
+      {
+        "name": "favsingle",
+        "usage": "/favsingle <nome ou ID do single>",
+        "description": "Define seu single favorito",
+        "aliases": [
+          "favsgl"
+        ],
+        "subs": []
+      },
+      {
+        "name": "rep",
+        "usage": "/rep @usuário (ou em resposta ao usuário)",
+        "description": "Dá 1 ponto de reputação a outra pessoa, uma vez por dia",
+        "aliases": [
+          "reputacao",
+          "reputação"
+        ],
+        "subs": []
+      },
+      {
+        "name": "rank",
+        "usage": "/rank <rep|dinheiro|cards|cativeiros|maiscat>",
+        "description": "Mostra os rankings da Giraê",
+        "aliases": [
+          "ranking",
+          "top"
+        ],
+        "subs": []
+      },
+      {
+        "name": "privacy",
+        "usage": "/privacy",
+        "description": "Liga ou desliga o modo privado, que esconde seu perfil, cards e lista de desejos",
+        "aliases": [
+          "privacidade"
+        ],
+        "subs": []
+      }
+    ]
+  },
+  {
+    "id": "disco",
+    "title": "Discoteca",
+    "description": "colecione e troque álbuns e singles",
+    "commands": [
+      {
+        "name": "disco",
+        "usage": "/disco [artista]",
+        "description": "Mostra sua discoteca, ou busca um artista específico",
+        "aliases": [
+          "mydisco",
+          "minhadisco",
+          "minhadiscografia",
+          "discoteca"
+        ],
+        "subs": []
+      },
+      {
+        "name": "albuns",
+        "usage": "/albuns [busca]",
+        "description": "Mostra os álbuns da discoteca, ou busca um álbum específico",
+        "aliases": [
+          "albums",
+          "album"
+        ],
+        "subs": []
+      },
+      {
+        "name": "singles",
+        "usage": "/singles [busca]",
+        "description": "Mostra os singles da discoteca, ou busca um single específico",
+        "aliases": [
+          "single"
+        ],
+        "subs": []
+      },
+      {
+        "name": "generos",
+        "usage": "/generos [gênero]",
+        "description": "Mostra os gêneros da discoteca, ou os álbuns/singles de um gênero",
+        "aliases": [
+          "genero",
+          "genres",
+          "genre"
+        ],
+        "subs": []
+      },
+      {
+        "name": "wishdisco",
+        "usage": "/wishdisco [id ou nome do álbum/single]",
+        "description": "Mostra ou edita sua lista de desejos da discoteca",
+        "aliases": [
+          "wishlistdisco",
+          "wldisco"
+        ],
+        "subs": []
+      },
+      {
+        "name": "tradedisco",
+        "usage": "/tradedisco (em resposta ao usuário, ou /tradedisco @usuario)",
+        "description": "Começa uma troca de álbuns e singles com outra pessoa",
+        "aliases": [
+          "trocardisco"
+        ],
+        "subs": []
+      },
+      {
+        "name": "stradedisco",
+        "usage": "/stradedisco <item que você oferece> <item que você quer> (em resposta ao usuário)",
+        "description": "Propõe a troca de um álbum ou single por outro, sem abrir a mesa de troca",
+        "aliases": [
+          "strocadisco"
+        ],
+        "subs": []
+      },
+      {
+        "name": "adddisco",
+        "usage": "/adddisco <nome ou ID> [ID2 ID3 ...]",
+        "description": "Põe álbuns e singles na troca em andamento",
+        "aliases": [
+          "adicionardisco"
+        ],
+        "subs": []
+      },
+      {
+        "name": "removedisco",
+        "usage": "/removedisco <nome ou ID> [ID2 ID3 ...]",
+        "description": "Tira álbuns e singles da troca em andamento",
+        "aliases": [
+          "remdisco"
+        ],
+        "subs": []
+      },
+      {
+        "name": "doardisco",
+        "usage": "/doardisco <ID ou nome do usuário> <id ou nome do item> [id2 id3 ...] (ID:15 doa 15 cópias; * doa tudo; também funciona em resposta ao usuário)",
+        "description": "Doa álbuns e singles para outra pessoa",
+        "aliases": [
+          "micardisco"
+        ],
+        "subs": []
+      },
+      {
+        "name": "doarclcdisco",
+        "usage": "/doarclcdisco <ID ou nome do usuário> <nome ou ID do artista> (ou em resposta ao usuário)",
+        "description": "Doa todos os álbuns e singles que você tem de um artista",
+        "aliases": [
+          "doarartistadisco"
+        ],
+        "subs": []
+      },
+      {
+        "name": "trocodisco",
+        "usage": "/trocodisco <id ou nome> [id2 id3 ...]",
+        "description": "Marca álbuns e singles como trocáveis",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "naotrocodisco",
+        "usage": "/naotrocodisco <id ou nome> [id2 id3 ...]",
+        "description": "Marca álbuns e singles como não trocáveis",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "venderdisco",
+        "usage": "/venderdisco <ID> [ID2] [ID3] ... (ID:15 vende 15 cópias)",
+        "description": "Vende álbuns e singles por moedas",
+        "aliases": [
+          "deletardisco",
+          "deldisco"
+        ],
+        "subs": []
+      }
+    ]
+  },
+  {
+    "id": "bot",
+    "title": "Bot",
+    "description": "conta, ajuda e status",
+    "commands": [
+      {
+        "name": "start",
+        "usage": "/start",
+        "description": "Abre uma conversa privada com a bot",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "commands",
+        "usage": "/commands",
+        "description": "Mostra os comandos da bot, por categoria",
+        "aliases": [
+          "comandos",
+          "help",
+          "ajuda"
+        ],
+        "subs": []
+      },
+      {
+        "name": "link",
+        "usage": "/link [código]",
+        "description": "Vincula sua conta a outra plataforma (Telegram/Discord)",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "ping",
+        "usage": "/ping",
+        "description": "Verifica se a bot está online",
+        "aliases": [
+          "pong"
+        ],
+        "subs": [
+          {
+            "usage": "/ping pong",
+            "description": "Responde com ping"
+          }
+        ]
+      }
+    ]
+  }
+]
