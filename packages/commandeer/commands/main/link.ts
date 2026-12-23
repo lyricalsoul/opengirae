@@ -6,6 +6,8 @@ import { rawClient } from '@girae/common/queue'
 import { invalidateCachedUserId } from '@girae/common/cache/users'
 import { error } from '@girae/common/logger'
 import type { IncomingCommand } from '@girae/common/commands/types'
+import { fill } from '@girae/i18n'
+import { repliesIn } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
 
 const LINK_CODE_TTL_SECONDS = 5 * 60
@@ -38,7 +40,7 @@ export default class LinkCommand extends Command {
   @DBOS.workflow()
   static override async execute(ctx: IncomingCommand, args: { code?: string }) {
     if (!isPrivateLinkChat(ctx)) {
-      await reply(ctx, '🔒 Por segurança, o `/link` só funciona no privado com a bot. Me chame no privado e tente de novo.')
+      await reply(ctx, repliesIn(ctx.locale).t.link.onlyPrivate)
       return
     }
 
@@ -56,16 +58,17 @@ async function startLink(ctx: IncomingCommand) {
   const platform = ctx.message.platform
   const initiator = await UsersDB.getUserByPlatformAccount(platform, ctx.message.author.id)
   if (!initiator) return
+  const texts = repliesIn(ctx.locale).t.link
 
   const choice = await awaitMultiPartyChoice<'this' | 'other'>(
     ctx,
     'link-primary-choice',
     {
-      content: 'Após o link, os dados de uma de suas contas se tornará principal. Os dados dessa conta (biografia, cor favorita, etc) serão usadas tanto aqui quanto na outra plataforma. Qual conta você considera como sua principal?',
+      content: texts.askMain,
     },
     [
-      { title: 'Esta conta', data: 'this' },
-      { title: 'A outra conta', data: 'other' },
+      { title: texts.thisOne, data: 'this' },
+      { title: texts.otherOne, data: 'other' },
     ],
     [ctx.message.author.id],
     () => true,
@@ -73,7 +76,7 @@ async function startLink(ctx: IncomingCommand) {
   )
 
   if (!choice) {
-    await reply(ctx, 'Tempo esgotado. Use `/link` novamente quando quiser.')
+    await reply(ctx, texts.timedOut)
     return
   }
 
@@ -84,7 +87,7 @@ async function startLink(ctx: IncomingCommand) {
   }), { EX: LINK_CODE_TTL_SECONDS })
 
   await reply(ctx, {
-    content: `🔗 Código de vínculo: \`${linkCode}\`\n\nNa outra plataforma, use \`/link ${linkCode}\` dentro de 5 minutos.`,
+    content: fill(texts.code, { code: linkCode, minutes: LINK_CODE_TTL_SECONDS / 60 }),
     editMessageId: choice.messageId,
   })
 }
@@ -94,16 +97,21 @@ async function redeemCode(ctx: IncomingCommand, code: string) {
   const redeemer = await UsersDB.getUserByPlatformAccount(platform, ctx.message.author.id)
   if (!redeemer) return
 
-  const raw = await rawClient.get(`link:code:${code.toUpperCase()}`)
+  const texts = repliesIn(ctx.locale).t.link
+
+  // taking the code out is what claims it: of two redeems racing, only one gets to merge
+  const key = `link:code:${code.toUpperCase()}`
+  const raw = await rawClient.getDel(key)
   if (!raw) {
-    await reply(ctx, '❌ Código inválido ou expirado.')
+    await reply(ctx, texts.invalid)
     return
   }
+  const giveBack = () => rawClient.set(key, raw, { EX: LINK_CODE_TTL_SECONDS })
 
   const { initiatorUserId, primaryIsInitiator } = JSON.parse(raw) as { initiatorUserId: number; primaryIsInitiator: boolean }
-
   if (initiatorUserId === redeemer.id) {
-    await reply(ctx, '❌ Você não pode vincular sua conta a ela mesma.')
+    await giveBack()
+    await reply(ctx, texts.self)
     return
   }
 
@@ -115,27 +123,17 @@ async function redeemCode(ctx: IncomingCommand, code: string) {
     (['telegram', 'discord'] as const).map(async platform => ({ platform, platformId: await UsersDB.getPlatformIdForUser(secondaryUserId, platform) }))
   )
 
-  // two redeems of the same code racing would both merge - only the SET NX winner proceeds
-  const claimKey = `link:claim:${code.toUpperCase()}`
-  if ((await rawClient.set(claimKey, '1', { EX: 60, NX: true })) !== 'OK') {
-    await reply(ctx, '❌ Esse código já está sendo usado.')
-    return
-  }
-
   try {
     await UsersDB.mergeUsers(mainUserId, secondaryUserId)
   } catch (e) {
     error('link', `mergeUsers(${mainUserId}, ${secondaryUserId}) failed: ${e instanceof Error ? e.message : String(e)}`)
-    await rawClient.del(claimKey)
-    await reply(ctx, '❌ Erro ao vincular as contas. Tente novamente com o mesmo código.')
+    await giveBack()
+    await reply(ctx, texts.failed)
     return
   }
 
   for (const { platform, platformId } of secondaryPlatformIds) {
     if (platformId) await invalidateCachedUserId(platform, platformId)
   }
-
-  await rawClient.del(`link:code:${code.toUpperCase()}`)
-  await rawClient.del(claimKey)
-  await reply(ctx, '✅ Contas vinculadas com sucesso!')
+  await reply(ctx, texts.done)
 }

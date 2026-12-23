@@ -1,0 +1,31 @@
+// /link
+import "../../types/Text.pkl"
+
+onlyPrivate = new Text.Text {
+  pt = "🔒 Por segurança, o `/link` só funciona no privado com a bot. Me chame no privado e tente de novo."
+  en = "🔒 To keep your account safe, `/link` only works in a private chat with the bot. Message me there and try again."
+}
+askMain = new Text.Text {
+  pt = "Depois de vincular, uma das suas contas vira a principal: a biografia, a cor favorita e o resto do perfil dela valem nas duas plataformas. Qual é a sua principal?"
+  en = "Once they're linked, one of your accounts becomes the main one: its bio, favorite color and the rest of its profile are used on both platforms. Which one is your main account?"
+}
+thisOne = new Text.Text { pt = "Esta conta"; en = "This account" }
+otherOne = new Text.Text { pt = "A outra conta"; en = "The other account" }
+timedOut = new Text.Text {
+  pt = "O tempo acabou. Use `/link` de novo quando quiser."
+  en = "Time's up. Use `/link` again whenever you want."
+}
+code = new Text.Text {
+  pt = "🔗 Código de vínculo: `{code}`\n\nNa outra plataforma, use `/link {code}` em até {minutes} minutos."
+  en = "🔗 Link code: `{code}`\n\nOn the other platform, use `/link {code}` within {minutes} minutes."
+}
+invalid = new Text.Text { pt = "❌ Código inválido ou expirado."; en = "❌ That code is wrong or has expired." }
+self = new Text.Text {
+  pt = "❌ Você não pode vincular sua conta a ela mesma."
+  en = "❌ You can't link your account to itself."
+}
+failed = new Text.Text {
+  pt = "❌ Não deu para vincular as contas. Tente de novo com o mesmo código."
+  en = "❌ Couldn't link the accounts. Try again with the same code."
+}
+done = new Text.Text { pt = "✅ Contas vinculadas!"; en = "✅ Accounts linked!" }
