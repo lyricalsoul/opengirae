@@ -6,6 +6,7 @@
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import LoadError from './LoadError.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
+	import { fill, t } from '$lib/app/texts';
 
 	type Row = { id: number; name: string; imageUrl: string | null; rarityName: string; rarityEmoji: string; ownedCount: number; tradable: boolean; inAuction?: boolean };
 	type Tab = 'owned' | 'missing';
@@ -72,7 +73,7 @@
 			await (isGoal ? goalRemove : goalAdd).mutate({ subcategoryId });
 			isGoal = !isGoal;
 		} catch {
-			toast.error('Não deu pra mudar o objetivo. Tenta de novo.');
+			toast.error(t.collections.goalFailed);
 		}
 	}
 </script>
@@ -83,20 +84,20 @@
 			<NavbarBackLink onclick={onBack} />
 		{/snippet}
 		{#snippet right()}
-			<button onclick={toggleGoal} aria-label={isGoal ? 'Remover dos objetivos' : 'Adicionar aos objetivos'} class="px-2 text-xl">{isGoal ? '⭐' : '☆'}</button>
+			<button onclick={toggleGoal} aria-label={isGoal ? t.collections.removeGoal : t.collections.addGoal} class="px-2 text-xl">{isGoal ? '⭐' : '☆'}</button>
 		{/snippet}
 	</Navbar>
 
 	<div class="p-4">
 		<Segmented strong>
-			<SegmentedButton active={tab === 'owned'} onClick={() => (tab = 'owned')}>Encontrados ({ownedCount})</SegmentedButton>
-			<SegmentedButton active={tab === 'missing'} onClick={() => (tab = 'missing')}>Não encontrados ({missingCount})</SegmentedButton>
+			<SegmentedButton active={tab === 'owned'} onClick={() => (tab = 'owned')}>{fill(t.collections.found, { count: ownedCount })}</SegmentedButton>
+			<SegmentedButton active={tab === 'missing'} onClick={() => (tab = 'missing')}>{fill(t.collections.missing, { count: missingCount })}</SegmentedButton>
 		</Segmented>
 		<div class="mt-3">
 			<Segmented strong>
-				<SegmentedButton active={tradeFilter === 'all'} onClick={() => (tradeFilter = 'all')}>Todos</SegmentedButton>
-				<SegmentedButton active={tradeFilter === 'tradable'} onClick={() => (tradeFilter = 'tradable')}>Tradeable</SegmentedButton>
-				<SegmentedButton active={tradeFilter === 'nonTradable'} onClick={() => (tradeFilter = 'nonTradable')}>Não tradeable</SegmentedButton>
+				<SegmentedButton active={tradeFilter === 'all'} onClick={() => (tradeFilter = 'all')}>{t.collections.anyTrade}</SegmentedButton>
+				<SegmentedButton active={tradeFilter === 'tradable'} onClick={() => (tradeFilter = 'tradable')}>{t.collections.tradable}</SegmentedButton>
+				<SegmentedButton active={tradeFilter === 'nonTradable'} onClick={() => (tradeFilter = 'nonTradable')}>{t.collections.notTradable}</SegmentedButton>
 			</Segmented>
 		</div>
 	</div>

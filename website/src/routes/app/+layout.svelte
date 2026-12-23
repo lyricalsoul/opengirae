@@ -2,10 +2,12 @@
 	import './app.css';
 	import { untrack } from 'svelte';
 	import { init, retrieveRawInitData, retrieveLaunchParams, miniApp, useSignal } from '@tma.js/sdk-svelte';
-	import { App, Page as KonstaPage } from 'konsta/svelte';
+	import { App, Page as KonstaPage, Preloader } from 'konsta/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { HTML_LANG } from '$lib/i18n';
 	import AppToast from '$lib/components/app/AppToast.svelte';
+	import { locale, t } from '$lib/app/texts';
 
 	let { children, data } = $props();
 	const authBypassed = data.authBypassed;
@@ -65,6 +67,10 @@
 	});
 
 	$effect(() => {
+		document.documentElement.lang = HTML_LANG[locale];
+	});
+
+	$effect(() => {
 		document.documentElement.classList.toggle('dark', isDark);
 	});
 </script>
@@ -72,13 +78,13 @@
 <App theme="ios">
 	{#if gateState === 'loading'}
 		<KonstaPage>
-			<div class="flex h-full items-center justify-center">Carregando...</div>
+			<div class="flex h-full items-center justify-center"><Preloader /></div>
 		</KonstaPage>
 	{:else if gateState === 'no-init-data'}
 		<KonstaPage>
 			<div class="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">
-				<p>Esse app só funciona dentro do Telegram.</p>
-				<a href="https://t.me/giraebot" class="text-blue-500">Abrir no Telegram</a>
+				<p>{t.common.telegramOnly}</p>
+				<a href="https://t.me/giraebot" class="text-blue-500">{t.common.openTelegram}</a>
 			</div>
 		</KonstaPage>
 	{:else}

@@ -8,6 +8,7 @@
 	import type { AuctionListItem } from '$lib/auction';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import AuctionBalanceBadge from './AuctionBalanceBadge.svelte';
+	import { t } from '$lib/app/texts';
 
 	let {
 		categoryId,
@@ -46,7 +47,7 @@
 	{:else if auctions.error && auctions.items.length === 0}
 		<LoadError onRetry={auctions.reset} />
 	{:else if auctions.items.length === 0}
-		<div class="p-8 text-center text-black/55 dark:text-white/55">Nenhum leilão ativo agora.</div>
+		<div class="p-8 text-center text-black/55 dark:text-white/55">{t.auctions.empty}</div>
 	{:else}
 		<AuctionRows auctions={auctions.items} now={clock.now} onOpen={onOpenAuction} />
 		<InfiniteScrollSentinel list={auctions} />

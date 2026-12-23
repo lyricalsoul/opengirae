@@ -1,0 +1,74 @@
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Leilão"; en = "Auctions" }
+one = new Text.Text { pt = "Leilão {id}"; en = "Auction {id}" }
+search = new Text.Text { pt = "Este card está em leilão?"; en = "Is this card up for auction?" }
+mine = new Text.Text { pt = "Meus leilões"; en = "My auctions" }
+bids = new Text.Text { pt = "Meus lances"; en = "My bids" }
+empty = new Text.Text { pt = "Nenhum leilão ativo agora."; en = "No open auctions right now." }
+emptySearch = new Text.Text { pt = "Nenhum leilão ativo com esse card."; en = "No open auctions for that card." }
+noneMine = new Text.Text {
+  pt = "Você ainda não criou nenhum leilão."
+  en = "You haven't opened an auction yet."
+}
+noBids = new Text.Text { pt = "Você ainda não deu nenhum lance."; en = "You haven't placed a bid yet." }
+leading = new Text.Text { pt = "👑 Você lidera"; en = "👑 You're winning" }
+outbid = new Text.Text { pt = "Superado"; en = "Outbid" }
+won = new Text.Text { pt = "Você ganhou"; en = "You won" }
+status = new Dynamic {
+  active = new Text.Text { pt = "Ativo"; en = "Open" }
+  sold = new Text.Text { pt = "Vendido"; en = "Sold" }
+  expired = new Text.Text { pt = "Expirado"; en = "Expired" }
+  cancelled = new Text.Text { pt = "Cancelado"; en = "Cancelled" }
+}
+ending = new Text.Text { pt = "Terminando..."; en = "Ending..." }
+notFound = new Text.Text { pt = "Leilão não encontrado."; en = "Auction not found." }
+seller = new Text.Text { pt = "Vendedor: {name}"; en = "Seller: {name}" }
+currentBid = new Text.Text { pt = "Lance atual:"; en = "Current bid:" }
+startingBid = new Text.Text { pt = "Lance inicial:"; en = "Starting bid:" }
+cap = new Text.Text { pt = "Teto:"; en = "Cap:" }
+minimumBid = new Text.Text { pt = "Lance mínimo ({amount})"; en = "Lowest bid ({amount})" }
+amountLabel = new Text.Text { pt = "Valor do lance em moedas"; en = "Your bid in coins" }
+amount = new Text.Text { pt = "Insira o seu valor"; en = "Enter an amount" }
+bid = new Text.Text { pt = "Lance"; en = "Bid" }
+over = new Text.Text {
+  pt = "Este leilão já terminou ({status})."
+  en = "This auction is over ({status})."
+}
+lastBids = new Text.Text { pt = "Últimos lances"; en = "Latest bids" }
+confirmTitle = new Text.Text { pt = "Confirmar lance"; en = "Confirm bid" }
+confirmText = new Text.Text {
+  pt = "Dar um lance de {amount} moedas neste leilão?"
+  en = "Bid {amount} coins on this auction?"
+}
+wrongStep = new Text.Text {
+  pt = "Valor inválido. O lance tem que ser um número inteiro, de {step} em {step}."
+  en = "That amount doesn't work. Bids are whole numbers in steps of {step}."
+}
+belowMinimum = new Text.Text {
+  pt = "Lance mínimo agora é {amount} moedas."
+  en = "The lowest bid is now {amount} coins."
+}
+aboveCap = new Text.Text { pt = "Valor acima do teto do leilão."; en = "That's above the auction's cap." }
+ownAuction = new Text.Text {
+  pt = "Você não pode dar lance no seu próprio leilão."
+  en = "You can't bid on your own auction."
+}
+alreadyLeading = new Text.Text {
+  pt = "Você já é o maior lance. Espere alguém te ultrapassar antes de dar lance de novo."
+  en = "You already have the top bid. Wait until someone outbids you."
+}
+notEnoughCoins = new Text.Text {
+  pt = "Moedas insuficientes pra esse lance."
+  en = "You don't have enough coins for that bid."
+}
+notActive = new Text.Text { pt = "Esse leilão já não está mais ativo."; en = "This auction is over." }
+disabled = new Text.Text {
+  pt = "Os leilões estão temporariamente desativados."
+  en = "Auctions are turned off for now."
+}
+bidRefused = new Text.Text { pt = "Não deu pra registrar o lance."; en = "Couldn't place the bid." }
+bidFailed = new Text.Text {
+  pt = "Não deu pra enviar o lance. Verifique a conexão e confira se ele entrou antes de tentar de novo."
+  en = "Couldn't send the bid. Check your connection and see if it went through before trying again."
+}

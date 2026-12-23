@@ -2,8 +2,10 @@
 	import Meta from '$lib/Meta.svelte';
 	import Chat from '$lib/guide/Chat.svelte';
 	import Rich from '$lib/guide/Rich.svelte';
-	import cardsTab from '$lib/guide/cards.webp';
-	import collectionsTab from '$lib/guide/collections.webp';
+	import cardsEn from '$lib/guide/cards-en.webp';
+	import cardsPt from '$lib/guide/cards-pt.webp';
+	import collectionsEn from '$lib/guide/collections-en.webp';
+	import collectionsPt from '$lib/guide/collections-pt.webp';
 	import { guideSections, type SectionId } from '$lib/guide';
 	import { localized } from '$lib/i18n';
 	import Card from '$lib/landing/Card.svelte';
@@ -14,6 +16,8 @@
 	import tradeFrame from '$lib/landing/art/f-trade.svg?url';
 	import profile from '$lib/landing/art/p4.webp';
 	import profileFrame from '$lib/landing/art/f-profile.svg?url';
+
+	const SCREENS = { pt: { cards: cardsPt, collections: collectionsPt }, en: { cards: cardsEn, collections: collectionsEn } };
 
 	let { data } = $props();
 	const t = $derived(data.site.guidePage);
@@ -41,8 +45,8 @@
 		</div>
 	{:else if id === 'app'}
 		<div class="screens">
-			<img src={cardsTab} alt={t.cardsTab} width="780" height="1688" loading="lazy" />
-			<img src={collectionsTab} alt={t.collectionsTab} width="780" height="1688" loading="lazy" />
+			<img src={SCREENS[data.locale].cards} alt={t.cardsTab} width="780" height="1688" loading="lazy" />
+			<img src={SCREENS[data.locale].collections} alt={t.collectionsTab} width="780" height="1688" loading="lazy" />
 		</div>
 	{:else if id === 'cativeiro'}
 		<video src={ze} poster={cardImage(13723)} aria-label={t.customized} width="420" height="560" controls muted loop playsinline preload="none"></video>

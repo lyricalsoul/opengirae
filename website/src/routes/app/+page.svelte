@@ -7,6 +7,7 @@
 	import LojaTab from '$lib/components/app/LojaTab.svelte';
 	import InventarioTab from '$lib/components/app/InventarioTab.svelte';
 	import LeilaoTab from '$lib/components/app/LeilaoTab.svelte';
+	import { t } from '$lib/app/texts';
 
 	type Tab = 'cards' | 'card' | 'colecoes' | 'loja' | 'leilao' | 'inventario';
 	const TABS: Tab[] = ['cards', 'colecoes', 'loja', 'leilao', 'inventario'];
@@ -36,7 +37,7 @@
 
 <Tabbar labels icons class="left-0 bottom-0 fixed">
 	<ToolbarPane>
-		<TabbarLink active={activeTab === 'cards'} onclick={() => (activeTab = 'cards')} label="Cards">
+		<TabbarLink active={activeTab === 'cards'} onclick={() => (activeTab = 'cards')} label={t.cards.title}>
 			{#snippet icon()}
 				<Icon>
 					{#snippet ios()}
@@ -45,7 +46,7 @@
 				</Icon>
 			{/snippet}
 		</TabbarLink>
-		<TabbarLink active={activeTab === 'colecoes'} onclick={() => (activeTab = 'colecoes')} label="Coleções">
+		<TabbarLink active={activeTab === 'colecoes'} onclick={() => (activeTab = 'colecoes')} label={t.collections.title}>
 			{#snippet icon()}
 				<Icon>
 					{#snippet ios()}
@@ -54,7 +55,7 @@
 				</Icon>
 			{/snippet}
 		</TabbarLink>
-		<TabbarLink active={activeTab === 'loja'} onclick={() => (activeTab = 'loja')} label="Loja">
+		<TabbarLink active={activeTab === 'loja'} onclick={() => (activeTab = 'loja')} label={t.store.title}>
 			{#snippet icon()}
 				<Icon>
 					{#snippet ios()}
@@ -63,7 +64,7 @@
 				</Icon>
 			{/snippet}
 		</TabbarLink>
-		<TabbarLink active={activeTab === 'leilao'} onclick={() => (activeTab = 'leilao')} label="Leilão">
+		<TabbarLink active={activeTab === 'leilao'} onclick={() => (activeTab = 'leilao')} label={t.auctions.title}>
 			{#snippet icon()}
 				<Icon>
 					{#snippet ios()}
@@ -72,7 +73,7 @@
 				</Icon>
 			{/snippet}
 		</TabbarLink>
-		<TabbarLink active={activeTab === 'inventario'} onclick={() => (activeTab = 'inventario')} label="Inventário">
+		<TabbarLink active={activeTab === 'inventario'} onclick={() => (activeTab = 'inventario')} label={t.inventory.title}>
 			{#snippet icon()}
 				<Icon>
 					{#snippet ios()}

@@ -4,6 +4,7 @@
 	import { toast } from '$lib/stores/toast.svelte';
 	import { CARD_DISCARD_REWARDS } from '@girae/database/constants';
 	import DiscardConfirmDialog from './DiscardConfirmDialog.svelte';
+	import { fill, pick, t } from '$lib/app/texts';
 
 	type Card = { id: number; name: string; rarityEmoji: string; rarityName: string; ownedCount: number };
 
@@ -29,9 +30,9 @@
 		const cardIds = selections.flatMap((s) => Array(s.quantity).fill(s.cardId));
 		try {
 			const result = await telegramTrpc.telegram.cards.discardMany.mutate({ cardIds });
-			if (!result.ok) toast.error('Você não tem mais alguns desses cards. Nada foi descartado.');
+			if (!result.ok) toast.error(t.cards.noLongerOwned);
 		} catch {
-			toast.error('Não deu pra confirmar. Confere seus cards antes de tentar de novo.');
+			toast.error(t.cards.discardFailed);
 		} finally {
 			discarding = false;
 			confirmOpen = false;
@@ -41,8 +42,8 @@
 </script>
 
 <Toolbar class="left-0 bottom-safe-16 fixed z-20" innerClass="items-center">
-	<div class="left">{selectedCards.length} selecionado{selectedCards.length === 1 ? '' : 's'} (~{estimatedTotal} moedas)</div>
-	<div class="right"><Button rounded onClick={() => (confirmOpen = true)}>Descartar</Button></div>
+	<div class="left">{fill(pick(t.cards.selected, selectedCards.length), { count: selectedCards.length, coins: estimatedTotal })}</div>
+	<div class="right"><Button rounded onClick={() => (confirmOpen = true)}>{t.cards.discard}</Button></div>
 </Toolbar>
 
 <DiscardConfirmDialog

@@ -2,6 +2,7 @@
 	import { Actions, ActionsGroup, ActionsButton, ActionsLabel } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { toast } from '$lib/stores/toast.svelte';
+	import { t } from '$lib/app/texts';
 
 	type Card = { id: number; name: string; imageUrl: string | null; rarityEmoji: string; rarityName: string };
 
@@ -36,7 +37,7 @@
 		onChanged(targetCard, next);
 		const { wishlistAdd, wishlistRemove } = telegramTrpc.telegram.cards;
 		(next ? wishlistAdd : wishlistRemove).mutate({ cardId: targetCard.id }).catch(() => {
-			toast.error('Não deu pra mudar a lista de desejos. Tenta de novo.');
+			toast.error(t.cards.wishFailed);
 			onFailed();
 		});
 	}
@@ -55,10 +56,10 @@
 			{/if}
 		</ActionsLabel>
 		<ActionsButton onClick={toggle}>
-			{onWishlist ? 'Remover da lista de desejos' : 'Adicionar à lista de desejos'}
+			{onWishlist ? t.cards.removeWish : t.cards.addWish}
 		</ActionsButton>
 	</ActionsGroup>
 	<ActionsGroup>
-		<ActionsButton onClick={onClose}>Cancelar</ActionsButton>
+		<ActionsButton onClick={onClose}>{t.common.cancel}</ActionsButton>
 	</ActionsGroup>
 </Actions>

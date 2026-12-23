@@ -2,12 +2,13 @@
 	import { Page, Navbar, NavbarBackLink, Preloader, List } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
-	import { AUCTION_STATUS_LABEL, type AuctionListItem } from '$lib/auction';
+	import { statusLabel, type AuctionListItem } from '$lib/auction';
 	import AuctionListRow from './AuctionListRow.svelte';
 	import AuctionStatusChip from './AuctionStatusChip.svelte';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import AuctionBalanceBadge from './AuctionBalanceBadge.svelte';
 	import LoadError from './LoadError.svelte';
+	import { t } from '$lib/app/texts';
 
 	const STATUS_TONE = { active: 'neutral', sold: 'good', expired: 'muted', cancelled: 'bad' } as const;
 
@@ -23,7 +24,7 @@
 </script>
 
 <Page class="pb-safe-24">
-	<Navbar title="Meus leilões">
+	<Navbar title={t.auctions.mine}>
 		{#snippet left()}
 			<NavbarBackLink onclick={onBack} />
 		{/snippet}
@@ -37,7 +38,7 @@
 	{:else if auctions.error && auctions.items.length === 0}
 		<LoadError onRetry={auctions.reset} />
 	{:else if auctions.items.length === 0}
-		<div class="p-8 text-center text-black/55 dark:text-white/55">Você ainda não criou nenhum leilão.</div>
+		<div class="p-8 text-center text-black/55 dark:text-white/55">{t.auctions.noneMine}</div>
 	{:else}
 		<List strong outline>
 			{#each auctions.items as row (row.auction.id)}
@@ -49,7 +50,7 @@
 					onclick={() => onOpenAuction(row.auction.id)}
 				>
 					{#snippet subtitle()}
-						<AuctionStatusChip label={AUCTION_STATUS_LABEL[status] ?? status} tone={STATUS_TONE[status as keyof typeof STATUS_TONE] ?? 'neutral'} />
+						<AuctionStatusChip label={statusLabel(status)} tone={STATUS_TONE[status as keyof typeof STATUS_TONE] ?? 'neutral'} />
 					{/snippet}
 				</AuctionListRow>
 			{/each}

@@ -5,7 +5,8 @@
 	import LoadError from './LoadError.svelte';
 	import { bgImage } from '$lib/css';
 	import { createClock } from '$lib/clock.svelte';
-	import { formatTimeLeft, minimumBidFor } from '$lib/auction';
+	import { formatTimeLeft, minimumBidFor, statusLabel } from '$lib/auction';
+	import { coins, fill, num, t } from '$lib/app/texts';
 
 	let { auctionId, onBack, onChanged }: { auctionId: number; onBack: () => void; onChanged: () => void } = $props();
 
@@ -65,24 +66,24 @@
 	function bidErrorMessage(reason: string): string {
 		switch (reason) {
 			case 'not_a_valid_step':
-				return `Valor inválido — o lance tem que ser um número inteiro, sempre de ${(details?.auction.bidIncrement ?? 500).toLocaleString('en-US')} em ${(details?.auction.bidIncrement ?? 500).toLocaleString('en-US')} (sem casas decimais).`;
+				return fill(t.auctions.wrongStep, { step: num(details?.auction.bidIncrement ?? 500) });
 			case 'below_minimum':
-				return `Lance mínimo agora é ${minimumBid().toLocaleString('en-US')} moedas.`;
+				return fill(t.auctions.belowMinimum, { amount: num(minimumBid()) });
 			case 'above_cap':
-				return 'Valor acima do teto do leilão.';
+				return t.auctions.aboveCap;
 			case 'self_bid':
-				return 'Você não pode dar lance no seu próprio leilão.';
+				return t.auctions.ownAuction;
 			case 'self_rebid':
-				return 'Você já é o maior lance — espera alguém te ultrapassar antes de dar lance de novo.';
+				return t.auctions.alreadyLeading;
 			case 'insufficient_coins':
-				return 'Moedas insuficientes pra esse lance.';
+				return t.auctions.notEnoughCoins;
 			case 'not_active':
 			case 'expired':
-				return 'Esse leilão já não está mais ativo.';
+				return t.auctions.notActive;
 			case 'auctions_disabled':
-				return 'Os leilões estão temporariamente desativados.';
+				return t.auctions.disabled;
 			default:
-				return 'Não deu pra registrar o lance.';
+				return t.auctions.bidRefused;
 		}
 	}
 
@@ -113,7 +114,7 @@
 		} catch {
 			// network/server failure: unlock the dialog instead of leaving it stuck on "bidding"
 			pendingBidAmount = null;
-			error = 'Não deu pra enviar o lance. Verifica a conexão e confere se ele entrou antes de tentar de novo.';
+			error = t.auctions.bidFailed;
 		} finally {
 			bidding = false;
 		}
@@ -121,9 +122,9 @@
 </script>
 
 <Page class="pb-safe-24">
-	<Navbar title="Leilão">
+	<Navbar title={t.auctions.title}>
 		{#snippet left()}
-			<button type="button" onclick={onBack} class="px-2 text-black dark:text-white">← Voltar</button>
+			<button type="button" onclick={onBack} class="px-2 text-black dark:text-white">← {t.common.back}</button>
 		{/snippet}
 		{#snippet right()}
 			<AuctionBalanceBadge />
@@ -135,7 +136,7 @@
 	{:else if loadFailed}
 		<LoadError onRetry={load} />
 	{:else if !details}
-		<div class="p-8 text-center text-black/55 dark:text-white/55">Leilão não encontrado.</div>
+		<div class="p-8 text-center text-black/55 dark:text-white/55">{t.auctions.notFound}</div>
 	{:else}
 		<BlockTitle>{details.categoryEmoji} {details.categoryName}</BlockTitle>
 		<Block class="flex gap-4">
@@ -148,7 +149,7 @@
 			{/if}
 			<div class="flex flex-1 flex-col">
 				<div class="flex items-center justify-between gap-2">
-					<p class="text-lg text-black dark:text-white"><strong>Leilão {details.auction.id}</strong></p>
+					<p class="text-lg text-black dark:text-white"><strong>{fill(t.auctions.one, { id: details.auction.id })}</strong></p>
 					{#if details.auction.status === 'active'}
 						<span
 							class={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold whitespace-nowrap ${
@@ -164,15 +165,15 @@
 					{/if}
 				</div>
 				<p class="mt-1 text-xl font-black text-black dark:text-white">{details.rarityEmoji} {details.cardName}</p>
-				<p class="mt-1 text-lg text-black/55 dark:text-white/55">Vendedor: {details.sellerName}</p>
+				<p class="mt-1 text-lg text-black/55 dark:text-white/55">{fill(t.auctions.seller, { name: details.sellerName })}</p>
 
 				<div class="mt-auto flex flex-col gap-3 pt-4">
 					<p class="text-lg text-black dark:text-white">
-						{details.auction.currentBid !== null ? 'Lance atual' : 'Lance inicial'}:
-						<strong>{(details.auction.currentBid ?? details.auction.startingBid).toLocaleString('en-US')}</strong> moedas
+						{details.auction.currentBid !== null ? t.auctions.currentBid : t.auctions.startingBid}
+						<strong>{coins(details.auction.currentBid ?? details.auction.startingBid)}</strong>
 					</p>
 					<p class="text-lg text-black dark:text-white">
-						Teto: <strong>{details.auction.capPrice.toLocaleString('en-US')}</strong> moedas
+						{t.auctions.cap} <strong>{coins(details.auction.capPrice)}</strong>
 					</p>
 				</div>
 			</div>
@@ -186,7 +187,7 @@
 					{#if bidding}
 						<Preloader colors={{ iconIos: 'text-white', iconMaterial: 'text-white' }} class="h-4 w-4" />
 					{:else}
-						Lance mínimo ({minimumBid().toLocaleString('en-US')})
+						{fill(t.auctions.minimumBid, { amount: num(minimumBid()) })}
 					{/if}
 				</Button>
 			</Block>
@@ -197,8 +198,8 @@
 					inputmode="numeric"
 					step={details.auction.bidIncrement}
 					min={minimumBid()}
-					aria-label="Valor do lance em moedas"
-					placeholder="Insira o seu valor"
+					aria-label={t.auctions.amountLabel}
+					placeholder={t.auctions.amount}
 					value={customAmount}
 					oninput={(e: Event) => (customAmount = (e.target as HTMLInputElement).value)}
 					class="w-full rounded-lg border border-black/10 bg-black/5 px-4 py-3 text-center text-black outline-none placeholder:text-black/40 dark:border-white/15 dark:bg-white/10 dark:text-white dark:placeholder:text-white/40"
@@ -207,17 +208,17 @@
 
 			<Block class="mt-3">
 				<Button rounded disabled={bidding || !customAmount} onClick={() => requestBid(Number(customAmount))}>
-					<span class="w-full text-center text-lg">Lance</span>
+					<span class="w-full text-center text-lg">{t.auctions.bid}</span>
 				</Button>
 			</Block>
 		{:else}
 			<Block>
-				<p class="text-black/55 dark:text-white/55">Este leilão já terminou (estado: {details.auction.status}).</p>
+				<p class="text-black/55 dark:text-white/55">{fill(t.auctions.over, { status: statusLabel(details.auction.status).toLowerCase() })}</p>
 			</Block>
 		{/if}
 
 		{#if details.bids.length > 0}
-			<BlockTitle>Últimos lances</BlockTitle>
+			<BlockTitle>{t.auctions.lastBids}</BlockTitle>
 			<div class="mt-3 flex flex-col gap-6 px-4">
 				{#each details.bids as b, i (b.id)}
 					<div class="flex items-center gap-4">
@@ -242,7 +243,7 @@
 							<div class={`truncate font-bold text-black dark:text-white ${i === 0 ? 'text-lg' : 'text-sm'}`}>{b.bidderName}</div>
 						</div>
 						<div class={`shrink-0 font-semibold text-black dark:text-white ${i === 0 ? 'text-lg' : 'text-sm'}`}>
-							{b.amount.toLocaleString('en-US')} moedas
+							{coins(b.amount)}
 						</div>
 					</div>
 				{/each}
@@ -252,12 +253,12 @@
 </Page>
 
 <Dialog opened={pendingBidAmount !== null} onBackdropClick={bidding ? undefined : () => (pendingBidAmount = null)}>
-	{#snippet title()}Confirmar lance{/snippet}
-	Dar um lance de <strong>{(pendingBidAmount ?? 0).toLocaleString('en-US')}</strong> moedas neste leilão?
+	{#snippet title()}{t.auctions.confirmTitle}{/snippet}
+	{fill(t.auctions.confirmText, { amount: num(pendingBidAmount ?? 0) })}
 	{#snippet buttons()}
-		<DialogButton disabled={bidding} onClick={() => (pendingBidAmount = null)}>Cancelar</DialogButton>
+		<DialogButton disabled={bidding} onClick={() => (pendingBidAmount = null)}>{t.common.cancel}</DialogButton>
 		<DialogButton strong disabled={bidding} onClick={confirmBid}>
-			{#if bidding}<Preloader class="h-4 w-4" />{:else}Confirmar{/if}
+			{#if bidding}<Preloader class="h-4 w-4" />{:else}{t.common.confirm}{/if}
 		</DialogButton>
 	{/snippet}
 </Dialog>

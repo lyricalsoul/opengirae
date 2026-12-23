@@ -2,6 +2,7 @@
 	import { bgImage } from '$lib/css';
 	import { Page, Navbar, NavbarBackLink, Block, Button, Preloader, Dialog, DialogButton } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { fill, num, t } from '$lib/app/texts';
 
 	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' };
 
@@ -40,15 +41,15 @@
 			const result = await telegramTrpc.telegram.store.buy.mutate({ itemId: item.id });
 			if (!result.ok) {
 				purchaseError =
-					result.reason === 'insufficient_funds' ? 'Moedas insuficientes.' :
-					result.reason === 'already_owned' ? 'Você já possui este item.' :
-					'Item não encontrado.';
+					result.reason === 'insufficient_funds' ? t.common.notEnoughCoins :
+					result.reason === 'already_owned' ? t.store.alreadyOwned :
+					t.store.itemNotFound;
 				return;
 			}
 			showEquipPrompt = true;
 			onChanged();
 		} catch {
-			purchaseError = 'Não deu pra concluir a compra. Confere o seu saldo antes de tentar de novo.';
+			purchaseError = t.common.purchaseFailed;
 		} finally {
 			purchasing = false;
 		}
@@ -88,7 +89,7 @@
 				{#if purchasing}
 					<Preloader colors={{ iconIos: 'text-white', iconMaterial: 'text-white' }} class="h-4 w-4" />
 				{:else}
-					Comprar por {item.price.toLocaleString('en-US')} moedas
+					{fill(t.common.buyFor, { price: num(item.price) })}
 				{/if}
 			</Button>
 		{/if}
@@ -96,10 +97,10 @@
 </Page>
 
 <Dialog opened={showEquipPrompt}>
-	{#snippet title()}Equipar agora?{/snippet}
-	Você comprou {item.title}. Quer equipar agora?
+	{#snippet title()}{t.store.equipTitle}{/snippet}
+	{fill(t.store.equipNow, { name: item.title })}
 	{#snippet buttons()}
-		<DialogButton onClick={() => { showEquipPrompt = false; onBack(); }}>Não</DialogButton>
-		<DialogButton strong onClick={equip}>Sim</DialogButton>
+		<DialogButton onClick={() => { showEquipPrompt = false; onBack(); }}>{t.store.no}</DialogButton>
+		<DialogButton strong onClick={equip}>{t.store.yes}</DialogButton>
 	{/snippet}
 </Dialog>

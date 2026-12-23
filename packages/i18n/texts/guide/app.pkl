@@ -4,7 +4,7 @@ title { pt = "Usar o mini app"; en = "Using the web app" }
 before {
   new {
     pt = "O mini app abre dentro do Telegram, e nele é mais fácil ver a coleção inteira do que no chat. Cada aba abre com um comando."
-    en = "The web app opens inside Telegram, and it's easier to browse your whole collection there than in the chat. Each tab opens with a command. It's in Portuguese for now."
+    en = "The web app opens inside Telegram, and it's easier to browse your whole collection there than in the chat. Each tab opens with a command."
   }
 }
 tabs {
@@ -13,20 +13,20 @@ tabs {
     name { pt = "Cards"; en = "Cards" }
     text {
       pt = "Sua coleção e sua lista de desejos. Toque em um card para favoritar, marcar como trocável ou descartar. Em Selecionar, você descarta vários de uma vez."
-      en = "Your collection and your wish list. Tap a card to make it your favorite, mark it as tradeable or discard it. Selecionar lets you discard several at once."
+      en = "Your collection and your wish list. Tap a card to make it your favorite, mark it as tradeable or discard it. Select lets you discard several at once."
     }
   }
   new {
     command = "cols"
-    name { pt = "Coleções"; en = "Coleções (collections)" }
+    name { pt = "Coleções"; en = "Collections" }
     text {
       pt = "Quanto falta em cada coleção. Próximas mostra as que você está mais perto de fechar."
-      en = "How far along you are in each collection. Próximas shows the ones you're closest to finishing."
+      en = "How far along you are in each collection. Closest shows the ones you're closest to finishing."
     }
   }
   new {
     command = "loja"
-    name { pt = "Loja"; en = "Loja (store)" }
+    name { pt = "Loja"; en = "Store" }
     text {
       pt = "Giros extras, papéis de parede, stickers e 6 cards lendários, que mudam a cada 6 horas."
       en = "Extra draws, wallpapers, stickers and 6 legendary cards that change every 6 hours."
@@ -34,7 +34,7 @@ tabs {
   }
   new {
     command = "leilao"
-    name { pt = "Leilão"; en = "Leilão (auctions)" }
+    name { pt = "Leilão"; en = "Auctions" }
     text {
       pt = "Os leilões abertos e quanto tempo falta para cada um acabar. Dê lances e acompanhe os seus leilões por ali."
       en = "The open auctions and how long each one has left. You can bid and follow your own auctions there."
@@ -42,7 +42,7 @@ tabs {
   }
   new {
     command = "inv"
-    name { pt = "Inventário"; en = "Inventário (inventory)" }
+    name { pt = "Inventário"; en = "Inventory" }
     text {
       pt = "O que você comprou na loja. Troque papel de parede, sticker, cor, biografia, álbum e música, e veja o perfil antes de salvar."
       en = "What you bought in the store. Change your wallpaper, sticker, color, bio, album and song, and preview the profile before saving."

@@ -7,7 +7,9 @@
 	import LoadError from './LoadError.svelte';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
+	import { HTML_LANG } from '$lib/i18n';
 	import { debounced } from '$lib/debounced.svelte';
+	import { coins, fill, locale, num, t } from '$lib/app/texts';
 
 	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' };
 	type Section = 'popular' | 'recent' | 'cheapest';
@@ -85,7 +87,7 @@
 		try {
 			giroTier = await telegramTrpc.telegram.store.giroTier.query();
 		} catch {
-			giroError = 'Não deu pra carregar os pacotes de giros.';
+			giroError = t.store.drawsFailed;
 		} finally {
 			giroLoading = false;
 		}
@@ -99,7 +101,7 @@
 			const result = await telegramTrpc.telegram.store.buyGiroTier.mutate();
 			if (!result.ok) {
 				if (result.reason === 'insufficient_funds') {
-					giroError = 'Moedas insuficientes.';
+					giroError = t.common.notEnoughCoins;
 				} else {
 					await loadGiroTier(); // exhausted/race - re-fetch so the panel shows the real current state
 				}
@@ -108,7 +110,7 @@
 			await loadGiroTier();
 			balance = await telegramTrpc.telegram.store.balance.query();
 		} catch {
-			giroError = 'Não deu pra concluir a compra. Confere o seu saldo antes de tentar de novo.';
+			giroError = t.common.purchaseFailed;
 		} finally {
 			giroPurchasing = false;
 		}
@@ -147,7 +149,7 @@
 	}
 
 	function sectionTitle(section: Section) {
-		return section === 'popular' ? 'Mais comprados' : section === 'recent' ? 'Recentemente adicionados' : 'Mais baratos';
+		return t.store[section];
 	}
 
 	function openSection(section: Section) {
@@ -193,26 +195,26 @@
 	/>
 {:else}
 <Page class="pb-safe-24">
-	<Navbar title="Loja">
+	<Navbar title={t.store.title}>
 		{#snippet right()}
-			{#if homeLoadedOnce}<div class="p-4 text-sm">💰 <b>{balance.toLocaleString('en-US')}</b> moedas</div>{/if}
+			{#if homeLoadedOnce}<div class="p-4 text-sm">💰 <b>{num(balance)}</b></div>{/if}
 		{/snippet}
 		{#snippet subnavbar()}
 			{#if mode === 'store'}
-				<Searchbar value={searchQuery} onInput={(e: Event) => (searchQuery = (e.target as HTMLInputElement).value)} onClear={() => (searchQuery = '')} placeholder="Pesquisar..." />
+				<Searchbar value={searchQuery} onInput={(e: Event) => (searchQuery = (e.target as HTMLInputElement).value)} onClear={() => (searchQuery = '')} placeholder={t.common.search} />
 			{/if}
 		{/snippet}
 	</Navbar>
 	<div class="p-4">
 		<Segmented strong>
-			<SegmentedButton active={mode === 'store' && type === 'background'} onClick={() => { mode = 'store'; type = 'background'; }}>Backgrounds</SegmentedButton>
-			<SegmentedButton active={mode === 'store' && type === 'sticker'} onClick={() => { mode = 'store'; type = 'sticker'; }}>Stickers</SegmentedButton>
-			<SegmentedButton active={mode === 'cards'} onClick={() => (mode = 'cards')}>Cards</SegmentedButton>
+			<SegmentedButton active={mode === 'store' && type === 'background'} onClick={() => { mode = 'store'; type = 'background'; }}>{t.store.backgrounds}</SegmentedButton>
+			<SegmentedButton active={mode === 'store' && type === 'sticker'} onClick={() => { mode = 'store'; type = 'sticker'; }}>{t.store.stickers}</SegmentedButton>
+			<SegmentedButton active={mode === 'cards'} onClick={() => (mode = 'cards')}>{t.store.cards}</SegmentedButton>
 		</Segmented>
 	</div>
 
 	{#if mode === 'cards'}
-		<BlockTitle>Comprar giros</BlockTitle>
+		<BlockTitle>{t.store.buyDraws}</BlockTitle>
 		{#if giroLoading && !giroTier}
 			<div class="flex justify-center p-8"><Preloader /></div>
 		{:else if giroTier}
@@ -220,17 +222,17 @@
 				<Card outline class="m-0!">
 					{#if giroTier.exhausted}
 						<div class="text-black dark:text-white">
-							Você já comprou todos os pacotes de hoje. Volte às {new Date(giroTier.resetsAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.
+							{fill(t.store.drawsSoldOut, { time: new Date(giroTier.resetsAt).toLocaleTimeString(HTML_LANG[locale], { hour: '2-digit', minute: '2-digit' }) })}
 						</div>
 					{:else}
-						<div class="font-bold text-black dark:text-white">{giroTier.giros} giros</div>
-						<div class="mt-1 text-sm text-black/55 dark:text-white/55">{(giroTier.price ?? 0).toLocaleString('en-US')} moedas</div>
+						<div class="font-bold text-black dark:text-white">{fill(t.store.draws, { count: giroTier.giros ?? 0 })}</div>
+						<div class="mt-1 text-sm text-black/55 dark:text-white/55">{coins(giroTier.price ?? 0)}</div>
 						{#if giroError}<p class="mt-2 text-red-500">{giroError}</p>{/if}
 						<Button rounded class="mt-4" disabled={giroPurchasing || balance < (giroTier.price ?? 0)} onClick={() => (giroConfirming = true)}>
 							{#if giroPurchasing}
 								<Preloader colors={{ iconIos: 'text-white', iconMaterial: 'text-white' }} class="h-4 w-4" />
 							{:else}
-								Comprar
+								{t.store.buy}
 							{/if}
 						</Button>
 					{/if}
@@ -241,10 +243,10 @@
 		{/if}
 
 		<BlockTitle>
-			Lendárias
+			{t.store.legendaries}
 			{#if storefrontResetsAt}
 				<span class="text-sm font-normal text-black/55 dark:text-white/55">
-					Opções resetam em {formatResetIn(storefrontResetsAt)}
+					{fill(t.store.resetsIn, { time: formatResetIn(storefrontResetsAt) })}
 				</span>
 			{/if}
 		</BlockTitle>
@@ -253,7 +255,7 @@
 		{:else if storefrontFailed}
 			<LoadError onRetry={loadStorefront} />
 		{:else if storefrontCards.length === 0}
-			<div class="p-8 text-center text-black/55 dark:text-white/55">Nenhuma lendária na vitrine agora.</div>
+			<div class="p-8 text-center text-black/55 dark:text-white/55">{t.store.noLegendaries}</div>
 		{:else}
 			<div class="grid grid-cols-3 gap-2 p-4">
 				{#each storefrontCards as card (card.id)}
@@ -267,7 +269,7 @@
 							<img src={card.imageUrl} alt={card.name} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
 						{/if}
 						{#if card.alreadyBought}
-							<div class="absolute inset-x-0 bottom-0 bg-black/60 p-1 text-center text-xs text-white">Comprado</div>
+							<div class="absolute inset-x-0 bottom-0 bg-black/60 p-1 text-center text-xs text-white">{t.store.owned}</div>
 						{/if}
 					</button>
 				{/each}
@@ -279,7 +281,7 @@
 		{:else if results.error && results.items.length === 0}
 			<LoadError onRetry={results.reset} />
 		{:else if results.items.length === 0}
-			<div class="p-8 text-center text-black/55 dark:text-white/55">Nada encontrado.</div>
+			<div class="p-8 text-center text-black/55 dark:text-white/55">{t.common.nothingFound}</div>
 		{:else}
 			<div class="grid grid-cols-2 gap-4 p-4">
 				{#each results.items as item (item.id)}
@@ -291,7 +293,7 @@
 	{:else if expandedSection}
 		<BlockTitle>
 			<span>{sectionTitle(expandedSection)}</span>
-			<Link onClick={() => (expandedSection = null)}>Voltar</Link>
+			<Link onClick={() => (expandedSection = null)}>{t.common.back}</Link>
 		</BlockTitle>
 		{#if expanded.resetLoading}
 			<div class="flex justify-center p-8"><Preloader /></div>
@@ -311,8 +313,8 @@
 		<div class="flex justify-center p-8"><Preloader /></div>
 	{:else}
 		<BlockTitle>
-			<span>Mais comprados</span>
-			<Link onClick={() => openSection('popular')}>Ver mais</Link>
+			<span>{t.store.popular}</span>
+			<Link onClick={() => openSection('popular')}>{t.common.seeMore}</Link>
 		</BlockTitle>
 		<div class="flex gap-4 overflow-x-auto p-4">
 			{#each popularItems as item (item.id)}
@@ -323,8 +325,8 @@
 		</div>
 
 		<BlockTitle>
-			<span>Recentemente adicionados</span>
-			<Link onClick={() => openSection('recent')}>Ver mais</Link>
+			<span>{t.store.recent}</span>
+			<Link onClick={() => openSection('recent')}>{t.common.seeMore}</Link>
 		</BlockTitle>
 		<div class="flex gap-4 overflow-x-auto p-4">
 			{#each recentItems as item (item.id)}
@@ -335,8 +337,8 @@
 		</div>
 
 		<BlockTitle>
-			<span>Mais baratos</span>
-			<Link onClick={() => openSection('cheapest')}>Ver mais</Link>
+			<span>{t.store.cheapest}</span>
+			<Link onClick={() => openSection('cheapest')}>{t.common.seeMore}</Link>
 		</BlockTitle>
 		<div class="flex gap-4 overflow-x-auto p-4">
 			{#each cheapestItems as item (item.id)}
@@ -357,12 +359,12 @@
 />
 
 <Dialog opened={giroConfirming} onBackdropClick={() => (giroConfirming = false)}>
-	{#snippet title()}Confirmar compra{/snippet}
+	{#snippet title()}{t.common.confirmPurchase}{/snippet}
 	{#if giroTier && !giroTier.exhausted}
-		Comprar {giroTier.giros} giros por {(giroTier.price ?? 0).toLocaleString('en-US')} moedas?
+		{fill(t.store.confirmDraws, { count: giroTier.giros ?? 0, price: num(giroTier.price ?? 0) })}
 	{/if}
 	{#snippet buttons()}
-		<DialogButton onClick={() => (giroConfirming = false)}>Cancelar</DialogButton>
-		<DialogButton strong onClick={buyGiro}>Confirmar</DialogButton>
+		<DialogButton onClick={() => (giroConfirming = false)}>{t.common.cancel}</DialogButton>
+		<DialogButton strong onClick={buyGiro}>{t.common.confirm}</DialogButton>
 	{/snippet}
 </Dialog>

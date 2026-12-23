@@ -13,6 +13,7 @@
 	import LoadError from './LoadError.svelte';
 	import { createClock } from '$lib/clock.svelte';
 	import type { AuctionListItem } from '$lib/auction';
+	import { t } from '$lib/app/texts';
 
 	type Section = { categoryId: number; categoryName: string; categoryEmoji: string; total: number; auctions: AuctionListItem[] };
 
@@ -59,7 +60,7 @@
 	<MyBidsView onBack={() => (myBidsOpen = false)} onOpenAuction={(id) => (selectedId = id)} />
 {:else}
 	<Page class="pb-safe-24">
-		<Navbar title="Leilão">
+		<Navbar title={t.auctions.title}>
 			{#snippet right()}
 				<AuctionBalanceBadge />
 			{/snippet}
@@ -68,7 +69,7 @@
 					value={searchQuery}
 					onInput={(e: Event) => (searchQuery = (e.target as HTMLInputElement).value)}
 					onClear={() => (searchQuery = '')}
-					placeholder="Este card está em leilão?"
+					placeholder={t.auctions.search}
 				/>
 			{/snippet}
 		</Navbar>
@@ -79,14 +80,14 @@
 				onclick={() => (myAuctionsOpen = true)}
 				class="flex-1 rounded-full bg-black/5 px-4 py-2 text-center text-sm font-semibold text-black dark:bg-white/10 dark:text-white"
 			>
-				Meus leilões
+				{t.auctions.mine}
 			</button>
 			<button
 				type="button"
 				onclick={() => (myBidsOpen = true)}
 				class="flex-1 rounded-full bg-black/5 px-4 py-2 text-center text-sm font-semibold text-black dark:bg-white/10 dark:text-white"
 			>
-				A licitar
+				{t.auctions.bids}
 			</button>
 		</div>
 
@@ -96,7 +97,7 @@
 			<LoadError onRetry={sections.reset} />
 		{:else if sections.items.length === 0}
 			<div class="p-8 text-center text-black/55 dark:text-white/55">
-				{searchQuery ? 'Nenhum leilão ativo com esse card.' : 'Nenhum leilão ativo agora.'}
+				{searchQuery ? t.auctions.emptySearch : t.auctions.empty}
 			</div>
 		{:else}
 			{#each sections.items as section (section.categoryId)}

@@ -2,6 +2,7 @@
 	import { bgImage } from '$lib/css';
 	import { List, Checkbox, Stepper } from 'konsta/svelte';
 	import { scale, slide } from 'svelte/transition';
+	import { t } from '$lib/app/texts';
 
 	type Card = { id: number; name: string; imageUrl: string | null; rarityName: string; rarityEmoji: string; ownedCount: number; tradable: boolean; inAuction?: boolean };
 
@@ -32,6 +33,8 @@
 		else onOpenActions?.(card);
 	}
 
+	const rarity = (name: string) => (t.cards.rarities as Record<string, string>)[name] ?? name;
+
 	function quantityOf(cardId: number) {
 		return quantities?.[cardId] ?? 1;
 	}
@@ -59,18 +62,18 @@
 				{/if}
 				<div class="ml-1 min-w-0 flex-1">
 					<div class="truncate font-semibold text-black dark:text-white">{card.name}</div>
-					<div class="truncate text-sm text-black/55 dark:text-white/55">{card.inAuction ? '📣 ' : ''}{card.rarityEmoji} {card.rarityName}</div>
+					<div class="truncate text-sm text-black/55 dark:text-white/55">{card.inAuction ? '📣 ' : ''}{card.rarityEmoji} {rarity(card.rarityName)}</div>
 				</div>
 				{#if card.ownedCount > 1}
 					<div class="shrink-0 text-sm text-black/55 dark:text-white/55">x{card.ownedCount}</div>
 				{/if}
 				{#if card.tradable === false}
-					<div class="shrink-0 text-sm" title="Não tradeable">🚫</div>
+					<div class="shrink-0 text-sm" title={t.cards.notTradable}>🚫</div>
 				{/if}
 			</button>
 			{#if selectionMode && selectedIds?.has(card.id) && card.ownedCount > 1}
 				<div transition:slide={{ duration: 200 }} class="flex items-center justify-between gap-3 border-t border-black/5 px-4 py-2 dark:border-white/10">
-					<span class="text-sm text-black/55 dark:text-white/55">Quantidade a descartar</span>
+					<span class="text-sm text-black/55 dark:text-white/55">{t.cards.quantity}</span>
 					<Stepper
 						small
 						value={quantityOf(card.id)}

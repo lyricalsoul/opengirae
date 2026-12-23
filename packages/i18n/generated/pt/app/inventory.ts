@@ -1,0 +1,25 @@
+// written by bun run i18n:build, edit texts/app/inventory.pkl instead
+export default {
+  "title": "Inventário",
+  "profile": "Perfil",
+  "noPreview": "Sem prévia",
+  "previewFailed": "Não deu pra gerar a prévia.",
+  "bio": "Biografia",
+  "bioHint": "Fale um pouco sobre você...",
+  "color": "Cor favorita",
+  "cardColor": "Cor da carta favorita",
+  "clearCardColor": "Limpar cor da carta favorita",
+  "colorTip": "Dica: toque no quadrado colorido pra mais opções de cor",
+  "showEmojis": "Mostrar emojis no perfil",
+  "album": "Álbum favorito",
+  "song": "Música favorita",
+  "choose": "Escolher",
+  "current": "Atual",
+  "removeAlbum": "Remover álbum favorito",
+  "removeSong": "Remover música favorita",
+  "searchMusic": "Pesquisar por nome ou artista...",
+  "noAlbums": "Você ainda não tem nenhum álbum. Use /girar na bot pra conseguir um!",
+  "noSongs": "Você ainda não tem nenhuma música. Use /girar na bot pra conseguir uma!",
+  "unsaved": "Você tem alterações não salvas",
+  "save": "Salvar"
+} as const

@@ -11,6 +11,7 @@
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import LoadError from './LoadError.svelte';
+	import { t } from '$lib/app/texts';
 
 	let {
 		type,
@@ -60,19 +61,19 @@
 
 <Popup opened={!!type} onBackdropClick={onClose} inert={!type}>
 	<Page>
-		<Navbar title={shownType === 'album' ? 'Álbum favorito' : 'Música favorita'}>
+		<Navbar title={shownType === 'album' ? t.inventory.album : t.inventory.song}>
 			{#snippet right()}
-				<Link onClick={onClose}>Fechar</Link>
+				<Link onClick={onClose}>{t.common.close}</Link>
 			{/snippet}
 			{#snippet subnavbar()}
-				<Searchbar value={query} onInput={(e: Event) => search((e.target as HTMLInputElement).value)} onClear={() => search('')} placeholder="Pesquisar por nome ou artista..." />
+				<Searchbar value={query} onInput={(e: Event) => search((e.target as HTMLInputElement).value)} onClear={() => search('')} placeholder={t.inventory.searchMusic} />
 			{/snippet}
 		</Navbar>
 
 		{#if selected}
 			<List strong outline>
 				<ListButton onClick={() => pick(null)} colors={{ textIos: 'text-red-500', textMaterial: 'text-red-500' }}>
-					{shownType === 'album' ? 'Remover álbum favorito' : 'Remover música favorita'}
+					{shownType === 'album' ? t.inventory.removeAlbum : t.inventory.removeSong}
 				</ListButton>
 			</List>
 		{/if}
@@ -84,17 +85,17 @@
 		{:else if entries.items.length === 0}
 			<div class="p-8 text-center text-black/55 dark:text-white/55">
 				{#if query.trim()}
-					Nada encontrado.
+					{t.common.nothingFound}
 				{:else if shownType === 'album'}
-					Você ainda não tem nenhum álbum. Use /girar na bot pra conseguir um!
+					{t.inventory.noAlbums}
 				{:else}
-					Você ainda não tem nenhuma música. Use /girar na bot pra conseguir uma!
+					{t.inventory.noSongs}
 				{/if}
 			</div>
 		{:else}
 			<List strong outline>
 				{#each entries.items as entry (entry.id)}
-					<ListItem link chevron={false} title={entry.name} subtitle={entry.artistName} after={entry.id === selected?.id ? 'Atual' : ''} onClick={() => pick(entry)}>
+					<ListItem link chevron={false} title={entry.name} subtitle={entry.artistName} after={entry.id === selected?.id ? t.inventory.current : ''} onClick={() => pick(entry)}>
 						{#snippet media()}
 							<div class="h-12 w-12 rounded-lg bg-black/10 bg-cover bg-center dark:bg-white/10" style={entry.artworkUrl ? bgImage(entry.artworkUrl) : ''}></div>
 						{/snippet}

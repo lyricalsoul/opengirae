@@ -2,33 +2,33 @@
 export default {
   "title": "Using the web app",
   "before": [
-    "The web app opens inside Telegram, and it's easier to browse your whole collection there than in the chat. Each tab opens with a command. It's in Portuguese for now."
+    "The web app opens inside Telegram, and it's easier to browse your whole collection there than in the chat. Each tab opens with a command."
   ],
   "steps": [],
   "tabs": [
     {
       "command": "cards",
       "name": "Cards",
-      "text": "Your collection and your wish list. Tap a card to make it your favorite, mark it as tradeable or discard it. Selecionar lets you discard several at once."
+      "text": "Your collection and your wish list. Tap a card to make it your favorite, mark it as tradeable or discard it. Select lets you discard several at once."
     },
     {
       "command": "cols",
-      "name": "Coleções (collections)",
-      "text": "How far along you are in each collection. Próximas shows the ones you're closest to finishing."
+      "name": "Collections",
+      "text": "How far along you are in each collection. Closest shows the ones you're closest to finishing."
     },
     {
       "command": "loja",
-      "name": "Loja (store)",
+      "name": "Store",
       "text": "Extra draws, wallpapers, stickers and 6 legendary cards that change every 6 hours."
     },
     {
       "command": "leilao",
-      "name": "Leilão (auctions)",
+      "name": "Auctions",
       "text": "The open auctions and how long each one has left. You can bid and follow your own auctions there."
     },
     {
       "command": "inv",
-      "name": "Inventário (inventory)",
+      "name": "Inventory",
       "text": "What you bought in the store. Change your wallpaper, sticker, color, bio, album and song, and preview the profile before saving."
     }
   ],

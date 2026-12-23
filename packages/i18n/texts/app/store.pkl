@@ -1,0 +1,50 @@
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Loja"; en = "Store" }
+backgrounds = new Text.Text { pt = "Backgrounds"; en = "Wallpapers" }
+stickers = new Text.Text { pt = "Stickers"; en = "Stickers" }
+cards = new Text.Text { pt = "Cards"; en = "Cards" }
+popular = new Text.Text { pt = "Mais comprados"; en = "Most bought" }
+recent = new Text.Text { pt = "Recentemente adicionados"; en = "Recently added" }
+cheapest = new Text.Text { pt = "Mais baratos"; en = "Cheapest" }
+owned = new Text.Text { pt = "Comprado"; en = "Owned" }
+equipped = new Text.Text { pt = "Equipado"; en = "Equipped" }
+buyDraws = new Text.Text { pt = "Comprar giros"; en = "Buy draws" }
+draws = new Text.Text { pt = "{count} giros"; en = "{count} draws" }
+buy = new Text.Text { pt = "Comprar"; en = "Buy" }
+confirmDraws = new Text.Text {
+  pt = "Comprar {count} giros por {price} moedas?"
+  en = "Buy {count} draws for {price} coins?"
+}
+drawsFailed = new Text.Text {
+  pt = "Não deu pra carregar os pacotes de giros."
+  en = "Couldn't load the draw packs."
+}
+drawsSoldOut = new Text.Text {
+  pt = "Você já comprou todos os pacotes de hoje. Volte às {time}."
+  en = "You've bought all of today's packs. Come back at {time}."
+}
+legendaries = new Text.Text { pt = "Lendárias"; en = "Legendary cards" }
+resetsIn = new Text.Text { pt = "Opções resetam em {time}"; en = "New ones in {time}" }
+noLegendaries = new Text.Text {
+  pt = "Nenhuma lendária na vitrine agora."
+  en = "No legendary cards on sale right now."
+}
+buyCard = new Text.Text { pt = "Comprar card?"; en = "Buy this card?" }
+alreadyBought = new Text.Text {
+  pt = "Você já comprou este card nesta rotação."
+  en = "You already bought this card. The selection changes soon."
+}
+cardUnavailable = new Text.Text {
+  pt = "Esse card não está mais disponível."
+  en = "This card is no longer available."
+}
+alreadyOwned = new Text.Text { pt = "Você já possui este item."; en = "You already own this item." }
+itemNotFound = new Text.Text { pt = "Item não encontrado."; en = "Item not found." }
+equipTitle = new Text.Text { pt = "Equipar agora?"; en = "Equip it now?" }
+equipNow = new Text.Text {
+  pt = "Você comprou {name}. Quer equipar agora?"
+  en = "You bought {name}. Equip it now?"
+}
+yes = new Text.Text { pt = "Sim"; en = "Yes" }
+no = new Text.Text { pt = "Não"; en = "No" }

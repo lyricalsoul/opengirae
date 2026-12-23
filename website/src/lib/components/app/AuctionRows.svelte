@@ -2,6 +2,7 @@
 	import { List } from 'konsta/svelte';
 	import { formatTimeLeft, type AuctionListItem } from '$lib/auction';
 	import AuctionListRow from './AuctionListRow.svelte';
+	import { t } from '$lib/app/texts';
 
 	let { auctions, now, onOpen, onSeeMore }: { auctions: AuctionListItem[]; now: number; onOpen: (auctionId: number) => void; onSeeMore?: () => void } = $props();
 </script>
@@ -26,7 +27,7 @@
 				onclick={onSeeMore}
 				class="flex w-full items-center justify-center px-4 py-3 text-sm font-semibold text-primary transition-colors duration-150 active:scale-[0.99] active:duration-0"
 			>
-				Ver mais
+				{t.common.seeMore}
 			</button>
 		</li>
 	{/if}

@@ -1,4 +1,5 @@
 import { computeMinimumBid, type MinimumBidInput } from '@girae/database/auctionRules';
+import { t } from './app/texts';
 
 // dates arrive as ISO strings over the wire even though AuctionsDB's own types say Date.
 export type AuctionListItem = {
@@ -8,16 +9,11 @@ export type AuctionListItem = {
 	rarityEmoji: string;
 };
 
-export const AUCTION_STATUS_LABEL: Record<string, string> = {
-	active: 'Ativo',
-	sold: 'Vendido',
-	expired: 'Expirado',
-	cancelled: 'Cancelado',
-};
+export const statusLabel = (status: string): string => (t.auctions.status as Record<string, string>)[status] ?? status;
 
 export function formatTimeLeft(expiresAt: string, now: number): string {
 	const ms = new Date(expiresAt).getTime() - now;
-	if (ms <= 0) return 'Terminando...';
+	if (ms <= 0) return t.auctions.ending;
 	const totalSeconds = Math.floor(ms / 1000);
 	const hours = Math.floor(totalSeconds / 3600);
 	const minutes = Math.floor((totalSeconds % 3600) / 60);

@@ -1,0 +1,33 @@
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Inventário"; en = "Inventory" }
+profile = new Text.Text { pt = "Perfil"; en = "Profile" }
+noPreview = new Text.Text { pt = "Sem prévia"; en = "No preview" }
+previewFailed = new Text.Text { pt = "Não deu pra gerar a prévia."; en = "Couldn't make the preview." }
+bio = new Text.Text { pt = "Biografia"; en = "Bio" }
+bioHint = new Text.Text { pt = "Fale um pouco sobre você..."; en = "Say something about yourself..." }
+color = new Text.Text { pt = "Cor favorita"; en = "Favorite color" }
+cardColor = new Text.Text { pt = "Cor da carta favorita"; en = "Favorite card color" }
+clearCardColor = new Text.Text { pt = "Limpar cor da carta favorita"; en = "Clear favorite card color" }
+colorTip = new Text.Text {
+  pt = "Dica: toque no quadrado colorido pra mais opções de cor"
+  en = "Tip: tap the colored square for more colors"
+}
+showEmojis = new Text.Text { pt = "Mostrar emojis no perfil"; en = "Show emojis on profile" }
+album = new Text.Text { pt = "Álbum favorito"; en = "Favorite album" }
+song = new Text.Text { pt = "Música favorita"; en = "Favorite song" }
+choose = new Text.Text { pt = "Escolher"; en = "Choose" }
+current = new Text.Text { pt = "Atual"; en = "Current" }
+removeAlbum = new Text.Text { pt = "Remover álbum favorito"; en = "Remove favorite album" }
+removeSong = new Text.Text { pt = "Remover música favorita"; en = "Remove favorite song" }
+searchMusic = new Text.Text { pt = "Pesquisar por nome ou artista..."; en = "Search by name or artist..." }
+noAlbums = new Text.Text {
+  pt = "Você ainda não tem nenhum álbum. Use /girar na bot pra conseguir um!"
+  en = "You don't have any albums yet. Use /girar in the bot to get one!"
+}
+noSongs = new Text.Text {
+  pt = "Você ainda não tem nenhuma música. Use /girar na bot pra conseguir uma!"
+  en = "You don't have any songs yet. Use /girar in the bot to get one!"
+}
+unsaved = new Text.Text { pt = "Você tem alterações não salvas"; en = "You have unsaved changes" }
+save = new Text.Text { pt = "Salvar"; en = "Save" }

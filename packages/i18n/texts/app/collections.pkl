@@ -1,0 +1,21 @@
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Coleções"; en = "Collections" }
+titleOf = new Text.Text { pt = "Coleções de {name}"; en = "{name}'s collections" }
+hideCompleted = new Text.Text { pt = "Ocultar completas"; en = "Hide completed" }
+all = new Text.Text { pt = "Todas"; en = "All" }
+closest = new Text.Text { pt = "Próximas"; en = "Closest" }
+completed = new Text.Text { pt = "Completas"; en = "Completed" }
+complete = new Text.Text { pt = "Completa"; en = "Complete" }
+progress = new Text.Text { pt = "{owned} / {total} cards"; en = "{owned} / {total} cards" }
+addGoal = new Text.Text { pt = "Adicionar aos objetivos"; en = "Add to goals" }
+removeGoal = new Text.Text { pt = "Remover dos objetivos"; en = "Remove from goals" }
+goalFailed = new Text.Text {
+  pt = "Não deu pra mudar o objetivo. Tente de novo."
+  en = "Couldn't change the goal. Try again."
+}
+found = new Text.Text { pt = "Encontrados ({count})"; en = "Found ({count})" }
+missing = new Text.Text { pt = "Não encontrados ({count})"; en = "Missing ({count})" }
+anyTrade = new Text.Text { pt = "Todos"; en = "All" }
+tradable = new Text.Text { pt = "Trocáveis"; en = "Tradeable" }
+notTradable = new Text.Text { pt = "Não trocáveis"; en = "Not tradeable" }

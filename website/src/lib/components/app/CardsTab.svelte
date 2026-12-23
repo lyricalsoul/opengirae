@@ -13,6 +13,7 @@
 	import LoadError from './LoadError.svelte';
 	import { debounced } from '$lib/debounced.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
+	import { fill, t } from '$lib/app/texts';
 
 	type CardRow = { id: number; name: string; imageUrl: string | null; rarityName: string; rarityEmoji: string; ownedCount: number; tradable: boolean; inAuction?: boolean };
 	type Section = { subcategoryId: number; subcategoryName: string; categoryEmoji: string; categoryName: string; total: number; cards: CardRow[] };
@@ -87,7 +88,7 @@
 	function onWishlistReorder(cardIds: number[]) {
 		if (readOnly) return;
 		telegramTrpc.telegram.cards.wishlistReorder.mutate({ cardIds }).catch(() => {
-			toast.error('Não deu pra salvar a ordem.');
+			toast.error(t.cards.orderFailed);
 			wishlist.reset();
 		});
 	}
@@ -160,7 +161,7 @@
 
 {#if viewingUserId !== undefined && !targetReady}
 	<Page class="pb-safe-24">
-		<Navbar title="Cards" />
+		<Navbar title={t.cards.title} />
 		{#if targetFailed}
 			<LoadError onRetry={loadTarget} />
 		{:else}
@@ -169,9 +170,9 @@
 	</Page>
 {:else if blocked}
 	<Page class="pb-safe-24">
-		<Navbar title="Cards" />
+		<Navbar title={t.cards.title} />
 		<div class="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">
-			<p>esse usuario tem o modo de privacidade ativo e não é possível ver os cards dele. 🔒</p>
+			<p>{t.cards.private}</p>
 		</div>
 	</Page>
 {:else if detailSection}
@@ -186,25 +187,25 @@
 	/>
 {:else}
 	<Page class="pb-safe-24">
-		<Navbar title={readOnly ? `Cards de ${targetInfo?.displayName}` : 'Cards'}>
+		<Navbar title={readOnly ? fill(t.cards.titleOf, { name: targetInfo?.displayName ?? '' }) : t.cards.title}>
 			{#snippet right()}
 				{#if viewMode === 'cards' && !readOnly}
-					<Link onClick={toggleSelectionMode}>{selectionMode ? 'Cancelar' : 'Selecionar'}</Link>
+					<Link onClick={toggleSelectionMode}>{selectionMode ? t.common.cancel : t.cards.select}</Link>
 				{/if}
 			{/snippet}
 			{#snippet subnavbar()}
 				{#if viewMode === 'cards'}
-					<Searchbar value={searchQuery} onInput={(e: Event) => (searchQuery = (e.target as HTMLInputElement).value)} onClear={() => (searchQuery = '')} placeholder="Pesquisar..." />
+					<Searchbar value={searchQuery} onInput={(e: Event) => (searchQuery = (e.target as HTMLInputElement).value)} onClear={() => (searchQuery = '')} placeholder={t.common.search} />
 				{:else if !readOnly}
-					<Searchbar value={wishlistQuery} onInput={(e: Event) => (wishlistQuery = (e.target as HTMLInputElement).value)} onClear={() => (wishlistQuery = '')} placeholder="Pesquisar qualquer card..." />
+					<Searchbar value={wishlistQuery} onInput={(e: Event) => (wishlistQuery = (e.target as HTMLInputElement).value)} onClear={() => (wishlistQuery = '')} placeholder={t.cards.searchAny} />
 				{/if}
 			{/snippet}
 		</Navbar>
 
 		<div class="p-4 pb-0">
 			<Segmented strong>
-				<SegmentedButton active={viewMode === 'cards'} onClick={() => (viewMode = 'cards')}>Cards</SegmentedButton>
-				<SegmentedButton active={viewMode === 'wishlist'} onClick={() => (viewMode = 'wishlist')}>Lista de desejos</SegmentedButton>
+				<SegmentedButton active={viewMode === 'cards'} onClick={() => (viewMode = 'cards')}>{t.cards.title}</SegmentedButton>
+				<SegmentedButton active={viewMode === 'wishlist'} onClick={() => (viewMode = 'wishlist')}>{t.cards.wishlist}</SegmentedButton>
 			</Segmented>
 		</div>
 
@@ -218,7 +219,7 @@
 					<BlockTitle>
 						<span>{section.categoryEmoji} {section.subcategoryName}</span>
 						{#if section.total > section.cards.length}
-							<Link onClick={() => (detailSection = section)}>Ver mais</Link>
+							<Link onClick={() => (detailSection = section)}>{t.common.seeMore}</Link>
 						{/if}
 					</BlockTitle>
 					<CardRows
@@ -240,7 +241,7 @@
 			{:else if wishlist.error && wishlist.items.length === 0}
 				<LoadError onRetry={wishlist.reset} />
 			{:else if wishlist.items.length === 0}
-				<div class="p-8 text-center text-black/55 dark:text-white/55">Nenhum card na lista de desejos.</div>
+				<div class="p-8 text-center text-black/55 dark:text-white/55">{t.cards.wishlistEmpty}</div>
 			{:else}
 				<WishlistGrid bind:items={wishlist.items} reorderable={!readOnly} onOpen={(c) => (wishlistActionsCard = c)} onReorder={onWishlistReorder} />
 				<InfiniteScrollSentinel list={wishlist} />

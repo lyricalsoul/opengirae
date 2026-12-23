@@ -8,6 +8,7 @@
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import LoadError from './LoadError.svelte';
 	import FavoritePicker, { type FavoriteEntry, type FavoriteType } from './FavoritePicker.svelte';
+	import { t } from '$lib/app/texts';
 
 	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' };
 	type Section = 'background' | 'sticker' | 'profile';
@@ -113,7 +114,7 @@
 			if (!result) throw new Error('no preview');
 			if (id === previewId) previewUrl = result.url;
 		} catch {
-			if (id === previewId) toast.error('Não deu pra gerar a prévia.');
+			if (id === previewId) toast.error(t.inventory.previewFailed);
 		} finally {
 			if (id === previewId) previewLoading = false;
 		}
@@ -206,7 +207,7 @@
 			savedAlbum = album;
 			savedSong = song;
 		} catch {
-			toast.error('Não deu pra salvar. Tenta de novo.');
+			toast.error(t.common.saveFailed);
 		} finally {
 			saving = false;
 		}
@@ -214,7 +215,7 @@
 </script>
 
 <Page class="pb-safe-24">
-	<Navbar title="Inventário" />
+	<Navbar title={t.inventory.title} />
 
 	{#if initFailed}
 		<LoadError onRetry={start} />
@@ -228,27 +229,27 @@
 			></div>
 		{:else}
 			<div class="flex aspect-3/2 w-full items-center justify-center rounded-lg bg-black/5 dark:bg-white/10">
-				{#if previewLoading || !ready}<Preloader />{:else}Sem prévia{/if}
+				{#if previewLoading || !ready}<Preloader />{:else}{t.inventory.noPreview}{/if}
 			</div>
 		{/if}
 	</Block>
 
 	<div class="p-4 pt-0">
 		<Segmented strong>
-			<SegmentedButton active={section === 'background'} onClick={() => (section = 'background')}>Backgrounds</SegmentedButton>
-			<SegmentedButton active={section === 'sticker'} onClick={() => (section = 'sticker')}>Stickers</SegmentedButton>
-			<SegmentedButton active={section === 'profile'} onClick={() => (section = 'profile')}>Perfil</SegmentedButton>
+			<SegmentedButton active={section === 'background'} onClick={() => (section = 'background')}>{t.store.backgrounds}</SegmentedButton>
+			<SegmentedButton active={section === 'sticker'} onClick={() => (section = 'sticker')}>{t.store.stickers}</SegmentedButton>
+			<SegmentedButton active={section === 'profile'} onClick={() => (section = 'profile')}>{t.inventory.profile}</SegmentedButton>
 		</Segmented>
 	</div>
 
 	{#snippet cardColorLabel()}
 		<span class="flex items-center gap-1.5">
-			Cor da carta favorita
+			{t.inventory.cardColor}
 			{#if favoriteCardColor}
 				<button
 					type="button"
 					onclick={clearCardColor}
-					aria-label="Limpar cor da carta favorita"
+					aria-label={t.inventory.clearCardColor}
 					class="flex h-4 w-4 items-center justify-center rounded-full bg-black/10 text-[10px] leading-none text-black/60 dark:bg-white/15 dark:text-white/60"
 				>✕</button>
 			{/if}
@@ -256,7 +257,7 @@
 	{/snippet}
 
 	{#snippet favoriteRow(label: string, type: FavoriteType, entry: FavoriteEntry | null)}
-		<ListItem link header={label} title={entry?.name ?? 'Escolher'} subtitle={entry?.artistName ?? ''} onClick={() => (picking = type)}>
+		<ListItem link header={label} title={entry?.name ?? t.inventory.choose} subtitle={entry?.artistName ?? ''} onClick={() => (picking = type)}>
 			{#snippet media()}
 				<div class="h-12 w-12 rounded-lg bg-black/10 bg-cover bg-center dark:bg-white/10" style={entry?.artworkUrl ? bgImage(entry.artworkUrl) : ''}></div>
 			{/snippet}
@@ -268,8 +269,8 @@
 			<ListInput
 				component="div"
 				type="textarea"
-				label="Biografia"
-				placeholder="Fale um pouco sobre você..."
+				label={t.inventory.bio}
+				placeholder={t.inventory.bioHint}
 				maxlength={MAX_BIO_LENGTH}
 				bind:value={bio}
 				inputClass="min-h-24 resize-none !bg-black/5 dark:!bg-white/10 rounded-lg px-2"
@@ -278,7 +279,7 @@
 			<div class="mt-4 flex items-center gap-1.5">
 				<input type="color" value={favoriteColor} oninput={onColorPicked} class="h-10 w-10 shrink-0 appearance-none rounded-lg border border-black/10 [&::-webkit-color-swatch]:rounded-lg [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0 dark:border-white/15" />
 				<div class="flex-1">
-					<ListInput component="div" label="Cor favorita" placeholder="#rrggbb" value={hexDraft} oninput={onHexInput} />
+					<ListInput component="div" label={t.inventory.color} placeholder="#rrggbb" value={hexDraft} oninput={onHexInput} />
 				</div>
 			</div>
 			<div class="mt-4 flex items-center gap-1.5">
@@ -288,15 +289,15 @@
 				</div>
 			</div>
 			<div class="mt-4 flex items-center justify-between">
-				<span class="text-sm text-black dark:text-white">Mostrar emojis no perfil</span>
+				<span class="text-sm text-black dark:text-white">{t.inventory.showEmojis}</span>
 				<Toggle bind:checked={showEmojis} />
 			</div>
 		</Block>
 		<List strong outline>
-			{@render favoriteRow('Álbum favorito', 'album', favoriteAlbum)}
-			{@render favoriteRow('Música favorita', 'single', favoriteSong)}
+			{@render favoriteRow(t.inventory.album, 'album', favoriteAlbum)}
+			{@render favoriteRow(t.inventory.song, 'single', favoriteSong)}
 		</List>
-		<BlockFooter>Dica: toque no quadrado colorido pra mais opções de cor</BlockFooter>
+		<BlockFooter>{t.inventory.colorTip}</BlockFooter>
 	{:else if items.resetLoading}
 		<div class="flex justify-center p-8"><Preloader /></div>
 	{:else if items.error && items.items.length === 0}
@@ -313,7 +314,7 @@
 					<div class="p-2">
 						<div class="truncate text-sm font-bold text-black dark:text-white">{item.title}</div>
 						{#if item.id === (section === 'background' ? equippedBackgroundId : equippedStickerId)}
-							<div class="text-xs text-black/55 dark:text-white/55">Equipado</div>
+							<div class="text-xs text-black/55 dark:text-white/55">{t.store.equipped}</div>
 						{/if}
 					</div>
 				</button>
@@ -326,13 +327,13 @@
 
 {#if dirty}
 	<Toolbar class="left-0 bottom-safe-16 fixed z-20" innerClass="items-center">
-		<div class="left">Você tem alterações não salvas</div>
+		<div class="left">{t.inventory.unsaved}</div>
 		<div class="right">
 			<Button rounded disabled={saving} onClick={save}>
 				{#if saving}
 					<Preloader colors={{ iconIos: 'text-white', iconMaterial: 'text-white' }} class="h-4 w-4" />
 				{:else}
-					Salvar
+					{t.inventory.save}
 				{/if}
 			</Button>
 		</div>

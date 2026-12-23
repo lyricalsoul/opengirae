@@ -3,6 +3,7 @@
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { toast } from '$lib/stores/toast.svelte';
 	import DiscardConfirmDialog from './DiscardConfirmDialog.svelte';
+	import { fill, t } from '$lib/app/texts';
 
 	type Card = { id: number; name: string; imageUrl: string | null; rarityEmoji: string; rarityName: string; ownedCount: number; tradable: boolean };
 
@@ -40,13 +41,13 @@
 		if (card.ownedCount > 0) tradableStatus.query({ cardId }).then(ifCurrent((status) => (ownTradableToggle = status))).catch(() => {});
 	});
 
-	const saveFailed = () => toast.error('Não deu pra salvar. Tenta de novo.');
+	const saveFailed = () => toast.error(t.common.saveFailed);
 
 	async function copyId() {
 		if (!card) return;
 		const id = String(card.id);
 		onClose();
-		await navigator.clipboard.writeText(id).catch(() => toast.error(`Não deu pra copiar. O ID é ${id}.`));
+		await navigator.clipboard.writeText(id).catch(() => toast.error(fill(t.cards.copyFailed, { id })));
 	}
 
 	function setFavorite() {
@@ -80,9 +81,9 @@
 		try {
 			const result = await telegramTrpc.telegram.cards.discard.mutate(selection);
 			if (result) onDiscarded(selection.cardId, result.coinsAwarded, result.remainingCount);
-			else toast.error('Você não tem mais essa quantidade desse card.');
+			else toast.error(t.cards.notThatMany);
 		} catch {
-			toast.error('Não deu pra confirmar. Confere seus cards antes de tentar de novo.');
+			toast.error(t.cards.discardFailed);
 		} finally {
 			discarding = false;
 			confirmOpen = false;
@@ -100,7 +101,7 @@
 						<div class="relative">
 							<img src={card.imageUrl} alt={card.name} class="ios:rounded-lg material:rounded aspect-[3/4] w-15 object-cover {readOnly && !card.tradable ? 'grayscale opacity-60' : ''}" />
 							{#if !card.tradable}
-								<span class="absolute -top-1 -right-1 text-xs" title="Não tradeable">🚫</span>
+								<span class="absolute -top-1 -right-1 text-xs" title={t.cards.notTradable}>🚫</span>
 							{/if}
 						</div>
 					{/if}
@@ -108,24 +109,24 @@
 				</div>
 			{/if}
 		</ActionsLabel>
-		<ActionsButton onClick={copyId}>Copiar ID do card</ActionsButton>
+		<ActionsButton onClick={copyId}>{t.cards.copyId}</ActionsButton>
 		{#if !readOnly}
 			<ActionsButton onClick={toggleWishlist}>
-				{onWishlist ? 'Remover da lista de desejos' : 'Adicionar à lista de desejos'}
+				{onWishlist ? t.cards.removeWish : t.cards.addWish}
 			</ActionsButton>
 			{#if owned}
 				<ActionsButton onClick={setFavorite}>
-					{card && card.id === favoriteCardId ? 'Carta favorita atual' : 'Marcar como favorita'}
+					{card && card.id === favoriteCardId ? t.cards.isFavorite : t.cards.favorite}
 				</ActionsButton>
 				<ActionsButton onClick={toggleTradable}>
-					{ownTradableToggle ? 'Marcar como não trocável' : 'Marcar como trocável'}
+					{ownTradableToggle ? t.cards.markNotTradable : t.cards.markTradable}
 				</ActionsButton>
-				<ActionsButton onClick={() => (confirmOpen = true)} colors={{ textIos: 'text-red-500', textMaterial: 'text-red-500' }}>Deletar card</ActionsButton>
+				<ActionsButton onClick={() => (confirmOpen = true)} colors={{ textIos: 'text-red-500', textMaterial: 'text-red-500' }}>{t.cards.deleteCard}</ActionsButton>
 			{/if}
 		{/if}
 	</ActionsGroup>
 	<ActionsGroup>
-		<ActionsButton onClick={onClose}>Cancelar</ActionsButton>
+		<ActionsButton onClick={onClose}>{t.common.cancel}</ActionsButton>
 	</ActionsGroup>
 </Actions>
 

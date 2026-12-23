@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { bgImage } from '$lib/css';
 	import { Card } from 'konsta/svelte';
+	import { coins, t } from '$lib/app/texts';
 
 	type Item = { id: number; title: string; description: string; price: number; itemURL: string };
 
@@ -11,7 +12,7 @@
 		onOpen,
 	}: { item: Item; owned: boolean; equipped: boolean; onOpen: (item: Item) => void } = $props();
 
-	let status = $derived(equipped ? 'Equipado' : owned ? 'Comprado' : `${item.price} moedas`);
+	let status = $derived(equipped ? t.store.equipped : owned ? t.store.owned : coins(item.price));
 </script>
 
 <Card outline class="m-0!" onclick={() => onOpen(item)}>

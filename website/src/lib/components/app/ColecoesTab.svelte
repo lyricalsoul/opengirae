@@ -8,6 +8,7 @@
 	import CardActionsSheet from './CardActionsSheet.svelte';
 	import LoadError from './LoadError.svelte';
 	import { debounced } from '$lib/debounced.svelte';
+	import { fill, t } from '$lib/app/texts';
 
 	type Progress = { subcategoryId: number; subcategoryName: string; categoryName: string; imageUrl: string | null; owned: number; total: number; isGoal: boolean };
 	type CardRow = { id: number; name: string; imageUrl: string | null; rarityName: string; rarityEmoji: string; ownedCount: number; tradable: boolean };
@@ -74,15 +75,15 @@
 	/>
 {:else}
 	<Page class="pb-safe-24">
-		<Navbar title={myName ? `Coleções de ${myName}` : 'Coleções'}>
+		<Navbar title={myName ? fill(t.collections.titleOf, { name: myName }) : t.collections.title}>
 			{#snippet subnavbar()}
-				<Searchbar value={searchQuery} onInput={(e: Event) => (searchQuery = (e.target as HTMLInputElement).value)} onClear={() => (searchQuery = '')} placeholder="Pesquisar..." />
+				<Searchbar value={searchQuery} onInput={(e: Event) => (searchQuery = (e.target as HTMLInputElement).value)} onClear={() => (searchQuery = '')} placeholder={t.common.search} />
 			{/snippet}
 		</Navbar>
 
 		{#if searchQuery}
 			<List strong outline class="m-4">
-				<ListItem title="Ocultar completas">
+				<ListItem title={t.collections.hideCompleted}>
 					{#snippet after()}
 						<Toggle checked={hideCompletedInSearch} onChange={(e: Event) => (hideCompletedInSearch = (e.target as HTMLInputElement).checked)} />
 					{/snippet}
@@ -91,9 +92,9 @@
 		{/if}
 		<div class={searchQuery ? 'p-4 pt-0' : 'p-4'}>
 			<Segmented strong>
-				<SegmentedButton active={viewMode === 'default'} onClick={() => (viewMode = 'default')}>Todas{stats ? ` (${stats.total})` : ''}</SegmentedButton>
-				<SegmentedButton active={viewMode === 'closest'} onClick={() => (viewMode = 'closest')}>Próximas</SegmentedButton>
-				<SegmentedButton active={viewMode === 'completed'} onClick={() => (viewMode = 'completed')}>Completas{stats ? ` (${stats.completed})` : ''}</SegmentedButton>
+				<SegmentedButton class="px-0.5! text-[13px]! whitespace-nowrap" active={viewMode === 'default'} onClick={() => (viewMode = 'default')}>{t.collections.all}{stats ? ` (${stats.total})` : ''}</SegmentedButton>
+				<SegmentedButton class="px-0.5! text-[13px]! whitespace-nowrap" active={viewMode === 'closest'} onClick={() => (viewMode = 'closest')}>{t.collections.closest}</SegmentedButton>
+				<SegmentedButton class="px-0.5! text-[13px]! whitespace-nowrap" active={viewMode === 'completed'} onClick={() => (viewMode = 'completed')}>{t.collections.completed}{stats ? ` (${stats.completed})` : ''}</SegmentedButton>
 			</Segmented>
 		</div>
 

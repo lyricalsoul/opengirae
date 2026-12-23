@@ -9,7 +9,7 @@ description = new Text.Text {
 heading = new Text.Text { pt = "Como jogar."; en = "How to play." }
 intro = new Text.Text {
   pt = "Entre no canal da bot e use /girar. Fim."
-  en = "Join the bot's channel and use /girar. The end. Giraê only answers in Portuguese for now, so each example shows her real message with an explanation under it."
+  en = "Join the bot's channel and use /girar. The end. The web app is in English, but Giraê still answers in Portuguese in the chat, so each example shows her real message with an explanation under it."
 }
 sections = new Text.Text { pt = "Nesta página"; en = "On this page" }
 allCommands = new Text.Text { pt = "Ver todos os comandos"; en = "See every command" }
@@ -23,5 +23,5 @@ cardsTab = new Text.Text {
 }
 collectionsTab = new Text.Text {
   pt = "Aba Coleções do mini app, com uma barra de progresso em cada coleção"
-  en = "The web app's Coleções tab, with a progress bar on each collection"
+  en = "The web app's Collections tab, with a progress bar on each collection"
 }

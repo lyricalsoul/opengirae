@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Dialog, DialogButton, Preloader, Stepper } from 'konsta/svelte';
 	import { CARD_DISCARD_REWARDS } from '@girae/database/constants';
+	import { fill, pick, t } from '$lib/app/texts';
 
 	type Card = { id: number; name: string; rarityEmoji: string; rarityName: string; ownedCount: number };
 
@@ -44,7 +45,7 @@
 </script>
 
 <Dialog {opened} onBackdropClick={confirming ? undefined : onCancel}>
-	{#snippet title()}Deletar {cards.length > 1 ? `${cards.length} cards` : 'card'}?{/snippet}
+	{#snippet title()}{fill(pick(t.cards.deleteTitle, cards.length), { count: cards.length })}{/snippet}
 	<div class="flex max-h-[50vh] flex-col gap-3 overflow-y-auto">
 		{#each cards as card (card.id)}
 			<div class="flex items-center justify-between gap-3">
@@ -60,11 +61,11 @@
 			</div>
 		{/each}
 	</div>
-	<p class="mt-3 text-black dark:text-white">Você receberá aproximadamente {estimatedTotal} moedas. Essa ação não pode ser desfeita.</p>
+	<p class="mt-3 text-black dark:text-white">{fill(t.cards.estimate, { coins: estimatedTotal })}</p>
 	{#snippet buttons()}
-		<DialogButton disabled={confirming} onClick={onCancel}>Cancelar</DialogButton>
+		<DialogButton disabled={confirming} onClick={onCancel}>{t.common.cancel}</DialogButton>
 		<DialogButton strong disabled={confirming} onClick={confirm}>
-			{#if confirming}<Preloader class="h-4 w-4" />{:else}Deletar{/if}
+			{#if confirming}<Preloader class="h-4 w-4" />{:else}{t.cards.delete}{/if}
 		</DialogButton>
 	{/snippet}
 </Dialog>

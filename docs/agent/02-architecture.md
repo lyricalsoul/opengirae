@@ -13,7 +13,7 @@ that another process needs to see.
 | `@girae/common` | Shared types (`Message`, `IncomingCommand`, `PendingResponse`, ...), the `Command`/`CommandArgument`/`Subcommand`/`QuickView`/`Page` decorators, BullMQ queue definitions, the messaging API (`reply`, `awaitTextReply`, `awaitMultiPartyChoice`), logger, avatar refresh, Ditto (image-gen) client, Mistral client. Nothing platform-specific lives here. |
 | `@girae/database` | One `*DB` class per domain (`CardsDB`, `UsersDB`, `VanitiesDB`, `AuditDB`, `PromoDB`) in `packages/database/{name}.ts`, plus Drizzle schemas in `packages/database/schemas/`. See `03-commands.md`'s database conventions section. |
 | `@girae/services` | Home for third-party service integrations. `apple-music/` wraps `@syncfm/applemusic-api` (search, full-resource fetch, artwork URL resolution, cached/tagged preview-audio processing) for Discoteca (Phase 2+). `@girae/common`'s `mistral.ts` migrates here in a later, separate change. |
-| `@girae/i18n` | Player-facing texts in Portuguese and English. Written in `texts/**.pkl` (one small file per area), turned by `bun run i18n:build` into the committed `generated/<language>/`. `index.ts` has `fill` (placeholders), `plural` and `toLocale`. The language each player's app reports is saved on every message in `linked_accounts.language` (`UsersDB.touchUsername`); nothing reads it yet. |
+| `@girae/i18n` | Player-facing texts in Portuguese and English. Written in `texts/**.pkl` (one small file per area), turned by `bun run i18n:build` into the committed `generated/<language>/`. `index.ts` has `fill` (placeholders), `plural` and `toLocale`. The language each player's app reports is saved on every message in `linked_accounts.language` (`UsersDB.touchUsername`); nothing reads it yet, the Mini App gets the same value from Telegram when it opens. |
 | `@girae/telegram-inbound` | Long-polls (or webhooks) Telegram via `telegramsjs`, normalizes an incoming Telegram message into the platform-agnostic `Message` shape, and pushes it onto `commandQueue`. Also handles Telegram-only quirks (topic/thread reply detection, `@othertbot` mention stripping, avatar refresh throttling). |
 | `@girae/discord-inbounder` | Same job for Discord, via `discordeno`. Discord commands are real slash commands (registered every time it starts, and by the staff's `/sync`), not free-text `/name` parsing — see `packages/commandeer/services/discordCommands.ts`. |
 | `@girae/commandeer` | The actual command engine: loads every file under `commands/{all,isAdmin}/`, resolves `@CommandArgument`s, runs guards, dispatches to the matching `Command`/`@Subcommand`/`@QuickView`/`@Page` handler, and (for `useWorkflow: true` commands) launches a DBOS workflow. Pushes replies onto `responseQueue`. Also loads `hooks/*.ts` the same way (see "Hooks" below) and emits domain events (`cards:new`) from inside command bodies. |
@@ -103,7 +103,12 @@ file imports may open a connection or a listener at import time either: the repl
   sending the link to @WebpageBot refreshes it.
 - **Links between public pages go through `localized('/commands', data.locale)`** (`lib/i18n.ts`), or an English
   reader lands on the Portuguese page. A new public page goes under `routes/[[lang=lang]]/`.
-- **The Mini App and the admin are still in Portuguese only**, written in their components.
+- **Mini App texts** are in `packages/i18n/texts/app/`, one file per tab plus `common.pkl`. A component imports
+  `{ t, fill, num, coins, pick }` from `$lib/app/texts` and reads `t.store.title`; numbers go through `num` or `coins`.
+  `texts.test.ts` fails when a component has text of its own. The language is the one Telegram reports in the launch data,
+  read once in the browser (the server only renders the spinner), or the browser's outside Telegram. Names from the
+  database (cards, collections, categories, store items) are shown as they are; rarities are translated in `cards.pkl`.
+- **The admin is in Portuguese only**, written in its components.
 - **Type-checking the website**: `bun run check`. The website stays on TypeScript 6 because
   svelte-check and SvelteKit's type generation need the JS compiler API that 7 dropped (under 7 every
   page's `data` is typed `{}`). A few known errors remain (commandeer decorators, dates typed as

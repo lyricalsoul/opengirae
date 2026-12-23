@@ -2,6 +2,7 @@
 	import { bgImage } from '$lib/css';
 	import { Sheet, BlockTitle, Block, Button, Preloader, Dialog, DialogButton } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { fill, num, t } from '$lib/app/texts';
 
 	type StorefrontCard = { id: number; name: string; imageUrl: string | null; rarityName: string; rarityEmoji: string; subcategoryName: string | null; subcategoryEmoji: string | null; price: number; alreadyBought: boolean };
 
@@ -31,13 +32,13 @@
 		try {
 			const result = await telegramTrpc.telegram.storefront.buy.mutate({ cardId: card.id });
 			if (!result.ok) {
-				purchaseError = result.reason === 'insufficient_funds' ? 'Moedas insuficientes.' : 'Esse card não está mais disponível.';
+				purchaseError = result.reason === 'insufficient_funds' ? t.common.notEnoughCoins : t.store.cardUnavailable;
 				return;
 			}
 			onChanged();
 			onBack();
 		} catch {
-			purchaseError = 'Não deu pra concluir a compra. Confere o seu saldo antes de tentar de novo.';
+			purchaseError = t.common.purchaseFailed;
 		} finally {
 			purchasing = false;
 		}
@@ -46,7 +47,7 @@
 
 <Sheet opened={!!card} onBackdropClick={onBack} class="ios:rounded-t-2xl material:rounded-t-xl">
 	{#if card}
-		<BlockTitle class="!justify-center !mb-4">Comprar card?</BlockTitle>
+		<BlockTitle class="!justify-center !mb-4">{t.store.buyCard}</BlockTitle>
 		<Block class="flex gap-4">
 			{#if card.imageUrl}
 				<div class="aspect-3/4 w-1/3 shrink-0 rounded-lg bg-cover bg-center" style={bgImage(card.imageUrl)}></div>
@@ -64,13 +65,13 @@
 				<div class="flex-1"></div>
 
 				{#if card.alreadyBought}
-					<p class="text-black/55 dark:text-white/55">Você já comprou este card nesta rotação.</p>
+					<p class="text-black/55 dark:text-white/55">{t.store.alreadyBought}</p>
 				{:else}
 					<Button rounded disabled={!canAfford || purchasing} onClick={() => (confirming = true)}>
 						{#if purchasing}
 							<Preloader colors={{ iconIos: 'text-white', iconMaterial: 'text-white' }} class="h-4 w-4" />
 						{:else}
-							Comprar por {card.price.toLocaleString('en-US')} moedas
+							{fill(t.common.buyFor, { price: num(card.price) })}
 						{/if}
 					</Button>
 				{/if}
@@ -80,10 +81,10 @@
 </Sheet>
 
 <Dialog opened={confirming} onBackdropClick={() => (confirming = false)}>
-	{#snippet title()}Confirmar compra{/snippet}
-	{#if card}Comprar {card.name} por {card.price.toLocaleString('en-US')} moedas?{/if}
+	{#snippet title()}{t.common.confirmPurchase}{/snippet}
+	{#if card}{fill(t.common.confirmBuy, { name: card.name, price: num(card.price) })}{/if}
 	{#snippet buttons()}
-		<DialogButton onClick={() => (confirming = false)}>Cancelar</DialogButton>
-		<DialogButton strong onClick={buy}>Confirmar</DialogButton>
+		<DialogButton onClick={() => (confirming = false)}>{t.common.cancel}</DialogButton>
+		<DialogButton strong onClick={buy}>{t.common.confirm}</DialogButton>
 	{/snippet}
 </Dialog>

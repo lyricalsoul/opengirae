@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { bgImage } from '$lib/css';
+	import { num, t } from '$lib/app/texts';
 
 	let { imageUrl, title, price, onclick, subtitle }: { imageUrl: string | null; title: string; price: number; onclick: () => void; subtitle: Snippet } = $props();
 </script>
@@ -21,8 +22,8 @@
 			{@render subtitle()}
 		</div>
 		<div class="shrink-0 text-right text-sm font-semibold text-black dark:text-white">
-			{price.toLocaleString('en-US')}
-			<div class="text-xs font-normal text-black/55 dark:text-white/55">moedas</div>
+			{num(price)}
+			<div class="text-xs font-normal text-black/55 dark:text-white/55">{t.common.coinsUnit}</div>
 		</div>
 	</button>
 </li>
