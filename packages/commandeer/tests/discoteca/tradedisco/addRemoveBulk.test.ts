@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, StandInWorkflow } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures, StandInWorkflow } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { rawClient } from "@girae/common/queue";
 import { db } from "@girae/database/index";
@@ -8,8 +8,6 @@ import { eq, and, inArray } from "drizzle-orm";
 import { discotecaTrade } from "../../../services/trade/kinds";
 import AddDiscoCommand from "../../../commands/discoteca/adddisco";
 import RemoveDiscoCommand from "../../../commands/discoteca/removedisco";
-
-mockTelegram();
 
 describe("/adddisco and /removedisco support multiple space-separated entry IDs", () => {
   const fx = new TestFixtures();
@@ -24,7 +22,7 @@ describe("/adddisco and /removedisco support multiple space-separated entry IDs"
   }
 
   async function seedTradeState() {
-    workflowID = `test-addremovedisco-workflow-${Bun.randomUUIDv7()}`;
+    workflowID = Bun.randomUUIDv7();
     await DBOS.startWorkflow(StandInWorkflow, { workflowID }).park("tradedisco:negotiation");
     await discotecaTrade.tryAcquireLock(proposerPlatformId, { workflowID, partnerId: targetPlatformId });
     await rawClient.set(stateKey(), JSON.stringify({
@@ -38,7 +36,6 @@ describe("/adddisco and /removedisco support multiple space-separated entry IDs"
   }
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     proposerId = (await fx.user({ displayName: "Test AddRemoveDisco Proposer", platform: 'telegram', platformId: proposerPlatformId })).id;

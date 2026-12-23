@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { rawClient } from "@girae/common/queue";
 import { db } from "@girae/database/index";
@@ -12,7 +12,6 @@ import AddCommand from "../../commands/cards/add";
 import AddDiscoCommand from "../../commands/discoteca/adddisco";
 import StartCommand from "../../commands/main/start";
 
-mockTelegram();
 process.env.DITTO_URL = '';
 
 const kinds = [
@@ -43,7 +42,6 @@ describe.each(kinds)("/$prefix from invite to finished trade", ({ prefix, trade,
   };
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
     proposerId = (await fx.user({ displayName: "Flow Proposer", platformId: proposer })).id;
     targetId = (await fx.user({ displayName: "Flow Target", platformId: target })).id;

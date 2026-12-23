@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, anyRarityId, lastReply } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, anyRarityId, lastReply } from "@girae/tests";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import { CardsDB } from "@girae/database/cards";
 import { CommandArgumentType, type CommandArgumentSpec } from "@girae/common/commands";
@@ -9,14 +9,11 @@ import { discotecaEntries } from "@girae/database/schemas/discoteca";
 import { inArray, eq } from "drizzle-orm";
 import AlbunsCommand from "../../commands/discoteca/albuns";
 
-const { sentMessages } = mockTelegram();
-
 describe("/albuns", () => {
   const fx = new TestFixtures();
   let userPlatformId: string;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
     userPlatformId = `test-albuns-user-${Date.now()}`;
     await fx.user({ displayName: "Test Albuns User", platform: 'telegram', platformId: userPlatformId });

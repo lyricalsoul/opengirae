@@ -340,14 +340,18 @@ instead of trusting a diff by eye.
   asserting the underlying decision** (e.g. `UsersDB.isViewable(...)`
   returning the right boolean for the same rows) when going through the real
   reply pipeline. Two options for a command that does call `reply()`:
-  - `mockTelegram()` (`@girae/tests`) + `bootstrapCommandeerWorkers()` +
-    calling `execute()` directly, checking DB state afterward — reliable,
-    but **do not** try to assert on `mockTelegram()`'s captured message
-    content by reading it immediately after `execute()` resolves. The reply
-    goes through a real BullMQ round-trip and the captured-messages array
-    can lag by a second or more even after the promise resolves — this
-    genuinely bit a real test in this codebase and cost real debugging time
-    chasing a phantom "flaky infra" issue before landing on the fix below.
+  - `bootstrapCommandeerWorkers()` + calling `execute()` directly, checking DB
+    state afterward. To look at the reply, use `sentMessages` with `lastReply`
+    or `waitFor` (all `@girae/tests`), never right after `execute()` resolves:
+    the reply goes through a real BullMQ round-trip and can lag behind.
+  - **The fake Telegram is always on and as strict as the real one**
+    (`packages/tests/engine/`, installed by `setupTestEnv.ts` for every test,
+    and the same code the playground runs on). There is nothing to mock per
+    file. It refuses text over 4096 characters, button data over 64 bytes and
+    edits to messages that were never sent, so use ids shaped like the real
+    ones: leave `fakeCtx`'s workflow id alone or pass a bare
+    `Bun.randomUUIDv7()`, and click on `sentMessages[n].id` instead of a
+    made-up message id. Uploads go to a temp folder, not to the bucket.
   - Prefer asserting the same underlying guard/DB state the command checks
     rather than racing the reply queue. **Avoid chained `expect(promise).resolves...`
     and `expect(promise).rejects...` matchers entirely** — under `bun test`
@@ -397,7 +401,7 @@ instead of trusting a diff by eye.
     `setTimeout` sleep. Poll the *db row* the command changes when you can; it
     is the only thing that doesn't depend on the reply queue. `platform: 'none'`
     replies are dropped by the answerer (`answerer/handler.ts`), so they never
-    reach `mockTelegram()` — waiting for a message on that platform just times out.
+    reach `sentMessages` — waiting for a message on that platform just times out.
   - `lastReply(sentMessages)` — waits until a reply exists and the stream goes quiet, then
     returns the newest. Use it instead of "sleep 1s, read `sentMessages.at(-1)`", which reads
     too early under load and then sees whatever stale message was last.
@@ -420,10 +424,8 @@ instead of trusting a diff by eye.
   - **Never assert on global state of a shared db** (the global top-1 of a
     ranking, "the fresh row lands on the last page", "the draw offers my fixture
     genre"): a populated db breaks all three. Look your own fixtures up by id.
-  - **CI runs on a fresh db** (migrations plus three rarities, no cards) and a dead
-    S3 placeholder (`localhost:9`). Don't rely on seeded data: the storefront
-    migration seeds nothing there, so use `seedStorefront(fx)`. Tests that write to the bucket
-    (`uploadFromUrl`, the upload worker) use `test.skipIf(!hasRealStorage)`.
+  - **CI runs on a fresh db** (migrations plus three rarities, no cards). Don't rely on seeded data: the storefront
+    migration seeds nothing there, so use `seedStorefront(fx)`.
 - **Sequence hygiene**: if a test deletes rows at the current max ID for a
   table (common when the DB already has other data), reset that table's
   identity sequence afterward (`setval(pg_get_serial_sequence(...), MAX(id))`)

@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { fakeCtx, TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { userCards, auctions, auctionBids, subcategoryCompletionRewards } from "@girae/database/schemas/cards";
@@ -8,8 +8,6 @@ import { CardsDB } from "@girae/database/cards";
 import { AuctionsDB, type Auction } from "@girae/database/auctions";
 import LeilaoForcarCommand from "../../commands/admin/leilaoforcar";
 import LeilaoCancelarCommand from "../../commands/admin/leilaocancelar";
-
-mockTelegram();
 
 async function setCoins(userId: number, amount: number) {
   await db.update(users).set({ coins: amount }).where(eq(users.id, userId));

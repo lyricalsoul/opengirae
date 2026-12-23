@@ -1,21 +1,10 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { sentMessages, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { subcategoryGoals } from "@girae/database/schemas/cards";
 import { eq } from "drizzle-orm";
 import { CardsDB } from "@girae/database/cards";
 import QueroCommand, { renderPage } from "../../commands/cards/quero";
-
-// answerer's `worker` is a process-wide singleton - mock unconditionally so this file can't win the race and leave others talking to real Telegram.
-const { sentMessages } = mockTelegram();
-
-async function waitForSentMessage(minLength: number, timeoutMs = 5000): Promise<void> {
-  const startTime = Date.now();
-  while (sentMessages.length < minLength) {
-    if (Date.now() - startTime > timeoutMs) throw new Error(`Timeout waiting for sentMessages.length >= ${minLength}`);
-    await new Promise(resolve => setTimeout(resolve, 25));
-  }
-}
 
 // Regression: multi-word names (the normal case) fell through to bulk-ID mode and choked on the first word.
 describe("/quero multi-word name resolution", () => {
@@ -79,7 +68,7 @@ describe("/quero with no args", () => {
   test("shows the favorite-collections list instead of the usage message", async () => {
     const startIndex = sentMessages.length;
     await QueroCommand.execute(fakeCtx({ name: 'quero', authorId, args: [], platform: 'telegram' }));
-    await waitForSentMessage(startIndex + 1);
+    await waitFor(() => sentMessages.length >= startIndex + 1);
 
     const msg = sentMessages[sentMessages.length - 1]!;
     const content = msg.text ?? msg.content ?? "";

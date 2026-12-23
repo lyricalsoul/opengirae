@@ -1,12 +1,10 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { fakeCtx, TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { categories, userCards, cardDrawHistory } from "@girae/database/schemas/cards";
 import { eq } from "drizzle-orm";
 import GirarAutoCommand from "../../commands/cards/girarauto";
-
-mockTelegram();
 
 // /girarauto <n> with n large enough to span multiple pages must not dump every card into one
 // message - it caches the batch and paginates through the @Page handler instead.

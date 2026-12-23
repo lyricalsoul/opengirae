@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
@@ -9,8 +9,6 @@ import { CardsDB } from "@girae/database/cards";
 import { AuctionsDB, type Auction } from "@girae/database/auctions";
 import { buildFilterArg } from "@girae/common/utilities/pageFilters";
 import LeilaoCommand from "../../commands/cards/leilao";
-
-mockTelegram();
 
 async function setCoins(userId: number, amount: number) {
   await db.update(users).set({ coins: amount }).where(eq(users.id, userId));
@@ -31,7 +29,6 @@ describe("/leilao", () => {
   let subcategoryId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     const categoryId = (await fx.category({ name: `Test Leilao Cmd Category ${Date.now()}` })).id;
@@ -74,7 +71,7 @@ describe("/leilao", () => {
       await CardsDB.setCardTradable(creatorId, cardId, true);
       await setCoins(creatorId, 1_000_000);
 
-      const workflowID = `test-leilao-create-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['criar', String(cardId)], platform: 'telegram', workflowID });
       const handle = await run(workflowID, ctx, `criar ${cardId}`);
 
@@ -95,7 +92,7 @@ describe("/leilao", () => {
       await setCoins(creatorId, 1_000_000);
       // deliberately never gives the seller this card
 
-      const workflowID = `test-leilao-notowned-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['criar', String(cardId)], platform: 'telegram', workflowID });
       const handle = await run(workflowID, ctx, `criar ${cardId}`);
 
@@ -121,12 +118,12 @@ describe("/leilao", () => {
       const otherPlatformId = 'test-leilao-cmd-cancel-stranger';
       await fx.user({ displayName: "Test Leilao Cmd Cancel Stranger", platform: 'telegram', platformId: otherPlatformId });
 
-      const strangerWorkflowID = `test-leilao-cancel-stranger-${Bun.randomUUIDv7()}`;
+      const strangerWorkflowID = Bun.randomUUIDv7();
       const strangerCtx = fakeCtx({ name: 'leilao', authorId: otherPlatformId, args: ['cancelar', String(created.auction.id)], platform: 'telegram', workflowID: strangerWorkflowID });
       await run(strangerWorkflowID, strangerCtx, `cancelar ${created.auction.id}`).then(h => h.getResult());
       expect((await db.select().from(auctions).where(eq(auctions.id, created.auction.id)))[0]?.status).toBe('active'); // untouched - not the owner, never reaches the confirm step
 
-      const workflowID = `test-leilao-cancel-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['cancelar', String(created.auction.id)], platform: 'telegram', workflowID });
       const handle = await run(workflowID, ctx, `cancelar ${created.auction.id}`);
       await DBOS.send(workflowID, { value: true }, 'leilao:confirm');
@@ -140,7 +137,7 @@ describe("/leilao", () => {
       const platformId = 'test-leilao-cmd-cancel-noid-zero';
       await fx.user({ displayName: "Test Leilao Cmd CancelNoId Zero", platform: 'telegram', platformId });
 
-      const workflowID = `test-leilao-cancel-noid-zero-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['cancelar'], platform: 'telegram', workflowID });
       // no active auction -> replies immediately, never reaches DBOS.recv
       await run(workflowID, ctx, 'cancelar').then(h => h.getResult());
@@ -156,7 +153,7 @@ describe("/leilao", () => {
       const created = await AuctionsDB.createAuction(creatorId, cardId);
       if (!created.ok) throw new Error('fixture setup failed');
 
-      const workflowID = `test-leilao-cancel-noid-one-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['cancelar'], platform: 'telegram', workflowID });
       const handle = await run(workflowID, ctx, 'cancelar');
       await DBOS.send(workflowID, { value: true }, 'leilao:confirm');
@@ -179,7 +176,7 @@ describe("/leilao", () => {
       const createdB = await AuctionsDB.createAuction(creatorId, cardBId);
       if (!createdA.ok || !createdB.ok) throw new Error('fixture setup failed');
 
-      const workflowID = `test-leilao-cancel-noid-many-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['cancelar'], platform: 'telegram', workflowID });
       // ambiguous - replies with the list, never reaches DBOS.recv
       await run(workflowID, ctx, 'cancelar').then(h => h.getResult());
@@ -196,7 +193,7 @@ describe("/leilao", () => {
       const bidderId = (await fx.user({ displayName: "Test Leilao Cmd Bidder Happy", platform: 'telegram', platformId })).id;
       await setCoins(bidderId, 1_000_000);
 
-      const workflowID = `test-leilao-lance-happy-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['lance', String(auction.id), String(auction.startingBid)], platform: 'telegram', workflowID });
       await run(workflowID, ctx, `lance ${auction.id} ${auction.startingBid}`).then(h => h.getResult());
 
@@ -212,7 +209,7 @@ describe("/leilao", () => {
       const bidderId = (await fx.user({ displayName: "Test Leilao Cmd Bidder Default", platform: 'telegram', platformId })).id;
       await setCoins(bidderId, 1_000_000);
 
-      const workflowID = `test-leilao-lance-default-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['lance', String(auction.id)], platform: 'telegram', workflowID });
       const handle = await run(workflowID, ctx, `lance ${auction.id}`);
 
@@ -229,7 +226,7 @@ describe("/leilao", () => {
       const bidderId = (await fx.user({ displayName: "Test Leilao Cmd Bidder Default Decline", platform: 'telegram', platformId })).id;
       await setCoins(bidderId, 1_000_000);
 
-      const workflowID = `test-leilao-lance-default-decline-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['lance', String(auction.id)], platform: 'telegram', workflowID });
       const handle = await run(workflowID, ctx, `lance ${auction.id}`);
 
@@ -246,7 +243,7 @@ describe("/leilao", () => {
       const bidderId = (await fx.user({ displayName: "Test Leilao Cmd Bidder Low", platform: 'telegram', platformId })).id;
       await setCoins(bidderId, 1_000_000);
 
-      const workflowID = `test-leilao-lance-low-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['lance', String(auction.id), String(auction.startingBid - 500)], platform: 'telegram', workflowID });
       const handle = await run(workflowID, ctx, `lance ${auction.id} ${auction.startingBid - 500}`);
 
@@ -264,7 +261,7 @@ describe("/leilao", () => {
       const bidderId = (await fx.user({ displayName: "Test Leilao Cmd Bidder LowAccept", platform: 'telegram', platformId })).id;
       await setCoins(bidderId, 1_000_000);
 
-      const workflowID = `test-leilao-lance-lowaccept-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['lance', String(auction.id), String(auction.startingBid - 500)], platform: 'telegram', workflowID });
       const handle = await run(workflowID, ctx, `lance ${auction.id} ${auction.startingBid - 500}`);
 
@@ -285,7 +282,7 @@ describe("/leilao", () => {
       const created = await AuctionsDB.createAuction(ownSellerId, cardId);
       if (!created.ok) throw new Error('fixture setup failed');
 
-      const workflowID = `test-leilao-lance-selfbid-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['lance', String(created.auction.id), String(created.auction.startingBid)], platform: 'telegram', workflowID });
       await run(workflowID, ctx, `lance ${created.auction.id} ${created.auction.startingBid}`).then(h => h.getResult());
 
@@ -298,7 +295,7 @@ describe("/leilao", () => {
       const platformId = 'test-leilao-cmd-lance-decimal';
       await fx.user({ displayName: "Test Leilao Cmd Bidder Decimal", platform: 'telegram', platformId });
 
-      const workflowID = `test-leilao-lance-decimal-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['lance', String(auction.id), `${auction.startingBid}.5`], platform: 'telegram', workflowID });
       const handle = await run(workflowID, ctx, `lance ${auction.id} ${auction.startingBid}.5`);
 
@@ -315,12 +312,12 @@ describe("/leilao", () => {
       const bidderId = (await fx.user({ displayName: "Test Leilao Cmd Bidder SelfRebid", platform: 'telegram', platformId })).id;
       await setCoins(bidderId, 1_000_000);
 
-      const firstWorkflowID = `test-leilao-lance-selfrebid-first-${Bun.randomUUIDv7()}`;
+      const firstWorkflowID = Bun.randomUUIDv7();
       const firstCtx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['lance', String(auction.id), String(auction.startingBid)], platform: 'telegram', workflowID: firstWorkflowID });
       await run(firstWorkflowID, firstCtx, `lance ${auction.id} ${auction.startingBid}`).then(h => h.getResult());
 
       const higher = auction.startingBid + auction.bidIncrement;
-      const workflowID = `test-leilao-lance-selfrebid-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['lance', String(auction.id), String(higher)], platform: 'telegram', workflowID });
       const handle = await run(workflowID, ctx, `lance ${auction.id} ${higher}`);
 
@@ -338,12 +335,12 @@ describe("/leilao", () => {
       const bidderId = (await fx.user({ displayName: "Test Leilao Cmd Bidder SelfRebidDecline", platform: 'telegram', platformId })).id;
       await setCoins(bidderId, 1_000_000);
 
-      const firstWorkflowID = `test-leilao-lance-selfrebid-decline-first-${Bun.randomUUIDv7()}`;
+      const firstWorkflowID = Bun.randomUUIDv7();
       const firstCtx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['lance', String(auction.id), String(auction.startingBid)], platform: 'telegram', workflowID: firstWorkflowID });
       await run(firstWorkflowID, firstCtx, `lance ${auction.id} ${auction.startingBid}`).then(h => h.getResult());
 
       const higher = auction.startingBid + auction.bidIncrement;
-      const workflowID = `test-leilao-lance-selfrebid-decline-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['lance', String(auction.id), String(higher)], platform: 'telegram', workflowID });
       const handle = await run(workflowID, ctx, `lance ${auction.id} ${higher}`);
 
@@ -361,13 +358,13 @@ describe("/leilao", () => {
       const bidderId = (await fx.user({ displayName: "Test Leilao Cmd Bidder SelfRebidInvalid", platform: 'telegram', platformId })).id;
       await setCoins(bidderId, 1_000_000);
 
-      const firstWorkflowID = `test-leilao-lance-selfrebid-invalid-first-${Bun.randomUUIDv7()}`;
+      const firstWorkflowID = Bun.randomUUIDv7();
       const firstCtx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['lance', String(auction.id), String(auction.startingBid)], platform: 'telegram', workflowID: firstWorkflowID });
       await run(firstWorkflowID, firstCtx, `lance ${auction.id} ${auction.startingBid}`).then(h => h.getResult());
 
       // below the new minimum (startingBid + bidIncrement) - invalid, not just "not higher"
       const tooLow = auction.startingBid - 500;
-      const workflowID = `test-leilao-lance-selfrebid-invalid-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['lance', String(auction.id), String(tooLow)], platform: 'telegram', workflowID });
       const handle = await run(workflowID, ctx, `lance ${auction.id} ${tooLow}`);
 
@@ -390,7 +387,7 @@ describe("/leilao", () => {
       await setCoins(bidderId, 1_000_000);
 
       const tooHigh = auction.capPrice + 500;
-      const workflowID = `test-leilao-lance-abovecap-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['lance', String(auction.id), String(tooHigh)], platform: 'telegram', workflowID });
       const handle = await run(workflowID, ctx, `lance ${auction.id} ${tooHigh}`);
 
@@ -410,7 +407,7 @@ describe("/leilao", () => {
       await setCoins(bidderId, 1_000_000);
 
       const tooHigh = auction.capPrice + 500;
-      const workflowID = `test-leilao-lance-abovecap-decline-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['lance', String(auction.id), String(tooHigh)], platform: 'telegram', workflowID });
       const handle = await run(workflowID, ctx, `lance ${auction.id} ${tooHigh}`);
 
@@ -426,7 +423,7 @@ describe("/leilao", () => {
   describe("mostrar (ID nu)", () => {
     test("replies without throwing for an auction with no bids yet", async () => {
       const auction = await freshAuction("Test Leilao Cmd Card Show NoBids");
-      const workflowID = `test-leilao-show-nobids-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: 'test-leilao-cmd-show-nobids', args: [String(auction.id)], platform: 'telegram', workflowID });
       await run(workflowID, ctx, String(auction.id)).then(h => h.getResult());
     });
@@ -438,7 +435,7 @@ describe("/leilao", () => {
       const bid = await AuctionsDB.placeBid(auction.id, bidderId, auction.startingBid);
       expect(bid.ok).toBe(true);
 
-      const workflowID = `test-leilao-show-withbid-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: 'test-leilao-cmd-show-withbid', args: [String(auction.id)], platform: 'telegram', workflowID });
       await run(workflowID, ctx, String(auction.id)).then(h => h.getResult());
     });
@@ -448,13 +445,13 @@ describe("/leilao", () => {
       const closed = await AuctionsDB.forceCloseAuction(auction.id);
       expect(closed.ok).toBe(true);
 
-      const workflowID = `test-leilao-show-resolved-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: 'test-leilao-cmd-show-resolved', args: [String(auction.id)], platform: 'telegram', workflowID });
       await run(workflowID, ctx, String(auction.id)).then(h => h.getResult());
     });
 
     test("replies without throwing for a nonexistent auction id", async () => {
-      const workflowID = `test-leilao-show-missing-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: 'test-leilao-cmd-show-missing', args: ['999999999'], platform: 'telegram', workflowID });
       await run(workflowID, ctx, '999999999').then(h => h.getResult());
     });
@@ -462,7 +459,7 @@ describe("/leilao", () => {
 
   describe("sem argumentos", () => {
     test("replies with the mini app link, without throwing", async () => {
-      const workflowID = `test-leilao-link-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: 'test-leilao-cmd-link', args: [], platform: 'telegram', workflowID });
       await run(workflowID, ctx, '').then(h => h.getResult());
     });
@@ -474,12 +471,12 @@ describe("/leilao", () => {
       const userId = (await fx.user({ displayName: "Test Leilao Cmd Wish Toggle", platform: 'telegram', platformId })).id;
       const cardId = (await fx.card({ name: "Test Leilao Cmd Wish Toggle Card", rarityId, subcategoryId })).id;
 
-      const workflowID = `test-leilao-wish-toggle-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['wish', String(cardId)], platform: 'telegram', workflowID });
       await run(workflowID, ctx, `wish ${cardId}`).then(h => h.getResult());
       expect(await AuctionsDB.isWatchingCard(userId, cardId)).toBe(true);
 
-      const workflowID2 = `test-leilao-wish-toggle-2-${Bun.randomUUIDv7()}`;
+      const workflowID2 = Bun.randomUUIDv7();
       const ctx2 = fakeCtx({ name: 'leilao', authorId: platformId, args: ['wish', String(cardId)], platform: 'telegram', workflowID: workflowID2 });
       await run(workflowID2, ctx2, `wish ${cardId}`).then(h => h.getResult());
       expect(await AuctionsDB.isWatchingCard(userId, cardId)).toBe(false);
@@ -489,7 +486,7 @@ describe("/leilao", () => {
       const platformId = 'test-leilao-cmd-wish-nocard';
       await fx.user({ displayName: "Test Leilao Cmd Wish NoCard", platform: 'telegram', platformId });
 
-      const workflowID = `test-leilao-wish-nocard-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['wish'], platform: 'telegram', workflowID });
       await run(workflowID, ctx, 'wish').then(h => h.getResult());
     });
@@ -499,7 +496,7 @@ describe("/leilao", () => {
       const watcherId = (await fx.user({ displayName: "Test Leilao Cmd Wish E2E Watcher", platform: 'telegram', platformId: watcherPlatformId })).id;
       const cardId = (await fx.card({ name: "Test Leilao Cmd Wish E2E Card", rarityId, subcategoryId })).id;
 
-      const workflowID = `test-leilao-wish-e2e-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: watcherPlatformId, args: ['wish', String(cardId)], platform: 'telegram', workflowID });
       await run(workflowID, ctx, `wish ${cardId}`).then(h => h.getResult());
       expect(await AuctionsDB.isWatchingCard(watcherId, cardId)).toBe(true);
@@ -522,7 +519,7 @@ describe("/leilao", () => {
       const platformId = 'test-leilao-cmd-wish-active';
       const userId = (await fx.user({ displayName: "Test Leilao Cmd Wish Active", platform: 'telegram', platformId })).id;
 
-      const workflowID = `test-leilao-wish-active-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['wish', String(auction.cardId)], platform: 'telegram', workflowID });
       await run(workflowID, ctx, `wish ${auction.cardId}`).then(h => h.getResult());
 
@@ -543,7 +540,7 @@ describe("/leilao", () => {
       const platformId = 'test-leilao-cmd-wish-multiactive';
       const userId = (await fx.user({ displayName: "Test Leilao Cmd Wish MultiActive Watcher", platform: 'telegram', platformId })).id;
 
-      const workflowID = `test-leilao-wish-multiactive-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const ctx = fakeCtx({ name: 'leilao', authorId: platformId, args: ['wish', String(cardId)], platform: 'telegram', workflowID });
       await run(workflowID, ctx, `wish ${cardId}`).then(h => h.getResult());
 

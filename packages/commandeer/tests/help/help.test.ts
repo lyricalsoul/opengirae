@@ -1,11 +1,9 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, TestFixtures } from "@girae/tests";
+import { TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { eq } from "drizzle-orm";
 import { listCommands } from "../../loaders/commands";
-
-mockTelegram();
 
 // a static import deadlocks: the loader awaits this command, which imports the loader
 const { CATEGORIES, renderPage } = await import("../../commands/main/commands");

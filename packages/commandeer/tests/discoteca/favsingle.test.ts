@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures, anyRarityId } from "@girae/tests";
+import { sentMessages, fakeCtx, TestFixtures, anyRarityId } from "@girae/tests";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import { db } from "@girae/database/index";
 import { discotecaEntries, userDiscoteca } from "@girae/database/schemas/discoteca";
 import { userProfiles } from "@girae/database/schemas/users";
 import { eq } from "drizzle-orm";
 import FavSingleCommand from "../../commands/discoteca/favsingle";
-
-const mock = mockTelegram();
 
 describe("/favsingle", () => {
   const fx = new TestFixtures();
@@ -39,7 +37,7 @@ describe("/favsingle", () => {
     const ctx = fakeCtx({ name: 'favsingle', authorId, platform: 'telegram', args: [String(singleId)] });
     await FavSingleCommand.execute(ctx, { single: (await DiscotecaDB.getEntryWithDetails(singleId))! });
 
-    const msg = mock.sentMessages.at(-1) as any;
+    const msg = sentMessages.at(-1) as any;
     expect(msg.text).toContain("ainda não tem esse single");
 
     const profile = await db.select().from(userProfiles).where(eq(userProfiles.userId, userId)).limit(1).then(r => r[0]);
@@ -52,7 +50,7 @@ describe("/favsingle", () => {
     const ctx = fakeCtx({ name: 'favsingle', authorId, platform: 'telegram', args: [String(singleId)] });
     await FavSingleCommand.execute(ctx, { single: (await DiscotecaDB.getEntryWithDetails(singleId))! });
 
-    const msg = mock.sentMessages.at(-1) as any;
+    const msg = sentMessages.at(-1) as any;
     expect(msg.photo).toBe("https://example.com/favsingle-art.jpg");
 
     const profile = await db.select().from(userProfiles).where(eq(userProfiles.userId, userId)).limit(1).then(r => r[0]);

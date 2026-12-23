@@ -1,11 +1,9 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { trades } from "@girae/database/schemas/cards";
 import { eq } from "drizzle-orm";
 import HtrocaCommand from "../../commands/admin/htroca";
-
-mockTelegram();
 
 describe("/htroca shows a user's trade history stats", () => {
   const fx = new TestFixtures();
@@ -15,7 +13,6 @@ describe("/htroca shows a user's trade history stats", () => {
   const insertedTradeIds: number[] = [];
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     staffPlatformId = 'test-htroca-staff';

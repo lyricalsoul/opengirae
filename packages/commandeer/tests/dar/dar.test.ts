@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { userCards, subcategoryCompletionRewards } from "@girae/database/schemas/cards";
@@ -7,8 +7,6 @@ import { auditLogs } from "@girae/database/schemas/audit";
 import { eq, and } from "drizzle-orm";
 import { CardsDB } from "@girae/database/cards";
 import DarCommand from "../../commands/admin/dar";
-
-mockTelegram();
 
 describe("/dar grants coins, giros or cards to a target user", () => {
   const fx = new TestFixtures();
@@ -19,7 +17,6 @@ describe("/dar grants coins, giros or cards to a target user", () => {
 
   beforeAll(async () => {
     // /dar card emits cards:new via loaders/hooks.ts, same requirement as girarDrawFlow.test.ts.
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     staffId = (await fx.user({ displayName: "Test Dar Staff", platform: 'telegram', platformId: staffPlatformId })).id;

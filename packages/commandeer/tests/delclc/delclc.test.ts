@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { CardsDB } from "@girae/database/cards";
 import { db } from "@girae/database/index";
@@ -9,8 +9,6 @@ import { CARD_DISCARD_REWARDS } from "@girae/database/constants";
 import { eq, and } from "drizzle-orm";
 import DelClcCommand from "../../commands/cards/delclc";
 
-const { sentMessages } = mockTelegram();
-
 describe("/delclc discards every card a user owns in a collection for coins", () => {
   const fx = new TestFixtures();
   const userPlatformId = "test-delclc-user";
@@ -19,7 +17,6 @@ describe("/delclc discards every card a user owns in a collection for coins", ()
   let cardAId: number, cardBId: number, otherCardId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     userId = (await fx.user({ displayName: "Test DelClc User", platform: 'telegram', platformId: userPlatformId })).id;
@@ -58,7 +55,7 @@ describe("/delclc discards every card a user owns in a collection for coins", ()
   }
 
   async function runToConfirm(subcategoryArg: string) {
-    const workflowID = `test-delclc-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = runCtx([subcategoryArg], workflowID);
     const subcategory = await CardsDB.getSubcategory(parseInt(subcategoryArg, 10));
     const handle = await DBOS.startWorkflow(DelClcCommand, { workflowID }).execute(ctx, { subcategory: subcategory! });
@@ -100,7 +97,7 @@ describe("/delclc discards every card a user owns in a collection for coins", ()
   });
 
   test("owning nothing in the collection resolves without throwing and prompts no confirmation", async () => {
-    const workflowID = `test-delclc-empty-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = runCtx([String(emptySubcategoryId)], workflowID);
     const subcategory = await CardsDB.getSubcategory(emptySubcategoryId);
     const handle = await DBOS.startWorkflow(DelClcCommand, { workflowID }).execute(ctx, { subcategory: subcategory! });

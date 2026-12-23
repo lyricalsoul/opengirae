@@ -1,8 +1,6 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { fakeCtx, TestFixtures } from "@girae/tests";
 import CativeirosCommand, { renderPage } from "../../commands/cards/cativeiros";
-
-mockTelegram();
 
 describe("/cativeiros", () => {
   const fx = new TestFixtures();

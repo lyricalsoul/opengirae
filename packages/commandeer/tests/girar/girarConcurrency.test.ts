@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { categories } from "@girae/database/schemas/cards";
@@ -8,7 +8,6 @@ import { rawClient, commandQueue } from "@girae/common/queue";
 import { processCallback } from "@girae/common/inbound/callback";
 
 // Must run at module scope, not inside beforeAll - mock.module only affects imports that happen afterward.
-const { sentMessages } = mockTelegram();
 
 describe("girar concurrency (real workers, TOCTOU coverage)", () => {
   const fx = new TestFixtures();
@@ -107,7 +106,7 @@ describe("girar concurrency (real workers, TOCTOU coverage)", () => {
 
     const before = await db.select({ usedDraws: users.usedDraws }).from(users).where(eq(users.id, userId)).then(r => r[0]!.usedDraws);
 
-    await processCallback(callbackData!, telegramId, `test-click-${Date.now()}`, 'telegram', chatId(), 'resent-msg-id');
+    await processCallback(callbackData!, telegramId, `test-click-${Date.now()}`, 'telegram', chatId(), resent.id);
 
     // proves the click reached the real, still-running workflow, not a dead/expired one.
     const subcategoryPrompts = () => sentMessages

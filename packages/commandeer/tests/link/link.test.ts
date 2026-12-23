@@ -1,8 +1,6 @@
 import { test, expect, describe } from "bun:test";
-import { mockTelegram, fakeCtx } from "@girae/tests";
+import { fakeCtx } from "@girae/tests";
 import { isPrivateLinkChat } from "../../commands/main/link";
-
-mockTelegram();
 
 describe("/link chat privacy", () => {
   test("telegram groups are refused, DMs and discord are allowed", () => {

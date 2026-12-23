@@ -38,20 +38,23 @@ one. Reach for it to try a command by hand without a Telegram bot. Nothing it
 sends reaches Telegram or Discord, but **commands really run on your local
 database**.
 
-It lives in `packages/tests/playground/` and is one process running the real
-`commandeer` and `answerer` code:
+It lives in `packages/tests/playground/` (`index.ts` the server, `page.html`
+the page) and is one process running the real `commandeer` and `answerer`
+code on the same engine as the test suite, `packages/tests/engine/`:
 
 - `env.ts` refuses to start unless Postgres and Redis are on localhost, and
   gives the process its own queue suffix, DBOS system database
-  (`..._playground`), fake bot tokens and a temp folder in place of S3.
+  (`..._playground` or `..._test`) and fake bot tokens.
+- `files.ts` stands in for the S3 bucket with a temp folder.
 - `telegram.ts` replaces the one function every `TelegramClient` sends
   through, and rejects what Telegram rejects (text over 4096 characters,
   buttons over 64 bytes, unknown tags, edits that change nothing). A new
   Telegram method used by the bot has to be added to `METHODS` there.
 - `trace.ts` records timings by wrapping `registerTransaction`,
   `DBOS.startWorkflow`, `Queue.add` and the workers' processors from outside.
-  Nothing in the bot knows about it, so load order matters: queries only show
-  up if `traceQueries` runs before the `*DB` classes are imported.
+  Only the playground turns it on. Nothing in the bot knows about it, so load
+  order matters: queries only show up if `traceQueries` runs before the `*DB`
+  classes are imported.
 
 It does not run the cron jobs, Discord formatting or anything
 `telegram-inbound` does before queueing (mention stripping, topics, avatars).
@@ -198,7 +201,7 @@ later ends up referencing it) is the most common cause.
 ## When a test involving `reply()`/BullMQ feels flaky
 
 See `03-commands.md`'s testing section — the short version: don't assert on
-`mockTelegram()`'s captured message content immediately after a command's
+`sentMessages` immediately after a command's
 `execute()` promise resolves (the real queue round-trip can lag), and never
 `mock.module()` a shared module like `@girae/common/dbos/messaging` without
 accounting for `bun test`'s single shared module registry across every file

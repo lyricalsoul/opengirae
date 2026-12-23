@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll, beforeEach } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { VanitiesDB, REFUND_WINDOW_MS } from "@girae/database/vanities";
 import { db } from "@girae/database/index";
@@ -9,8 +9,6 @@ import { auditLogs } from "@girae/database/schemas/audit";
 import { eq } from "drizzle-orm";
 import ReembolsarCommand from "../../commands/vanity/reembolsar";
 
-mockTelegram();
-
 describe("/reembolsar refunds a store purchase made within the last 1h", () => {
   const fx = new TestFixtures();
   const authorPlatformId = "test-reembolsar-author";
@@ -18,7 +16,6 @@ describe("/reembolsar refunds a store purchase made within the last 1h", () => {
   let itemId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     userId = (await fx.user({ displayName: "Test Reembolsar", platform: 'telegram', platformId: authorPlatformId })).id;
@@ -39,7 +36,7 @@ describe("/reembolsar refunds a store purchase made within the last 1h", () => {
   }
 
   async function runToConfirm(itemIdArg?: number) {
-    const workflowID = `test-reembolsar-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = runCtx(itemIdArg !== undefined ? [String(itemIdArg)] : [], workflowID);
     const handle = await DBOS.startWorkflow(ReembolsarCommand, { workflowID }).execute(ctx, { itemId: itemIdArg });
     await awaitRecv(workflowID)

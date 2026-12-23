@@ -9,7 +9,6 @@ import { cancelStrandedWorkflows, deleteOldDbosRecords } from "../../services/db
 describe("what a deploy leaves behind", () => {
   const sys = new Pool({ connectionString: process.env.DBOS_SYSTEM_DATABASE_URL });
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
   });
   afterAll(() => sys.end());

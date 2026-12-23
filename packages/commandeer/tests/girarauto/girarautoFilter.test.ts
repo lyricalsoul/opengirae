@@ -1,12 +1,10 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { fakeCtx, TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { categories, userCards, cardDrawHistory } from "@girae/database/schemas/cards";
 import { eq } from "drizzle-orm";
 import GirarAutoCommand from "../../commands/cards/girarauto";
-
-mockTelegram();
 
 // /girarauto <qtd> <categoria> focus mode must work standalone (no /quero favorites needed).
 describe("/girarauto category filter", () => {

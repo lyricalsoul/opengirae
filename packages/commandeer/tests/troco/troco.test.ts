@@ -1,21 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { sentMessages, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { userCards } from "@girae/database/schemas/cards";
 import { eq } from "drizzle-orm";
 import { CardsDB } from "@girae/database/cards";
 import { UsersDB } from "@girae/database/users";
 import TrocoCommand, { renderPage } from "../../commands/cards/troco";
-
-const { sentMessages } = mockTelegram();
-
-async function waitForSentMessage(minLength: number, timeoutMs = 5000): Promise<void> {
-  const startTime = Date.now();
-  while (sentMessages.length < minLength) {
-    if (Date.now() - startTime > timeoutMs) throw new Error(`Timeout waiting for sentMessages.length >= ${minLength}`);
-    await new Promise(resolve => setTimeout(resolve, 25));
-  }
-}
 
 describe("/troco marks one or several cards as tradable", () => {
   const fx = new TestFixtures();
@@ -73,7 +63,7 @@ describe("/troco marks one or several cards as tradable", () => {
   test("no args shows the tradable-cards list instead of the usage message", async () => {
     const startIndex = sentMessages.length;
     await TrocoCommand.execute(ctxFor([]), {});
-    await waitForSentMessage(startIndex + 1);
+    await waitFor(() => sentMessages.length >= startIndex + 1);
 
     const msg = sentMessages[sentMessages.length - 1]!;
     const content = msg.text ?? msg.content ?? "";

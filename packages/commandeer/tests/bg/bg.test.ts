@@ -1,10 +1,8 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, lastReply } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, lastReply } from "@girae/tests";
 import { EconomyDB } from "@girae/database/economy";
 import { VanitiesDB } from "@girae/database/vanities";
 import BackgroundCommand from "../../commands/vanity/bg";
-
-const { sentMessages } = mockTelegram();
 
 describe("/bg shows the inflation-adjusted price for a single item", () => {
   const fx = new TestFixtures();
@@ -13,7 +11,6 @@ describe("/bg shows the inflation-adjusted price for a single item", () => {
   const authorId = 'test-bg-author';
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     originalInflationRate = await EconomyDB.getInflationRate();

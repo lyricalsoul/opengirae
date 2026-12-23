@@ -1,6 +1,6 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
 import { DBOS } from "@dbos-inc/dbos-sdk";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, StandInWorkflow, awaitRecv, waitFor } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures, StandInWorkflow, awaitRecv, waitFor } from "@girae/tests";
 import { rawClient } from "@girae/common/queue";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
@@ -13,7 +13,6 @@ import { executeCommand } from "../../services/commands";
 import { cardTrade } from "../../services/trade/kinds";
 import { claimGirar } from "../../services/gacha/girarClaim";
 
-mockTelegram();
 process.env.DITTO_URL = '';
 
 describe("workflow event handling", () => {
@@ -23,7 +22,6 @@ describe("workflow event handling", () => {
   let aId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
     aId = (await fx.user({ displayName: "Events A", platformId: a })).id;
     await fx.user({ displayName: "Events B", platformId: b });

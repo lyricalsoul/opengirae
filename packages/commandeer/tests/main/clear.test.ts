@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { CardsDB } from "@girae/database/cards";
 import { db } from "@girae/database/index";
 import { cardCustomizationSubmissions } from "@girae/database/schemas/cards";
 import { eq } from "drizzle-orm";
 import ClearCommand from "../../commands/main/clear";
-
-const { sentMessages } = mockTelegram();
 
 describe("/clear cativeiro upload cancellation", () => {
   const fx = new TestFixtures();
@@ -16,7 +14,6 @@ describe("/clear cativeiro upload cancellation", () => {
   let rarityId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
     authorId = `test-clear-cativeiro-${Date.now()}`;
     userId = (await fx.user({ displayName: "Test Clear Cativeiro", platform: 'telegram', platformId: authorId })).id;
@@ -35,7 +32,7 @@ describe("/clear cativeiro upload cancellation", () => {
   }
 
   test("no pending anything: says so", async () => {
-    const workflowID = `test-clear-none-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = fakeCtx({ name: 'clear', authorId: `test-clear-empty-${Date.now()}`, platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(ClearCommand, { workflowID }).execute(ctx);
     await handle.getResult();
@@ -47,7 +44,7 @@ describe("/clear cativeiro upload cancellation", () => {
   test("declining the confirmation keeps the submission pending", async () => {
     const submission = await createPendingSubmission();
 
-    const workflowID = `test-clear-decline-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = fakeCtx({ name: 'clear', authorId, platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(ClearCommand, { workflowID }).execute(ctx);
 
@@ -64,7 +61,7 @@ describe("/clear cativeiro upload cancellation", () => {
   test("confirming the cancellation marks the submission cancelled and notifies the review channel", async () => {
     const submission = await createPendingSubmission();
 
-    const workflowID = `test-clear-confirm-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = fakeCtx({ name: 'clear', authorId, platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(ClearCommand, { workflowID }).execute(ctx);
 

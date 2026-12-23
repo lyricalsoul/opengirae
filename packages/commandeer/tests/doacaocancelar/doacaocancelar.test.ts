@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { AuditDB } from "@girae/database/audit";
 import { db } from "@girae/database/index";
@@ -8,8 +8,6 @@ import { auditLogs } from "@girae/database/schemas/audit";
 import { eq, and, inArray } from "drizzle-orm";
 import DoacaoCancelarCommand from "../../commands/admin/doacaocancelar";
 
-mockTelegram();
-
 describe("/doacaocancelar reverts a donation and notifies the donor of what they got back", () => {
   const fx = new TestFixtures();
   const staffPlatformId = "test-doacaocancelar-staff";
@@ -17,7 +15,6 @@ describe("/doacaocancelar reverts a donation and notifies the donor of what they
   let cardId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     staffId = (await fx.user({ displayName: "Test Doacaocancelar Staff", platform: 'telegram', platformId: staffPlatformId })).id;
@@ -41,7 +38,7 @@ describe("/doacaocancelar reverts a donation and notifies the donor of what they
     const logRow = await AuditDB.log(donorId, "card.doar", { recipientUserId: recipientId, cards: [{ cardId, count: 1 }] });
     const auditLogId = logRow!.id;
 
-    const workflowID = `test-doacaocancelar-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = fakeCtx({ name: 'doacaocancelar', authorId: staffPlatformId, args: [String(auditLogId)], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(DoacaoCancelarCommand, { workflowID }).execute(ctx, { auditLogId });
 

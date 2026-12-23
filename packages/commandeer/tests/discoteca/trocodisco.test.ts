@@ -1,12 +1,10 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { fakeCtx, TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { userDiscoteca } from "@girae/database/schemas/discoteca";
 import { eq, and, inArray } from "drizzle-orm";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import TrocoDiscoCommand from "../../commands/discoteca/trocodisco";
-
-mockTelegram();
 
 describe("/trocodisco marks one or several discoteca entries as tradable", () => {
   const fx = new TestFixtures();

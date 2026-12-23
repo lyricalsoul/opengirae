@@ -1,20 +1,10 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users, userProfiles } from "@girae/database/schemas/users";
 import { userCards } from "@girae/database/schemas/cards";
 import { eq } from "drizzle-orm";
 import RankCommand from "../../commands/users/rank";
-
-const { sentMessages } = mockTelegram();
-
-async function waitForSentMessage(minLength: number, timeoutMs = 5000): Promise<void> {
-  const startTime = Date.now();
-  while (sentMessages.length < minLength) {
-    if (Date.now() - startTime > timeoutMs) throw new Error(`Timeout waiting for sentMessages.length >= ${minLength}`);
-    await new Promise(resolve => setTimeout(resolve, 25));
-  }
-}
 
 describe("/rank", () => {
   const fx = new TestFixtures();
@@ -105,7 +95,7 @@ describe("/rank", () => {
     const startIndex = sentMessages.length;
     const ctx = fakeCtx({ name: "rank", authorId: highPlatformId, platform: "telegram", chatId: "chat-1" });
     await RankCommand.rep(ctx);
-    await waitForSentMessage(startIndex + 1);
+    await waitFor(() => sentMessages.length >= startIndex + 1);
 
     const msg = sentMessages[sentMessages.length - 1]!;
     const content = msg.text ?? msg.content ?? "";

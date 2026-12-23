@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { CardsDB } from "@girae/database/cards";
 import { db } from "@girae/database/index";
@@ -7,8 +7,6 @@ import { userCards, trades } from "@girae/database/schemas/cards";
 import { auditLogs } from "@girae/database/schemas/audit";
 import { eq, and, or } from "drizzle-orm";
 import DoarCommand from "../../commands/cards/doar";
-
-const { sentMessages } = mockTelegram();
 
 describe("/doar (and its alias /micar) donate cards as a one-sided trade", () => {
   const fx = new TestFixtures();
@@ -18,7 +16,6 @@ describe("/doar (and its alias /micar) donate cards as a one-sided trade", () =>
   let cardAId: number, cardBId: number, cardCId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     donorId = (await fx.user({ displayName: "Test Doar Donor", platform: 'telegram', platformId: donorPlatformId })).id;
@@ -49,7 +46,7 @@ describe("/doar (and its alias /micar) donate cards as a one-sided trade", () =>
   }
 
   async function runToConfirm(args: string[], targetPlatformId = recipientPlatformId) {
-    const workflowID = `test-doar-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = runCtx(args, workflowID);
     const handle = await DBOS.startWorkflow(DoarCommand, { workflowID }).execute(ctx, { target: targetPlatformId, cardsRaw: args.join(' ') });
     await awaitRecv(workflowID)
@@ -129,7 +126,7 @@ describe("/doar (and its alias /micar) donate cards as a one-sided trade", () =>
     await fx.ownCard(bulkDonorId, cardAId, 4);
     await fx.ownCard(bulkDonorId, cardBId, 2);
 
-    const workflowID = `test-doar-star-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = fakeCtx({ name: 'doar', authorId: bulkDonorPlatformId, args: ['*'], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(DoarCommand, { workflowID }).execute(ctx, { target: recipientPlatformId, cardsRaw: '*' });
     await DBOS.send(workflowID, { value: true }, 'doar:confirm');

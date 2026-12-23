@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, TestFixtures, waitFor } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, TestFixtures, waitFor } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { auctionWatchNotifications, auctionWatches, auctions, userCards } from "@girae/database/schemas/cards";
 import { eq } from "drizzle-orm";
 import { CardsDB } from "@girae/database/cards";
 import { AuctionsDB } from "@girae/database/auctions";
 import { sendAuctionWatchNotifications, drainAuctionOutboxes } from "../../services/auctions/notifications";
-
-const { sentMessages } = mockTelegram();
 
 describe("auction outboxes", () => {
   const fx = new TestFixtures();

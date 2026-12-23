@@ -1,8 +1,6 @@
 import { test, expect, describe, beforeAll } from "bun:test";
-import { mockTelegram } from "@girae/tests";
+import { sentMessages } from "@girae/tests";
 import CollectionCompletionNotifyHook from "../../hooks/collectionCompletionNotify";
-
-const mock = mockTelegram();
 
 // Purely reactive - no DB fixtures needed, the hook only reads event.completedSubcategories.
 describe("CollectionCompletionNotifyHook.onCardsNew", () => {
@@ -27,7 +25,7 @@ describe("CollectionCompletionNotifyHook.onCardsNew", () => {
     const event = { ...baseEvent(), completedSubcategories: [{ subcategoryId: 1, subcategoryName: "Barbie", coinsAwarded: 1875 }] };
     await CollectionCompletionNotifyHook.onCardsNew(event);
 
-    const dm = mock.sentMessages.find((m: any) => m.chatId === event.telegramId);
+    const dm = sentMessages.find((m: any) => m.chatId === event.telegramId);
     expect(dm?.text).toContain("🎉 Parabéns! Você completou a coleção <strong>Barbie</strong> e recebeu <strong>1875</strong> moedas.");
   });
 
@@ -41,7 +39,7 @@ describe("CollectionCompletionNotifyHook.onCardsNew", () => {
     };
     await CollectionCompletionNotifyHook.onCardsNew(event);
 
-    const dms = mock.sentMessages.filter((m: any) => m.chatId === event.telegramId);
+    const dms = sentMessages.filter((m: any) => m.chatId === event.telegramId);
     expect(dms.some((m: any) => m.text?.includes("<strong>Barbie</strong>"))).toBe(true);
     expect(dms.some((m: any) => m.text?.includes("<strong>NEXZ</strong>"))).toBe(true);
   });

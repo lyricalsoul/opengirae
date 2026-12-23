@@ -1,37 +1,24 @@
-import { mkdirSync } from 'node:fs'
-import { basename, join, relative } from 'node:path'
-import { tmpdir } from 'node:os'
-import { playgroundEnv } from './env'
-import { addEvent, captureLog, events, flows, log, onChange, queries, record, resumeFlow, traceCommands, traceQueries, traceQueues, traceWorker, traceWorkflows, within, now } from './trace'
+import { join, relative } from 'node:path'
+import { isolatedEnv } from '../engine/env'
+import { handleFiles, saveFile } from '../engine/files'
+import { bootstrapCommandeerWorkers } from '../bootstrapWorkers'
+import { addEvent, captureLog, events, flows, log, onChange, queries, record, resumeFlow, traceCommands, traceQueries, traceQueues, traceWorker, traceWorkflows, within, now } from '../engine/trace'
 
 const port = Number(process.env.PLAYGROUND_PORT ?? 4500)
 const dittoUrl = process.env.DITTO_URL
 try {
-  Object.assign(process.env, playgroundEnv(process.env, port))
+  Object.assign(process.env, isolatedEnv(process.env, `playground-${port}`, port))
 } catch (e: any) {
   console.error(e.message)
   process.exit(1)
 }
 captureLog()
 
-const FILES = join(tmpdir(), 'girae-playground')
-mkdirSync(FILES, { recursive: true })
-
 const GROUP = '-1000000000001'
 let ready = false
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 const refuse = (message: string, status = 400) => json({ error: message }, status)
-
-async function saveFile(name: string, req: Request) {
-  await Bun.write(join(FILES, basename(name)), await req.arrayBuffer())
-}
-
-function serveFile(name: string) {
-  const file = Bun.file(join(FILES, basename(name)))
-  const type = /^(image\/(png|jpeg|webp|gif)|video\/|audio\/)/.test(file.type) ? file.type : 'application/octet-stream'
-  return new Response(file, { headers: { 'content-type': type, 'x-content-type-options': 'nosniff' } })
-}
 
 // takes the port before touching the queues, so a second copy stops here
 const server = Bun.serve({
@@ -45,11 +32,7 @@ const server = Bun.serve({
     if (!['localhost', '127.0.0.1'].includes(url.hostname) || (origin && origin !== url.origin)) return refuse('not allowed', 403)
 
     const path = url.pathname
-    if (path.startsWith('/s3/files/')) {
-      if (req.method !== 'PUT') return serveFile(path)
-      await saveFile(path, req)
-      return new Response(null, { headers: { etag: '"playground"' } })
-    }
+    if (path.startsWith('/s3/')) return handleFiles(req)
     if (path === '/') return new Response(Bun.file(join(import.meta.dir, 'page.html')))
     if (!ready) return refuse('still starting', 503)
     try {
@@ -60,7 +43,7 @@ const server = Bun.serve({
   },
 })
 
-const { installTelegram, messages, clicks, addMessage } = await import('./telegram')
+const { installTelegram, messages, clicks, addMessage } = await import('../engine/telegram')
 installTelegram()
 
 const { db, dataSource } = await import('@girae/database/index')
@@ -73,10 +56,8 @@ const QUEUES = { commands: commandQueue, responses: responseQueue, resume: resum
 await Promise.all(Object.values(QUEUES).map(q => q.obliterate({ force: true })))
 traceQueues(Object.values(QUEUES))
 
+const workers = await bootstrapCommandeerWorkers('openGIRAÊ-playground')
 const { DBOS } = await import('@girae/common/dbos')
-await import('@girae/commandeer/services')
-await import('@girae/commandeer/loaders/hooks')
-await import('@girae/database/storefront')
 const { listCommands, findCommand } = await import('@girae/commandeer/loaders/commands')
 const { STAFF_GROUP_CHAT_ID } = await import('@girae/commandeer/services/guards')
 const { processCommand } = await import('@girae/common/inbound/handler')
@@ -86,14 +67,9 @@ const { commitShortSha } = await import('@girae/common/version')
 const { sql, eq, or, and, ilike } = await import('drizzle-orm')
 const { users, linkedAccounts } = await import('@girae/database/schemas/users')
 
-DBOS.setConfig({ name: 'openGIRAÊ-playground', systemDatabaseUrl: process.env.DBOS_SYSTEM_DATABASE_URL!, systemDatabasePoolSize: 5 })
-await DBOS.launch()
 // the messages these were waiting on are gone with the last run
 const stale = await DBOS.listWorkflows({ status: 'PENDING', executorId: DBOS.executorID, loadInput: false, loadOutput: false })
 if (stale.length) await DBOS.cancelWorkflows(stale.map(w => w.workflowID))
-
-const workers = await import('@girae/commandeer/worker')
-const { worker: responseWorker } = await import('@girae/answerer/index')
 
 traceCommands(listCommands())
 traceWorkflows(DBOS)
@@ -111,7 +87,7 @@ traceWorker(workers.resumeWorker, 'resume', (event, data) => {
   resumeFlow(event, data.workflowID)
   record(event, { what: 'Resumed workflow', detail: data.eventName, start: now(), ms: 0 })
 })
-traceWorker(responseWorker, 'responses')
+traceWorker(workers.responseWorker, 'responses')
 
 const files = new Map<unknown, string>()
 const commandsDir = join(import.meta.dir, '../../commandeer/commands')
@@ -247,7 +223,7 @@ async function system() {
     Bun.file(join(import.meta.dir, '../../../drizzle/meta/_journal.json')).json(),
     getDittoMetadata(),
   ])
-  const allWorkers: Record<string, any> = { commands: workers.commandWorker, pages: workers.pageWorker, quickviews: workers.quickViewWorker, resume: workers.resumeWorker, uploads: workers.uploadWorker, responses: responseWorker }
+  const allWorkers: Record<string, any> = { commands: workers.commandWorker, pages: workers.pageWorker, quickviews: workers.quickViewWorker, resume: workers.resumeWorker, uploads: workers.uploadWorker, responses: workers.responseWorker }
   return {
     commandeer: {
       uptime: Math.floor(process.uptime()), pid: process.pid, commit: commitShortSha, commands: listCommands().length, log,
@@ -269,8 +245,8 @@ async function upload(req: Request) {
   const ext = type.match(/^(?:image|video)\/([a-z0-9]+)$/)?.[1]
   if (!ext) return refuse('Only images and videos can be attached')
   const name = `${Bun.randomUUIDv7()}.${ext}`
-  await saveFile(name, req)
-  return json({ url: `${process.env.S3_PUBLIC_URL}/${name}`, kind: type.startsWith('video') ? 'video' : 'photo', size: Bun.file(join(FILES, name)).size })
+  const size = await saveFile(name, req)
+  return json({ url: `${process.env.S3_PUBLIC_URL}/${name}`, kind: type.startsWith('video') ? 'video' : 'photo', size })
 }
 
 const api = {

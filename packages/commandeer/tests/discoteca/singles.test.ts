@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, anyRarityId, lastReply, waitFor } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, anyRarityId, lastReply, waitFor } from "@girae/tests";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import { CardsDB } from "@girae/database/cards";
 import { EconomyDB } from "@girae/database/economy";
@@ -14,15 +14,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import SinglesCommand from "../../commands/discoteca/singles";
 
-const { sentMessages } = mockTelegram();
-
 describe("/singles", () => {
   const fx = new TestFixtures();
   let userPlatformId: string;
   let userId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
     userPlatformId = `test-singles-user-${Date.now()}`;
     userId = (await fx.user({ displayName: "Test Singles User", platform: 'telegram', platformId: userPlatformId })).id;

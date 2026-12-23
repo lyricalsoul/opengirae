@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { UsersDB } from "@girae/database/users";
 import { EconomyDB } from "@girae/database/economy";
 import { eq } from "drizzle-orm";
 import DailyCommand from "../../commands/main/daily";
-
-mockTelegram();
 
 describe("/daily scales its reward by incomeInflationRate", () => {
   const fx = new TestFixtures();
@@ -16,7 +14,6 @@ describe("/daily scales its reward by incomeInflationRate", () => {
   const authorId = 'test-daily-author';
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     originalIncomeInflationRate = await EconomyDB.getIncomeInflationRate();

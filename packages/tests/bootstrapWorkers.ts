@@ -1,19 +1,20 @@
 import { DBOS } from "@girae/common/dbos"
 
-// Starts real commandeer+answerer workers; every DBOS step must be imported before DBOS.launch() or it throws.
-export async function bootstrapCommandeerWorkers(): Promise<void> {
+// Starts the real commandeer and answerer workers, for tests and the playground; every DBOS step must be imported before DBOS.launch() or it throws.
+export async function bootstrapCommandeerWorkers(name = 'openGIRAÊ-test') {
   if (!DBOS.isInitialized()) {
     await import("@girae/commandeer/services")
     // only cron and the website use it, so nothing above loads it
     await import("@girae/database/storefront")
     DBOS.setConfig({
-      name: 'openGIRAÊ-test',
+      name,
       systemDatabaseUrl: process.env.DBOS_SYSTEM_DATABASE_URL!,
       systemDatabasePoolSize: 5,
     })
     await DBOS.launch()
   }
 
-  await import("@girae/commandeer/worker")
-  await import("@girae/answerer/index")
+  const commandeer = await import("@girae/commandeer/worker")
+  const answerer = await import("@girae/answerer/index")
+  return { ...commandeer, responseWorker: answerer.worker }
 }

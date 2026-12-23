@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { sentMessages, fakeCtx, TestFixtures } from "@girae/tests";
 import { CardsDB } from "@girae/database/cards";
 import { db } from "@girae/database/index";
 import { subcategoryCompletionRewards, userCards } from "@girae/database/schemas/cards";
 import { eq, and } from "drizzle-orm";
 import CollectionCommand from "../../commands/cards/clc";
 import CollectionImageCommand from "../../commands/cards/clcimg";
-
-const mock = mockTelegram();
 
 describe("/clc and /clcimg completion backfill", () => {
   const fx = new TestFixtures();
@@ -17,7 +15,7 @@ describe("/clc and /clcimg completion backfill", () => {
 
   beforeAll(async () => {
     await import("@girae/answerer/index");
-    authorId = `test-clc-backfill-${Bun.randomUUIDv7()}`;
+    authorId = `test-clc-${Date.now()}`;
     userId = (await fx.user({ displayName: "Test Clc Backfill", platform: 'telegram', platformId: authorId })).id;
     categoryId = (await fx.category({ name: "Test Clc Backfill Category" })).id;
     // registered after fx.user()'s cleanup, so it runs first (LIFO) - avoids an FK violation on delete.
@@ -46,7 +44,7 @@ describe("/clc and /clcimg completion backfill", () => {
       .where(and(eq(subcategoryCompletionRewards.userId, userId), eq(subcategoryCompletionRewards.subcategoryId, subcategory.id)));
     expect(claim).toHaveLength(1);
 
-    const dm = mock.sentMessages.find((m: any) => m.chatId === authorId && m.text?.includes(subcategory.name));
+    const dm = sentMessages.find((m: any) => m.chatId === authorId && m.text?.includes(subcategory.name));
     expect(dm?.text).toContain("🎉 Parabéns! Você completou a coleção");
   });
 

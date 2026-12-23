@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { auditLogs } from "@girae/database/schemas/audit";
 import { eq } from "drizzle-orm";
 import PixCommand from "../../commands/main/pix";
-
-mockTelegram();
 
 describe("/pix transfers coins directly between users, without touching the treasury", () => {
   const fx = new TestFixtures();
@@ -16,7 +14,6 @@ describe("/pix transfers coins directly between users, without touching the trea
   let senderId: number, recipientId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     senderId = (await fx.user({ displayName: "Test Pix Sender", platform: 'telegram', platformId: senderPlatformId })).id;
@@ -43,7 +40,7 @@ describe("/pix transfers coins directly between users, without touching the trea
   }
 
   async function runToConfirm(target: string, amountRaw: string) {
-    const workflowID = `test-pix-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = runCtx([target, amountRaw], workflowID);
     const handle = await DBOS.startWorkflow(PixCommand, { workflowID }).execute(ctx, { target, amountRaw });
     await awaitRecv(workflowID)

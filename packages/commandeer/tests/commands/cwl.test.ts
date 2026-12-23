@@ -1,10 +1,8 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { TestFixtures, fakeCtx, mockTelegram, bootstrapCommandeerWorkers } from "@girae/tests";
+import { TestFixtures, fakeCtx, bootstrapCommandeerWorkers } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { CardsDB } from "@girae/database/cards";
 import ClearWishlistCommand from "../../commands/cards/cwl";
-
-mockTelegram();
 
 describe("/cwl", () => {
   const fx = new TestFixtures();
@@ -43,7 +41,7 @@ describe("/cwl", () => {
     await CardsDB.addToWishlist(userId, cardAId);
     await CardsDB.addToWishlist(userId, cardBId);
 
-    const workflowID = `test-cwl-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = fakeCtx({ name: 'cwl', authorId: platformId, platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(ClearWishlistCommand, { workflowID }).execute(ctx, { cardsRaw: undefined });
     await DBOS.send(workflowID, { value: true }, 'cwl:confirm');
@@ -56,7 +54,7 @@ describe("/cwl", () => {
   test("no args, cancelled: leaves the wishlist untouched", async () => {
     await CardsDB.addToWishlist(userId, cardAId);
 
-    const workflowID = `test-cwl-cancel-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = fakeCtx({ name: 'cwl', authorId: platformId, platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(ClearWishlistCommand, { workflowID }).execute(ctx, { cardsRaw: undefined });
     await DBOS.send(workflowID, { value: false }, 'cwl:confirm');

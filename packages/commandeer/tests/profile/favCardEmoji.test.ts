@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { sentMessages, fakeCtx, TestFixtures } from "@girae/tests";
 import { CardsDB } from "@girae/database/cards";
 import { UsersDB } from "@girae/database/users";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { eq } from "drizzle-orm";
 import ProfileCommand from "../../commands/users/profile";
-
-const mock = mockTelegram();
 
 // Regression: buildProfileData's Ditto image already preferred the /emojicard custom emoji
 // over the card's rarity emoji, but the caption text below the photo kept using the plain
@@ -36,7 +34,7 @@ describe("/perfil favorite card caption emoji", () => {
     const ctx = fakeCtx({ name: 'perfil', authorId, platform: 'telegram' });
     await ProfileCommand.execute(ctx, {});
 
-    const msg = mock.sentMessages.at(-1) as any;
+    const msg = sentMessages.at(-1) as any;
     expect(msg.caption).toContain(`🥈 <code>${cardId}</code>. <strong>Test Perfil FavEmoji Card</strong>`);
   });
 
@@ -46,7 +44,7 @@ describe("/perfil favorite card caption emoji", () => {
     const ctx = fakeCtx({ name: 'perfil', authorId, platform: 'telegram' });
     await ProfileCommand.execute(ctx, {});
 
-    const msg = mock.sentMessages.at(-1) as any;
+    const msg = sentMessages.at(-1) as any;
     expect(msg.caption).toContain(`💎 <code>${cardId}</code>. <strong>Test Perfil FavEmoji Card</strong>`);
     expect(msg.caption).not.toContain(`🥈 <code>${cardId}</code>`);
   });

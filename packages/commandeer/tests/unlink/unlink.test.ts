@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { db } from "@girae/database/index";
 import { users, userProfiles, linkedAccounts } from "@girae/database/schemas/users";
@@ -9,8 +9,6 @@ import { auditLogs } from "@girae/database/schemas/audit";
 import { eq, inArray } from "drizzle-orm";
 import { UsersDB } from "@girae/database/users";
 import UnlinkCommand from "../../commands/admin/unlink";
-
-mockTelegram();
 
 const STAFF_GROUP_CHAT_ID = '-1004377125716';
 
@@ -33,7 +31,6 @@ describe("/unlink undoes a target's most recent /link", () => {
   let newSecondaryId: number | undefined;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     staffId = (await fx.user({ displayName: "Test Unlink Cmd Staff", platform: 'telegram', platformId: staffPlatformId })).id;
@@ -103,7 +100,6 @@ describe("/unlink 'antes da atualização' hands everything to the mentioned acc
   let newIdsToClean: number[] = [];
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     staffId = (await fx.user({ displayName: "Test Unlink Before Staff", platform: 'telegram', platformId: staffPlatformId })).id;

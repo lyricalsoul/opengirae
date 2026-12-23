@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { fakeCtx, TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { userCards, subcategoryCompletionRewards } from "@girae/database/schemas/cards";
@@ -8,8 +8,6 @@ import { eq, and } from "drizzle-orm";
 import { CardsDB } from "@girae/database/cards";
 import { EconomyDB } from "@girae/database/economy";
 import TirarCommand from "../../commands/admin/tirar";
-
-mockTelegram();
 
 describe("/tirar confiscates coins, giros or cards from a target user", () => {
   const fx = new TestFixtures();

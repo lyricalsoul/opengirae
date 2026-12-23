@@ -1,12 +1,10 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { userProfiles } from "@girae/database/schemas/users";
 import { UsersDB } from "@girae/database/users";
 import { eq } from "drizzle-orm";
 import RepCommand from "../../commands/users/rep";
-
-mockTelegram();
 
 describe("/rep gives reputation once per day, never to yourself", () => {
   const fx = new TestFixtures();
@@ -16,7 +14,6 @@ describe("/rep gives reputation once per day, never to yourself", () => {
   const targetPlatformId = 'test-rep-target';
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     giverId = (await fx.user({ displayName: "Test Rep Giver", platformId: giverPlatformId })).id;

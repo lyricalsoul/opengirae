@@ -1,12 +1,10 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, anyRarityId, lastReply } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, anyRarityId, lastReply } from "@girae/tests";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import { db } from "@girae/database/index";
 import { discotecaEntries, userDiscoteca } from "@girae/database/schemas/discoteca";
 import { and, eq } from "drizzle-orm";
 import DiscoCommand, { resolveEntryMedia } from "../../commands/discoteca/disco";
-
-const { sentMessages } = mockTelegram();
 
 describe("/disco", () => {
   const fx = new TestFixtures();
@@ -14,7 +12,6 @@ describe("/disco", () => {
   let userId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
     userPlatformId = `test-disco-user-${Date.now()}`;
     userId = (await fx.user({ displayName: "Test Disco User", platform: 'telegram', platformId: userPlatformId })).id;

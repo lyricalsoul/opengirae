@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { CardsDB } from "@girae/database/cards";
 import { db } from "@girae/database/index";
@@ -7,8 +7,6 @@ import { userCards, trades } from "@girae/database/schemas/cards";
 import { auditLogs } from "@girae/database/schemas/audit";
 import { eq, and, or } from "drizzle-orm";
 import DoarClcCommand from "../../commands/cards/doarclc";
-
-const { sentMessages } = mockTelegram();
 
 describe("/doarclc donates every card a user owns in a collection as a one-sided trade", () => {
   const fx = new TestFixtures();
@@ -19,7 +17,6 @@ describe("/doarclc donates every card a user owns in a collection as a one-sided
   let cardAId: number, cardBId: number, otherCardId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     donorId = (await fx.user({ displayName: "Test DoarClc Donor", platform: 'telegram', platformId: donorPlatformId })).id;
@@ -54,7 +51,7 @@ describe("/doarclc donates every card a user owns in a collection as a one-sided
   }
 
   async function runToConfirm(subcategoryArg: string) {
-    const workflowID = `test-doarclc-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = runCtx([recipientPlatformId, subcategoryArg], workflowID);
     const subcategory = await CardsDB.getSubcategory(parseInt(subcategoryArg, 10));
     const handle = await DBOS.startWorkflow(DoarClcCommand, { workflowID }).execute(ctx, { target: recipientPlatformId, subcategory: subcategory! });
@@ -96,7 +93,7 @@ describe("/doarclc donates every card a user owns in a collection as a one-sided
 
   test("owning nothing in the collection resolves without throwing and prompts no confirmation", async () => {
     // unlike the self-donation case below, this reaches a real DB call before returning, so it needs a real workflow context
-    const workflowID = `test-doarclc-empty-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = runCtx([recipientPlatformId, String(emptySubcategoryId)], workflowID);
     const subcategory = await CardsDB.getSubcategory(emptySubcategoryId);
     const handle = await DBOS.startWorkflow(DoarClcCommand, { workflowID }).execute(ctx, { target: recipientPlatformId, subcategory: subcategory! });

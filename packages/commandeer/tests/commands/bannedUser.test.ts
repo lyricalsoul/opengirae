@@ -1,25 +1,14 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { eq } from "drizzle-orm";
 import { executeCommand } from "../../services/commands";
 
-const { sentMessages } = mockTelegram();
-
-async function waitForSentMessage(minLength: number, timeoutMs = 5000): Promise<void> {
-  const startTime = Date.now();
-  while (sentMessages.length < minLength) {
-    if (Date.now() - startTime > timeoutMs) throw new Error(`Timeout waiting for sentMessages.length >= ${minLength}`);
-    await new Promise(resolve => setTimeout(resolve, 25));
-  }
-}
-
 describe("banned users are blocked from every command, not just trade/doar", () => {
   const fx = new TestFixtures();
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
   });
 
@@ -34,7 +23,7 @@ describe("banned users are blocked from every command, not just trade/doar", () 
     const ctx = fakeCtx({ name: 'card', authorId: platformId, platform: 'telegram', chatId: 'chat-1', args: ['1'] });
     await executeCommand(ctx);
 
-    await waitForSentMessage(1);
+    await waitFor(() => sentMessages.length >= 1);
     const last = sentMessages[sentMessages.length - 1]!;
     const contentStr = last.text || last.content || last.caption || '';
     expect(contentStr).toInclude('Você foi banido por extração de dados.');
@@ -49,7 +38,7 @@ describe("banned users are blocked from every command, not just trade/doar", () 
     const ctx = fakeCtx({ name: 'card', authorId: platformId, platform: 'telegram', chatId: 'chat-1', args: ['1'] });
     await executeCommand(ctx);
 
-    await waitForSentMessage(1);
+    await waitFor(() => sentMessages.length >= 1);
     const last = sentMessages[sentMessages.length - 1]!;
     const contentStr = last.text || last.content || last.caption || '';
     expect(contentStr).toInclude('banido');
@@ -64,7 +53,7 @@ describe("banned users are blocked from every command, not just trade/doar", () 
     const ctx = fakeCtx({ name: 'start', authorId: platformId, platform: 'telegram', chatId: 'chat-1' });
     await executeCommand(ctx);
 
-    await waitForSentMessage(1);
+    await waitFor(() => sentMessages.length >= 1);
     const last = sentMessages[sentMessages.length - 1]!;
     const contentStr = last.text || last.content || last.caption || '';
     expect(contentStr).not.toInclude('banido!');

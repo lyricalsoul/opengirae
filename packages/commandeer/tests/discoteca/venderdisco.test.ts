@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { TestFixtures, fakeCtx, mockTelegram, bootstrapCommandeerWorkers } from "@girae/tests";
+import { TestFixtures, fakeCtx, bootstrapCommandeerWorkers } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
@@ -8,8 +8,6 @@ import { userDiscoteca } from "@girae/database/schemas/discoteca";
 import { eq, and, inArray } from "drizzle-orm";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import VenderDiscoCommand from "../../commands/discoteca/venderdisco";
-
-mockTelegram();
 
 describe("/venderdisco", () => {
   const fx = new TestFixtures();
@@ -39,7 +37,7 @@ describe("/venderdisco", () => {
     await db.insert(userDiscoteca).values({ userId, entryId: entryAId, count: 1 });
     const [before] = await db.select({ coins: users.coins }).from(users).where(eq(users.id, userId));
 
-    const workflowID = `test-venderdisco-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = fakeCtx({ name: 'venderdisco', authorId: platformId, platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(VenderDiscoCommand, { workflowID }).execute(ctx, { ids: String(entryAId) });
     await DBOS.send(workflowID, { value: true }, 'venderdisco:confirm');
@@ -53,7 +51,7 @@ describe("/venderdisco", () => {
   test("cancelled: leaves the entry untouched", async () => {
     await db.insert(userDiscoteca).values({ userId, entryId: entryBId, count: 1 });
 
-    const workflowID = `test-venderdisco-cancel-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = fakeCtx({ name: 'venderdisco', authorId: platformId, platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(VenderDiscoCommand, { workflowID }).execute(ctx, { ids: String(entryBId) });
     await DBOS.send(workflowID, { value: false }, 'venderdisco:confirm');

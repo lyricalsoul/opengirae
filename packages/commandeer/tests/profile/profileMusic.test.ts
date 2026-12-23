@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, beforeEach, afterAll } from "bun:test";
-import { mockTelegram, mockAppleMusic, fakeCtx, lastReply, waitFor, TestFixtures, anyRarityId } from "@girae/tests";
+import { sentMessages, mockAppleMusic, fakeCtx, lastReply, waitFor, TestFixtures, anyRarityId } from "@girae/tests";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import { UsersDB } from "@girae/database/users";
 import { db } from "@girae/database/index";
@@ -12,7 +12,6 @@ import { buildProfileMusic } from "../../services/discoteca/profileMusic";
 import ProfileCommand from "../../commands/users/profile";
 import FavAlbumCommand from "../../commands/discoteca/favalbum";
 
-const mock = mockTelegram();
 const apple = mockAppleMusic();
 const PREVIEW = "https://audio.example.com/preview.m4a";
 
@@ -140,18 +139,18 @@ describe("music on the profile", () => {
     const ctx = () => fakeCtx({ name: 'perfil', authorId, platform: 'telegram' });
     await music({ album, song: ownSong });
     await ProfileCommand.execute(ctx(), {});
-    expect(await lastReply(mock.sentMessages)).toMatchObject({ video: "https://generator.example.com/results/result.mp4" });
+    expect(await lastReply(sentMessages)).toMatchObject({ video: "https://generator.example.com/results/result.mp4" });
     expect(requests.at(-1).data.music).toMatchObject({ title: "pm-own-song", video: true });
 
     await music({ album });
     await ProfileCommand.execute(ctx(), {});
-    expect(await lastReply(mock.sentMessages)).toMatchObject({ animation: "https://generator.example.com/results/result.mp4" });
+    expect(await lastReply(sentMessages)).toMatchObject({ animation: "https://generator.example.com/results/result.mp4" });
   });
 
   test("the still fallback is sent as a photo", async () => {
     await music({ album, song: ownSong });
     await ProfileCommand.execute(fakeCtx({ name: 'perfil', authorId, platform: 'telegram' }), {});
-    expect(await lastReply(mock.sentMessages)).toMatchObject({ photo: "https://generator.example.com/results/result.jpg" });
+    expect(await lastReply(sentMessages)).toMatchObject({ photo: "https://generator.example.com/results/result.jpg" });
   });
 
   test("previews of shop items never include music", async () => {
@@ -166,7 +165,7 @@ describe("music on the profile", () => {
     const ctx = fakeCtx({ name: 'perfil', authorId, platform: 'telegram' });
     await ProfileCommand.toggleAlbumCover(ctx, { enabled: true });
     expect(await setting()).toBe(true);
-    expect((await lastReply(mock.sentMessages) as any).text).toContain("no lugar do sticker");
+    expect((await lastReply(sentMessages) as any).text).toContain("no lugar do sticker");
     await ProfileCommand.toggleAlbumCover(ctx, { enabled: false });
     expect(await setting()).toBe(false);
     expect((ProfileCommand as any).subcommands['álbum']).toBeDefined();

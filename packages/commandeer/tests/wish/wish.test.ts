@@ -1,12 +1,10 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
 import { CardsDB } from "@girae/database/cards";
 import { db } from "@girae/database/index";
 import { wishlist } from "@girae/database/schemas/cards";
 import { eq } from "drizzle-orm";
 import WishCommand from "../../commands/cards/wish";
-
-mockTelegram();
 
 describe("/wish (alias /wl) toggles cards on the caller's wishlist, single or bulk by ID", () => {
   const fx = new TestFixtures();
@@ -15,7 +13,6 @@ describe("/wish (alias /wl) toggles cards on the caller's wishlist, single or bu
   let cardAId: number, cardBId: number, cardCId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     viewerId = (await fx.user({ displayName: "Test Wish Viewer", platform: 'telegram', platformId: viewerPlatformId })).id;

@@ -1,17 +1,7 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
 import { SettingsDB } from "@girae/database/settings";
 import CategoryCommand from "../../commands/cards/cat";
-
-const { sentMessages } = mockTelegram();
-
-async function waitForSentMessage(minLength: number, timeoutMs = 5000): Promise<void> {
-  const startTime = Date.now();
-  while (sentMessages.length < minLength) {
-    if (Date.now() - startTime > timeoutMs) throw new Error(`Timeout waiting for sentMessages.length >= ${minLength}`);
-    await new Promise(resolve => setTimeout(resolve, 25));
-  }
-}
 
 describe("/cat with no args (the /ctg alias)", () => {
   const fx = new TestFixtures();
@@ -38,7 +28,7 @@ describe("/cat with no args (the /ctg alias)", () => {
 
     const startIndex = sentMessages.length;
     await CategoryCommand.execute(ctx(), {});
-    await waitForSentMessage(startIndex + 1);
+    await waitFor(() => sentMessages.length >= startIndex + 1);
 
     const msg = sentMessages[sentMessages.length - 1]!;
     const content = msg.text ?? msg.content ?? "";
@@ -50,7 +40,7 @@ describe("/cat with no args (the /ctg alias)", () => {
 
     const startIndex = sentMessages.length;
     await CategoryCommand.execute(ctx(), {});
-    await waitForSentMessage(startIndex + 1);
+    await waitFor(() => sentMessages.length >= startIndex + 1);
 
     const msg = sentMessages[sentMessages.length - 1]!;
     const content = msg.text ?? msg.content ?? "";

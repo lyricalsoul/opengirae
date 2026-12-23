@@ -1,19 +1,16 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, anyRarityId, lastReply } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, anyRarityId, lastReply } from "@girae/tests";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import { db } from "@girae/database/index";
 import { discotecaEntries, discotecaEntrySubcategories } from "@girae/database/schemas/discoteca";
 import { eq } from "drizzle-orm";
 import GenerosCommand from "../../commands/discoteca/generos";
 
-const { sentMessages } = mockTelegram();
-
 describe("/generos", () => {
   const fx = new TestFixtures();
   let userPlatformId: string;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
     userPlatformId = `test-generos-user-${Date.now()}`;
     await fx.user({ displayName: "Test Generos User", platform: 'telegram', platformId: userPlatformId });

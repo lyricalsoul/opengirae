@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import { db } from "@girae/database/index";
@@ -7,8 +7,6 @@ import { userDiscoteca } from "@girae/database/schemas/discoteca";
 import { auditLogs } from "@girae/database/schemas/audit";
 import { eq, and, inArray, sql } from "drizzle-orm";
 import DoarClcDiscoCommand from "../../commands/discoteca/doarclcdisco";
-
-const { sentMessages } = mockTelegram();
 
 describe("/doarclcdisco donates every discoteca entry a user owns from one artist", () => {
   const fx = new TestFixtures();
@@ -19,7 +17,6 @@ describe("/doarclcdisco donates every discoteca entry a user owns from one artis
   let entryAId: number, entryBId: number, otherEntryId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     donorId = (await fx.user({ displayName: "Test DoarClcDisco Donor", platform: 'telegram', platformId: donorPlatformId })).id;
@@ -56,7 +53,7 @@ describe("/doarclcdisco donates every discoteca entry a user owns from one artis
   }
 
   async function runToConfirm(artistArg: string) {
-    const workflowID = `test-doarclcdisco-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = runCtx([recipientPlatformId, artistArg], workflowID);
     const artist = await DiscotecaDB.getArtist(parseInt(artistArg, 10));
     const handle = await DBOS.startWorkflow(DoarClcDiscoCommand, { workflowID }).execute(ctx, { target: recipientPlatformId, artist: artist! });
@@ -97,7 +94,7 @@ describe("/doarclcdisco donates every discoteca entry a user owns from one artis
   });
 
   test("owning nothing from the artist replies without throwing and prompts no confirmation", async () => {
-    const workflowID = `test-doarclcdisco-empty-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = runCtx([recipientPlatformId, String(emptyArtistId)], workflowID);
     const artist = await DiscotecaDB.getArtist(emptyArtistId);
     const handle = await DBOS.startWorkflow(DoarClcDiscoCommand, { workflowID }).execute(ctx, { target: recipientPlatformId, artist: artist! });

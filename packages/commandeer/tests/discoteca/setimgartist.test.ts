@@ -1,11 +1,9 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures, hasRealStorage } from "@girae/tests";
+import { sentMessages, fakeCtx, TestFixtures } from "@girae/tests";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import { auditLogs } from "@girae/database/schemas/audit";
 import { db } from "@girae/database/index";
 import { eq } from "drizzle-orm";
-
-const { sentMessages } = mockTelegram();
 
 import SetImgArtistCommand from "../../commands/admin/setimgartist";
 
@@ -24,7 +22,7 @@ describe("/setimgartist", () => {
 
   afterAll(() => fx.cleanup());
 
-  test.skipIf(!hasRealStorage)("uploads the replied photo and stores it as the artist's banner", async () => {
+  test("uploads the replied photo and stores it as the artist's banner", async () => {
     const artist = await fx.discotecaArtist({ name: "Test Banner Target Artist" });
 
     const originalFetch = fetch;

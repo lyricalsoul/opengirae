@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { TestFixtures, fakeCtx, mockTelegram, bootstrapCommandeerWorkers } from "@girae/tests";
+import { TestFixtures, fakeCtx, sentMessages, bootstrapCommandeerWorkers } from "@girae/tests";
 import { CommandArgumentType, type CommandArgumentSpec } from "@girae/common/commands";
 import { db } from "@girae/database/index";
 import { discotecaGenreAliases } from "@girae/database/schemas/discoteca";
 import { eq } from "drizzle-orm";
 import { parseCommandArguments } from "../../services/commandArguments";
 import GenreAliasCommand from "../../commands/discoteca/genrealias";
-
-const { sentMessages } = mockTelegram();
 
 const GENRE_SPEC: CommandArgumentSpec[] = [
   { name: 'genre', type: CommandArgumentType.DISCOTECA_GENRE },
@@ -21,7 +19,6 @@ describe("/genrealias", () => {
   let genreName: string;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     staffPlatformId = `test-genrealias-staff-${Date.now()}`;
@@ -83,8 +80,7 @@ describe("/genrealias", () => {
     await GenreAliasCommand.execute(ctx, { genre: undefined, alias: undefined });
 
     const last = sentMessages[sentMessages.length - 1]!;
-    const text = last.text ?? last.caption ?? '';
-    expect(text).toContain('Uso:');
-    expect(text).toContain(genreName);
+    expect(last.text).toContain('Uso:');
+    expect(last.text).toContain('Gêneros cadastrados');
   });
 });

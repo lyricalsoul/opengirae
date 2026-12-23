@@ -1,12 +1,10 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, lastReply } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, lastReply } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { EconomyDB } from "@girae/database/economy";
 import { eq } from "drizzle-orm";
 import ReceitaCommand from "../../commands/main/receita";
-
-const { sentMessages } = mockTelegram();
 
 describe("/receita shows the treasury total and the caller's contribution", () => {
   const fx = new TestFixtures();
@@ -14,7 +12,6 @@ describe("/receita shows the treasury total and the caller's contribution", () =
   const authorId = 'test-receita-author';
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     userId = (await fx.user({ displayName: "Test Receita", platform: 'telegram', platformId: authorId })).id;

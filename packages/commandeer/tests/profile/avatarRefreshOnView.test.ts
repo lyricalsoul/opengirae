@@ -1,8 +1,6 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { sentMessages, fakeCtx, TestFixtures } from "@girae/tests";
 import ProfileCommand from "../../commands/users/profile";
-
-const mock = mockTelegram();
 
 // Regression: a user's avatarUrl only ever refreshed when *they* sent a message/click
 // (refreshAvatarIfStale in telegram-inbound), never when someone else viewed their profile.
@@ -27,7 +25,7 @@ describe("/profile refreshes the viewed user's avatar, not just the viewer's own
     const ctx = fakeCtx({ name: 'profile', authorId: viewerPlatformId, args: [targetPlatformId], platform: 'telegram' });
     await ProfileCommand.execute(ctx, { target: targetPlatformId });
 
-    const msg = mock.sentMessages.at(-1) as any;
+    const msg = sentMessages.at(-1) as any;
     expect(msg.method).toBe('sendPhoto');
   });
 });

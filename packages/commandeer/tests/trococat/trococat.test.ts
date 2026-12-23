@@ -1,10 +1,8 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { fakeCtx, TestFixtures } from "@girae/tests";
 import { CardsDB } from "@girae/database/cards";
 import TrocoCatCommand from "../../commands/cards/trococat";
 import NaoTrocoCatCommand from "../../commands/cards/naotrococat";
-
-mockTelegram();
 
 describe("/trococat and /naotrococat mark a whole collection tradable/not tradable", () => {
   const fx = new TestFixtures();

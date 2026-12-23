@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { db } from "@girae/database/index";
 import { userDiscoteca } from "@girae/database/schemas/discoteca";
 import { auditLogs } from "@girae/database/schemas/audit";
 import { eq, and, inArray } from "drizzle-orm";
 import DoarDiscoCommand from "../../commands/discoteca/doardisco";
-
-const { sentMessages } = mockTelegram();
 
 describe("/doardisco (and its alias /micardisco) donate discoteca entries as a one-sided transfer", () => {
   const fx = new TestFixtures();
@@ -17,7 +15,6 @@ describe("/doardisco (and its alias /micardisco) donate discoteca entries as a o
   let entryAId: number, entryBId: number, entryCId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     donorId = (await fx.user({ displayName: "Test DoarDisco Donor", platform: 'telegram', platformId: donorPlatformId })).id;
@@ -51,7 +48,7 @@ describe("/doardisco (and its alias /micardisco) donate discoteca entries as a o
   }
 
   async function runToConfirm(args: string[]) {
-    const workflowID = `test-doardisco-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = runCtx(args, workflowID);
     const handle = await DBOS.startWorkflow(DoarDiscoCommand, { workflowID }).execute(ctx, { target: recipientPlatformId, entriesRaw: args.join(' ') });
     await awaitRecv(workflowID)
@@ -116,7 +113,7 @@ describe("/doardisco (and its alias /micardisco) donate discoteca entries as a o
     await own(bulkDonorId, entryAId, 4);
     await own(bulkDonorId, entryBId, 2);
 
-    const workflowID = `test-doardisco-star-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = fakeCtx({ name: 'doardisco', authorId: bulkDonorPlatformId, args: ['*'], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(DoarDiscoCommand, { workflowID }).execute(ctx, { target: recipientPlatformId, entriesRaw: '*' });
     await DBOS.send(workflowID, { value: true }, 'doardisco:confirm');

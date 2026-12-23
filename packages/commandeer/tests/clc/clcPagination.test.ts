@@ -1,12 +1,10 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, TestFixtures } from "@girae/tests";
+import { TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { userCards } from "@girae/database/schemas/cards";
 import { buildFilterArg } from "@girae/common/utilities/pageFilters";
 import { eq } from "drizzle-orm";
 import CollectionCommand from "../../commands/cards/clc";
-
-mockTelegram();
 
 describe("/clc pagination and filtering (server-side, not a full-subcategory fetch)", () => {
   const fx = new TestFixtures();

@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, mockAppleMusic } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, mockAppleMusic } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { CardsDB } from "@girae/database/cards";
 import { DiscotecaDB } from "@girae/database/discoteca";
@@ -8,7 +8,6 @@ import { discotecaEntries, discotecaPreviewCache } from "@girae/database/schemas
 import { auditLogs } from "@girae/database/schemas/audit";
 import { eq } from "drizzle-orm";
 
-const { sentMessages } = mockTelegram();
 const appleMusicState = mockAppleMusic();
 
 import AddSingleCommand from "../../commands/discoteca/addsingle";
@@ -24,7 +23,6 @@ describe("/addsingle", () => {
   let rarityId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
     staffPlatformId = `test-addsingle-staff-${Date.now()}`;
     staffId = (await fx.user({ displayName: "Test Addsingle Staff", platform: 'telegram', platformId: staffPlatformId })).id;
@@ -64,7 +62,7 @@ describe("/addsingle", () => {
     });
     fx.onCleanup(async () => { await db.delete(discotecaEntries).where(eq(discotecaEntries.id, parentAlbum!.id)); });
 
-    const workflowID = `test-addsingle-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'addsingle', authorId: staffPlatformId, args: ['test query'], platform: 'telegram', workflowID });
 
     // the saved-entry message now sends the preview audio too, so the answerer fetches its bytes
@@ -123,7 +121,7 @@ describe("/addsingle", () => {
       }],
     };
 
-    const workflowID = `test-addsingle-fallback-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'addsingle', authorId: staffPlatformId, args: ['test query'], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(AddSingleCommand, { workflowID }).execute(runCtx, { query: 'test query' });
 
@@ -165,7 +163,7 @@ describe("/addsingle", () => {
     }) as unknown as typeof fetch;
 
     try {
-      const workflowID = `test-addsingle-dup-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const runCtx = fakeCtx({ name: 'addsingle', authorId: staffPlatformId, args: ['test query'], platform: 'telegram', workflowID });
       const handle = await DBOS.startWorkflow(AddSingleCommand, { workflowID }).execute(runCtx, { query: 'test query' });
 
@@ -205,7 +203,7 @@ describe("/addsingle", () => {
       }],
     };
 
-    const workflowID = `test-addsingle-override-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'addsingle', authorId: staffPlatformId, args: ['test query'], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(AddSingleCommand, { workflowID }).execute(runCtx, { query: 'test query' });
 

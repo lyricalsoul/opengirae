@@ -1,10 +1,8 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
 import { UsersDB } from "@girae/database/users";
 import PrivacyCommand from "../../commands/users/privacy";
 import ProfileCommand from "../../commands/users/profile";
-
-mockTelegram();
 
 describe("/privacy toggles privacyMode, and gates viewing other users' profiles", () => {
   const fx = new TestFixtures();
@@ -14,7 +12,6 @@ describe("/privacy toggles privacyMode, and gates viewing other users' profiles"
   const targetPlatformId = 'test-privacy-target';
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers(); // needed so PrivacyCommand's reply() has a worker to complete against
 
     viewerId = (await fx.user({ displayName: "Test Privacy Viewer", platformId: viewerPlatformId })).id;

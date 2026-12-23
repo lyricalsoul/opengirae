@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import { UsersDB } from "@girae/database/users";
 import { db } from "@girae/database/index";
 import { discotecaWishlist } from "@girae/database/schemas/discoteca";
 import { eq } from "drizzle-orm";
 import WishDiscoCommand from "../../commands/discoteca/wishdisco";
-
-mockTelegram();
 
 describe("/wishdisco toggles discoteca entries on the caller's wishlist and browses it", () => {
   const fx = new TestFixtures();
@@ -17,7 +15,6 @@ describe("/wishdisco toggles discoteca entries on the caller's wishlist and brow
   let entryId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers(); // needed so WishDiscoCommand's reply() has a worker to complete against
 
     viewerId = (await fx.user({ displayName: "Test Wishdisco Viewer", platform: 'telegram', platformId: viewerPlatformId })).id;

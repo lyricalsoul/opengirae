@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, TestFixtures } from "@girae/tests";
+import { TestFixtures } from "@girae/tests";
 import CativeiroNotifyHook from "../../hooks/cativeiroNotify";
-
-mockTelegram();
 
 // reply()'s job still round-trips through the real BullMQ queue even for platform
 // 'none' (the answerer just no-ops it) - a live worker is required for the await to
 // resolve at all. Content assertions are deliberately avoided (see docs/agent/03-commands.md's
-// testing section on why mockTelegram()'s captured array can lag); these only prove the
+// testing section on why the sentMessages array can lag); these only prove the
 // hook never throws across the shapes it can be called with.
 describe("CativeiroNotifyHook.onCardsNew", () => {
   const fx = new TestFixtures();

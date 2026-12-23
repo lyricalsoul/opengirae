@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { sentMessages, fakeCtx, TestFixtures } from "@girae/tests";
 import { CardsDB } from "@girae/database/cards";
 import { db } from "@girae/database/index";
 import { userCards } from "@girae/database/schemas/cards";
 import { users } from "@girae/database/schemas/users";
 import { eq, and } from "drizzle-orm";
 import FavCardCommand from "../../commands/vanity/favcard";
-
-const mock = mockTelegram();
 
 describe("/favcard", () => {
   const fx = new TestFixtures();
@@ -33,7 +31,7 @@ describe("/favcard", () => {
     const ctx = fakeCtx({ name: 'favcard', authorId, platform: 'telegram', args: [String(cardId)] });
     await FavCardCommand.execute(ctx, { card: (await CardsDB.getCardWithDetails(cardId))! });
 
-    const msg = mock.sentMessages.at(-1) as any;
+    const msg = sentMessages.at(-1) as any;
     expect(msg.photo).toBe("https://example.com/default-favcard.png");
   });
 
@@ -44,7 +42,7 @@ describe("/favcard", () => {
     const ctx = fakeCtx({ name: 'favcard', authorId, platform: 'telegram', args: [String(cardId)] });
     await FavCardCommand.execute(ctx, { card: (await CardsDB.getCardWithDetails(cardId))! });
 
-    const msg = mock.sentMessages.at(-1) as any;
+    const msg = sentMessages.at(-1) as any;
     expect(msg.photo).toBe("https://example.com/custom-favcard.png");
   });
 });

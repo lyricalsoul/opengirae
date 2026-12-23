@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, beforeEach, afterAll } from "bun:test";
 import { DBOS } from "@dbos-inc/dbos-sdk";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { userCards, cardDrawHistory, categories } from "@girae/database/schemas/cards";
 import { eq, sum } from "drizzle-orm";
 import GirarCommand from "../../commands/main/girar";
-
-mockTelegram();
 
 // the girar claim is per chat, so the same user can legitimately have one running in each of several chats
 describe("/girar in several chats at once never spends more draws than the user has", () => {

@@ -1,12 +1,10 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, StandInWorkflow } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures, StandInWorkflow } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { rawClient } from "@girae/common/queue";
 import { cardTrade } from "../../services/trade/kinds";
 import AddCommand from "../../commands/cards/add";
 import RemoveCommand from "../../commands/cards/remove";
-
-mockTelegram();
 
 describe("/add and /remove support multiple space-separated card IDs", () => {
   const fx = new TestFixtures();
@@ -20,7 +18,7 @@ describe("/add and /remove support multiple space-separated card IDs", () => {
   }
 
   async function seedTradeState() {
-    workflowID = `test-addremove-workflow-${Bun.randomUUIDv7()}`;
+    workflowID = Bun.randomUUIDv7();
     await DBOS.startWorkflow(StandInWorkflow, { workflowID }).park("trade:negotiation");
     await cardTrade.tryAcquireLock(proposerPlatformId, { workflowID, partnerId: targetPlatformId });
     await rawClient.set(stateKey(), JSON.stringify({
@@ -34,7 +32,6 @@ describe("/add and /remove support multiple space-separated card IDs", () => {
   }
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     const proposerId = (await fx.user({ displayName: "Test AddRemove Proposer", platform: 'telegram', platformId: proposerPlatformId })).id;

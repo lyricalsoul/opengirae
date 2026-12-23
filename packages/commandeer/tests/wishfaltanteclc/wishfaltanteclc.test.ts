@@ -1,12 +1,10 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { fakeCtx, TestFixtures } from "@girae/tests";
 import { CardsDB } from "@girae/database/cards";
 import { db } from "@girae/database/index";
 import { wishlist } from "@girae/database/schemas/cards";
 import { eq } from "drizzle-orm";
 import WishFaltanteClcCommand from "../../commands/cards/wishfaltanteclc";
-
-mockTelegram();
 
 describe("/wishfaltanteclc adds every missing card in a collection to the wishlist", () => {
   const fx = new TestFixtures();

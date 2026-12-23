@@ -51,7 +51,7 @@ export function fakeCtx(opts: FakeCtxOptions): IncomingCommand {
   return {
     name: opts.name,
     args,
-    workflowIDToBeAssigned: opts.workflowID ?? `test-${opts.name}-${Date.now()}-${Math.random()}`,
+    workflowIDToBeAssigned: opts.workflowID ?? Bun.randomUUIDv7(),
     message: {
       id: 'msg-1',
       author: { id: opts.authorId, name: opts.authorName ?? 'Tester', avatarUrl: '' },

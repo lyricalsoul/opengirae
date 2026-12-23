@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, anyRarityId } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures, anyRarityId } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import { db } from "@girae/database/index";
 import { discotecaEntries, discotecaEntrySubcategories } from "@girae/database/schemas/discoteca";
 import { auditLogs } from "@girae/database/schemas/audit";
 import { eq } from "drizzle-orm";
-
-mockTelegram();
 
 import EditSingleCommand from "../../commands/discoteca/editsingle";
 
@@ -17,7 +15,6 @@ describe("/editsingle", () => {
   let staffId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
     staffPlatformId = `test-editsingle-staff-${Date.now()}`;
     staffId = (await fx.user({ displayName: "Test Editsingle Staff", platform: 'telegram', platformId: staffPlatformId })).id;
@@ -46,7 +43,7 @@ describe("/editsingle", () => {
     fx.onCleanup(async () => { await db.delete(discotecaEntries).where(eq(discotecaEntries.id, oldAlbum!.id)); });
     fx.onCleanup(async () => { await db.delete(discotecaEntries).where(eq(discotecaEntries.id, newAlbum!.id)); });
 
-    const workflowID = `test-editsingle-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'editsingle', authorId: staffPlatformId, args: [String(entry!.id)], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(EditSingleCommand, { workflowID }).execute(runCtx, { entry: { id: entry!.id } } as any);
 

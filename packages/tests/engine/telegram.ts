@@ -3,7 +3,7 @@ import { current, record, changed, now, timed } from './trace'
 
 export const BOT_ID = '1'
 
-export interface PlaygroundMessage {
+export interface ChatMessage {
   id: string
   chatId: string
   from: 'user' | 'bot'
@@ -19,14 +19,22 @@ export interface PlaygroundMessage {
   popup?: string
 }
 
-export const messages: PlaygroundMessage[] = []
+export interface SentMessage {
+  method: string
+  [key: string]: any
+}
+
+// every call telegram accepted, in order and with camelCase keys, for tests to look at
+export const sentMessages: SentMessage[] = []
+// what a chat looks like after those calls
+export const messages: ChatMessage[] = []
 // which message each pending click came from, so the popup shows up under it
 export const clicks = new Map<string, string>()
 
 // starts from the clock so ids from an earlier run, still in redis, never match a new message
 let lastId = Math.floor(Date.now() / 1000)
 
-export function addMessage(m: Omit<PlaygroundMessage, 'id'>): PlaygroundMessage {
+export function addMessage(m: Omit<ChatMessage, 'id'>): ChatMessage {
   const message = { id: String(++lastId), ...m }
   messages.push(message)
   if (messages.length > 400) messages.shift()
@@ -52,27 +60,31 @@ function checkText(html: string, limit: number, tooLong: string): string {
 const text = (p: any) => checkText(p.text || fail('message text is empty'), 4096, 'message is too long')
 const caption = (html?: string) => checkText(html ?? '', 1024, 'message caption is too long')
 
-function buttons(markup: any): PlaygroundMessage['buttons'] {
+function buttons(markup: any): ChatMessage['buttons'] {
   return markup?.inline_keyboard?.map((row: any[]) => row.map(b => {
-    if (Buffer.byteLength(b.callback_data ?? '') > 64) fail('BUTTON_DATA_INVALID')
+    if (Buffer.byteLength(b.callback_data ?? '') > 64) fail(`BUTTON_DATA_INVALID (${b.callback_data})`)
     return { text: b.text, data: b.callback_data, url: b.url }
   }))
 }
 
-function media(kind: 'photo' | 'video' | 'audio', source: unknown, title?: string): PlaygroundMessage['media'] {
+function media(kind: 'photo' | 'video' | 'audio', source: unknown, title?: string): ChatMessage['media'] {
   if (typeof source === 'string' && /^https?:/.test(source)) return { kind, url: source, title }
   // file ids only mean something to telegram, and a raw upload would bloat every state update
   return { kind: 'file', url: '', title: title ?? `${kind}, not playable here` }
 }
 
-const raw = (m: PlaygroundMessage) => ({
+// the bot stores the file id of an audio it sent, so only runs that clean up after themselves should hand one out
+let audioFileIds = false
+
+const raw = (m: ChatMessage) => ({
   message_id: Number(m.id),
   date: Math.floor(Date.now() / 1000),
   chat: { id: Number(m.chatId), type: m.chatId.startsWith('-') ? 'supergroup' : 'private' },
   from: { id: Number(BOT_ID), is_bot: true, first_name: 'Giraê' },
+  ...(audioFileIds && m.media?.title !== undefined && { audio: { file_id: `file-${m.id}`, file_unique_id: `unique-${m.id}`, duration: 1 } }),
 })
 
-function post(p: any, html: string, file?: PlaygroundMessage['media']) {
+function post(p: any, html: string, file?: ChatMessage['media']) {
   // reply parameters arrive as a json string on media sends
   const reply = typeof p.reply_parameters === 'string' ? JSON.parse(p.reply_parameters) : p.reply_parameters
   return raw(addMessage({
@@ -84,7 +96,7 @@ function post(p: any, html: string, file?: PlaygroundMessage['media']) {
 
 const find = (p: any) => messages.find(m => m.id === String(p.message_id) && m.chatId === String(p.chat_id) && !m.deleted)
 
-function edit(p: any, change: Partial<PlaygroundMessage>) {
+function edit(p: any, change: Partial<ChatMessage>) {
   const m = find(p) ?? fail('message to edit not found')
   const next = { html: m.html, media: m.media, ...change, buttons: buttons(p.reply_markup) }
   if (JSON.stringify([m.html, m.media, m.buttons]) === JSON.stringify([next.html, next.media, next.buttons])) fail('message is not modified')
@@ -94,7 +106,7 @@ function edit(p: any, change: Partial<PlaygroundMessage>) {
 }
 
 const METHODS: Record<string, (p: any) => any> = {
-  getMe: () => ({ id: Number(BOT_ID), is_bot: true, first_name: 'Giraê', username: 'playground_bot' }),
+  getMe: () => ({ id: Number(BOT_ID), is_bot: true, first_name: 'Giraê', username: 'test-bot' }),
   getChatMember: p => ({ status: 'member', user: { id: Number(p.user_id), is_bot: false, first_name: 'x' } }),
   getUserProfilePhotos: () => ({ total_count: 0, photos: [] }),
   sendMessage: p => post(p, text(p)),
@@ -131,7 +143,12 @@ const METHODS: Record<string, (p: any) => any> = {
 }
 
 export function callTelegram(method: string, params: any = {}): any {
-  return (METHODS[method] ?? (() => fail(`the playground does not know ${method}`, 404)))(params)
+  const result = (METHODS[method] ?? (() => fail(`the fake Telegram does not know ${method}, add it to METHODS`, 404)))(params)
+  if (!method.startsWith('get')) {
+    const camelCase = Object.entries(params).map(([key, value]) => [key.replace(/_(\w)/g, (_, c) => c.toUpperCase()), value])
+    sentMessages.push({ method, ...Object.fromEntries(camelCase), id: String(result.message_id) })
+  }
+  return result
 }
 
 const LABELS: Record<string, string> = { answerCallbackQuery: 'Answered click', deleteMessage: 'Deleted message' }
@@ -158,14 +175,15 @@ function tracedCall(method: string, params: any) {
 }
 
 // every TelegramClient in this process, the answerer's included, talks to the functions above
-export function installTelegram() {
-  const rest = Object.getPrototypeOf(new TelegramClient('1:playground').rest)
+export function installTelegram(options: { audioFileIds?: boolean } = {}) {
+  audioFileIds = !!options.audioFileIds
+  const rest = Object.getPrototypeOf(new TelegramClient('1:local').rest)
   rest.request = async (method: string, params: any) => tracedCall(method, params)
 
   const realFetch = globalThis.fetch
   globalThis.fetch = Object.assign(async (input: any, init?: any) => {
     const url = new URL(input instanceof Request ? input.url : String(input))
-    if (/(^|\.)discord(app)?\.com$/.test(url.hostname)) throw new Error('the playground never contacts Discord')
+    if (/(^|\.)discord(app)?\.com$/.test(url.hostname)) throw new Error('tests and the playground never contact Discord')
     if (url.hostname !== 'api.telegram.org') return current() ? timed('Request', url.host + url.pathname, undefined, () => realFetch(input, init)) : realFetch(input, init)
     try {
       return Response.json({ ok: true, result: tracedCall(url.pathname.split('/').pop()!, JSON.parse(init?.body ?? '{}')) })

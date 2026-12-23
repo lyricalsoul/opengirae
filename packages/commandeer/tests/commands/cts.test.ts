@@ -1,12 +1,10 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { TestFixtures, fakeCtx, mockTelegram } from "@girae/tests";
+import { TestFixtures, fakeCtx } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { userCards } from "@girae/database/schemas/cards";
 import { eq } from "drizzle-orm";
 import CardsListCommand, { renderPage } from "../../commands/cards/cts";
-
-mockTelegram();
 
 describe("/cts favorite card media", () => {
   const fx = new TestFixtures();

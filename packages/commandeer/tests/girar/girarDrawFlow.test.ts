@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { userCards, cardDrawHistory, categories } from "@girae/database/schemas/cards";
@@ -8,7 +8,6 @@ import { rawClient, commandQueue } from "@girae/common/queue";
 import { processCallback } from "@girae/common/inbound/callback";
 
 // Must run at module scope, not inside beforeAll - mock.module only affects imports that happen afterward.
-const { sentMessages } = mockTelegram();
 
 describe("girar full draw flow (real workers)", () => {
   const fx = new TestFixtures();
@@ -56,7 +55,7 @@ describe("girar full draw flow (real workers)", () => {
       .find((b: any) => b.text?.includes('Test Drawflow Category'));
     expect(categoryButton).toBeDefined();
 
-    await processCallback(categoryButton!.callback_data, telegramId, `test-click-cat-${Date.now()}`, 'telegram', chatId(), 'cat-msg-id');
+    await processCallback(categoryButton!.callback_data, telegramId, `test-click-cat-${Date.now()}`, 'telegram', chatId(), categoryPrompt.id);
 
     const subcategoryPrompt = await waitFor(() => sentMessages.slice(startIndex).find(m =>
       m.method === 'editMessageText' && typeof m.text === 'string' && m.text.includes('Escolha uma coleção de')), { label: 'subcategory prompt' });

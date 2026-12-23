@@ -1,14 +1,10 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { fakeCtx, TestFixtures } from "@girae/tests";
 import { CardsDB } from "@girae/database/cards";
 import { db } from "@girae/database/index";
 import { cardCustomizationSubmissions } from "@girae/database/schemas/cards";
 import { eq } from "drizzle-orm";
 import UploadCommand from "../../commands/cards/upload";
-
-// answerer's `worker` is a process-wide singleton - mock unconditionally so this file can't
-// win the race and leave others talking to real Telegram.
-mockTelegram();
 
 // Only exercises the validation branches that return before any S3/storage call - a real
 // upload (uploadFromUrl -> S3) needs credentials this environment doesn't have configured,

@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, mockAppleMusic, anyRarityId, deleteById, awaitRecv } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures, mockAppleMusic, anyRarityId, deleteById, awaitRecv } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { CardsDB } from "@girae/database/cards";
 import { DiscotecaDB } from "@girae/database/discoteca";
@@ -8,7 +8,6 @@ import { discotecaEntries, discotecaEntrySubcategories, discotecaGenreAliases, d
 import { auditLogs } from "@girae/database/schemas/audit";
 import { eq } from "drizzle-orm";
 
-mockTelegram();
 const appleMusicState = mockAppleMusic();
 
 import AddAlbumCommand from "../../commands/discoteca/addalbum";
@@ -22,7 +21,6 @@ describe("/addalbum", () => {
   let popSubcategoryId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
     staffPlatformId = `test-addalbum-staff-${Date.now()}`;
     staffId = (await fx.user({ displayName: "Test Addalbum Staff", platform: 'telegram', platformId: staffPlatformId })).id;
@@ -52,7 +50,7 @@ describe("/addalbum", () => {
   afterAll(() => fx.cleanup());
 
   test("searches, picks the only candidate, saves with the fallback rarity", async () => {
-    const workflowID = `test-addalbum-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'addalbum', authorId: staffPlatformId, args: ['test query'], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(AddAlbumCommand, { workflowID }).execute(runCtx, { query: 'test query' });
 
@@ -111,7 +109,7 @@ describe("/addalbum", () => {
       }],
     };
 
-    const workflowID = `test-addalbum-backfill-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'addalbum', authorId: staffPlatformId, args: ['test query'], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(AddAlbumCommand, { workflowID }).execute(runCtx, { query: 'test query' });
 
@@ -153,7 +151,7 @@ describe("/addalbum", () => {
     }) as unknown as typeof fetch;
 
     try {
-      const workflowID = `test-addalbum-dup-${Bun.randomUUIDv7()}`;
+      const workflowID = Bun.randomUUIDv7();
       const runCtx = fakeCtx({ name: 'addalbum', authorId: staffPlatformId, args: ['test query'], platform: 'telegram', workflowID });
       const handle = await DBOS.startWorkflow(AddAlbumCommand, { workflowID }).execute(runCtx, { query: 'test query' });
 
@@ -182,7 +180,7 @@ describe("/addalbum", () => {
       }],
     };
 
-    const workflowID = `test-addalbum-rename-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'addalbum', authorId: staffPlatformId, args: ['test query'], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(AddAlbumCommand, { workflowID }).execute(runCtx, { query: 'test query' });
 
@@ -210,7 +208,7 @@ describe("/addalbum", () => {
       }],
     };
 
-    const workflowID = `test-addalbum-recheck-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'addalbum', authorId: staffPlatformId, args: ['test query'], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(AddAlbumCommand, { workflowID }).execute(runCtx, { query: 'test query' });
 
@@ -251,7 +249,7 @@ describe("/addalbum", () => {
       }],
     };
 
-    const workflowID = `test-addalbum-kpop-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'addalbum', authorId: staffPlatformId, args: ['test query'], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(AddAlbumCommand, { workflowID }).execute(runCtx, { query: 'test query' });
 
@@ -283,7 +281,7 @@ describe("/addalbum", () => {
       }],
     };
 
-    const workflowID = `test-addalbum-rock-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'addalbum', authorId: staffPlatformId, args: ['test query'], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(AddAlbumCommand, { workflowID }).execute(runCtx, { query: 'test query' });
 
@@ -318,7 +316,7 @@ describe("/addalbum", () => {
     const genreBId = (await fx.discotecaGenre({ name: genreBName })).id;
     const subBId = (await fx.discotecaSubcategory({ genreId: genreBId, isAlbum: true, name: `Test Álbuns Multi B ${Date.now()}` })).id;
 
-    const workflowID = `test-addalbum-multigenre-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'addalbum', authorId: staffPlatformId, args: ['test query'], workflowID, platform: 'telegram' });
     const handle = await DBOS.startWorkflow(AddAlbumCommand, { workflowID }).execute(runCtx, { query: 'test query' });
 
@@ -359,7 +357,7 @@ describe("/addalbum", () => {
     const manualGenreId = (await fx.discotecaGenre({ name: manualGenreName })).id;
     const manualSubcategoryId = (await fx.discotecaSubcategory({ genreId: manualGenreId, isAlbum: true })).id;
 
-    const workflowID = `test-addalbum-addgenre-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'addalbum', authorId: staffPlatformId, args: ['test query'], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(AddAlbumCommand, { workflowID }).execute(runCtx, { query: 'test query' });
 
@@ -399,7 +397,7 @@ describe("/addalbum", () => {
     const toggleGenreId = (await fx.discotecaGenre({ name: toggleGenreName })).id;
     const toggleSubcategoryId = (await fx.discotecaSubcategory({ genreId: toggleGenreId, isAlbum: true })).id;
 
-    const workflowID = `test-addalbum-togglegenre-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'addalbum', authorId: staffPlatformId, args: ['test query'], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(AddAlbumCommand, { workflowID }).execute(runCtx, { query: 'test query' });
 
@@ -444,7 +442,7 @@ describe("/addalbum", () => {
     const musicSubcategoryId = (await fx.subcategory({ categoryId: musicCategoryId, name: `Test LinkCard Sub ${Date.now()}` })).id;
     const targetCardId = (await fx.card({ name: `Test LinkCard Target Card ${Date.now()}`, subcategoryId: musicSubcategoryId })).id;
 
-    const workflowID = `test-addalbum-linkcard-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'addalbum', authorId: staffPlatformId, args: ['test query'], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(AddAlbumCommand, { workflowID }).execute(runCtx, { query: 'test query' });
 

@@ -1,10 +1,8 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, bootstrapCommandeerWorkers, TestFixtures, waitFor } from "@girae/tests";
+import { fakeCtx, bootstrapCommandeerWorkers, TestFixtures, waitFor } from "@girae/tests";
 import { CardsDB } from "@girae/database/cards";
 import { executeCommand } from "../../services/commands";
 import EmojicardCommand from "../../commands/cards/emojicard";
-
-mockTelegram();
 
 describe("/emojicard", () => {
   const fx = new TestFixtures();

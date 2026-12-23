@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, lastReply, TestFixtures } from "@girae/tests";
+import { sentMessages, fakeCtx, lastReply, TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { wishlist } from "@girae/database/schemas/cards";
 import { eq } from "drizzle-orm";
@@ -7,8 +7,6 @@ import { CardsDB } from "@girae/database/cards";
 import type { CommandArgumentSpec } from "@girae/common/commands";
 import { resolveCommandArguments } from "../../services/commandArguments";
 import WlcatCommand from "../../commands/cards/wlcat";
-
-const { sentMessages } = mockTelegram();
 
 describe("/wlcat toggles a whole subcategory on the wishlist", () => {
   const fx = new TestFixtures();

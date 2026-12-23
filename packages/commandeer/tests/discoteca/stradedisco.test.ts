@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { db } from "@girae/database/index";
 import { userDiscoteca } from "@girae/database/schemas/discoteca";
@@ -7,8 +7,6 @@ import { trades } from "@girae/database/schemas/cards";
 import { eq, and, or, inArray } from "drizzle-orm";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import SimpleTradeDiscoCommand from "../../commands/discoteca/stradedisco";
-
-mockTelegram();
 
 describe("/stradedisco", () => {
   const fx = new TestFixtures();
@@ -18,7 +16,6 @@ describe("/stradedisco", () => {
   let entryAId: number, entryBId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
 
     proposerId = (await fx.user({ displayName: "Test Stradedisco Proposer", platform: 'telegram', platformId: proposerPlatformId })).id;
@@ -48,7 +45,7 @@ describe("/stradedisco", () => {
     const myEntry = (await DiscotecaDB.getEntryWithDetails(entryAId))!;
     const theirEntry = (await DiscotecaDB.getEntryWithDetails(entryBId))!;
 
-    const workflowID = `test-stradedisco-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const ctx = fakeCtx({ name: 'stradedisco', authorId: proposerPlatformId, platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(SimpleTradeDiscoCommand, { workflowID })
       .execute(ctx, { target: targetPlatformId, myEntry, theirEntry });

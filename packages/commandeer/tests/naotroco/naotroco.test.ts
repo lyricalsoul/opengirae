@@ -1,17 +1,7 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, fakeCtx, TestFixtures } from "@girae/tests";
+import { sentMessages, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
 import { CardsDB } from "@girae/database/cards";
 import NaoTrocoCommand, { renderPage } from "../../commands/cards/naotroco";
-
-const { sentMessages } = mockTelegram();
-
-async function waitForSentMessage(minLength: number, timeoutMs = 5000): Promise<void> {
-  const startTime = Date.now();
-  while (sentMessages.length < minLength) {
-    if (Date.now() - startTime > timeoutMs) throw new Error(`Timeout waiting for sentMessages.length >= ${minLength}`);
-    await new Promise(resolve => setTimeout(resolve, 25));
-  }
-}
 
 describe("/naotroco marks one or several cards as non-tradable", () => {
   const fx = new TestFixtures();
@@ -55,7 +45,7 @@ describe("/naotroco marks one or several cards as non-tradable", () => {
   test("no args shows the non-tradable-cards list instead of the usage message", async () => {
     const startIndex = sentMessages.length;
     await NaoTrocoCommand.execute(ctxFor([]), {});
-    await waitForSentMessage(startIndex + 1);
+    await waitFor(() => sentMessages.length >= startIndex + 1);
 
     const msg = sentMessages[sentMessages.length - 1]!;
     const content = msg.text ?? msg.content ?? "";

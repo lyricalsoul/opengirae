@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { TestFixtures, mockTelegram, bootstrapCommandeerWorkers, waitFor, hasRealStorage } from "@girae/tests";
+import { TestFixtures, bootstrapCommandeerWorkers, waitFor } from "@girae/tests";
 import { uploadQueue } from "@girae/common/queue";
 import { db } from "@girae/database/index";
 import { cardCustomizationSubmissions } from "@girae/database/schemas/cards";
@@ -11,7 +11,6 @@ describe("uploadWorker", () => {
   let cardId: number;
 
   beforeAll(async () => {
-    mockTelegram();
     await bootstrapCommandeerWorkers();
     userId = (await fx.user({ displayName: "Test Upload Worker" })).id;
     cardId = (await fx.card({ name: "Test Upload Worker Card" })).id;
@@ -24,7 +23,7 @@ describe("uploadWorker", () => {
   // exercises real infra rather than mocking it - see 03-commands.md's testing conventions).
   const TEST_IMAGE_DATA_URI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
 
-  test.skipIf(!hasRealStorage)("processes a queued job into a pending cativeiro submission", async () => {
+  test("processes a queued job into a pending cativeiro submission", async () => {
     await uploadQueue.add('processUpload', {
       userId, cardId,
       photoUrl: TEST_IMAGE_DATA_URI,

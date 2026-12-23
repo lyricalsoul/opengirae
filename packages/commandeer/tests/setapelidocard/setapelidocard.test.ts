@@ -1,12 +1,10 @@
 import { test, expect, describe, afterAll } from "bun:test";
-import { TestFixtures, fakeCtx, mockTelegram, bootstrapCommandeerWorkers } from "@girae/tests";
+import { TestFixtures, fakeCtx, bootstrapCommandeerWorkers } from "@girae/tests";
 import { CardsDB } from "@girae/database/cards";
 import { db } from "@girae/database/index";
 import { auditLogs } from "@girae/database/schemas/audit";
 import { eq, and } from "drizzle-orm";
 import SetApelidoCardCommand from "../../commands/admin/setapelidocard";
-
-mockTelegram();
 
 describe("/setapelidocard", () => {
   const fx = new TestFixtures();

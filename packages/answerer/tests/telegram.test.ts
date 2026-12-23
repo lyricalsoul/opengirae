@@ -1,10 +1,8 @@
 import { test, expect, describe, beforeEach } from "bun:test";
-import { mockTelegram } from "@girae/tests";
+import { sentMessages } from "@girae/tests";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-const { sentMessages } = mockTelegram();
 
 const { isRetriableAsVideo, sendTelegramAnswer } = await import("../platforms/telegram");
 const { TelegramClient } = await import("telegramsjs");
@@ -135,20 +133,10 @@ describe("sendTelegramAnswer editMessageText fallback", () => {
   beforeEach(() => { sentMessages.length = 0; });
 
   test("target message has no text (only media/caption): retries as editMessageCaption", async () => {
-    const original = TelegramClient.prototype.editMessageText;
-    let attempts = 0;
-    TelegramClient.prototype.editMessageText = async function () {
-      attempts++;
-      throw new Error("Bad Request: there is no text in the message to edit");
-    };
-    try {
-      await sendTelegramAnswer({
-        method: 'editMessageText', chatId: '1', messageId: '42', platform: 'telegram', content: 'new caption text',
-      } as any);
-    } finally {
-      TelegramClient.prototype.editMessageText = original;
-    }
-    expect(attempts).toBe(1);
+    const photo = await sendTelegramAnswer({ method: 'sendPhoto', chatId: '1', platform: 'telegram', photoUrl: 'https://cdn.example.com/a.png', content: 'old caption' });
+    await sendTelegramAnswer({
+      method: 'editMessageText', chatId: '1', messageId: photo!.messageId, platform: 'telegram', content: 'new caption text',
+    });
     const last = sentMessages[sentMessages.length - 1]!;
     expect(last.method).toBe('editMessageCaption');
     expect(last.caption).toBe('new caption text');

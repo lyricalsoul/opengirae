@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, TestFixtures } from "@girae/tests";
+import { TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { userCards, wishlist } from "@girae/database/schemas/cards";
 import { inArray } from "drizzle-orm";
 import { CardsDB } from "@girae/database/cards";
 import { UsersDB } from "@girae/database/users";
 import { renderPage } from "../../commands/cards/compare";
-
-mockTelegram();
 
 describe("/compare pages through both sides", () => {
   const fx = new TestFixtures();

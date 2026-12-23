@@ -1,13 +1,11 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, anyRarityId } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, anyRarityId, lastReply } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import { db } from "@girae/database/index";
 import { discotecaEntries, discotecaEntrySubcategories } from "@girae/database/schemas/discoteca";
 import { auditLogs } from "@girae/database/schemas/audit";
 import { eq } from "drizzle-orm";
-
-const { sentMessages } = mockTelegram();
 
 import EditAlbumCommand from "../../commands/discoteca/editalbum";
 
@@ -17,7 +15,6 @@ describe("/editalbum", () => {
   let staffId: number;
 
   beforeAll(async () => {
-    process.env.PORT = '0';
     await bootstrapCommandeerWorkers();
     staffPlatformId = `test-editalbum-staff-${Date.now()}`;
     staffId = (await fx.user({ displayName: "Test Editalbum Staff", platform: 'telegram', platformId: staffPlatformId })).id;
@@ -37,7 +34,7 @@ describe("/editalbum", () => {
       await db.delete(discotecaEntries).where(eq(discotecaEntries.id, entry!.id));
     });
 
-    const workflowID = `test-editalbum-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'editalbum', authorId: staffPlatformId, args: [String(entry!.id)], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(EditAlbumCommand, { workflowID }).execute(runCtx, { entry: { id: entry!.id } } as any);
 
@@ -63,11 +60,12 @@ describe("/editalbum", () => {
     });
 
     sentMessages.length = 0;
-    const workflowID = `test-editalbum-art-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'editalbum', authorId: staffPlatformId, args: [String(entry!.id)], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(EditAlbumCommand, { workflowID }).execute(runCtx, { entry: { id: entry!.id } } as any);
 
-    await DBOS.send(workflowID, { value: { action: 'confirm' }, messageId: 'fake-preview-msg-id' }, 'discoteca:confirm');
+    const preview = await lastReply(sentMessages);
+    await DBOS.send(workflowID, { value: { action: 'confirm' }, messageId: preview.id }, 'discoteca:confirm');
     await handle.getResult();
 
     const finalEdit = sentMessages[sentMessages.length - 1]!;
@@ -90,7 +88,7 @@ describe("/editalbum", () => {
       await db.delete(discotecaEntries).where(eq(discotecaEntries.id, entry!.id));
     });
 
-    const workflowID = `test-editalbum-genre-${Bun.randomUUIDv7()}`;
+    const workflowID = Bun.randomUUIDv7();
     const runCtx = fakeCtx({ name: 'editalbum', authorId: staffPlatformId, args: [String(entry!.id)], platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(EditAlbumCommand, { workflowID }).execute(runCtx, { entry: { id: entry!.id } } as any);
 

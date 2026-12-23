@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { mockTelegram, bootstrapCommandeerWorkers, TestFixtures, fakeCtx, waitFor } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, TestFixtures, fakeCtx, waitFor } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { userDiscoteca } from "@girae/database/schemas/discoteca";
@@ -8,8 +8,6 @@ import { SettingsDB } from "@girae/database/settings";
 import { eq, and } from "drizzle-orm";
 import { rawClient, commandQueue } from "@girae/common/queue";
 import { processCallback } from "@girae/common/inbound/callback";
-
-const { sentMessages } = mockTelegram();
 
 describe("girar Discoteca draw flow (real workers)", () => {
   const fx = new TestFixtures();
@@ -58,7 +56,7 @@ describe("girar Discoteca draw flow (real workers)", () => {
     const discotecaButton = categoryPrompt.replyMarkup?.inline_keyboard?.flat().find((b: any) => b.text?.includes('Discoteca'));
     expect(discotecaButton).toBeDefined();
 
-    await processCallback(discotecaButton!.callback_data, telegramId, `test-click-disco-cat-${Date.now()}`, 'telegram', chatId(), 'cat-msg-id');
+    await processCallback(discotecaButton!.callback_data, telegramId, `test-click-disco-cat-${Date.now()}`, 'telegram', chatId(), categoryPrompt.id);
 
     const genrePrompt = await waitFor(findSent(startIndex, m => m.method === 'editMessageText' && typeof m.text === 'string' && m.text.includes('Escolha um gênero')), { label: 'genre prompt' });
     // the draw samples a few genres out of every album/single genre in the db, so the fixture genre isn't guaranteed to be offered - any offered one proves the flow
