@@ -232,7 +232,7 @@ Not just a BullMQ backend — also used directly for:
 | **Mistral** (`packages/common/mistral.ts`, `@mistralai/mistralai`) | `/addcard`'s AI-assisted field inference from a photo | Inference calls fail; the addcard wizard still works, just without auto-filled suggestions |
 | **Apple Music** (`packages/services/apple-music/`, via `@syncfm/applemusic-api`) | Discoteca entry search, metadata, and preview audio for `/addalbum`/`/addsingle` (Phase 3) | Unofficial, zero-config scraped-session client — no API key to manage. Every wrapper catches its own errors (`searchAlbums`/`searchSongs` → `[]`, `getAlbum`/`getSong`/`getOrProcessPreview`/`getPreviewUrl` → `null`), so a client or network failure degrades to "no results" rather than crashing command logic |
 | **OIDC** (website admin login only, `better-auth` + `genericOAuth` plugin) | Staff login to `/admin` | Not relevant to bot commands at all — regular bot users never touch this |
-| **Plausible** (website only) | Basic pageview analytics on the Mini App/admin site | Not relevant to bot commands; worth knowing about if asked what user data is collected |
+| **Cloudflare Web Analytics** (website only) | Basic pageview analytics, set up in Cloudflare and not in this repo | Not relevant to bot commands; worth knowing about if asked what user data is collected |
 
 ## Platform abstraction
 
