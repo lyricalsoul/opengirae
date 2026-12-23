@@ -3,7 +3,7 @@ export default {
   "title": "Como jogar Giraê",
   "description": "Como girar, trocar cards, dar lance em leilão e usar o mini app da Giraê.",
   "heading": "Como jogar.",
-  "intro": "Entre no canal e mande /girar. Só com isso você já joga.",
+  "intro": "Entre no canal da bot e use /girar. Fim.",
   "sections": "Nesta página",
   "allCommands": "Ver todos os comandos",
   "customized": "Card do Zé Gotinha com um vídeo no lugar da foto",

@@ -8,8 +8,8 @@ description = new Text.Text {
 // Drawn by website/scripts/lettering.py.
 heading = new Text.Text { pt = "Como jogar."; en = "How to play." }
 intro = new Text.Text {
-  pt = "Entre no canal e mande /girar. Só com isso você já joga."
-  en = "Join the channel and send /girar, and you're playing. Giraê only answers in Portuguese for now, so each example shows her real message with an explanation under it."
+  pt = "Entre no canal da bot e use /girar. Fim."
+  en = "Join the bot's channel and use /girar. The end. Giraê only answers in Portuguese for now, so each example shows her real message with an explanation under it."
 }
 sections = new Text.Text { pt = "Nesta página"; en = "On this page" }
 allCommands = new Text.Text { pt = "Ver todos os comandos"; en = "See every command" }
