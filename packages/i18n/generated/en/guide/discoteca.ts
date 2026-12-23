@@ -13,10 +13,10 @@ export default {
     "messages": [
       {
         "from": "bot",
-        "text": "🎰 Parabéns, você ganhou e vai levar:\n\n🥈 `1307`. **You Sent Me Flying / Cherry**\n🎵 _Amy Winehouse_ — Singles de Pop",
+        "text": "🎰 Congratulations, you won and get to keep:\n\n🥈 `1307`. **You Sent Me Flying / Cherry**\n🎵 _Amy Winehouse_ — Singles de Pop",
         "buttons": []
       }
     ],
-    "meaning": "You won a pop single by Amy Winehouse. Singles come with a 🎵 and albums with a 💽."
+    "meaning": "Singles come with a 🎵 and albums with a 💽."
   }
 } as const

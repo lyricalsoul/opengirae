@@ -7,7 +7,8 @@
 	import { page } from '$app/state';
 	import { HTML_LANG } from '$lib/i18n';
 	import AppToast from '$lib/components/app/AppToast.svelte';
-	import { locale, t } from '$lib/app/texts';
+	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { locale, t, useLanguage } from '$lib/app/texts';
 
 	let { children, data } = $props();
 	const authBypassed = data.authBypassed;
@@ -16,6 +17,16 @@
 	let gateState = $state<GateState>('loading');
 	
 	let isDark = $state(typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+	async function applyLanguage() {
+		try {
+			const chosen = await telegramTrpc.telegram.cards.myLanguage.query(undefined, { signal: AbortSignal.timeout(3000) });
+			if (chosen) useLanguage(chosen);
+		} catch (e) {
+			console.log('[language] could not read the chosen one', e);
+		}
+		document.documentElement.lang = HTML_LANG[locale];
+	}
 
 	async function openGate() {
 		try {
@@ -39,12 +50,13 @@
 		} catch (e) {
 			console.log('[startParam] could not open the linked page', e);
 		}
+		await applyLanguage();
 		gateState = 'ready';
 	}
 
 	$effect(() => {
 		if (authBypassed) {
-			gateState = 'ready';
+			untrack(applyLanguage).then(() => (gateState = 'ready'));
 			return;
 		}
 
@@ -64,10 +76,6 @@
 		} catch (e) {
 			console.log('[theme] miniApp.mount() failed', e);
 		}
-	});
-
-	$effect(() => {
-		document.documentElement.lang = HTML_LANG[locale];
 	});
 
 	$effect(() => {

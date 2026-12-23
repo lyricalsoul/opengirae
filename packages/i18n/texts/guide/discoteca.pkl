@@ -1,4 +1,5 @@
 amends "../../types/Guide.pkl"
+import "../../types/Text.pkl"
 
 title { pt = "Colecionar música"; en = "Collecting music" }
 before {
@@ -11,12 +12,15 @@ chat {
   messages {
     new {
       from = "bot"
-      text = "🎰 Parabéns, você ganhou e vai levar:\n\n🥈 `1307`. **You Sent Me Flying / Cherry**\n🎵 _Amy Winehouse_ — Singles de Pop"
+      text = new Text.Text {
+        pt = "🎰 Parabéns, você ganhou e vai levar:\n\n🥈 `1307`. **You Sent Me Flying / Cherry**\n🎵 _Amy Winehouse_ — Singles de Pop"
+        en = "🎰 Congratulations, you won and get to keep:\n\n🥈 `1307`. **You Sent Me Flying / Cherry**\n🎵 _Amy Winehouse_ — Singles de Pop"
+      }
     }
   }
   meaning {
     pt = "Single vem com 🎵 e álbum com 💽."
-    en = "You won a pop single by Amy Winehouse. Singles come with a 🎵 and albums with a 💽."
+    en = "Singles come with a 🎵 and albums with a 💽."
   }
 }
 after {

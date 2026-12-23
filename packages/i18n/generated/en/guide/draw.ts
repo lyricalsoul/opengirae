@@ -19,7 +19,7 @@ export default {
       },
       {
         "from": "bot",
-        "text": "🎲 Olá, **Bia**! Bem-vindo de volta. Pronto para girar?\n🎨 Você tem **24** de **24** giros restantes.\n\n🕹 Escolha uma categoria:",
+        "text": "🎲 Hi, **Bia**! Welcome back. Ready to draw?\n🎨 You have **24** of **24** draws left.\n\n🕹 Pick a category:",
         "buttons": [
           "🎸 Música",
           "📺 TV",
@@ -29,10 +29,10 @@ export default {
       },
       {
         "from": "bot",
-        "text": "🎰 Parabéns, você ganhou e vai levar:\n\n🥇 `13675`. **Louro José**\n🧳 _Mascotes_",
+        "text": "🎰 Congratulations, you won and get to keep:\n\n🥇 `13675`. **Louro José**\n🧳 _Mascotes_",
         "buttons": []
       }
     ],
-    "meaning": "She says how many draws you have left and asks for a category: music, TV, games or a bit of everything. Then she names the card you won. The number is its ID, which works in place of the name in any command."
+    "meaning": "Category and card names stay in Portuguese: these are music, TV, games and a bit of everything. The number is the card's ID, which works in place of the name in any command."
   }
 } as const

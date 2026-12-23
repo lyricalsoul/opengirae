@@ -11,7 +11,7 @@ hero {
   heading = new Text.Text { pt = "Puxe a alavanca."; en = "Pull the lever." }
   text = new Text.Text {
     pt = "A Giraê é uma bot de colecionar cards no Telegram. Tem mais de 26 mil, e um deles é o Louro José."
-    en = "Giraê is a card-collecting bot on Telegram. There are over 26,000 cards, and one of them is a parrot puppet from Brazilian morning TV. For now, she only answers in Portuguese."
+    en = "Giraê is a card-collecting bot on Telegram. There are over 26,000 cards, and one of them is a parrot puppet from Brazilian morning TV. She's still learning English, so some commands answer in Portuguese."
   }
   button = new Text.Text { pt = "Girar no Telegram"; en = "Play on Telegram" }
 }

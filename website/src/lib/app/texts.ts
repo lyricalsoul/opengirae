@@ -14,9 +14,15 @@ function detect(): Locale {
 	return toLocale(navigator.language);
 }
 
-// read once: the server only renders the spinner, so nothing is drawn before the browser runs this
-export const locale = detect();
-export const t = { pt, en }[locale];
+// the server only renders the spinner, so nothing is drawn before the browser runs this
+export let locale = detect();
+export let t = { pt, en }[locale];
+
+// the gate calls it with the /idioma choice before any tab is drawn. later than that, what's on screen wouldn't change
+export function useLanguage(tag: string) {
+	locale = toLocale(tag);
+	t = { pt, en }[locale];
+}
 
 export const num = (value: number) => value.toLocaleString('en-US');
 export const coins = (count: number) => fill(t.common.coins, { count: num(count) });

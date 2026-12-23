@@ -3,7 +3,7 @@ export default {
   "description": "A Telegram bot for drawing, collecting and trading cards.",
   "hero": {
     "heading": "Pull the lever.",
-    "text": "Giraê is a card-collecting bot on Telegram. There are over 26,000 cards, and one of them is a parrot puppet from Brazilian morning TV. For now, she only answers in Portuguese.",
+    "text": "Giraê is a card-collecting bot on Telegram. There are over 26,000 cards, and one of them is a parrot puppet from Brazilian morning TV. She's still learning English, so some commands answer in Portuguese.",
     "button": "Play on Telegram"
   },
   "machine": {

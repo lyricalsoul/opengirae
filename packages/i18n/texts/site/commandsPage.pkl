@@ -10,7 +10,7 @@ heading = new Text.Text { pt = "Comandos."; en = "Commands." }
 // {required} and {optional} are the two texts below, in color.
 how = new Text.Text {
   pt = "Mande o comando no chat com a Giraê ou em um grupo com ela. Troque {required} pelo que o comando pede e, se quiser, preencha também o que está entre {optional}. Os sinais ficam de fora."
-  en = "Send the command in your chat with Giraê or in a group she's in. Replace {required} with what the command asks for and, if you like, fill in what's in {optional} too. Leave the symbols out. For now, she only answers in Portuguese."
+  en = "Send the command in your chat with Giraê or in a group she's in. Replace {required} with what the command asks for and, if you like, fill in what's in {optional} too. Leave the symbols out. Some commands still answer in Portuguese. To change her language, use /idioma."
 }
 required = new Text.Text { pt = "<isto>"; en = "<this>" }
 optional = new Text.Text { pt = "[colchetes]"; en = "[brackets]" }

@@ -81,6 +81,12 @@ export const telegramCardsRouter = t.router({
 		return user.favoriteCardId;
 	}),
 
+	// what they picked with /idioma, null when the app should follow telegram
+	myLanguage: telegramProcedure.query(async ({ ctx }) => {
+		const user = await UsersDB.getUserByPlatformAccount('telegram', ctx.tgUser.id.toString());
+		return user?.language ?? null;
+	}),
+
 	myDisplayName: telegramProcedure.query(async ({ ctx }) => {
 		const user = await requireUser(ctx.tgUser.id.toString());
 		return user.displayName;
