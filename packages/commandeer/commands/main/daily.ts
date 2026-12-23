@@ -1,6 +1,7 @@
 import { Command } from '@girae/common/commands'
 import { reply } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
+import { MONTHLY_STREAK_DRAWS } from '@girae/database/constants'
 import { EconomyDB } from '@girae/database/economy'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { commandText } from '../../services/commandText'
@@ -49,7 +50,7 @@ export default class DailyCommand extends Command {
     }
 
     if (streak % 30 === 0) {
-      extraDraws = 2
+      extraDraws = MONTHLY_STREAK_DRAWS
       added += 400
       weeklyBonus = '🥵 Vi aqui e você obteve seu daily por um mês sem falta! Que dedicação...\nTe dei mais dois giros por dia e mais dinheiro pelos seus esforços.\n\n'
     }

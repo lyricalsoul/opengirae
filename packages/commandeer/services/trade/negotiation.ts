@@ -1,6 +1,6 @@
 import { DBOS } from '@dbos-inc/dbos-sdk'
 import { UsersDB } from '@girae/database/users'
-import { DEFAULT_AVATAR_URL } from '@girae/database/constants'
+import { DEFAULT_AVATAR_URL, MAX_ITEMS_PER_TRADE_SIDE, TRADE_TIMEOUT_SECONDS } from '@girae/database/constants'
 import { rawClient } from '@girae/common/queue'
 import { reply, deleteMsg, awaitMultiPartyChoice } from '@girae/common/dbos/messaging'
 import { maybeStep } from '@girae/common/dbos/maybeStep'
@@ -15,8 +15,6 @@ import { reportTransferFailure } from '../donations/shared'
 import { sideCtx } from '../syntheticCtx'
 import { acquireWorkflowLock, releaseWorkflowLock, WORKFLOW_LOCK_TTL_SECONDS } from '../workflowLock'
 
-const INACTIVITY_TIMEOUT_SECONDS = 30 * 60
-const MAX_ITEMS_PER_SIDE = 3
 const FALLBACK_TRADE_IMAGE = 'https://placehold.co/1200x630/png'
 const MUTATE_LOCK_TTL_MS = 3000
 
@@ -188,7 +186,7 @@ export function createTrade(kind: TradeKind) {
         const offer = offers[side]
         const alreadyInOffer = offer[itemId] ?? 0
         if (alreadyInOffer >= available.count) return text.cannotAddMore(item?.name)
-        if (Object.values(offer).reduce((a, b) => a + b, 0) + count > MAX_ITEMS_PER_SIDE) return text.maxItems
+        if (Object.values(offer).reduce((a, b) => a + b, 0) + count > MAX_ITEMS_PER_TRADE_SIDE) return text.maxItems
         if (alreadyInOffer + count > available.count) return `Você só tem ${available.count}.`
         offer[itemId] = alreadyInOffer + count
       })
@@ -347,7 +345,7 @@ export function createTrade(kind: TradeKind) {
         [{ title: '✅ Aceitar', data: 'accept', color: 'success' }, { title: '❌ Recusar', data: 'decline', color: 'danger' }],
         [proposerTelegramId, targetTelegramId],
         (c) => c.data === 'decline' || c.clickerUserId === targetTelegramId,
-        INACTIVITY_TIMEOUT_SECONDS,
+        TRADE_TIMEOUT_SECONDS,
       )
 
       if (!invite) {
@@ -390,7 +388,7 @@ export function createTrade(kind: TradeKind) {
         if (messageId && messageId !== state.dmMessageId[side]) await setDmMessage(workflowID, side, messageId)
       }
 
-      const deadline = Date.now() + INACTIVITY_TIMEOUT_SECONDS * 1000
+      const deadline = Date.now() + TRADE_TIMEOUT_SECONDS * 1000
       let final: TradeState | null = null
       while (true) {
         const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
@@ -457,7 +455,7 @@ export function createTrade(kind: TradeKind) {
           done[sideOf(c.clickerUserId)] = true
           return done.proposer && done.target
         },
-        INACTIVITY_TIMEOUT_SECONDS,
+        TRADE_TIMEOUT_SECONDS,
         async (_choice, buttons) => {
           await reply(ctx, {
             content: finalizeContent(`⌛ Aguardando ${m(done.proposer ? 'target' : 'proposer')}.`),

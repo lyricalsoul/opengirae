@@ -47,14 +47,6 @@ export type UndoMergeResult =
     failedMarriages: number
   }
 
-export const GIRO_PACKAGE_TIERS = [
-  { giros: 10, price: 10000 },
-  { giros: 15, price: 20000 },
-  { giros: 20, price: 30000 },
-  { giros: 25, price: 40000 },
-  { giros: 30, price: 50000 },
-] as const;
-
 
 // every FK into users that mergeUsers handles via the generic loop below (the older tables are handled inline in mergeUsers). A new table referencing users must be added here or inline - tests/users/mergeUsersCoverage.test.ts fails otherwise, and an uncovered FK makes the final DELETE FROM users abort every /link for that account.
 // keyed: unique on (userId, ...keys), so the secondary's row is dropped when main already has the same key. plain: no uniqueness, just repointed.

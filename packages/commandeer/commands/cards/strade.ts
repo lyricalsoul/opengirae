@@ -6,7 +6,7 @@ import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
 import { reply, deleteMsg, awaitMultiPartyChoice } from '@girae/common/dbos/messaging'
 import { generateTradeImage } from '@girae/common/ditto'
-import { DEFAULT_AVATAR_URL } from '@girae/database/constants'
+import { DEFAULT_AVATAR_URL, TRADE_TIMEOUT_SECONDS } from '@girae/database/constants'
 import { tg } from '../../services/botInfo'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
@@ -15,7 +15,6 @@ import { emitCardsNew } from '../../loaders/hooks'
 import { commandText } from '../../services/commandText'
 
 const CONFIRM_EVENT = 'strade:confirm'
-const INACTIVITY_TIMEOUT_SECONDS = 30 * 60
 const FALLBACK_TRADE_IMAGE = 'https://placehold.co/1200x630/png'
 
 type CardWithDetails = NonNullable<Awaited<ReturnType<typeof CardsDB.getCardWithDetails>>>
@@ -93,7 +92,7 @@ export default class SimpleTradeCommand extends Command {
       [{ title: '✅ Confirmar', data: 'confirm', color: 'success' }, { title: '❌ Cancelar', data: 'cancel', color: 'danger' }],
       [ctx.message.author.id, targetTelegramId],
       (c) => c.data === 'cancel' || c.clickerUserId === targetTelegramId,
-      INACTIVITY_TIMEOUT_SECONDS,
+      TRADE_TIMEOUT_SECONDS,
     )
 
     if (!result) {

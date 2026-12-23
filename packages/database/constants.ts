@@ -4,6 +4,21 @@ export const DEFAULT_AVATAR_URL = "https://www.gravatar.com/avatar/0000000000000
 
 export const MAX_BIO_LENGTH = 100;
 
+// the player guide on the website shows these numbers too
+export const STARTING_DRAWS = 24;
+export const DRAWS_PER_HOUR = 2;
+export const MONTHLY_STREAK_DRAWS = 2;
+export const MAX_ITEMS_PER_TRADE_SIDE = 3;
+export const TRADE_TIMEOUT_SECONDS = 30 * 60;
+// one of each a day, in this order
+export const GIRO_PACKAGE_TIERS = [
+  { giros: 10, price: 10000 },
+  { giros: 15, price: 20000 },
+  { giros: 20, price: 30000 },
+  { giros: 25, price: 40000 },
+  { giros: 30, price: 50000 },
+] as const;
+
 export const CARD_DISCARD_REWARDS: Record<string, number> = {
   Comum: 100,
   Raro: 250,

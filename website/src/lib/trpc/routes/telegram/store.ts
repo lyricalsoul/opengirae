@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { telegramProcedure, requireUser } from '$lib/trpc/middleware/telegramAuth';
 import { t } from '$lib/trpc/t';
 import { VanitiesDB } from '@girae/database/vanities';
-import { UsersDB, GIRO_PACKAGE_TIERS } from '@girae/database/users';
+import { GIRO_PACKAGE_TIERS } from '@girae/database/constants';
+import { UsersDB } from '@girae/database/users';
 import { EconomyDB } from '@girae/database/economy';
 import { previewItem } from '@girae/common/ditto';
 

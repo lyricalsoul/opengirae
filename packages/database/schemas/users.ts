@@ -11,6 +11,7 @@ import { sql } from "drizzle-orm";
 import { cards } from "./cards";
 import { storeItems } from "./vanities";
 import { discotecaEntries } from "./discoteca";
+import { STARTING_DRAWS } from "../constants";
 
 export const users = pgTable("users", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
@@ -33,7 +34,7 @@ export const users = pgTable("users", {
   avatarUrl: text().notNull(),
   avatarUpdatedAt: timestamp(),
 
-  maxDraws: integer().notNull().default(24),
+  maxDraws: integer().notNull().default(STARTING_DRAWS),
   usedDraws: integer().notNull().default(0),
   giroPackagesBoughtToday: integer().notNull().default(0),
   hasGottenDaily: boolean().notNull().default(false),

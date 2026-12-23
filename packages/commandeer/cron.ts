@@ -1,5 +1,6 @@
 import { DBOS } from '@dbos-inc/dbos-sdk'
 import { UsersDB } from '@girae/database/users'
+import { DRAWS_PER_HOUR } from '@girae/database/constants'
 import { EconomyDB } from '@girae/database/economy'
 import { StorefrontDB } from '@girae/database/storefront'
 import { CardsDB } from '@girae/database/cards'
@@ -25,7 +26,7 @@ export class CronJobs {
   @DBOS.workflow()
   static async runHourlyDrawDecay(schedTime: Date) {
     info('cron', `Running hourly draw decay for ${schedTime.toISOString()}`)
-    await UsersDB.decrementUsedDraws(2)
+    await UsersDB.decrementUsedDraws(DRAWS_PER_HOUR)
     await EconomyDB.syncAllocations()
   }
 

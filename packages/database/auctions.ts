@@ -6,18 +6,13 @@ import { economy } from "./schemas/economy";
 import { users } from "./schemas/users";
 import { eq, and, or, sql, gte, lte, inArray, ilike, desc, asc, isNull } from "drizzle-orm";
 import { EconomyDB } from "./economy";
-import { computeMinimumBid, ANTI_SNIPE_WINDOW_MS } from "./auctionRules";
+import { computeMinimumBid, ANTI_SNIPE_EXTENSION_MS, ANTI_SNIPE_WINDOW_MS, AUCTION_DURATION_MS, CAP_MULTIPLIER, MAX_AUCTIONS_PER_DAY, RELIST_COOLDOWN_MS } from "./auctionRules";
 import { CardsDB } from "./cards";
 
 export type Auction = typeof auctions.$inferSelect;
 
-const AUCTION_DURATION_MS = 60 * 60 * 1000; // 1h
-const ANTI_SNIPE_EXTENSION_MS = 2 * 60 * 1000;
 const BID_UNIT = 500;
 const OVERTIME_UNIT = 2000;
-const CAP_MULTIPLIER = 3;
-const MAX_AUCTIONS_PER_DAY = 3;
-const RELIST_COOLDOWN_MS = 30 * 60 * 1000;
 
 // used for bidIncrement/overtimeIncrement, which define the grid everything else lands on.
 function scaleAndRound(referenceValue: number, inflationRate: number): number {

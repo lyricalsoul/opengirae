@@ -3,7 +3,8 @@ import { TestFixtures } from "@girae/tests";
 import { db } from "../../index";
 import { users } from "../../schemas/users";
 import { eq } from "drizzle-orm";
-import { UsersDB, GIRO_PACKAGE_TIERS } from "../../users";
+import { GIRO_PACKAGE_TIERS } from "../../constants";
+import { UsersDB } from "../../users";
 import { EconomyDB } from "../../economy";
 
 describe("UsersDB.buyGiroPackage", () => {
