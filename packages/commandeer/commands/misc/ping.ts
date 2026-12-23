@@ -42,7 +42,7 @@ export default class PingCommand extends Command {
     })
   }
 
-  @Subcommand({ name: 'pong', description: 'Replies with ping' })
+  @Subcommand({ name: 'pong', description: 'Responde com ping' })
   static async pongSub(cmd: IncomingCommand) {
     await reply(cmd, '🏓 gnoP')
   }

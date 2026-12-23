@@ -96,7 +96,7 @@ export const pageWorker = new Worker(PAGE_QUEUE_NAME, async (job) => {
     hasNext: boolean
     totalPages?: number
     extraRows?: Array<Array<{ text: string; arg: string; page: number }>>
-  } | null = await (entry.module as any)[entry.methodName](arg, page, authorId, platform)
+  } | null = await (entry.module as any)[entry.methodName](arg, page, authorId, platform, chatId)
   if (!result) {
     await ackPageCallback(platform, callbackQueryId, '')
     return

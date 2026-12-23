@@ -5,7 +5,7 @@ import type { IncomingCommand } from "@girae/common/commands/types"
 
 type Guard = (cmd: IncomingCommand) => Promise<boolean>
 
-const STAFF_GROUP_CHAT_ID = '-1004377125716'
+export const STAFF_GROUP_CHAT_ID = '-1004377125716'
 
 export const guards: Record<string, Guard> = {
   isAdmin: async (cmd) => {

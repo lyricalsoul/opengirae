@@ -1,42 +1,103 @@
-import { Command } from '@girae/common/commands'
-import { reply } from '@girae/common/dbos/messaging'
+import { Command, Page } from '@girae/common/commands'
+import { reply, pageNavRow, toPageButton } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
-import { listCommands } from '../../loaders/commands'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import { findCommand, listCommands } from '../../loaders/commands'
+import { STAFF_GROUP_CHAT_ID } from '../../services/guards'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { EMOJI } from '../../constants'
 
-async function isCallerAdmin(ctx: IncomingCommand): Promise<boolean> {
-  if (ctx.message.chat.id == '-1004377125716') return true
-  const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
-  return !!user?.isAdmin
+const PAGE_SIZE = 10
+const BUTTONS_PER_ROW = 3
+
+interface HelpCategory { id: string; emoji: string; title: string; description: string; commands: string[] }
+
+// tests/help fails if a public command is missing from here
+export const CATEGORIES: HelpCategory[] = [
+  { id: 'girar', emoji: '🎲', title: 'Giros', description: 'gire cards, colete seu daily e cuide das moedas',
+    commands: ['girar', 'girarauto', 'quero', 'daily', 'balance', 'pix', 'receita', 'clear'] },
+  { id: 'cards', emoji: '🃏', title: 'Cards', description: 'veja seus cards, coleções e cativeiros',
+    commands: ['card', 'cts', 'cards', 'duplicados', 'cat', 'clc', 'clcimg', 'cols', 'del', 'delclc', 'cativeiros', 'upload', 'emojicard'] },
+  { id: 'trocas', emoji: '🔄', title: 'Trocas', description: 'troque, doe e escolha o que é trocável',
+    commands: ['trade', 'strade', 'add', 'remove', 'doar', 'doarclc', 'troco', 'naotroco', 'trococat', 'naotrococat', 'autotroca'] },
+  { id: 'desejos', emoji: '💝', title: 'Desejos', description: 'monte sua lista de desejos e compare com a dos outros',
+    commands: ['wish', 'compare', 'wlcat', 'wishfaltanteclc', 'cwl'] },
+  { id: 'loja', emoji: '🛍', title: 'Loja', description: 'compre itens de perfil e participe de leilões',
+    commands: ['loja', 'inv', 'bg', 'sticker', 'comprar', 'reembolsar', 'leilao'] },
+  { id: 'perfil', emoji: '👤', title: 'Perfil', description: 'personalize seu perfil e veja os rankings',
+    commands: ['profile', 'bio', 'favcard', 'favcolor', 'favalbum', 'favsingle', 'rep', 'rank', 'privacy'] },
+  { id: 'disco', emoji: '💽', title: 'Discoteca', description: 'colecione e troque álbuns e singles',
+    commands: ['disco', 'albuns', 'singles', 'generos', 'wishdisco', 'tradedisco', 'stradedisco', 'adddisco', 'removedisco', 'doardisco', 'doarclcdisco', 'trocodisco', 'naotrocodisco', 'venderdisco'] },
+  { id: 'bot', emoji: '🤖', title: 'Bot', description: 'conta, ajuda e status',
+    commands: ['start', 'commands', 'link', 'ping'] },
+]
+
+const staffCategory = (): HelpCategory => ({
+  id: 'staff', emoji: '🔧', title: 'Staff', description: 'administração da bot',
+  commands: listCommands().filter(c => c.guards.length > 0).map(c => c.module.info.name).sort(),
+})
+
+async function isStaff(platform: Platform, authorId: string, chatId: string): Promise<boolean> {
+  if (chatId === STAFF_GROUP_CHAT_ID) return true
+  return !!(await UsersDB.getUserByPlatformAccount(platform, authorId))?.isAdmin
 }
 
-function formatSection(commands: ReturnType<typeof listCommands>): string {
-  return commands
-    .sort((a, b) => a.module.info.name.localeCompare(b.module.info.name))
-    .map(cmd => `\`${cmd.module.info.usage ?? '/' + cmd.module.info.name}\` — ${escapeMarkdown(cmd.module.info.description)}`)
-    .join('\n')
+function commandText(name: string): string {
+  const { info, subcommands } = findCommand(name)!.module as typeof Command & { subcommands?: Record<string, { description?: string }> }
+  const usage = info.usage ?? `/${name}`
+  // aliases share the entry of the subcommand they point to
+  const subs = Object.entries(subcommands ?? {})
+    .filter(([sub, entry], i, all) => !usage.includes(sub) && all.findIndex(([, e]) => e === entry) === i)
+    .map(([sub, entry]) => `\n↳ \`/${name} ${sub}\` — ${escapeMarkdown(entry.description ?? '')}`)
+  return `\`${usage}\`\n${escapeMarkdown(info.description)}${subs.join('')}`
+}
+
+export async function renderPage(categoryId: string, page: number, authorId: string, platform: Platform, chatId: string) {
+  const categories = await isStaff(platform, authorId, chatId) ? [...CATEGORIES, staffCategory()] : CATEGORIES
+  const open = categories.find(c => c.id === categoryId)
+  if (categoryId && !open) return null
+
+  const buttons = categories.map(c => c === open
+    ? { text: `✅ ${c.title}`, arg: '', page: 0 }
+    : { text: `${c.emoji} ${c.title}`, arg: c.id, page: 0 })
+  const extraRows: (typeof buttons)[] = []
+  for (let i = 0; i < buttons.length; i += BUTTONS_PER_ROW) extraRows.push(buttons.slice(i, i + BUTTONS_PER_ROW))
+
+  if (!open) {
+    const list = categories.map(c => `${c.emoji} **${c.title}**: ${c.description}`).join('\n')
+    return { content: `📜 **Comandos da Giraê**\n\n${list}\n\n${EMOJI.browse} Escolha uma categoria para ver os comandos.`, hasNext: false, totalPages: 1, extraRows }
+  }
+
+  const totalPages = Math.ceil(open.commands.length / PAGE_SIZE)
+  const shown = open.commands.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(commandText).join('\n\n')
+  const pageInfo = totalPages > 1 ? `\n\n${EMOJI.page} Página \`${page + 1}\` de **${totalPages}**` : ''
+  return {
+    content: `${open.emoji} **${open.title}**\n_${open.description}_\n\n${shown}${pageInfo}`,
+    hasNext: page < totalPages - 1,
+    totalPages,
+    extraRows,
+  }
 }
 
 export default class CommandsCommand extends Command {
   static override info = {
     name: 'commands',
-    description: 'Lista todos os comandos do bot',
+    description: 'Mostra os comandos da bot, por categoria',
     usage: '/commands',
     aliases: ['comandos', 'help', 'ajuda']
   }
 
   static override async execute(ctx: IncomingCommand) {
-    const all = listCommands()
-    const publicCommands = all.filter(cmd => !cmd.guards.includes('isAdmin'))
-    const adminCommands = all.filter(cmd => cmd.guards.includes('isAdmin'))
+    const page = (await renderPage('', 0, ctx.message.author.id, ctx.message.platform, ctx.message.chat.id))!
+    const navRow = pageNavRow('commands', '', 0, page.hasNext, page.totalPages)
+    await reply(ctx, {
+      content: page.content,
+      buttonRows: [...page.extraRows.map(row => row.map(b => toPageButton('commands', b))), ...(navRow.length ? [navRow] : [])],
+    })
+  }
 
-    let content = `📜 **Comandos disponíveis**\n\n${formatSection(publicCommands)}`
-
-    if (await isCallerAdmin(ctx)) {
-      content += `\n\n🔧 **Comandos de staff**\n\n${formatSection(adminCommands)}`
-    }
-
-    await reply(ctx, content)
+  @Page({ name: 'commands', restricted: true })
+  static async commandsPage(arg: string, page: number, authorId: string, platform: Platform, chatId: string) {
+    return renderPage(arg, page, authorId, platform, chatId)
   }
 }
