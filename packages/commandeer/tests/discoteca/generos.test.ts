@@ -24,7 +24,7 @@ describe("/generos", () => {
     await GenerosCommand.execute(ctx, { genre: undefined });
     const last = await lastReply(sentMessages);
     const text = last.text ?? last.caption ?? '';
-    expect(text).toContain('Gêneros da discoteca');
+    expect(text).toContain('Gêneros da Discoteca');
     expect(text).toContain('Álbuns de Pop');
   });
 

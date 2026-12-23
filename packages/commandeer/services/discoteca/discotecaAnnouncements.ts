@@ -7,7 +7,7 @@ import { EMOJI } from '../../constants'
 import { ANNOUNCEMENT_AUTHOR_ID, ANNOUNCEMENT_AUTHOR_NAME } from '../cards/contentAnnouncements'
 
 const MAX_LISTED_ENTRIES = 30
-const TYPE_EMOJI = { album: '💽', single: '🎵' } as const
+import { TYPE_EMOJI } from '../items'
 
 interface AnnouncementEntry {
   id: number

@@ -1,0 +1,41 @@
+// /disco, /albuns, /singles and /generos.
+import "../../types/Text.pkl"
+
+album = new Dynamic {
+  many = new Text.Text { pt = "álbuns"; en = "albums" }
+  title = new Text.Text { pt = "💽 Álbuns da Discoteca:"; en = "💽 Discoteca albums:" }
+  total = new Text.Text {
+    pt = "**{total}** álbuns no total, `{owned}` na sua coleção."
+    en = "`{owned}` of **{total}** albums in your collection."
+  }
+  genres = new Text.Text { pt = "💽 *Álbuns de {genres}*"; en = "💽 *Albums in {genres}*" }
+}
+single = new Dynamic {
+  many = new Text.Text { pt = "singles"; en = "singles" }
+  title = new Text.Text { pt = "🎵 Singles da Discoteca:"; en = "🎵 Discoteca singles:" }
+  total = new Text.Text {
+    pt = "**{total}** singles no total, `{owned}` na sua coleção."
+    en = "`{owned}` of **{total}** singles in your collection."
+  }
+  genres = new Text.Text { pt = "🎵 *Singles de {genres}*"; en = "🎵 *Singles in {genres}*" }
+}
+both = new Dynamic {
+  many = new Text.Text { pt = "itens"; en = "items" }
+  total = new Text.Text {
+    pt = "**{total}** álbuns e singles no total, `{owned}` na sua coleção."
+    en = "`{owned}` of **{total}** albums and singles in your collection."
+  }
+}
+mine = new Text.Text { pt = "💿 Sua Discoteca:"; en = "💿 Your Discoteca:" }
+emptyMine = new Text.Text {
+  pt = "Você ainda não girou nada da Discoteca! 😔"
+  en = "You haven't drawn anything from the Discoteca yet! 😔"
+}
+none = new Text.Text { pt = "_Nada para mostrar com esses filtros._"; en = "_Nothing to show with these filters._" }
+noGenre = new Text.Text { pt = "*nenhum gênero mapeado*"; en = "*no genre set*" }
+appleMusic = new Text.Text { pt = "🎧 Escute no Apple Music"; en = "🎧 Listen on Apple Music" }
+genres = new Text.Text { pt = "🎼 Gêneros da Discoteca:\n\n{list}"; en = "🎼 Discoteca genres:\n\n{list}" }
+genresHowTo = new Text.Text {
+  pt = "🔍 Para ver os álbuns e singles de um gênero, use `/generos id ou nome`."
+  en = "🔍 To see a genre's albums and singles, use `/generos ID or name`."
+}

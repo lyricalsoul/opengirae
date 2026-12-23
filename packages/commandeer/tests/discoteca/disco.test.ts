@@ -23,7 +23,7 @@ describe("/disco", () => {
     const ctx = fakeCtx({ name: 'disco', authorId: userPlatformId, args: [], platform: 'telegram' });
     await DiscoCommand.execute(ctx, { query: undefined });
     const last = await lastReply(sentMessages);
-    expect(last.text ?? last.caption).toContain('Você ainda não girou nada da discoteca');
+    expect(last.text ?? last.caption).toContain('Você ainda não girou nada da Discoteca');
   });
 
   test("no argument, something owned: lists artists including a 0-owned one", async () => {
@@ -37,9 +37,9 @@ describe("/disco", () => {
     fx.onCleanup(async () => { await db.delete(userDiscoteca).where(and(eq(userDiscoteca.userId, userId), eq(userDiscoteca.entryId, ownedEntryId))); });
 
     // page boundaries shift with whatever else is in the db, so read every page instead of guessing which one the fresh artists land on
-    const first = await DiscoCommand.discoPage(String(userId), 0);
+    const first = await DiscoCommand.discoPage(String(userId), 0, 'x', 'telegram');
     const pages = [first?.content ?? ''];
-    for (let p = 1; p < (first?.totalPages ?? 1); p++) pages.push((await DiscoCommand.discoPage(String(userId), p))?.content ?? '');
+    for (let p = 1; p < (first?.totalPages ?? 1); p++) pages.push((await DiscoCommand.discoPage(String(userId), p, 'x', 'telegram'))?.content ?? '');
     const content = pages.join('\n');
 
     expect(content).toContain(`\`${artistOwnedId}\`. **${ownedName}** (1/1)`);

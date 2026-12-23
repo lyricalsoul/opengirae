@@ -42,7 +42,7 @@ describe("/singles", () => {
     await SinglesCommand.execute(ctx, { query: undefined });
     const last = await lastReply(sentMessages);
     const text = last.text ?? last.caption ?? '';
-    expect(text).toContain('Singles da discoteca');
+    expect(text).toContain('Singles da Discoteca');
     expect(text).not.toContain(`<code>${albumId}</code>`);
   });
 

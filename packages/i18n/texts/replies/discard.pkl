@@ -1,4 +1,4 @@
-// /del and /delclc
+// /del and /delclc, and /venderdisco under `disco`, which has the same keys as the ones /del uses
 import "../../types/Text.pkl"
 
 invalidId = new Text.Text {
@@ -37,4 +37,27 @@ emptyCollection = new Text.Text {
 collectionDone = new Text.Plural {
   one { pt = "🗑 Coleção **{name}** descartada (**{count}** card). Você recebeu **{coins}** moedas."; en = "🗑 **{name}** collection discarded (**{count}** card). You got **{coins}** coins." }
   other { pt = "🗑 Coleção **{name}** descartada (**{count}** cards). Você recebeu **{coins}** moedas."; en = "🗑 **{name}** collection discarded (**{count}** cards). You got **{coins}** coins." }
+}
+disco = new Dynamic {
+  invalidId = new Text.Text {
+    pt = "`{id}` não é um ID válido. Nada foi vendido."
+    en = "`{id}` isn't a valid ID. Nothing was sold."
+  }
+  notEnough = new Text.Text {
+    pt = "Você não possui esses álbuns ou singles em quantidade suficiente."
+    en = "You don't have enough of those albums or singles."
+  }
+  ask = new Text.Plural {
+    one { pt = "🗑 Vender este item?"; en = "🗑 Sell this item?" }
+    other { pt = "🗑 Vender {count} itens?"; en = "🗑 Sell {count} items?" }
+  }
+  cancelled = new Text.Text { pt = "❌ Venda cancelada."; en = "❌ Sale cancelled." }
+  changed = new Text.Text {
+    pt = "Você não possui mais o item `{id}` em quantidade suficiente. Nada foi vendido. Tente novamente."
+    en = "You no longer have enough of item `{id}`. Nothing was sold. Try again."
+  }
+  done = new Text.Plural {
+    one { pt = "🗑 Item vendido. Você recebeu **{coins}** moedas."; en = "🗑 Item sold. You got **{coins}** coins." }
+    other { pt = "🗑 {count} itens vendidos. Você recebeu **{coins}** moedas."; en = "🗑 {count} items sold. You got **{coins}** coins." }
+  }
 }

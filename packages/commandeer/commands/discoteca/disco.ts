@@ -1,5 +1,5 @@
 import { Command, Page, CommandArgument, CommandArgumentType } from '@girae/common/commands'
-import { reply, pageNavRow, toPageButton } from '@girae/common/dbos/messaging'
+import { reply, replyPage } from '@girae/common/dbos/messaging'
 import { DiscotecaDB } from '@girae/database/discoteca'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
@@ -10,17 +10,19 @@ import { EMOJI } from '../../constants'
 import { loadArtistCollection, ARTIST_FILTERS } from '../../services/discoteca/artistCollection'
 import { buildFilterArg, filterAdviceText, filterButtonsRow, parseFilterArg } from '@girae/common/utilities/pageFilters'
 import { entryFilterConditions, ENTRY_FILTERS } from '../../services/discoteca/entryFilters'
+import { fill } from '@girae/i18n'
+import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
+import { ambiguousResultsMessage } from '../../services/commandArguments'
+import { entryLabel, TYPE_EMOJI } from '../../services/items'
 import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 20
 export type EntryDetails = NonNullable<Awaited<ReturnType<typeof DiscotecaDB.getEntryWithDetails>>>
 
-export const TYPE_EMOJI: Record<'album' | 'single', string> = { album: '💽', single: '🎵' }
-export const TYPE_LABEL: Record<'album' | 'single', string> = { album: 'Álbuns', single: 'Singles' }
 
-export function renderCollectionMarker(total: number, owned: number, label: string): string {
-  const pct = total > 0 ? Math.round((owned / total) * 100) : 0
-  return `${EMOJI.dice} **${total}** ${label} no total, \`${owned}\` na sua coleção.\n${EMOJI.progress} Coleção ${pct}% completa`
+export function renderCollectionMarker(total: number, owned: number, what: 'album' | 'single' | 'both', { t }: Replies): string {
+  const percent = total > 0 ? Math.round((owned / total) * 100) : 0
+  return `${EMOJI.dice} ${fill(t.disco[what].total, { total, owned })}\n${EMOJI.progress} ${fill(t.collection.progress, { percent })}`
 }
 
 export function renderEntryLine(e: { id: number; name: string; artistName: string; categoryEmoji: string | null; rarityEmoji: string; ownedCount: number }): string {
@@ -28,30 +30,39 @@ export function renderEntryLine(e: { id: number; name: string; artistName: strin
   return `${e.rarityEmoji} \`${e.id}\`. **${escapeMarkdown(e.name)}** ${e.categoryEmoji ?? '🎧'} _${escapeMarkdown(e.artistName)}_${countSuffix}`
 }
 
-// shared list-page renderer for /albuns and /singles - the two commands only differ by type
-export async function renderEntriesByTypePage(type: 'album' | 'single', userId: number, page: number, rawArg: string = '') {
+// the list of /albuns and /singles
+async function renderEntriesByTypePage(type: 'album' | 'single', userId: number, page: number, rawArg: string, say: Replies) {
+  const { t, pageOf } = say
   const { active, rest } = parseFilterArg(rawArg)
-  const filters = entryFilterConditions(active)
   const offset = page * PAGE_SIZE
-  const { rows, total, owned, filteredTotal } = await DiscotecaDB.getEntriesByType(type, userId, PAGE_SIZE, offset, filters)
+  const { rows, total, owned, filteredTotal } = await DiscotecaDB.getEntriesByType(type, userId, PAGE_SIZE, offset, entryFilterConditions(active))
   const totalPages = Math.max(1, Math.ceil(filteredTotal / PAGE_SIZE))
 
-  const lines = rows.length > 0
-    ? rows.map(renderEntryLine).join('\n')
-    : `_Nenhum ${type === 'album' ? 'álbum' : 'single'} para mostrar com esses filtros._`
-  const advice = filterAdviceText(ENTRY_FILTERS, active, filteredTotal, type === 'album' ? 'álbuns' : 'singles')
-  const pageInfo = totalPages > 1 ? `\n\n📃 Página \`${page + 1}\` de **${totalPages}**` : ''
-  const marker = renderCollectionMarker(total, owned, TYPE_LABEL[type].toLowerCase())
-
   return {
-    content: `${TYPE_EMOJI[type]} ${TYPE_LABEL[type]} da discoteca:\n${marker}\n${advice}\n${lines}${pageInfo}`,
+    content: `${t.disco[type].title}
+${renderCollectionMarker(total, owned, type, say)}
+${filterAdviceText(ENTRY_FILTERS, active, filteredTotal, t.disco[type].many, say)}
+${rows.map(renderEntryLine).join('\n') || t.disco.none}${pageOf(page, totalPages, '\n\n')}`,
     hasNext: offset + rows.length < filteredTotal,
     totalPages,
     extraRows: [filterButtonsRow(ENTRY_FILTERS, active, rest)],
   }
 }
 
-async function renderArtistsPage(userId: number, page: number) {
+// the body of /albuns and /singles
+export async function showEntries(ctx: IncomingCommand, type: 'album' | 'single', handler: string, entry?: EntryDetails) {
+  if (entry) return showEntry(ctx, entry)
+  const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
+  const arg = buildFilterArg([], '')
+  await replyPage(ctx, handler, arg, await renderEntriesByTypePage(type, user?.id ?? 0, 0, arg, repliesIn(ctx.locale)))
+}
+
+export async function entriesPage(type: 'album' | 'single', arg: string, page: number, authorId: string, platform: Platform) {
+  const user = await UsersDB.getUserByPlatformAccount(platform, authorId)
+  return renderEntriesByTypePage(type, user?.id ?? 0, page, arg, await repliesFor(platform, authorId))
+}
+
+async function renderArtistsPage(userId: number, page: number, say: Replies) {
   const offset = page * PAGE_SIZE
   const [{ rows, total }, overall] = await Promise.all([
     DiscotecaDB.getArtistsPage(userId, PAGE_SIZE, offset),
@@ -64,15 +75,9 @@ async function renderArtistsPage(userId: number, page: number) {
     const pct = a.totalWorks > 0 ? Math.round((a.ownedWorks / a.totalWorks) * 100) : 0
     return `${emoji} \`${a.id}\`. **${escapeMarkdown(a.name)}** (${a.ownedWorks}/${a.totalWorks}) _${pct}%_`
   }).join('\n')
-  const pageInfo = totalPages > 1 ? `\n\n📃 Página \`${page + 1}\` de **${totalPages}**` : ''
-  const marker = renderCollectionMarker(overall.total, overall.owned, 'álbuns e singles')
+  const marker = renderCollectionMarker(overall.total, overall.owned, 'both', say)
 
-  return { content: `💿 Sua discoteca:\n${marker}\n\n${lines}${pageInfo}`, hasNext: offset + rows.length < total, totalPages }
-}
-
-function joinPortugueseList(names: string[]): string {
-  if (names.length === 1) return names[0]!
-  return `${names.slice(0, -1).join(', ')}${names.length > 2 ? ',' : ''} e ${names[names.length - 1]}`
+  return { content: `${say.t.disco.mine}\n${marker}\n\n${lines}${say.pageOf(page, totalPages, '\n\n')}`, hasNext: offset + rows.length < total, totalPages }
 }
 
 async function artistCardLine(artistId: number, artistName: string, userId: number | undefined): Promise<string> {
@@ -119,12 +124,11 @@ export async function showEntry(ctx: IncomingCommand, entry: EntryDetails) {
     artistCardLine(entry.artistId, entry.artistName, user?.id),
   ])
   const count = owned?.count ?? 0
-  const typeEmoji = TYPE_EMOJI[entry.type]
+  const { t, locale } = repliesIn(ctx.locale)
   const countSuffix = entry.type === 'single' && count > 0 ? ` \`x${count}\`` : ''
-  const genrePrefix = `${TYPE_LABEL[entry.type]} de`
   const genresLines = genres.length > 0
-    ? `${typeEmoji} *${genrePrefix} ${joinPortugueseList(genres.map(g => escapeMarkdown(g.name)))}*`
-    : `${typeEmoji} *nenhum gênero mapeado*`
+    ? fill(t.disco[entry.type].genres, { genres: new Intl.ListFormat(locale).format(genres.map(g => escapeMarkdown(g.name))) })
+    : `${TYPE_EMOJI[entry.type]} ${t.disco.noGenre}`
 
   const linkedSinglesBlock = entry.type === 'album' && linkedSingles.length > 0
     ? '\n\n' + linkedSingles.map(renderEntryLine).join('\n')
@@ -137,7 +141,7 @@ ${genresLines}${linkedSinglesBlock}
 
 👾 \`${user?.id ?? '?'}\`. ${mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name)}`
 
-  const buttons = entry.appleMusicUrl ? [[{ text: '🎧 Escute no Apple Music', url: entry.appleMusicUrl }]] : undefined
+  const buttons = entry.appleMusicUrl ? [[{ text: t.disco.appleMusic, url: entry.appleMusicUrl }]] : undefined
   const media = await resolveEntryMedia(ctx.message.platform, entry)
 
   if (media.kind === 'audio') {
@@ -156,44 +160,30 @@ ${genresLines}${linkedSinglesBlock}
 
 type Artist = NonNullable<Awaited<ReturnType<typeof DiscotecaDB.getArtist>>>
 
-async function resolveDiscoArtist(raw: string): Promise<{ ok: true; artist: Artist } | { ok: false; message: string }> {
-  const asId = /^-?\d+$/.test(raw) ? parseInt(raw, 10) : undefined
-  if (asId !== undefined) {
-    const artist = await DiscotecaDB.getArtistByCardId(asId)
-    return artist ? { ok: true, artist } : { ok: false, message: 'Não encontrei nenhum artista vinculado a esse card.' }
-  }
-
-  const results = await DiscotecaDB.searchArtistsByName(raw, 100)
-  if (results.length === 0) return { ok: false, message: 'Não encontrei nenhum artista com esse nome.' }
+async function resolveDiscoArtist(raw: string, { t, locale }: Replies): Promise<{ ok: true; artist: Artist } | { ok: false; message: string }> {
+  const results = /^\d+$/.test(raw) ? [] : await DiscotecaDB.searchArtistsByName(raw, 100)
   if (results.length > 1) {
-    const shown = results.slice(0, 15)
-    const rest = results.length - shown.length
-    const lines = shown.map(a => a.cardId ? `🎧 \`${a.cardId}\`. **${escapeMarkdown(a.name)}**` : `🎧 **${escapeMarkdown(a.name)}**`)
-    const extra = rest > 0 ? `\n\n_e mais ${rest}..._` : ''
-    return { ok: false, message: `🔎 **${results.length}** artistas encontrados:\n\n${lines.join('\n')}${extra}\n\nSeja mais específico.` }
+    const lines = results.map(a => a.cardId ? `🎧 \`${a.cardId}\`. **${escapeMarkdown(a.name)}**` : `🎧 **${escapeMarkdown(a.name)}**`)
+    return { ok: false, message: ambiguousResultsMessage(lines, locale) }
   }
-
-  const artist = await DiscotecaDB.getArtist(results[0]!.id)
-  return artist ? { ok: true, artist } : { ok: false, message: 'Não encontrei esse artista.' }
+  const artist = results[0] ? await DiscotecaDB.getArtist(results[0].id) : /^\d+$/.test(raw) ? await DiscotecaDB.getArtistByCardId(parseInt(raw, 10)) : null
+  return artist ? { ok: true, artist } : { ok: false, message: t.arguments.artist }
 }
 
-async function renderArtistCollectionPage(rawArg: string, page: number, viewerTelegramId: string, platform: Platform) {
-  const loaded = await loadArtistCollection(rawArg, viewerTelegramId, platform)
+async function renderArtistCollectionPage(rawArg: string, page: number, viewerPlatformId: string, platform: Platform, say: Replies) {
+  const { t, pageOf } = say
+  const loaded = await loadArtistCollection(rawArg, viewerPlatformId, platform)
   if (!loaded) return null
   const { artist, entries, owned, total, active, rest } = loaded
 
   const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE))
   const slice = entries.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
 
-  const lines = slice.length > 0
-    ? slice.map(e => `${TYPE_EMOJI[e.type]} ${e.rarityEmoji} \`${e.id}\`. **${escapeMarkdown(e.name)}**${e.ownedCount > 0 ? ` \`${e.ownedCount}x\`` : ''}`).join('\n')
-    : '_Nada para mostrar com esses filtros._'
-  const advice = filterAdviceText(ARTIST_FILTERS, active, entries.length, 'itens')
-  const pageInfo = totalPages > 1 ? `\n\n📃 Página \`${page + 1}\` de **${totalPages}**` : ''
-  const marker = renderCollectionMarker(total, owned, 'álbuns e singles')
+  const lines = slice.map(e => `${e.rarityEmoji} ${entryLabel(e)}${e.ownedCount > 0 ? ` \`${e.ownedCount}x\`` : ''}`).join('\n') || t.disco.none
+  const advice = filterAdviceText(ARTIST_FILTERS, active, entries.length, t.disco.both.many, say)
 
   return {
-    content: `🎧 **${escapeMarkdown(artist.name)}**\n${marker}\n${advice}\n${lines}${pageInfo}`,
+    content: `🎧 **${escapeMarkdown(artist.name)}**\n${renderCollectionMarker(total, owned, 'both', say)}\n${advice}\n${lines}${pageOf(page, totalPages, '\n\n')}`,
     photoUrl: artist.imageUrl ?? undefined,
     hasNext: page < totalPages - 1,
     totalPages,
@@ -210,47 +200,34 @@ export default class DiscoCommand extends Command {
 
   @CommandArgument([{ name: 'query', type: CommandArgumentType.STRING, nullable: true }])
   static override async execute(ctx: IncomingCommand, args: { query?: string }) {
+    const say = repliesIn(ctx.locale)
     if (args.query) {
-      const resolved = await resolveDiscoArtist(args.query)
+      const resolved = await resolveDiscoArtist(args.query, say)
       if (!resolved.ok) { await reply(ctx, resolved.message); return }
 
       const arg = buildFilterArg([], String(resolved.artist.id))
-      const page = await renderArtistCollectionPage(arg, 0, ctx.message.author.id, ctx.message.platform)
-      if (!page) return
-
-      const navRow = pageNavRow('discoArtist', arg, 0, page.hasNext, page.totalPages)
-      await reply(ctx, {
-        content: page.content,
-        photoUrl: page.photoUrl,
-        buttonRows: [
-          ...page.extraRows.map(row => row.map(b => toPageButton('discoArtist', b))),
-          ...(navRow.length ? [navRow] : []),
-        ],
-      })
+      const page = await renderArtistCollectionPage(arg, 0, ctx.message.author.id, ctx.message.platform, say)
+      if (page) await replyPage(ctx, 'discoArtist', arg, page)
       return
     }
 
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
-    const hasAny = await DiscotecaDB.hasAnyUserDiscoteca(user.id)
-    if (!hasAny) {
-      await reply(ctx, 'Você ainda não girou nada da discoteca! 😔')
+    if (!(await DiscotecaDB.hasAnyUserDiscoteca(user.id))) {
+      await reply(ctx, say.t.disco.emptyMine)
       return
     }
-
-    const page = await renderArtistsPage(user.id, 0)
-    const navRow = pageNavRow('disco', String(user.id), 0, page.hasNext, page.totalPages)
-    await reply(ctx, { content: page.content, buttonRows: navRow.length ? [navRow] : undefined })
+    await replyPage(ctx, 'disco', String(user.id), await renderArtistsPage(user.id, 0, say))
   }
 
   @Page({ name: 'disco', restricted: true })
-  static async discoPage(arg: string, page: number) {
-    return renderArtistsPage(parseInt(arg, 10), page)
+  static async discoPage(arg: string, page: number, authorId: string, platform: Platform) {
+    return renderArtistsPage(parseInt(arg, 10), page, await repliesFor(platform, authorId))
   }
 
   @Page({ name: 'discoArtist', restricted: true })
   static async discoArtistPage(arg: string, page: number, authorId: string, platform: Platform) {
-    return renderArtistCollectionPage(arg, page, authorId, platform)
+    return renderArtistCollectionPage(arg, page, authorId, platform, await repliesFor(platform, authorId))
   }
 }

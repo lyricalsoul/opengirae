@@ -10,32 +10,17 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { resolveDisplayEmoji } from '@girae/common/utilities/customEmoji'
 import { fill } from '@girae/i18n'
-import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
+import { repliesFor, repliesIn } from '@girae/common/replies'
+import { renderCardSearchResults } from '../../services/cards/search'
 import { commandText } from '../../services/commandText'
 
 type CardDetails = NonNullable<Awaited<ReturnType<typeof CardsDB.getCardWithDetails>>>
 
 export const FALLBACK_IMAGE = 'https://placehold.co/900x1260/png'
 
-const CARD_SEARCH_PAGE_SIZE = 10
-
 const OBSCURE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
 function randomObscuredName(): string {
   return Array.from({ length: 64 }, () => OBSCURE_CHARS[Math.floor(Math.random() * OBSCURE_CHARS.length)]).join('')
-}
-
-export async function renderCardSearchResults(query: string, page: number, { t }: Replies) {
-  const results = await CardsDB.searchCardsByName(query, 100)
-  const totalPages = Math.max(1, Math.ceil(results.length / CARD_SEARCH_PAGE_SIZE))
-  const slice = results.slice(page * CARD_SEARCH_PAGE_SIZE, (page + 1) * CARD_SEARCH_PAGE_SIZE)
-  const lines = slice.map(c => `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}** ${c.categoryEmoji ?? ''} _${escapeMarkdown(c.subcategoryName ?? '')}_`)
-  const pageInfo = totalPages > 1 ? `\n\n${EMOJI.page} ${fill(t.common.page, { page: page + 1, total: totalPages })}` : ''
-
-  return {
-    content: `${fill(t.arguments.results, { count: results.length })}\n\n${lines.join('\n')}${pageInfo}\n\n${t.arguments.useId}`,
-    hasNext: page < totalPages - 1,
-    totalPages,
-  }
 }
 
 async function showCard(ctx: IncomingCommand, card: CardDetails) {

@@ -36,7 +36,7 @@ describe("/albuns", () => {
     await AlbunsCommand.execute(ctx, { query: undefined });
     const last = await lastReply(sentMessages);
     const text = last.text ?? last.caption ?? '';
-    expect(text).toContain('Álbuns da discoteca');
+    expect(text).toContain('Álbuns da Discoteca');
     expect(text).not.toContain(`<code>${singleId}</code>`);
   });
 
@@ -145,7 +145,7 @@ describe("/albuns", () => {
     await AlbunsCommand.execute(ctx, { query: entry! });
     const last = await lastReply(sentMessages);
     const text = last.text ?? last.caption ?? '';
-    expect(text).toMatch(/Álbuns de Alternativo \d+, Pop \d+, e Rock \d+/);
+    expect(text).toMatch(/Álbuns de Alternativo \d+, Pop \d+ e Rock \d+/);
   });
 
   test("with an argument matching an album with an animated cover: sends it as an animation, not a static photo", async () => {

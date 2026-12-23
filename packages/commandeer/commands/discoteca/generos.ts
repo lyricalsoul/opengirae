@@ -1,5 +1,5 @@
 import { Command, Page, CommandArgument, CommandArgumentType } from '@girae/common/commands'
-import { reply, pageNavRow, toPageButton } from '@girae/common/dbos/messaging'
+import { replyPage } from '@girae/common/dbos/messaging'
 import { DiscotecaDB } from '@girae/database/discoteca'
 import { UsersDB } from '@girae/database/users'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
@@ -7,27 +7,29 @@ import { renderEntryLine, renderCollectionMarker } from './disco'
 import { buildFilterArg, parseFilterArg, filterAdviceText, filterButtonsRow } from '@girae/common/utilities/pageFilters'
 import { entryFilterConditions, ENTRY_FILTERS } from '../../services/discoteca/entryFilters'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
+import { fill } from '@girae/i18n'
+import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 20
 type Subcategory = NonNullable<Awaited<ReturnType<typeof DiscotecaDB.getSubcategory>>>
 
-async function renderGenresPage(page: number) {
+async function renderGenresPage(page: number, { t, pageOf }: Replies) {
   const subcategories = await DiscotecaDB.getSubcategories()
   const totalPages = Math.max(1, Math.ceil(subcategories.length / PAGE_SIZE))
   const slice = subcategories.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
 
-  const lines = slice.map(s => `${s.emoji} \`${s.id}\`. **${escapeMarkdown(s.name)}**`).join('\n')
-  const pageInfo = totalPages > 1 ? `\n\n📃 Página \`${page + 1}\` de **${totalPages}**` : ''
+  const list = slice.map(s => `${s.emoji} \`${s.id}\`. **${escapeMarkdown(s.name)}**`).join('\n')
 
   return {
-    content: `🎼 Gêneros da discoteca:\n\n${lines}${pageInfo}\n\n🔍 Para ver os álbuns/singles de um gênero, use \`/generos id ou nome\`.`,
+    content: `${fill(t.disco.genres, { list })}${pageOf(page, totalPages, '\n\n')}\n\n${t.disco.genresHowTo}`,
     hasNext: (page + 1) * PAGE_SIZE < subcategories.length,
     totalPages,
   }
 }
 
-async function renderGenreEntriesPage(subcategoryId: number, userId: number, page: number, rawArg: string = '') {
+async function renderGenreEntriesPage(subcategoryId: number, userId: number, page: number, rawArg: string, say: Replies) {
+  const { t, pageOf } = say
   const subcategory = await DiscotecaDB.getSubcategory(subcategoryId)
   if (!subcategory) return null
 
@@ -37,15 +39,12 @@ async function renderGenreEntriesPage(subcategoryId: number, userId: number, pag
   const { rows, total, owned, filteredTotal } = await DiscotecaDB.getEntriesForGenre(subcategoryId, userId, PAGE_SIZE, offset, filters)
   const totalPages = Math.max(1, Math.ceil(filteredTotal / PAGE_SIZE))
 
-  const lines = rows.length > 0
-    ? rows.map(renderEntryLine).join('\n')
-    : '_Nada para mostrar com esses filtros._'
-  const advice = filterAdviceText(ENTRY_FILTERS, active, filteredTotal, subcategory.isAlbum ? 'álbuns' : 'singles')
-  const pageInfo = totalPages > 1 ? `\n\n📃 Página \`${page + 1}\` de **${totalPages}**` : ''
-  const marker = renderCollectionMarker(total, owned, subcategory.isAlbum ? 'álbuns' : 'singles')
+  const type = subcategory.isAlbum ? 'album' : 'single'
+  const lines = rows.map(renderEntryLine).join('\n') || t.disco.none
+  const advice = filterAdviceText(ENTRY_FILTERS, active, filteredTotal, t.disco[type].many, say)
 
   return {
-    content: `${subcategory.emoji} \`${subcategory.id}\`. **${escapeMarkdown(subcategory.name)}**\n${marker}\n${advice}\n${lines}${pageInfo}`,
+    content: `${subcategory.emoji} \`${subcategory.id}\`. **${escapeMarkdown(subcategory.name)}**\n${renderCollectionMarker(total, owned, type, say)}\n${advice}\n${lines}${pageOf(page, totalPages, '\n\n')}`,
     photoUrl: subcategory.imageUrl ?? undefined,
     hasNext: offset + rows.length < filteredTotal,
     totalPages,
@@ -64,36 +63,26 @@ export default class GenerosCommand extends Command {
   static override async execute(ctx: IncomingCommand, args: { genre?: Subcategory }) {
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
 
+    const say = repliesIn(ctx.locale)
+
     if (args.genre) {
       const arg = buildFilterArg([], String(args.genre.id))
-      const page = await renderGenreEntriesPage(args.genre.id, user?.id ?? 0, 0, arg)
-      if (!page) return
-      const navRow = pageNavRow('generosEntries', arg, 0, page.hasNext, page.totalPages)
-      await reply(ctx, {
-        content: page.content,
-        photoUrl: page.photoUrl,
-        buttonRows: [
-          ...page.extraRows.map(row => row.map(b => toPageButton('generosEntries', b))),
-          ...(navRow.length ? [navRow] : []),
-        ],
-      })
+      const page = await renderGenreEntriesPage(args.genre.id, user?.id ?? 0, 0, arg, say)
+      if (page) await replyPage(ctx, 'generosEntries', arg, page)
       return
     }
-
-    const page = await renderGenresPage(0)
-    const navRow = pageNavRow('generos', '', 0, page.hasNext, page.totalPages)
-    await reply(ctx, { content: page.content, buttonRows: navRow.length ? [navRow] : undefined })
+    await replyPage(ctx, 'generos', '', await renderGenresPage(0, say))
   }
 
   @Page({ name: 'generos', restricted: true })
-  static async generosPage(_arg: string, page: number) {
-    return renderGenresPage(page)
+  static async generosPage(_arg: string, page: number, authorId: string, platform: Platform) {
+    return renderGenresPage(page, await repliesFor(platform, authorId))
   }
 
   @Page({ name: 'generosEntries', restricted: true })
   static async generosEntriesPage(arg: string, page: number, authorId: string, platform: Platform) {
     const { rest } = parseFilterArg(arg)
     const user = await UsersDB.getUserByPlatformAccount(platform, authorId)
-    return renderGenreEntriesPage(parseInt(rest, 10), user?.id ?? 0, page, arg)
+    return renderGenreEntriesPage(parseInt(rest, 10), user?.id ?? 0, page, arg, await repliesFor(platform, authorId))
   }
 }

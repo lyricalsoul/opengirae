@@ -4,6 +4,7 @@ import { UsersDB } from '@girae/database/users'
 import { reply } from '@girae/common/dbos/messaging'
 import type { ButtonSpec } from '@girae/common/dbos/messaging'
 import type { IncomingCommand } from '@girae/common/commands/types'
+import { TYPE_EMOJI } from '../../services/items'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { EMOJI } from '../../constants'
@@ -31,7 +32,7 @@ function nameOrMention(platform: BotPlatform, platformId: string | null, name: s
 // /doardisco * has no entry cap - keep this list bounded too.
 function renderEntriesLine(entries: DonationRow['entries']): string {
   if (entries.length === 0) return '0 item(ns)'
-  const parts = entries.slice(0, ENTRIES_LIST_LIMIT).map(e => `${e.type === 'album' ? '💽' : '🎵'} ${escapeMarkdown(e.name)}${e.count > 1 ? ` (${e.count}x)` : ''}`)
+  const parts = entries.slice(0, ENTRIES_LIST_LIMIT).map(e => `${TYPE_EMOJI[e.type]} ${escapeMarkdown(e.name)}${e.count > 1 ? ` (${e.count}x)` : ''}`)
   return entries.length > ENTRIES_LIST_LIMIT ? `${parts.join(', ')} e mais ${entries.length - ENTRIES_LIST_LIMIT}` : parts.join(', ')
 }
 

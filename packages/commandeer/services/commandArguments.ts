@@ -11,7 +11,7 @@ import { DiscotecaDB } from '@girae/database/discoteca'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { normalizeText } from '@girae/common/utilities/normalizeText'
 import { isEmojiOnly } from './cards/cativeiro'
-import { renderCardSearchResults } from '../commands/cards/card'
+import { renderCardSearchResults } from './cards/search'
 
 const GREEDY_TYPES = new Set([
   CommandArgumentType.STRING,
@@ -55,7 +55,7 @@ function parseNumber(raw: string): ParseOutcome {
 const AMBIGUOUS_RESULTS_SHOWN = 15
 
 // telegram caps messages at 4096 chars - a raw dump of up to 100 matches has hit that limit in prod
-function ambiguousResultsMessage(lines: string[], locale?: Locale): string {
+export function ambiguousResultsMessage(lines: string[], locale?: Locale): string {
   const t = repliesIn(locale).t.arguments
   const shown = lines.slice(0, AMBIGUOUS_RESULTS_SHOWN)
   const rest = lines.length - shown.length

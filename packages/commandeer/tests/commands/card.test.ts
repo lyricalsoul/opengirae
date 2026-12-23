@@ -1,7 +1,7 @@
 import { repliesIn } from "@girae/common/replies";
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
 import { TestFixtures } from "@girae/tests";
-import { renderCardSearchResults } from "../../commands/cards/card";
+import { renderCardSearchResults } from "../../services/cards/search";
 
 describe("renderCardSearchResults", () => {
   const fx = new TestFixtures();
