@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import type { SiteTexts } from '$lib/i18n';
 	import { FACES } from './cards';
 	import { cardImage } from './images';
 
+	let { text }: { text: SiteTexts['landing']['bus'] } = $props();
 	let root: HTMLDivElement;
 	let art = $state('');
 	let parked = $state(false);
@@ -86,6 +88,6 @@
 	{@html art}
 	<button
 		onclick={() => (still ? board() : (parked = !parked))}
-		aria-label={still ? 'Trocar os passageiros do ônibus' : parked ? 'Soltar o ônibus' : 'Parar o ônibus'}
+		aria-label={still ? text.shuffle : parked ? text.start : text.stop}
 	></button>
 </div>

@@ -1,6 +1,6 @@
 // written by bun run i18n:build, edit texts/commands/disco.pkl instead
 export default {
-  "title": "Record store",
+  "title": "Records",
   "description": "collect and trade albums and singles",
   "commands": {
     "disco": {

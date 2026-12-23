@@ -1,0 +1,139 @@
+import "../../types/Text.pkl"
+
+// headings, `cardsOf` and every `word` are drawings: after changing one, run website/scripts/lettering.py
+
+description = new Text.Text {
+  pt = "Bot de Telegram para girar, colecionar e trocar cards."
+  en = "A Telegram bot for drawing, collecting and trading cards."
+}
+
+hero {
+  heading = new Text.Text { pt = "Puxe a alavanca."; en = "Pull the lever." }
+  text = new Text.Text {
+    pt = "A Giraê é uma bot de colecionar cards no Telegram. Tem mais de 26 mil, e um deles é o Louro José."
+    en = "Giraê is a card-collecting bot on Telegram. There are over 26,000 cards, and one of them is a parrot puppet from Brazilian morning TV. For now, she only answers in Portuguese."
+  }
+  button = new Text.Text { pt = "Girar no Telegram"; en = "Play on Telegram" }
+}
+
+machine {
+  pull = new Text.Text { pt = "Puxar a alavanca e tirar um card"; en = "Pull the lever and draw a card" }
+  card = new Text.Text { pt = "Card: {name}"; en = "Card: {name}" }
+  copies = new Text.Text { pt = "Você já tirou {count}"; en = "You've drawn {count}" }
+  rarities {
+    ["Comum"] = new Text.Text { pt = "comum"; en = "common" }
+    ["Raro"] = new Text.Text { pt = "raro"; en = "rare" }
+    ["Lendário"] = new Text.Text { pt = "lendário"; en = "legendary" }
+  }
+}
+
+cardsOf = new Text.Text { pt = "Tem card de"; en = "Pull cards of" }
+
+class Topic {
+  label: Text.Text
+  word: Text.Text
+  note: Text.Text
+}
+
+// In the order of TOPICS, in website/src/lib/landing/cards.ts.
+topics: Listing<Topic> = new {
+  new {
+    label { pt = "dinossauro"; en = "dinosaurs" }
+    word { pt = "dinossauro,"; en = "dinosaurs," }
+    note { pt = "52 dinossauros. O velociraptor é lendário."; en = "52 dinosaurs. The velociraptor is legendary." }
+  }
+  new {
+    label { pt = "drag queen"; en = "drag queens" }
+    word { pt = "drag queen,"; en = "drag queens," }
+    note { pt = "217 cards de RuPaul's Drag Race."; en = "217 cards from RuPaul's Drag Race." }
+  }
+  new {
+    label { pt = "capacitor"; en = "capacitors" }
+    word { pt = "capacitor,"; en = "capacitors," }
+    note { pt = "48 componentes eletrônicos, incluindo a pilha."; en = "48 electronic components, battery included." }
+  }
+  new {
+    label { pt = "Saci"; en = "Saci" }
+    word { pt = "Saci,"; en = "Saci," }
+    note { pt = "26 cards de folclore brasileiro."; en = "26 cards of Brazilian folklore. Saci has one leg and hides your things." }
+  }
+  new {
+    label { pt = "Monster"; en = "Monster" }
+    word { pt = "Monster,"; en = "Monster," }
+    note { pt = "25 sabores de Monster. O Mango Loco é lendário."; en = "25 Monster flavors. Mango Loco is legendary." }
+  }
+  new {
+    label { pt = "brainrot"; en = "brainrot" }
+    word { pt = "brainrot"; en = "brainrot" }
+    note { pt = "51 cards de brainrot. Aquele ali é o Frigo Camelo."; en = "51 brainrot cards. The one on the end is Frigo Camelo." }
+  }
+  new {
+    label { pt = "Vasco"; en = "Vasco" }
+    word { pt = "e do Vasco."; en = "and Vasco." }
+    note { pt = "Vasco 33, Flamengo 29, Palmeiras 29."; en = "The football score in cards: Vasco 33, Flamengo 29, Palmeiras 29." }
+  }
+}
+
+captivity {
+  heading = new Text.Text { pt = "Junte 5 Zé Gotinhas."; en = "Collect 5 Zé Gotinhas." }
+  how = new Text.Text {
+    pt = "Cinco cópias de um card lendário abrem um cativeiro, e aí você troca a foto por um vídeo. Raro pede 15 e comum pede 30."
+    en = "Five copies of a legendary card open a cativeiro, where you can swap the photo for a video. Rare cards take 15 and common ones take 30."
+  }
+  hamlets = new Text.Text {
+    pt = "Tem gente com mais de mil Hamlets."
+    en = "Zé is Brazil's vaccine mascot. Someone out there has over a thousand Hamlets."
+  }
+  play = new Text.Text { pt = "Tocar o vídeo do Zé Gotinha"; en = "Play the Zé Gotinha video" }
+  pause = new Text.Text { pt = "Pausar o vídeo do Zé Gotinha"; en = "Pause the Zé Gotinha video" }
+}
+
+trade {
+  heading = new Text.Text { pt = "Dou três na Amy."; en = "I'll give 3 for Amy." }
+  picture = new Text.Text {
+    pt = "Tela de troca da Giraê: três cards de um lado, a Amy Winehouse do outro"
+    en = "Giraê's trade screen: three cards on one side, Amy Winehouse on the other"
+  }
+  how = new Text.Text {
+    pt = "Cada um põe até três cards na mesa. A troca só acontece quando vocês dois confirmam."
+    en = "Each of you puts up to three cards on the table. Nothing changes hands until you both confirm."
+  }
+}
+
+profile {
+  heading = new Text.Text { pt = "Capricha no perfil."; en = "Dress up your profile." }
+  how = new Text.Text {
+    pt = "Escolha a cor, o fundo, o sticker e o card favorito. Se puser uma música, o perfil vira vídeo e ela toca."
+    en = "Pick the color, the background, the sticker and your favorite card. Add a song and the profile becomes a video that plays it."
+  }
+  // In the order of PROFILES, in the page.
+  pictures = new Listing<Text.Text> {
+    new {
+      pt = "Perfil preto da pessoa que criou a bot, com a Amy Winehouse como card favorito e uma música tocando"
+      en = "Black profile of the person who made the bot, with Amy Winehouse as the favorite card and a song playing"
+    }
+    new { pt = "Perfil laranja"; en = "Orange profile" }
+    new { pt = "Perfil azul"; en = "Blue profile" }
+    new { pt = "Perfil roxo"; en = "Purple profile" }
+    new { pt = "Perfil rosa"; en = "Pink profile" }
+  }
+}
+
+end {
+  heading = new Text.Text { pt = "Gira aê."; en = "Take a spin." }
+  text = new Text.Text {
+    pt = "O pessoal já deu mais de 2,8 milhões de giros, fez 117 mil trocas e gastou 14 milhões de moedas em leilão. Só falta você."
+    en = "So far people have drawn over 2.8 million times, made 117,000 trades and spent 14 million coins at auctions. Your turn."
+  }
+  button = new Text.Text { pt = "Abrir a Giraê"; en = "Open Giraê" }
+  links = new Text.Text { pt = "Links"; en = "Links" }
+  channel = new Text.Text { pt = "Canal no Telegram"; en = "Telegram channel" }
+  source = new Text.Text { pt = "Código-fonte"; en = "Source code" }
+  privacy = new Text.Text { pt = "Privacidade"; en = "Privacy" }
+}
+
+bus {
+  start = new Text.Text { pt = "Soltar o ônibus"; en = "Let the bus go" }
+  stop = new Text.Text { pt = "Parar o ônibus"; en = "Stop the bus" }
+  shuffle = new Text.Text { pt = "Trocar os passageiros do ônibus"; en = "Swap the bus passengers" }
+}

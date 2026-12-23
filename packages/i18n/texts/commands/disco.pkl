@@ -1,6 +1,6 @@
 amends "../../types/CommandCategory.pkl"
 
-title { pt = "Discoteca"; en = "Record store" }
+title { pt = "Discoteca"; en = "Records" }
 description {
   pt = "colecione e troque álbuns e singles"
   en = "collect and trade albums and singles"

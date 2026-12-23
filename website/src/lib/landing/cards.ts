@@ -40,11 +40,9 @@ export const POOL: PoolCard[] = [
 	{ id: 3659, name: 'Gatinho', rarity: 'Comum', group: 'Hora de Aventura' }
 ];
 
+// their texts are in packages/i18n/texts/site/landing.pkl, in this order
 export const TOPICS = [
 	{
-		label: 'dinossauro',
-		viewBox: '-12 -15 935 206',
-		note: '52 dinossauros. O velociraptor é lendário.',
 		cards: [
 			{ id: 14781, name: 'Velociraptor' },
 			{ id: 14774, name: 'Triceratops' },
@@ -53,9 +51,6 @@ export const TOPICS = [
 		]
 	},
 	{
-		label: 'drag queen',
-		viewBox: '-12 -15 938 206',
-		note: '217 cards de RuPaul\'s Drag Race.',
 		cards: [
 			{ id: 11176, name: 'Bianca Del Rio' },
 			{ id: 11182, name: 'Shea Couleé' },
@@ -64,9 +59,6 @@ export const TOPICS = [
 		]
 	},
 	{
-		label: 'capacitor',
-		viewBox: '-12 -15 825 206',
-		note: '48 componentes eletrônicos, incluindo a pilha.',
 		cards: [
 			{ id: 25001, name: 'Relé' },
 			{ id: 25011, name: 'LED' },
@@ -75,9 +67,6 @@ export const TOPICS = [
 		]
 	},
 	{
-		label: 'Saci',
-		viewBox: '-12 -15 408 206',
-		note: '26 cards de folclore brasileiro.',
 		cards: [
 			{ id: 14703, name: 'Cuca' },
 			{ id: 14689, name: 'Boto-Cor-de-Rosa' },
@@ -86,9 +75,6 @@ export const TOPICS = [
 		]
 	},
 	{
-		label: 'Monster',
-		viewBox: '-12 -15 709 206',
-		note: '25 sabores de Monster. O Mango Loco é lendário.',
 		cards: [
 			{ id: 25443, name: 'Monster Pipeline Punch' },
 			{ id: 25457, name: 'Monster Rio Punch' },
@@ -97,9 +83,6 @@ export const TOPICS = [
 		]
 	},
 	{
-		label: 'brainrot',
-		viewBox: '-12 -15 662 206',
-		note: '51 cards de brainrot. Aquele ali é o Frigo Camelo.',
 		cards: [
 			{ id: 21077, name: 'Ballerina Cappuccina' },
 			{ id: 26109, name: 'Chimpanzini Bananini' },
@@ -108,9 +91,6 @@ export const TOPICS = [
 		]
 	},
 	{
-		label: 'Vasco',
-		viewBox: '-12 -15 901 206',
-		note: 'Vasco 33, Flamengo 29, Palmeiras 29.',
 		cards: [
 			{ id: 23765, name: 'Leo Jardim' },
 			{ id: 23769, name: 'Puma Rodríguez' },

@@ -71,6 +71,14 @@ jobs:
       - name: Typecheck
         run: bunx tsc --noEmit -p .
 
+      # the admin and the packages have older errors, so only the public site and the mini app count here
+      - name: Typecheck the website
+        working-directory: website
+        run: |
+          bun run check > "$RUNNER_TEMP/check.log" 2>&1 || true
+          grep -q " COMPLETED " "$RUNNER_TEMP/check.log" || { cat "$RUNNER_TEMP/check.log"; exit 1; }
+          ! grep ' ERROR "src/' "$RUNNER_TEMP/check.log" | grep -v '"src/routes/admin/'
+
       - name: Create dbos system database
         run: PGPASSWORD=girae psql -h localhost -U girae -d girae -c "CREATE DATABASE girae_dbos_sys;"
 

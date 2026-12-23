@@ -1,13 +1,14 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import video from './art/ze.mp4?url';
+	import type { SiteTexts } from '$lib/i18n';
 	import Card from './Card.svelte';
 
 	const ZE = 13723;
 	// across %, down %, turn. the last card is the one the others merge into
 	const START = [[-31, -31, -8], [31, -29, 6], [-30, 31, 5], [32, 30, -7], [0, 0, -2]];
 
-	let { children } = $props();
+	let { text, children }: { text: SiteTexts['landing']['captivity']; children: Snippet } = $props();
 	let section: HTMLElement;
 	let player = $state<HTMLVideoElement>();
 	let progress = $state(0);
@@ -42,7 +43,7 @@
 				</Card>
 			{/each}
 			{#if done}
-				<button onclick={() => (paused ? play() : player?.pause())} aria-label={paused ? 'Tocar o vídeo do Zé Gotinha' : 'Pausar o vídeo do Zé Gotinha'}></button>
+				<button onclick={() => (paused ? play() : player?.pause())} aria-label={paused ? text.play : text.pause}></button>
 			{/if}
 		</div>
 	</div>

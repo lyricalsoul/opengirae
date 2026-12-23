@@ -1,0 +1,24 @@
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Comandos da Giraê"; en = "Giraê commands" }
+description = new Text.Text {
+  pt = "Todos os comandos da Giraê e como usar cada um."
+  en = "Every Giraê command and how to use it."
+}
+// Drawn by website/scripts/lettering.py.
+heading = new Text.Text { pt = "Comandos."; en = "Commands." }
+// {required} and {optional} are the two texts below, in color.
+how = new Text.Text {
+  pt = "Mande o comando no chat com a Giraê ou em um grupo com ela. Troque {required} pelo que o comando pede e, se quiser, preencha também o que está entre {optional}. Os sinais ficam de fora."
+  en = "Send the command in your chat with Giraê or in a group she's in. Replace {required} with what the command asks for and, if you like, fill in what's in {optional} too. Leave the symbols out. For now, she only answers in Portuguese."
+}
+required = new Text.Text { pt = "<isto>"; en = "<this>" }
+optional = new Text.Text { pt = "[colchetes]"; en = "[brackets]" }
+search = new Text.Text { pt = "Procurar comando"; en = "Find a command" }
+searchExample = new Text.Text { pt = "troca, leilão, /wish"; en = "trade, auction, /wish" }
+categories = new Text.Text { pt = "Categorias"; en = "Categories" }
+also = new Text.Text { pt = "Também: {names}"; en = "Also: {names}" }
+noResults = new Text.Text {
+  pt = "Nenhum comando com esse nome. Tente outra palavra."
+  en = "No command by that name. Try another word."
+}

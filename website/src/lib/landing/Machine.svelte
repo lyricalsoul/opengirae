@@ -3,9 +3,13 @@
 	import hero from './art/hero.svg?url&no-inline';
 	import arrowDesktop from './art/aim-d.svg?url';
 	import arrowMobile from './art/aim-m.svg?url';
+	import { fill } from '@girae/i18n';
+	import type { SiteTexts } from '$lib/i18n';
 	import Card from './Card.svelte';
 	import { drawCard, POOL, type PoolCard } from './cards';
 	import { cardImage } from './images';
+
+	let { text }: { text: SiteTexts['landing']['machine'] } = $props();
 
 	type Dropped = { key: number; id: number; left: string; top: string; turn: number; layer: number; held: boolean };
 
@@ -86,14 +90,14 @@
 		</svg>
 	</div>
 	<div class="arrow ink"><img src={arrowDesktop} alt="" /><img src={arrowMobile} alt="" /></div>
-	<button class="pull" onclick={pull} aria-label="Puxar a alavanca e tirar um card"></button>
+	<button class="pull" onclick={pull} aria-label={text.pull}></button>
 	<div class="drop" bind:this={slot} aria-live="polite">
 		{#key pulls}
-			<Card id={current.id} name="Card: {current.name}" frame={0} class={pulls ? 'out' : ''} />
+			<Card id={current.id} name={fill(text.card, { name: current.name })} frame={0} class={pulls ? 'out' : ''} />
 		{/key}
 		<p>
 			<b>{current.name}</b>
-			{copies > 1 ? `Você já tirou ${copies}` : `${current.group}, ${current.rarity.toLowerCase()}`}
+			{copies > 1 ? fill(text.copies, { count: copies }) : `${current.group}, ${text.rarities[current.rarity]}`}
 		</p>
 	</div>
 </div>

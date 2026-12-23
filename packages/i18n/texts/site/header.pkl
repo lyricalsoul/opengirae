@@ -1,6 +1,10 @@
 import "../../types/Text.pkl"
 
-main: Text.Text = new { pt = "Principal"; en = "Main" }
-commands: Text.Text = new { pt = "Comandos"; en = "Commands" }
-lightsOn: Text.Text = new { pt = "Acender a luz"; en = "Lights on" }
-lightsOff: Text.Text = new { pt = "Apagar a luz"; en = "Lights off" }
+nav = new Text.Text { pt = "Principal"; en = "Main" }
+commands = new Text.Text { pt = "Comandos"; en = "Commands" }
+openBot = new Text.Text { pt = "Abrir a bot"; en = "Open the bot" }
+lightsOn = new Text.Text { pt = "Acender a luz"; en = "Lights on" }
+lightsOff = new Text.Text { pt = "Apagar a luz"; en = "Lights off" }
+// The link to the page in the other language, written in that language.
+otherLanguage = new Text.Text { pt = "English"; en = "Português" }
+privacyTitle = new Text.Text { pt = "Política de Privacidade - giraê"; en = "Privacy Policy - giraê" }

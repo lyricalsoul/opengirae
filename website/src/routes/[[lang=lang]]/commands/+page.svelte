@@ -1,33 +1,34 @@
 <script lang="ts">
+	import { fill } from '@girae/i18n';
 	import Header from '$lib/landing/Header.svelte';
-	import title from '$lib/landing/art/h-commands.svg?url';
+	import Lettering from '$lib/landing/Lettering.svelte';
 	import { commandGroups, searchCommands } from '$lib/commands';
-	import * as texts from '@girae/i18n/pt/commands/index';
 
-	const all = commandGroups(texts);
-
+	let { data } = $props();
+	const t = $derived(data.site.commandsPage);
+	const all = $derived(commandGroups(data.commands));
 	let query = $state('');
 	const groups = $derived(searchCommands(all, query));
 </script>
 
 <svelte:head>
-	<title>Comandos da Giraê</title>
-	<meta name="description" content="Todos os comandos da Giraê e como usar cada um." />
+	<title>{t.title}</title>
+	<meta name="description" content={t.description} />
 </svelte:head>
 
-<div class="page" lang="pt-BR">
-	<Header link={{ href: 'https://t.me/giraebot', label: 'Abrir a bot' }} />
+<div class="page">
+	<Header link={{ href: 'https://t.me/giraebot', label: data.site.header.openBot }} />
 	<main>
-		<h1 class="ink"><img src={title} alt="Comandos." width="1752" height="411" /></h1>
+		<h1 class="ink"><Lettering text={t.heading} /></h1>
 		<p class="how">
-			Mande o comando no chat com a Giraê ou em um grupo com ela. Troque <b class="required">&lt;isto&gt;</b> pelo que o comando pede e, se
-			quiser, preencha também o que está entre <b class="optional">[colchetes]</b>. Os sinais ficam de fora.
+			{#each t.how.split(/(\{required\}|\{optional\})/) as piece, i (i)}{#if piece === '{required}'}<b class="required">{t.required}</b
+				>{:else if piece === '{optional}'}<b class="optional">{t.optional}</b>{:else}{piece}{/if}{/each}
 		</p>
 		<div class="columns">
 			<aside>
-				<label for="search">Procurar comando</label>
-				<input id="search" type="search" bind:value={query} placeholder="troca, leilão, /wish" autocomplete="off" />
-				<nav aria-label="Categorias">
+				<label for="search">{t.search}</label>
+				<input id="search" type="search" bind:value={query} placeholder={t.searchExample} autocomplete="off" />
+				<nav aria-label={t.categories}>
 					{#each groups as { id, title } (id)}<a href="#grupo-{id}">{title}</a>{/each}
 				</nav>
 			</aside>
@@ -48,14 +49,14 @@
 										<p class="more"><b class="command">{sub.usage}</b> {sub.description}</p>
 									{/each}
 									{#if aliases.length}
-										<p class="more also">Também: {aliases.map((a) => `/${a}`).join(', ')}</p>
+										<p class="more also">{fill(t.also, { names: aliases.map((a) => `/${a}`).join(', ') })}</p>
 									{/if}
 								</div>
 							</article>
 						{/each}
 					</section>
 				{/each}
-				<p role="status">{groups.length ? '' : 'Nenhum comando com esse nome. Tente outra palavra.'}</p>
+				<p role="status">{groups.length ? '' : t.noResults}</p>
 			</div>
 		</div>
 	</main>

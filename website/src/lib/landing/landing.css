@@ -106,8 +106,9 @@ footer nav{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.5rem 2rem;margin-to
 
 
 @media(max-width:820px){
-  header>a{width:6.5rem}
-  header nav{gap:1rem}
+  header>a{width:5.5rem;flex:none}
+  header nav{gap:0 .9rem;flex-wrap:wrap;justify-content:flex-end}
+  header nav>*{font-size:.875rem;white-space:nowrap}
   .hero{grid-template-columns:1fr;padding:6.5rem 1.25rem 7rem}
   .hero h1{width:100%}
   .machine{width:118%;margin:1rem 0 0 -9%}

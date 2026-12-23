@@ -4,6 +4,7 @@ import { building } from '$app/environment';
 import { auth } from '$lib/server/auth';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { createTRPCHandle } from 'trpc-sveltekit';
+import { handleLocale } from '$lib/server/locale';
 import { router } from '$lib/trpc/router';
 import { createContext } from '$lib/trpc/context';
 
@@ -18,4 +19,4 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	return svelteKitHandler({ event, resolve, auth, building });
 };
 
-export const handle: Handle = sequence(handleBetterAuth, createTRPCHandle({ router, createContext }));
+export const handle: Handle = sequence(handleLocale, handleBetterAuth, createTRPCHandle({ router, createContext }));
