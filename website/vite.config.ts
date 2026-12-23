@@ -1,4 +1,3 @@
-import { mdsvex } from 'mdsvex';
 import tailwindcss from '@tailwindcss/vite';
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
@@ -21,8 +20,6 @@ export default defineConfig({
 
 			// runs as a plain Node/Bun server in Docker, see website/Dockerfile
 			adapter: adapter(),
-			preprocess: [mdsvex({ extensions: ['.svx', '.md'] })],
-			extensions: ['.svelte', '.svx', '.md'],
 			typescript: {
 				config: (config) => {
 					config.include.push('../drizzle.config.ts');

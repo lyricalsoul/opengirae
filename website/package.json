@@ -10,7 +10,7 @@
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-		"auth:schema": "better-auth generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes"
+		"auth:schema": "bunx @better-auth/cli@~1.4.21 generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes"
 	},
 	"dependencies": {
 		"@girae/common": "workspace:*",
@@ -26,35 +26,33 @@
 		"@tma.js/sdk-svelte": "^1.0.23",
 		"@trpc/client": "^10.45.2",
 		"@trpc/server": "^10.45.2",
-		"ag-grid-community": "^36.0.0",
-		"bits-ui": "^2.18.1",
-		"chart.js": "^4.5.1",
+		"ag-grid-community": "^36.3.0",
+		"bits-ui": "^2.24.3",
+		"chart.js": "^4.6.3",
 		"clsx": "^2.1.1",
 		"framework7-icons": "^5.0.5",
-		"konsta": "^5.2.0",
+		"konsta": "^5.6.0",
 		"lucide-svelte": "^1.0.1",
-		"svelte-dnd-action": "^0.9.74",
-		"tailwind-merge": "^3.6.0",
+		"svelte-dnd-action": "^0.9.82",
+		"tailwind-merge": "^3.7.3",
 		"trpc-sveltekit": "^3.6.3",
 		"winston": "^3.19.0",
-		"zod": "^4.4.3"
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@better-auth/cli": "~1.4.21",
-		"@sveltejs/adapter-node": "^5.5.7",
-		"@sveltejs/kit": "^2.69.3",
-		"@sveltejs/vite-plugin-svelte": "^7.2.0",
+		"@sveltejs/adapter-node": "^5.5.8",
+		"@sveltejs/kit": "^2.70.4",
+		"@sveltejs/vite-plugin-svelte": "^7.4.0",
 		"@tailwindcss/forms": "^0.5.11",
-		"@tailwindcss/vite": "^4.3.2",
+		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^26",
-		"better-auth": "~1.6.23",
-		"drizzle-orm": "^0.45.2",
-		"mdsvex": "^0.12.7",
-		"postgres": "^3.4.9",
-		"svelte": "^5.56.4",
-		"svelte-check": "^4.7.2",
-		"tailwindcss": "^4.3.2",
-		"typescript": "^7.0.2",
-		"vite": "^8.1.4"
+		"better-auth": "~1.6.35",
+		"drizzle-orm": "^0.45.4",
+		"postgres": "^3.4.11",
+		"svelte": "^5.63.0",
+		"svelte-check": "^4.8.2",
+		"tailwindcss": "^4.3.5",
+		"typescript": "^6.0.3",
+		"vite": "^8.4.5"
 	}
 }
