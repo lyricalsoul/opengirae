@@ -256,6 +256,10 @@ static override async execute(ctx: IncomingCommand) {
   hash `workflow:{workflowID}` — **1h TTL, the flow silently dies after an
   hour.** Fine for "confirm this add," wrong for anything meant to stay
   usable indefinitely.
+- **Keep `eventName` at 25 characters or fewer.** A button's data is
+  `<workflow uuid>.<eventName>.<index>` and Telegram refuses the whole message
+  over 64 bytes. Every test runs against that limit, but only for prompts a test
+  actually reaches.
 - **Wait with `recvPrompt(eventName)`, not a bare `DBOS.recv(eventName)`**: recv's
   default timeout is 60 seconds, so the workflow would end while its buttons are
   still up and a later click would do nothing. `recvPrompt` waits the same hour

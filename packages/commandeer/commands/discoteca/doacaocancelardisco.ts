@@ -7,7 +7,8 @@ import { DONATION_REVERT_PENALTY_COINS } from '@girae/database/cards'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 
-const CONFIRM_EVENT = 'doacaocancelardisco:confirm'
+// at most 25 characters: the button data also carries the workflow id, and telegram allows 64 bytes
+const CONFIRM_EVENT = 'cancelardisco:confirm'
 
 // mirrors AuditDB's DiscotecaDonationRevertPenalty['penalty'] values.
 const PENALTY_LABEL: Record<string, string> = {
