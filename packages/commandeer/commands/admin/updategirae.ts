@@ -1,8 +1,9 @@
 import { Command } from '@girae/common/commands'
 import { DBOS } from '@dbos-inc/dbos-sdk'
-import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
+import { reply } from '@girae/common/dbos/messaging'
 import { AuditDB } from '@girae/database/audit'
 import { UsersDB } from '@girae/database/users'
+import { confirmByAuthor } from '../../services/prompts'
 import type { IncomingCommand } from '@girae/common/commands/types'
 
 const CONFIRM_EVENT = 'updategirae:confirm'
@@ -31,21 +32,12 @@ export default class UpdateGiraeCommand extends Command {
       return
     }
 
-    await reply(ctx, {
-      content: '⚠️ **Atenção!** Confira se a bot e as novas funções estão funcionando normalmente antes de atualizar a versão de produção da Giraê!',
-      eventName: CONFIRM_EVENT,
-      restricted: 'author',
-      options: [{ title: '✅ Confirmar', data: true, color: 'success' }, { title: '❌ Cancelar', data: false, color: 'danger' }],
-    })
-
-    const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
-    if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
-    if (!confirmSelection?.value) return
+    if (!(await confirmByAuthor(ctx, CONFIRM_EVENT, { content: '⚠️ **Atenção!** Confira se a bot e as novas funções estão funcionando normalmente antes de atualizar a versão de produção da Giraê!' }))) return
 
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (user) await AuditDB.log(user.id, 'girae.update', {})
 
-    await fetch(webhookUrl, { method: 'POST' })
-    await reply(ctx, '✅ Aguarde enquanto o ambiente de prod é atualizado.')
+    const started = await fetch(webhookUrl, { method: 'POST' }).then(r => r.ok, () => false)
+    await reply(ctx, started ? '✅ Aguarde enquanto o ambiente de prod é atualizado.' : '❌ O Dokploy não aceitou o pedido. Confira o painel e tente de novo.')
   }
 }
