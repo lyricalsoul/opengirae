@@ -1,5 +1,5 @@
 
-FROM oven/bun:1.3.14 AS base
+FROM oven/bun:1.4.5 AS base
 WORKDIR /app
 
 FROM base AS deps
