@@ -14,7 +14,7 @@ specific file if you already know the codebase and need one detail.
    message flow between them, BullMQ queues, Redis usage, and the
    third-party services (all optional locally, all fail safe).
 3. [**03-commands.md**](./03-commands.md) — how to write a new command:
-   file anatomy, guards/aliases, `@CommandArgument`, `@QuickView`/`@Page`,
+   file anatomy, guards/aliases, texts in every language, `@CommandArgument`, `@QuickView`/`@Page`,
    database conventions, **testing conventions** (write tests for new DB
    methods and command branching, every time), and the bot's writing style.
 4. [**04-dbos.md**](./04-dbos.md) — when a command needs a real DBOS

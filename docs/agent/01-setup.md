@@ -149,13 +149,12 @@ crashed run, a missing `afterAll`), later runs can fail with
 `duplicate key value violates unique constraint` on an unrelated test — see
 `05-debugging.md` for how to find and clean that up.
 
-## 8. Sync bot commands (Discord only)
+## 8. Sync bot commands (Telegram only)
 
 ```sh
 bun run commands:sync
 ```
 
-Registers Discord slash commands from every loaded command's `info` (see
-`03-commands.md`). Telegram doesn't need this — commands are just `/name`
-text, no registration step. Re-run after adding/renaming a command that has
-Discord-relevant metadata.
+Replaces the command menu of the bot in `TELEGRAM_TOKEN` with every public command and its Portuguese
+description. Commands work without it, they just don't show in the menu. Re-run after adding, renaming or
+rewording one. Discord doesn't need it: `discord-inbounder` registers its slash commands every time it starts.

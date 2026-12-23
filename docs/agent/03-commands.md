@@ -20,27 +20,19 @@ packages/commandeer/commands/<category>/<name>.ts
   ```ts
   static override info = {
     name: 'wish',
-    ...commandText('wish'),                // description and usage, see Texts below
+    ...commandText('wish'),                // description and usage, see Command texts below
     aliases: ['wishlist', 'wl'],           // optional
     useWorkflow: true,                     // optional, see 04-dbos.md
     guards: ['isAdmin'],                   // optional, see Guards below
   }
   static override async execute(ctx: IncomingCommand, args?) { ... }
   ```
-  **Texts**: a public command's description, usage and subcommand descriptions live in
-  `packages/i18n/texts/commands/<category>.pkl`, in every language, and that file is also what puts it in a
-  `/help` category, in that order. Edit it, then run `bun run i18n:build` (needs `brew install pkl`) and commit
-  `generated/` too. A missing language, a description over 100 characters (Discord refuses them) or a different
-  `{placeholder}` stops the build, and the bot refuses to start with a public command or subcommand that has no entry.
-  Staff commands (with `guards`) write `description` and `usage` in the code, in Portuguese only.
-  The usage is shown by `/help` and is the automatic "Uso: ..." reply when an argument can't be read.
-  A command that takes copies of a card accepts `23137:15` or a repeated id. Read them with
+- **Texts**: a public command's `description` and `usage` never go in the command file. See
+  "Command texts, in every language" below.
+- **Copies of a card**: a command that takes them accepts `23137:15` or a repeated id. Read them with
   `resolveIdQuantities` (`services/commandArguments.ts`), which also handles a single name, or
   `parseIdQuantities` when names aren't allowed; `splitByOwned` separates what the user has enough of.
   `/add`, `/remove`, `/adddisco` and `/removedisco` are one function, `services/trade/offerCommand.ts`.
-  The website's `/commands` page joins those texts with `website/src/lib/commands.json`: after changing a public
-  command's name, aliases, subcommands or category, run `bun run commands:export` (`tests/help` fails when that
-  file is out of date).
 - **Guards**: declared per-command via `info.guards` (an array of guard
   names, e.g. `guards: ['isAdmin']`) — no field, or an empty array, means
   public, and an unknown name denies everyone. `packages/commandeer/services/guards.ts` holds the actual guard
@@ -81,6 +73,79 @@ packages/commandeer/commands/<category>/<name>.ts
   handler. `@CommandArgument` stacks on a `@Subcommand` method exactly like
   it does on `execute`. Names are matched exactly, so a name people may type
   with an accent needs both spellings (`album` with the alias `álbum`).
+
+## Command texts, in every language
+
+The description, usage and subcommand descriptions of every public command are in
+`packages/i18n/texts/commands/<category>.pkl`, in Portuguese and English. `/help`, the Discord command list
+and the website's `/commands` page all read them from there.
+
+**1. Add the entry**, inside `commands` of the category it belongs to. The order in the file is the order in
+`/help`. These categories (`girar`, `cards`, `trocas`, `desejos`, `loja`, `perfil`, `disco`, `bot`) are
+separate from the folders in `packages/commandeer/commands/`.
+
+```pkl
+["emojicard"] {
+  description {
+    pt = "Põe um emoji em um card do seu cativeiro"
+    en = "Puts an emoji on a card in your cativeiro"
+  }
+  usage {
+    pt = "/emojicard <id do card> <emoji>"
+    en = "/emojicard <card ID> <emoji>"
+  }
+  subs {
+    ["remover"] { pt = "Remove o emoji personalizado de um card"; en = "Removes the custom emoji from a card" }
+  }
+}
+```
+
+- `usage` is `/command <needed> [optional] (note)`. The website colors each part by those signs. Translate what
+  is inside them, never the command or subcommand names. Leave `usage` out when the command takes nothing.
+- `usage` is also the automatic "Uso: ..." reply when an argument can't be read.
+- A subcommand's aliases don't get entries, only its `name`.
+- Descriptions have at most 100 characters, because Discord refuses longer ones.
+- Write the English as a person would say it, not word for word. Game words already chosen: giro = draw,
+  card = card, coleção = collection, lista de desejos = wish list, troca = trade, moedas = coins. `cativeiro` stays.
+
+**2. Read it in the command file**, with the helpers in `packages/commandeer/services/commandText.ts`:
+
+```ts
+static override info = { name: 'emojicard', ...commandText('emojicard') }
+
+@Subcommand({ name: 'remover', description: subText('emojicard', 'remover') })
+```
+
+**3. Regenerate and commit both** the `.pkl` files and what they produce:
+
+```sh
+bun run i18n:build        # needs pkl; writes packages/i18n/generated, never edit that by hand
+bun run commands:export   # writes website/src/lib/commands.json: names, aliases, subcommands, categories
+```
+
+After deploying, `bun run commands:sync` updates Telegram's command menu. Discord's list updates by itself when
+`discord-inbounder` starts.
+
+**What stops you when something is missing:**
+
+| Mistake | Where it fails |
+|---|---|
+| a language missing or blank, different `{placeholders}`, a long description | `i18n:build`, pointing at the line |
+| a public command or subcommand with no entry | the bot doesn't start (`assertHasText`), nor do the tests |
+| an entry for a command that doesn't exist, or one in two categories | `tests/help` |
+| `commands.json` out of date | `tests/help` |
+| `generated/` out of date | CI |
+
+Don't work around these with a fallback text: they exist so that no key is forgotten.
+
+**Staff commands** (any `guards`) are exempt: write `description` and `usage` in the code, in Portuguese.
+
+**Replies aren't translated yet.** Write them in Portuguese in the command, as before, and don't build a
+mechanism of your own. The bot always shows the Portuguese descriptions too, and English command names don't
+exist yet. The language of each player is already saved in `linked_accounts.language`, ready for that step.
+
+**A new category** needs its own `.pkl` file (`amends "../../types/CommandCategory.pkl"`) and a line with its
+emoji in `ORDER` (`commands/main/commands.ts`).
 
 ## `@CommandArgument`: declarative argument parsing
 
@@ -451,7 +516,7 @@ exactly, don't default to a generic/corporate tone:
 
 - **Portuguese first, informal "você."** Casual contractions are fine
   (`"Vish..."`, `"Chega de..."`). English aliases exist alongside Portuguese
-  ones, but reply text itself is Portuguese.
+  ones, but reply text itself is Portuguese (only descriptions and usages are translated so far).
 - **Markdown, not HTML.** `**bold**`, `` `code` ``, `_italic_` — never `<b>`/
   `<code>`/`<i>`. `processMarkdown()` in `packages/answerer/platforms/telegram.ts`
   handles the conversion to whatever Telegram needs.
@@ -491,12 +556,13 @@ exactly, don't default to a generic/corporate tone:
    query method. Grep first.
 3. Declare a `@CommandArgument` spec for anything beyond a no-arg command —
    check whether an existing type already covers the lookup.
-4. Pick a guard folder (`all` vs `isAdmin` vs a new guard) and aliases,
-   matching the tone above.
-5. Reuse `EMOJI`/`cativeiroEmoji` from `constants.ts`.
-6. Write the DB-method test(s) and the command E2E test(s) — see "Testing"
+4. Pick aliases that match the tone above and, for a staff command, its `guards`.
+5. Public command? Add its texts in every language, then run `bun run i18n:build` and
+   `bun run commands:export`. See "Command texts, in every language".
+6. Reuse `EMOJI`/`cativeiroEmoji` from `constants.ts`.
+7. Write the DB-method test(s) and the command E2E test(s) — see "Testing"
    above. Don't treat this as optional.
-7. Staff mutation? Call `AuditDB.log(userId, action, metadata)`,
+8. Staff mutation? Call `AuditDB.log(userId, action, metadata)`,
    `action` as `'{noun}.{verb}'` (`card.create`, `category.imageUpdate`).
    Skip this only when the `*DB` method itself already writes the audit row
    because it's *functionally* required there, not just for observability —
@@ -505,13 +571,13 @@ exactly, don't default to a generic/corporate tone:
    `revertedAt`/`revertedByAdminId` shape as `AuditDB.revertDonation`, see
    `06-prod-operations.md`), so a second `AuditDB.log` call from the command
    would just be a duplicate entry for the same action.
-8. Does your command grant the user a card (a new draw mode, an admin gift
+9. Does your command grant the user a card (a new draw mode, an admin gift
    command, ...)? Emit `cards:new` via `emitCardsNew`/`emitHook`
    (`packages/commandeer/loaders/hooks.ts`) right after the `*DB` call that
    incremented `userCards.count`, the same way `/girar`/`/girarauto`/`/trade`
    do — see `02-architecture.md`'s "Hooks" section. Don't hand-roll the
    cativeiro-threshold check inline; the existing hook already does it.
-9. Does your command take cards away (a new discard mode, an admin removal
+10. Does your command take cards away (a new discard mode, an admin removal
    command, ...)? Decrement `userCards.count` inside the same DB transaction
    that reads/writes the row, and if the row survives (`count > 0`) but drops
    below the card's rarity's `cativeiroThreshold`, null out
@@ -522,7 +588,7 @@ exactly, don't default to a generic/corporate tone:
    a card you're no longer eligible for"), not a notification, so it belongs
    in the same atomic write as the decrement rather than a best-effort
    post-commit listener.
-10. The same invariant cuts the other way too: any write that *grants* a
+11. The same invariant cuts the other way too: any write that *grants* a
     customization (`setUserCardCustomEmoji`, `approveCativeiroSubmission`)
     must re-check `count >= cativeiroThreshold` at write time, inside the
     same atomic UPDATE — not just at guard/argument-resolution time. The
@@ -536,4 +602,4 @@ exactly, don't default to a generic/corporate tone:
     correctly cleared. Return a distinct `not_eligible` reason (as opposed
     to `not_pending`/etc.) so the caller can message the user/reviewer
     accordingly instead of silently no-oping.
-11. `bun test` clean, `bun run check` (in `website/`, if touched) clean.
+12. `bun test` clean, `bun run check` (in `website/`, if touched) clean.

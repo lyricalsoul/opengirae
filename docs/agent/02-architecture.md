@@ -15,7 +15,7 @@ that another process needs to see.
 | `@girae/services` | Home for third-party service integrations. `apple-music/` wraps `@syncfm/applemusic-api` (search, full-resource fetch, artwork URL resolution, cached/tagged preview-audio processing) for Discoteca (Phase 2+). `@girae/common`'s `mistral.ts` migrates here in a later, separate change. |
 | `@girae/i18n` | Player-facing texts in Portuguese and English. Written in `texts/**.pkl` (one small file per area), turned by `bun run i18n:build` into the committed `generated/<language>/`. `index.ts` has `fill` (placeholders), `plural` and `toLocale`. The language each player's app reports is saved on every message in `linked_accounts.language` (`UsersDB.touchUsername`); nothing reads it yet. |
 | `@girae/telegram-inbound` | Long-polls (or webhooks) Telegram via `telegramsjs`, normalizes an incoming Telegram message into the platform-agnostic `Message` shape, and pushes it onto `commandQueue`. Also handles Telegram-only quirks (topic/thread reply detection, `@othertbot` mention stripping, avatar refresh throttling). |
-| `@girae/discord-inbounder` | Same job for Discord, via `discordeno`. Discord commands are real slash commands (registered via `bun run commands:sync`), not free-text `/name` parsing — see `registerCommands.ts`. |
+| `@girae/discord-inbounder` | Same job for Discord, via `discordeno`. Discord commands are real slash commands (registered every time it starts), not free-text `/name` parsing — see `registerCommands.ts`. |
 | `@girae/commandeer` | The actual command engine: loads every file under `commands/{all,isAdmin}/`, resolves `@CommandArgument`s, runs guards, dispatches to the matching `Command`/`@Subcommand`/`@QuickView`/`@Page` handler, and (for `useWorkflow: true` commands) launches a DBOS workflow. Pushes replies onto `responseQueue`. Also loads `hooks/*.ts` the same way (see "Hooks" below) and emits domain events (`cards:new`) from inside command bodies. |
 | `@girae/answerer` | Consumes `responseQueue`, does platform-specific formatting (Markdown→Telegram, Markdown→Discord embed) and rate-limit-aware sending, retries on transient failure. |
 | `website` | SvelteKit app, two independent surfaces (plus the public pages under `src/routes/[[lang=lang]]/`: landing page at `/`, command list at `/commands`, privacy policy at `/privacy`, each also in English under `/en`; their texts are in `packages/i18n/texts/site/`, and the numbers in the landing copy are fixed text, not queries. `src/lib/server/locale.ts` sends a first visit to `/en` when the browser doesn't ask for Portuguese, and the header link saves the choice in the `lang` cookie. Titles are drawings found by their text, so a changed title needs `website/scripts/lettering.py`, and a test fails until it is drawn): a Telegram Mini App (`/app` routes — cards/collections/store/inventory, authenticated via `@tma.js` init-data) and an admin panel (`/admin` routes — cards/categories/users/promo-codes CRUD, `better-auth` + OIDC login). Talks to `@girae/database` directly via tRPC routers (`website/src/lib/trpc/routes/`), not through the bot's queues. |
@@ -86,10 +86,19 @@ file imports may open a connection or a listener at import time either: the repl
 - **An `$effect` tracks every `$state` read synchronously inside functions it calls.** An effect
   that calls `load()` which reads `offset` re-runs whenever `offset` changes; wrap the call in
   `untrack` when the effect should only react to its own trigger (`DonationHistoryModal`).
+- **Texts on the public pages** (`/`, `/commands`, `/privacy`) are in `packages/i18n/texts/site/`, one file per
+  page, never in the `.svelte` file. Add `key = new Text.Text { pt = "..."; en = "..." }`, run `bun run i18n:build`,
+  and read it as `data.site.<file>.<key>`. A text with a value in it, like `{count}`, goes through `fill(text, { count })`,
+  which fails the type check when a value is missing; `plural` picks between one and other. A component gets its texts as
+  a prop typed with `SiteTexts` (`lib/i18n.ts`). The privacy policy is two whole files instead, `lib/privacy/{pt,en}.svelte`:
+  change both, and their dates.
+- **Links between public pages go through `localized('/commands', data.locale)`** (`lib/i18n.ts`), or an English
+  reader lands on the Portuguese page. A new public page goes under `routes/[[lang=lang]]/`.
+- **The Mini App and the admin are still in Portuguese only**, written in their components.
 - **Type-checking the website**: `bun run check`. The website stays on TypeScript 6 because
   svelte-check and SvelteKit's type generation need the JS compiler API that 7 dropped (under 7 every
   page's `data` is typed `{}`). A few known errors remain (commandeer decorators, dates typed as
-  `Date` that arrive as strings), so compare against a baseline.
+  `Date` that arrive as strings), so compare against a baseline. CI fails on any error in `website/src` outside `routes/admin`.
 - **`@opentelemetry/*` and `winston` in `website/package.json` look unused but aren't**: the build
   bundles the DBOS SDK (through `@girae/database`), which loads them at startup. `vite build` passes
   without them and the server then dies, so start `build/index.js` after touching dependencies.

@@ -24,6 +24,7 @@ The [flowchart](#flowchart) at the end of this page has the details. It's also i
 - `@girae/database` - Schemas and queries, using Drizzle.
 - `@girae/services` - The Apple Music integration.
 - `@girae/common` - Shared types, queues, command decorators and the messaging API.
+- `@girae/i18n` - The texts in Portuguese and English, written in [Pkl](https://pkl-lang.org).
 - `@girae/tests` - Test helpers, the local playground and debugging scripts.
 - `website` - SvelteKit app with the landing page, the Telegram Mini App and the admin panel.
 
