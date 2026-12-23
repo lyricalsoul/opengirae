@@ -71,7 +71,7 @@ describe("/doarclcdisco donates every discoteca entry a user owns from one artis
 
     const confirmPrompt = sentMessages.slice(startIndex).find(m => typeof m.text === 'string' && m.text.includes('Doar toda'));
     expect(confirmPrompt).toBeDefined();
-    expect(confirmPrompt!.text).toInclude('<strong>3</strong> item(ns)');
+    expect(confirmPrompt!.text).toInclude('<strong>3</strong> itens da Discoteca');
 
     await DBOS.send(workflowID, { value: true }, 'doarclcdisco:confirm');
     await handle.getResult();

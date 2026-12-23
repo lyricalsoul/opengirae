@@ -1,4 +1,5 @@
 amends "../../types/Guide.pkl"
+import "../../types/Text.pkl"
 
 title { pt = "Trocar cards"; en = "Trading" }
 before {
@@ -12,19 +13,25 @@ chat {
     new { from = "player"; text = "/trade" }
     new {
       from = "bot"
-      text = "Léo, você quer trocar cartas com Bia?\n\nBia, você ainda pode cancelar clicando em recusar!"
-      buttons { "✅ Aceitar"; "❌ Recusar" }
+      text = new Text.Text {
+        pt = "Léo, você quer trocar cards com Bia?\n\nBia, você ainda pode cancelar clicando em recusar!"
+        en = "Léo, do you want to trade cards with Bia?\n\nBia, you can still call it off by pressing decline!"
+      }
+      buttons {
+        new Text.Text { pt = "✅ Aceitar"; en = "✅ Accept" }
+        new Text.Text { pt = "❌ Recusar"; en = "❌ Decline" }
+      }
     }
   }
   meaning {
     pt = "Só quem foi convidado pode aceitar. Os dois podem recusar."
-    en = "She asks Léo about a trade with Bia. Only Léo can accept (✅), but either of them can call it off (❌)."
+    en = "Only the person who was invited can accept. Either of you can decline."
   }
 }
 steps {
   new {
     pt = "Com o convite aceito, vocês dois apertam 💱 Iniciar troca. O botão abre a conversa de cada um com a Giraê."
-    en = "Once the invite is accepted, you both press 💱 Iniciar troca. It opens each person's own chat with Giraê."
+    en = "Once the invite is accepted, you both press 💱 Start trading. It opens each person's own chat with Giraê."
   }
   new {
     pt = "Ali, mande /add com o nome ou o ID do card. Para tirar, /remove. Cada lado oferece até {tradeLimit} cards, e a imagem da troca muda para os dois."
@@ -32,11 +39,11 @@ steps {
   }
   new {
     pt = "Quando gostar da oferta, aperte 🤝 Estou pronto."
-    en = "When you like the offer, press 🤝 Estou pronto (I'm ready)."
+    en = "When you like the offer, press 🤝 I'm ready."
   }
   new {
     pt = "Com os dois prontos, voltem ao grupo e apertem ✅ Finalizar troca. Os cards só mudam de dono depois do segundo clique."
-    en = "When you're both ready, go back to the group and press ✅ Finalizar troca. The cards change hands on the second click."
+    en = "When you're both ready, go back to the group and press ✅ Finish trade. The cards change hands on the second click."
   }
 }
 after {

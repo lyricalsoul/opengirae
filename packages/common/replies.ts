@@ -1,4 +1,4 @@
-import { plural, type Locale } from '@girae/i18n'
+import { fill, plural, type Locale } from '@girae/i18n'
 import * as en from '@girae/i18n/en/replies/index'
 import * as pt from '@girae/i18n/pt/replies/index'
 import { UsersDB } from '@girae/database/users'
@@ -11,6 +11,9 @@ const NUMBERS = { pt: 'pt-BR', en: 'en-US' }
 export const repliesIn = (locale: Locale = 'pt') => ({
   locale,
   t: TEXTS[locale],
+  // the "page 2 of 5" line with what goes around it, or nothing when there is one page
+  pageOf: (page: number, total: number, before = '', after = '') =>
+    total > 1 ? `${before}📃 ${fill(TEXTS[locale].common.page, { page: page + 1, total })}${after}` : '',
   num: (value: number) => value.toLocaleString(NUMBERS[locale]),
   pick: <T>(forms: { one: T; other: T }, count: number) => plural(locale, forms, count),
 })

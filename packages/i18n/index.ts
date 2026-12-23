@@ -12,8 +12,9 @@ export const fill = <S extends string>(text: S, ...[values]: Args<S>): string =>
     return String(value)
   })
 
+// pt alone says "0 card", pt-PT says "0 cards"
 export const plural = <T>(locale: Locale, forms: { one: T; other: T }, count: number): T =>
-  new Intl.PluralRules(locale).select(count) === 'one' ? forms.one : forms.other
+  new Intl.PluralRules(locale === 'pt' ? 'pt-PT' : locale).select(count) === 'one' ? forms.one : forms.other
 
 // takes what telegram, discord and browsers report. unknown stays in portuguese, any other language reads english
 export const toLocale = (tag?: string | null): Locale => !tag || /^pt([-_]|$)/i.test(tag) ? 'pt' : 'en'

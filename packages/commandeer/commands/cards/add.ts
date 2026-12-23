@@ -12,6 +12,6 @@ export default class AddCommand extends Command {
   }
 
   static override async execute(ctx: IncomingCommand) {
-    await changeOffer(ctx, cardTrade, 'add', this.info.usage)
+    await changeOffer(ctx, cardTrade, 'add', this.info)
   }
 }

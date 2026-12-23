@@ -1,7 +1,9 @@
+import { repliesIn } from "@girae/common/replies";
+import { renderTradableList } from "../../services/trade/tradableList";
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
 import { sentMessages, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
 import { CardsDB } from "@girae/database/cards";
-import NaoTrocoCommand, { renderPage } from "../../commands/cards/naotroco";
+import NaoTrocoCommand from "../../commands/cards/naotroco";
 
 describe("/naotroco marks one or several cards as non-tradable", () => {
   const fx = new TestFixtures();
@@ -54,7 +56,7 @@ describe("/naotroco marks one or several cards as non-tradable", () => {
   });
 
   test("the list includes a card just marked non-tradable and excludes one still tradable", async () => {
-    const page = await renderPage(`:${userId}`, 0);
+    const page = await renderTradableList(false, `:${userId}`, 0, repliesIn("pt"));
     expect(page?.content).toContain('Test NaoTroco Card A');
     expect(page?.content).not.toContain('Test NaoTroco Card B');
   });
@@ -72,7 +74,7 @@ describe("/naotroco with no non-tradable cards", () => {
   afterAll(() => fx.cleanup());
 
   test("shows the empty-state message, no pagination", async () => {
-    const page = await renderPage(`:${userId}`, 0);
+    const page = await renderTradableList(false, `:${userId}`, 0, repliesIn("pt"));
     expect(page?.content).toContain('_Nenhum card encontrado._');
     expect(page?.content).toContain('`0` cards na lista.');
     expect(page?.hasNext).toBe(false);

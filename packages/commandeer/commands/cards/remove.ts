@@ -12,6 +12,6 @@ export default class RemoveCommand extends Command {
   }
 
   static override async execute(ctx: IncomingCommand) {
-    await changeOffer(ctx, cardTrade, 'remove', this.info.usage)
+    await changeOffer(ctx, cardTrade, 'remove', this.info)
   }
 }

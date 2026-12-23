@@ -4,14 +4,16 @@ import { DEFAULT_AVATAR_URL, MAX_ITEMS_PER_TRADE_SIDE, TRADE_TIMEOUT_SECONDS } f
 import { rawClient } from '@girae/common/queue'
 import { reply, deleteMsg, awaitMultiPartyChoice } from '@girae/common/dbos/messaging'
 import { maybeStep } from '@girae/common/dbos/maybeStep'
+import { fill } from '@girae/i18n'
+import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
 import { generateTradeImage } from '@girae/common/ditto'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { error } from '@girae/common/logger'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { getBotUsername } from '../botInfo'
-import type { ParseOutcome } from '../commandArguments'
-import { reportTransferFailure } from '../donations/shared'
+import { copies, type Item, type ItemKind } from '../items'
+import { reportTransferFailure } from '../prompts'
 import { sideCtx } from '../syntheticCtx'
 import { acquireWorkflowLock, releaseWorkflowLock, WORKFLOW_LOCK_TTL_SECONDS } from '../workflowLock'
 
@@ -38,41 +40,17 @@ interface NegotiationEvent {
 }
 
 export interface OfferItem { id: number; count: number }
-export interface TradeParty { userId: number; telegramId: string; name: string }
+export interface TradeParty { userId: number; telegramId: string; name: string; avatarUrl: string | null }
 
-export interface TradeKind {
+export interface TradeKind extends ItemKind {
   // namespaces every redis key and event, and doubles as the /start payload
   prefix: string
-  emoji: string
   readyHandler: string
-  text: {
-    self: string
-    banned: string
-    alreadyTrading: string
-    partnerTrading: string
-    // "você quer trocar ... com"
-    noun: string
-    dmHint: string
-    chosen: string
-    notTrading: string
-    emptyOffer: string
-    nothingOffered: string
-    removedItem: string
-    added: string
-    removed: string
-    notInOffer: string
-    maxItems: string
-    cannotAddMore: (name: string | undefined) => string
-    insufficient: (who: string) => string
-  }
-  resolve: (raw: string) => Promise<ParseOutcome>
-  // how many copies the user can offer, or why they can't offer this item at all
-  getAvailable: (userId: number, itemId: number) => Promise<{ count: number } | { refusal: string }>
-  getItem: (itemId: number) => Promise<{ name: string; label: string; imageUrl: string | null } | undefined>
+  // true for an item its owner has but didn't put up for trade, where that is enforced
+  isLocked: (userId: number, itemId: number) => Promise<boolean>
   // moves the items atomically. Throws an error for which insufficientUserId returns the user who no longer has theirs.
-  execute: (proposer: TradeParty, proposerOffer: OfferItem[], target: TradeParty, targetOffer: OfferItem[], ctx: IncomingCommand) =>
+  execute: (proposer: TradeParty, proposerOffer: OfferItem[], target: TradeParty, targetOffer: OfferItem[], ctx: IncomingCommand, say: Replies) =>
     Promise<{ completionLines: string[]; announce?: () => Promise<void> }>
-  insufficientUserId: (e: unknown) => number | undefined
 }
 
 const emptyState = (proposerTelegramId: string, targetTelegramId: string): TradeState => ({
@@ -84,6 +62,35 @@ const emptyState = (proposerTelegramId: string, targetTelegramId: string): Trade
   dmMessageId: {},
 })
 
+// who trades with whom, for /trade and /strade. null = already replied, stop.
+export async function resolveTraders(ctx: IncomingCommand, targetTelegramId: string, what: TradeKind['what']) {
+  const { t } = repliesIn(ctx.locale)
+  const { platform, author } = ctx.message
+  if (targetTelegramId === author.id) {
+    await reply(ctx, t.trade[what].self)
+    return null
+  }
+  const proposerUser = await UsersDB.getUserByPlatformAccount(platform, author.id)
+  if (!proposerUser) return null
+  const targetUser = await UsersDB.getUserByPlatformAccount(platform, targetTelegramId)
+  if (!targetUser || proposerUser.isBanned || targetUser.isBanned) {
+    await reply(ctx, targetUser || proposerUser.isBanned ? t.trade.banned : t.common.targetNeverUsed)
+    return null
+  }
+  const parties: Record<Side, TradeParty> = {
+    proposer: { userId: proposerUser.id, telegramId: author.id, name: proposerUser.displayName, avatarUrl: proposerUser.avatarUrl },
+    target: { userId: targetUser.id, telegramId: targetTelegramId, name: targetUser.displayName, avatarUrl: targetUser.avatarUrl },
+  }
+  return parties
+}
+
+export async function renderTradeImage(scope: string, parties: Record<Side, TradeParty>, images: Record<Side, string[]>): Promise<string> {
+  const side = ({ avatarUrl, name }: TradeParty, cards: string[]) => ({ avatarURL: avatarUrl || DEFAULT_AVATAR_URL, name, cards })
+  const image = await generateTradeImage({ user1: side(parties.proposer, images.proposer), user2: side(parties.target, images.target) })
+    .catch((e) => { error(scope, `generateTradeImage failed: ${e}`); return null })
+  return image?.url ?? FALLBACK_TRADE_IMAGE
+}
+
 function groupMessageLink(chatId: string, messageId: string): string {
   const idNum = Number(chatId)
   if (isNaN(idNum)) return `https://t.me/${chatId.replace('@', '')}/${messageId}`
@@ -93,7 +100,7 @@ function groupMessageLink(chatId: string, messageId: string): string {
 
 // the whole two-sided negotiation (invite, DMs, offers, finalize), shared by /trade and /tradedisco. Each kind has its own key prefix, so one user can be in one of each at once.
 export function createTrade(kind: TradeKind) {
-  const { prefix, text } = kind
+  const { prefix, what } = kind
   const INVITE_EVENT = `${prefix}:invite`
   const FINALIZE_EVENT = `${prefix}:finalize`
   const NEGOTIATION_TOPIC = `${prefix}:negotiation`
@@ -168,7 +175,8 @@ export function createTrade(kind: TradeKind) {
     return { workflowID: lock.workflowID, state, side: telegramId === state.targetTelegramId ? 'target' : 'proposer' }
   }
 
-  async function modifyOffer(telegramId: string, platform: Platform, itemId: number, action: 'add' | 'remove', count = 1): Promise<{ ok: boolean; message: string }> {
+  async function modifyOffer(telegramId: string, platform: Platform, itemId: number, action: 'add' | 'remove', { t }: Replies, count = 1): Promise<{ ok: boolean; message: string }> {
+    const text = t.trade[what]
     const refuse = (message: string) => ({ ok: false, message })
     const active = await getActiveSide(telegramId)
     if (!active) return refuse(text.notTrading)
@@ -177,17 +185,18 @@ export function createTrade(kind: TradeKind) {
     let refusal: string | undefined | null
     if (action === 'add') {
       const user = await UsersDB.getUserByPlatformAccount(platform, telegramId)
-      if (!user) return refuse('Erro ao processar.')
-      const available = await kind.getAvailable(user.id, itemId)
-      if ('refusal' in available) return refuse(available.refusal)
-      const item = await kind.getItem(itemId)
+      if (!user) return refuse(t.common.error)
+      const available = (await kind.owned(user.id, [itemId])).get(itemId)
+      if (!available) return refuse(text.missing)
+      if (await kind.isLocked(user.id, itemId)) return refuse(t.trade.locked)
+      const [item] = await kind.byIds([itemId])
 
       refusal = await updateState(workflowID, ({ offers }) => {
         const offer = offers[side]
         const alreadyInOffer = offer[itemId] ?? 0
-        if (alreadyInOffer >= available.count) return text.cannotAddMore(item?.name)
-        if (Object.values(offer).reduce((a, b) => a + b, 0) + count > MAX_ITEMS_PER_TRADE_SIDE) return text.maxItems
-        if (alreadyInOffer + count > available.count) return `Você só tem ${available.count}.`
+        if (alreadyInOffer >= available) return fill(t.trade.allCopiesIn, { name: escapeMarkdown(item?.name ?? String(itemId)) })
+        if (Object.values(offer).reduce((a, b) => a + b, 0) + count > MAX_ITEMS_PER_TRADE_SIDE) return fill(text.max, { max: MAX_ITEMS_PER_TRADE_SIDE })
+        if (alreadyInOffer + count > available) return fill(t.trade.onlyHave, { count: available })
         offer[itemId] = alreadyInOffer + count
       })
     } else {
@@ -208,13 +217,16 @@ export function createTrade(kind: TradeKind) {
 
   // `arg` is "add:<id>" or "remove:<id>"
   async function handleItemButton(arg: string, telegramId: string, platform: Platform): Promise<string> {
+    const say = await repliesFor(platform, telegramId)
     const [action, id] = arg.split(':')
     const itemId = parseInt(id ?? '', 10)
-    if ((action !== 'add' && action !== 'remove') || isNaN(itemId)) return 'Erro ao processar.'
-    return (await modifyOffer(telegramId, platform, itemId, action)).message
+    if ((action !== 'add' && action !== 'remove') || isNaN(itemId)) return say.t.common.error
+    return (await modifyOffer(telegramId, platform, itemId, action, say)).message
   }
 
-  async function markReady(telegramId: string): Promise<string> {
+  async function markReady(telegramId: string, platform: Platform): Promise<string> {
+    const { t } = await repliesFor(platform, telegramId)
+    const text = t.trade[what]
     const active = await getActiveSide(telegramId)
     if (!active) return text.notTrading
     const { workflowID, side } = active
@@ -226,7 +238,7 @@ export function createTrade(kind: TradeKind) {
     if (refusal === null) return text.notTrading
     if (refusal) return refusal
     await notify(workflowID, { type: 'stateChanged', clickerUserId: telegramId })
-    return 'Certo! Agora, aguarde o outro usuário ficar pronto.'
+    return t.trade.waitOther
   }
 
   // /start <prefix>, the deep link that opens a side's DM. false = no such trade.
@@ -256,20 +268,18 @@ export function createTrade(kind: TradeKind) {
     return true
   }
 
-  async function formatOffer(offer: Offer): Promise<string> {
-    const entries = Object.entries(offer)
-    if (entries.length === 0) return text.emptyOffer
-    const lines = await Promise.all(entries.map(async ([id, count]) => {
-      const item = await kind.getItem(Number(id))
-      return `${item?.label ?? `\`${id}\`. *${text.removedItem}*`}${count > 1 ? ` (\`${count}x\`)` : ''}`
-    }))
-    return lines.join('\n')
+  // one query per render for both sides, however many items they hold
+  async function loadItems(offers: TradeState['offers']): Promise<Map<number, Item>> {
+    const ids = SIDES.flatMap(side => Object.keys(offers[side]).map(Number))
+    return new Map((await kind.byIds([...new Set(ids)])).map(i => [i.id, i]))
   }
 
-  async function offerImages(offer: Offer): Promise<string[]> {
-    const items = await Promise.all(Object.keys(offer).map(id => kind.getItem(Number(id))))
-    return items.flatMap(item => item?.imageUrl ?? [])
+  function formatOffer(offer: Offer, items: Map<number, Item>, { t }: Replies): string {
+    const lines = Object.entries(offer).map(([id, count]) => `${items.get(Number(id))?.label ?? `\`${id}\`. *${t.trade[what].gone}*`}${copies(count)}`)
+    return lines.join('\n') || t.trade[what].emptyOffer
   }
+
+  const offerImages = (offer: Offer, items: Map<number, Item>) => Object.keys(offer).flatMap(id => items.get(Number(id))?.imageUrl ?? [])
 
   // the body of the command's workflow
   async function run(ctx: IncomingCommand, targetTelegramId: string): Promise<void> {
@@ -277,50 +287,26 @@ export function createTrade(kind: TradeKind) {
     const platform = ctx.message.platform as Platform
     const proposerTelegramId = ctx.message.author.id
 
-    if (targetTelegramId === proposerTelegramId) {
-      await reply(ctx, text.self)
-      return
-    }
+    const parties = await resolveTraders(ctx, targetTelegramId, what)
+    if (!parties) return
 
-    const proposerUser = await UsersDB.getUserByPlatformAccount(platform, proposerTelegramId)
-    if (!proposerUser) return
-    if (proposerUser.isBanned) {
-      await reply(ctx, text.banned)
-      return
-    }
+    // the group reads the language of who started the trade, and each DM that of its owner
+    const say = repliesIn(ctx.locale)
+    const { t } = say
+    const text = t.trade[what]
+    const sayTo: Record<Side, Replies> = { proposer: say, target: await repliesFor(platform, targetTelegramId) }
 
-    const targetUser = await UsersDB.getUserByPlatformAccount(platform, targetTelegramId)
-    if (!targetUser) {
-      await reply(ctx, 'O usuário mencionado nunca usou a bot! Talvez você marcou a pessoa errada?')
-      return
-    }
-    if (targetUser.isBanned) {
-      await reply(ctx, text.banned)
-      return
-    }
-
-    const parties: Record<Side, TradeParty> = {
-      proposer: { userId: proposerUser.id, telegramId: proposerTelegramId, name: proposerUser.displayName },
-      target: { userId: targetUser.id, telegramId: targetTelegramId, name: targetUser.displayName },
-    }
-    const m = (side: Side) => mention(ctx.message.platform, parties[side].telegramId, parties[side].name)
+    const m = (side: Side) => mention(platform, parties[side].telegramId, parties[side].name)
     const sideOf = (telegramId: string): Side => telegramId === targetTelegramId ? 'target' : 'proposer'
-    const both = `${m('proposer')} e ${m('target')}`
+    const both = { proposer: m('proposer'), target: m('target') }
 
-    const renderImage = async (offers: TradeState['offers']): Promise<string> => {
-      const [proposerImages, targetImages] = await Promise.all([offerImages(offers.proposer), offerImages(offers.target)])
-      const image = await generateTradeImage({
-        user1: { avatarURL: proposerUser.avatarUrl || DEFAULT_AVATAR_URL, name: parties.proposer.name, cards: proposerImages },
-        user2: { avatarURL: targetUser.avatarUrl || DEFAULT_AVATAR_URL, name: parties.target.name, cards: targetImages },
-      }).catch((e) => {
-        error(prefix, `generateTradeImage failed: ${e}`)
-        return null
-      })
-      return image?.url ?? FALLBACK_TRADE_IMAGE
-    }
+    const renderImage = (offers: TradeState['offers'], items: Map<number, Item>) =>
+      renderTradeImage(prefix, parties, { proposer: offerImages(offers.proposer, items), target: offerImages(offers.target, items) })
 
-    const offersContent = (header: string, verb: string, offers: Record<Side, string>) =>
-      `💱 Troca entre ${both}${header}\n\n${SIDES.map(side => `${kind.emoji} **${escapeMarkdown(parties[side].name)}** ${verb}:\n\n${offers[side]}`).join('\n\n')}`
+    const offersContent = (say: Replies, offers: TradeState['offers'], items: Map<number, Item>, finished = false) => [
+      fill(finished ? say.t.trade.doneTitle : say.t.trade.title, both),
+      ...SIDES.map(side => `${kind.emoji} ${fill(finished ? say.t.trade.offered : say.t.trade.offers, { name: escapeMarkdown(parties[side].name) })}\n\n${formatOffer(offers[side], items, say)}`),
+    ].join('\n\n')
 
     if (!(await tryAcquireLock(proposerTelegramId, { workflowID, partnerId: targetTelegramId }))) {
       await reply(ctx, text.alreadyTrading)
@@ -333,28 +319,28 @@ export function createTrade(kind: TradeKind) {
     }
 
     try {
-      const inviteImage = await renderImage({ proposer: {}, target: {} })
+      const inviteImage = await renderImage({ proposer: {}, target: {} }, new Map())
 
       const invite = await awaitMultiPartyChoice<'accept' | 'decline'>(
         ctx,
         INVITE_EVENT,
         {
-          content: `${m('target')}, você quer trocar ${text.noun} com ${m('proposer')}?\n\n${m('proposer')}, você ainda pode cancelar clicando em recusar!`,
+          content: fill(text.invite, both),
           photoUrl: inviteImage,
         },
-        [{ title: '✅ Aceitar', data: 'accept', color: 'success' }, { title: '❌ Recusar', data: 'decline', color: 'danger' }],
+        [{ title: t.trade.accept, data: 'accept', color: 'success' }, { title: t.trade.decline, data: 'decline', color: 'danger' }],
         [proposerTelegramId, targetTelegramId],
         (c) => c.data === 'decline' || c.clickerUserId === targetTelegramId,
         TRADE_TIMEOUT_SECONDS,
       )
 
       if (!invite) {
-        await reply(ctx, 'A troca expirou por inatividade. 😴')
+        await reply(ctx, t.trade.timedOut)
         return
       }
       if (invite.data === 'decline') {
         await reply(ctx, {
-          content: `A troca entre vocês foi ${invite.clickerUserId === targetTelegramId ? 'recusada' : 'cancelada'}. 😢`,
+          content: invite.clickerUserId === targetTelegramId ? t.trade.declined : t.trade.calledOff,
           photoUrl: inviteImage,
           editMessageId: invite.messageId,
           captionOnly: true,
@@ -364,25 +350,26 @@ export function createTrade(kind: TradeKind) {
 
       if (!invite.messageId) return // clicks always carry a messageId
       const groupMessageId = invite.messageId
-      const startButton = [{ text: '💱 Iniciar troca', url: `https://t.me/${await getBotUsername()}?start=${prefix}` }]
+      const startButton = [{ text: t.trade.start, url: `https://t.me/${await getBotUsername()}?start=${prefix}` }]
 
       // opened before the button is shown, or a fast click finds no trade
       await openState(workflowID, proposerTelegramId, targetTelegramId)
       await reply(ctx, {
-        content: `Hora de trocar, ${both}! 🤝\n\nCliquem no botão abaixo para inicar a troca.`,
+        content: fill(t.trade.started, both),
         photoUrl: inviteImage,
         editMessageId: groupMessageId,
         captionOnly: true, // same photo the invite message already has
         buttons: startButton,
       })
 
-      const renderDM = async (side: Side, state: TradeState, content: string, photoUrl: string) => {
+      const renderDM = async (side: Side, state: TradeState, items: Map<number, Item>, photoUrl: string) => {
         const chatId = state.dmChat[side]
         if (!chatId) return
+        const theirs = sayTo[side]
         const messageId = await reply(sideCtx(ctx, parties[side].telegramId, parties[side].name, chatId), {
-          content: `${content}\n\nQuando estiverem prontos, clique no botão abaixo.\n${text.dmHint}\nPara cancelar, use /clear.`,
+          content: `${offersContent(theirs, state.offers, items)}\n\n${fill(theirs.t.trade.dmFooter, { hint: theirs.t.trade[what].dmHint })}`,
           photoUrl,
-          buttons: [{ text: '🤝 Estou pronto', quickView: { handler: kind.readyHandler, arg: '' } }],
+          buttons: [{ text: theirs.t.trade.ready, quickView: { handler: kind.readyHandler, arg: '' } }],
           editMessageId: state.dmMessageId[side],
         })
         if (messageId && messageId !== state.dmMessageId[side]) await setDmMessage(workflowID, side, messageId)
@@ -405,17 +392,13 @@ export function createTrade(kind: TradeKind) {
           break
         }
 
-        const [proposerOffer, targetOffer, photoUrl] = await Promise.all([
-          formatOffer(state.offers.proposer),
-          formatOffer(state.offers.target),
-          renderImage(state.offers),
-        ])
-        const content = offersContent('', 'está oferecendo', { proposer: proposerOffer, target: targetOffer })
+        const items = await loadItems(state.offers)
+        const photoUrl = await renderImage(state.offers, items)
         // one at a time: concurrent steps get their ids in whatever order they reach them, which a replay may not repeat
-        await renderDM('proposer', state, content, photoUrl)
-        await renderDM('target', state, content, photoUrl)
+        await renderDM('proposer', state, items, photoUrl)
+        await renderDM('target', state, items, photoUrl)
         await reply(ctx, {
-          content: `${content}\n\nCliquem no botão abaixo para participar da troca.`,
+          content: `${offersContent(say, state.offers, items)}\n\n${t.trade.join}`,
           photoUrl,
           editMessageId: groupMessageId,
           buttons: startButton,
@@ -424,7 +407,7 @@ export function createTrade(kind: TradeKind) {
 
       if (!final) {
         await deleteMsg(ctx, groupMessageId)
-        await reply(ctx, 'A troca expirou por inatividade. 😴')
+        await reply(ctx, t.trade.timedOut)
         return
       }
 
@@ -432,23 +415,24 @@ export function createTrade(kind: TradeKind) {
         const chatId = final.dmChat[side]
         if (!chatId) continue
         await reply(sideCtx(ctx, parties[side].telegramId, parties[side].name, chatId), {
-          content: `Agora que vocês escolheram seus ${text.chosen}, cliquem no botão abaixo para voltar ao chat e finalizar sua troca.`,
-          buttons: [{ text: '🔙 Voltar à mensagem para confirmar a troca', url: groupMessageLink(ctx.message.chat.id, groupMessageId) }],
+          content: sayTo[side].t.trade.backToChat,
+          buttons: [{ text: sayTo[side].t.trade.backButton, url: groupMessageLink(ctx.message.chat.id, groupMessageId) }],
         })
       }
 
-      const offerTexts = { proposer: await formatOffer(final.offers.proposer), target: await formatOffer(final.offers.target) }
-      const finalImage = await renderImage(final.offers)
+      const items = await loadItems(final.offers)
+      const offers = final.offers
+      const finalImage = await renderImage(offers, items)
 
       const done: Record<Side, boolean> = { proposer: false, target: false }
       const finalizeContent = (waitingLine: string) =>
-        `${offersContent('', 'está oferecendo', offerTexts)}\n\nCliquem em ✅ Finalizar troca para finalizar a troca, ou ❌ Cancelar para cancelar a troca.\nAtenção: a troca será desfeita caso um dos usuários clique em cancelar. Preste atenção!\n\n${waitingLine}`
+        `${offersContent(say, offers, items)}\n\n${t.trade.finalizeHelp}\n\n${waitingLine}`
 
       const finalize = await awaitMultiPartyChoice<'finalize' | 'cancel'>(
         ctx,
         FINALIZE_EVENT,
-        { content: finalizeContent('⌛ Aguardando usuários.'), photoUrl: finalImage, editMessageId: groupMessageId },
-        [{ title: '✅ Finalizar troca', data: 'finalize', color: 'success' }, { title: '❌ Cancelar', data: 'cancel', color: 'danger' }],
+        { content: finalizeContent(t.trade.waitingBoth), photoUrl: finalImage, editMessageId: groupMessageId },
+        [{ title: t.trade.finalize, data: 'finalize', color: 'success' }, { title: t.common.cancel, data: 'cancel', color: 'danger' }],
         [proposerTelegramId, targetTelegramId],
         (c) => {
           if (c.data === 'cancel') return true
@@ -458,7 +442,7 @@ export function createTrade(kind: TradeKind) {
         TRADE_TIMEOUT_SECONDS,
         async (_choice, buttons) => {
           await reply(ctx, {
-            content: finalizeContent(`⌛ Aguardando ${m(done.proposer ? 'target' : 'proposer')}.`),
+            content: finalizeContent(fill(t.trade.waiting, { name: m(done.proposer ? 'target' : 'proposer') })),
             photoUrl: finalImage,
             editMessageId: groupMessageId,
             captionOnly: true,
@@ -469,29 +453,29 @@ export function createTrade(kind: TradeKind) {
 
       if (!finalize || finalize.data === 'cancel') {
         await deleteMsg(ctx, groupMessageId)
-        await reply(ctx, finalize ? `😬 Vish... ${both} cancelaram a troca de última hora. Brigaram?` : 'A troca expirou por inatividade. 😴')
+        await reply(ctx, finalize ? fill(t.trade.lastMinute, both) : t.trade.timedOut)
         return
       }
 
-      const items = (offer: Offer): OfferItem[] => Object.entries(offer).map(([id, count]) => ({ id: Number(id), count }))
+      const toList = (offer: Offer): OfferItem[] => Object.entries(offer).map(([id, count]) => ({ id: Number(id), count }))
       let result: Awaited<ReturnType<TradeKind['execute']>>
       try {
-        result = await kind.execute(parties.proposer, items(final.offers.proposer), parties.target, items(final.offers.target), ctx)
+        result = await kind.execute(parties.proposer, toList(offers.proposer), parties.target, toList(offers.target), ctx, say)
       } catch (e) {
         await deleteMsg(ctx, groupMessageId)
         const lackingUserId = kind.insufficientUserId(e)
         if (lackingUserId === undefined) {
-          await reportTransferFailure(ctx, prefix, 'troca', e)
+          await reportTransferFailure(ctx, prefix, e)
           return
         }
         const who = lackingUserId === parties.proposer.userId ? parties.proposer : parties.target
-        await reply(ctx, text.insufficient(escapeMarkdown(who.name)))
+        await reply(ctx, fill(text.insufficient, { name: escapeMarkdown(who.name) }))
         return
       }
 
       await deleteMsg(ctx, groupMessageId)
       await reply(ctx, {
-        content: [offersContent(' FINALIZADA! ✅', 'ofereceu', offerTexts), result.completionLines.join('\n')].filter(Boolean).join('\n\n'),
+        content: [offersContent(say, offers, items, true), result.completionLines.join('\n')].filter(Boolean).join('\n\n'),
         photoUrl: finalImage,
       })
       await result.announce?.()

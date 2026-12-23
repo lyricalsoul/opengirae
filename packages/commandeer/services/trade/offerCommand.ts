@@ -1,50 +1,55 @@
 import { reply } from '@girae/common/dbos/messaging'
+import { fill } from '@girae/i18n'
+import { repliesIn } from '@girae/common/replies'
 import type { IncomingCommand } from '@girae/common/commands/types'
+import { replyUsage } from '../commandText'
 import { resolveIdQuantities } from '../commandArguments'
+import { copies } from '../items'
 import type { Trade } from './negotiation'
 
-const VERB = { add: 'adicionar', remove: 'remover' }
-const DONE = { add: 'Na troca', remove: 'Fora da troca' }
-
 // the body of /add, /remove, /adddisco and /removedisco
-export async function changeOffer(ctx: IncomingCommand, trade: Trade, action: 'add' | 'remove', usage: string): Promise<void> {
+export async function changeOffer(ctx: IncomingCommand, trade: Trade, action: 'add' | 'remove', info: { name: string; usage?: string }): Promise<void> {
   const { kind } = trade
   const { author, platform } = ctx.message
+  const say = repliesIn(ctx.locale)
+  const texts = say.t.trade.change
   const raw = ctx.args.join(' ').trim()
   if (!raw) {
-    await reply(ctx, `Uso: \`${usage}\``)
+    await replyUsage(ctx, info)
     return
   }
   if (!(await trade.getActiveSide(author.id))) {
-    await reply(ctx, kind.text.notTrading)
+    await reply(ctx, say.t.trade[kind.what].notTrading)
     return
   }
 
-  const picked = await resolveIdQuantities(raw, kind.resolve)
+  const picked = await resolveIdQuantities(raw, kind.resolve, ctx.locale)
   if (!picked.ok) {
-    await reply(ctx, picked.message ?? `Uso: \`${usage}\``)
+    if (picked.message) await reply(ctx, picked.message)
+    else await replyUsage(ctx, info)
     return
   }
 
+  const items = new Map((await kind.byIds([...picked.quantities.keys()])).map(i => [i.id, i]))
   const done: string[] = []
   const failed: string[] = []
   for (const [id, count] of picked.quantities) {
-    const item = await kind.getItem(id)
+    const item = items.get(id)
     if (!item) {
-      failed.push(`\`${id}\`: não encontrei esse ID.`)
+      failed.push(fill(texts.notFound, { id }))
       continue
     }
-    const { ok, message } = await trade.modifyOffer(author.id, platform, id, action, count)
+    const { ok, message } = await trade.modifyOffer(author.id, platform, id, action, say, count)
     if (picked.quantities.size === 1 && count === 1) {
       await reply(ctx, { content: message, photoUrl: item.imageUrl ?? undefined })
       return
     }
-    if (ok) done.push(`${item.label}${count > 1 ? ` (\`${count}x\`)` : ''}`)
+    if (ok) done.push(`${item.label}${copies(count)}`)
     else failed.push(`${item.label}: ${message}`)
   }
 
   const parts: string[] = []
-  if (done.length > 0) parts.push(`✅ **${DONE[action]}:**\n${done.join('\n')}`)
-  if (failed.length > 0) parts.push(`❌ **Não foi possível ${VERB[action]}:**\n${failed.join('\n')}`)
+  if (done.length > 0) parts.push(`${action === 'add' ? texts.added : texts.removed}\n${done.join('\n')}`)
+  if (failed.length > 0) parts.push(`${action === 'add' ? texts.notAdded : texts.notRemoved}\n${failed.join('\n')}`)
   await reply(ctx, parts.join('\n\n'))
 }

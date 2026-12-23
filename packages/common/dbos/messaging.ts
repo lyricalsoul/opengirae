@@ -65,6 +65,21 @@ export function pageNavRow(handler: string, arg: string, page: number, hasNext: 
     return pageNavSteps(page, hasNext, totalPages).map(s => toPageButton(handler, { text: s.text, arg, page: s.page }))
 }
 
+export interface PageView {
+    content: string
+    photoUrl?: string
+    isVideo?: boolean
+    hasNext: boolean
+    totalPages?: number
+    extraRows?: { text: string; arg: string; page: number }[][]
+}
+
+// sends the first page of what a @Page handler renders, with its buttons
+export function replyPage(cmd: IncomingCommand, handler: string, arg: string, { content, photoUrl, isVideo, hasNext, totalPages, extraRows = [] }: PageView) {
+    const buttonRows = [...extraRows.map(row => row.map(b => toPageButton(handler, b))), pageNavRow(handler, arg, 0, hasNext, totalPages)].filter(row => row.length > 0)
+    return reply(cmd, { content, photoUrl, isVideo, buttonRows: buttonRows.length ? buttonRows : undefined })
+}
+
 export type MessageReply = string | {
     content?: string;
     photoUrl?: string;

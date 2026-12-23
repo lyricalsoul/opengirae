@@ -94,7 +94,7 @@ describe("/doardisco (and its alias /micardisco) donate discoteca entries as a o
 
     const confirmPrompt = sentMessages.slice(startIndex).find(m => typeof m.text === 'string' && m.text.includes('Doar'));
     expect(confirmPrompt).toBeDefined();
-    expect(confirmPrompt!.text).toInclude('Doar <strong>2</strong> item(ns)');
+    expect(confirmPrompt!.text).toInclude('Doar <strong>2</strong> itens da Discoteca');
 
     await DBOS.send(workflowID, { value: true }, 'doardisco:confirm');
     await handle.getResult();

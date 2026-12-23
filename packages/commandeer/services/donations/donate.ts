@@ -1,0 +1,170 @@
+import { CardsDB } from '@girae/database/cards'
+import { DiscotecaDB } from '@girae/database/discoteca'
+import { UsersDB } from '@girae/database/users'
+import { EconomyDB } from '@girae/database/economy'
+import { AuditDB } from '@girae/database/audit'
+import { reply } from '@girae/common/dbos/messaging'
+import { fill } from '@girae/i18n'
+import { repliesIn, repliesFor, type Replies } from '@girae/common/replies'
+import type { IncomingCommand } from '@girae/common/commands/types'
+import { capLines } from '@girae/common/utilities/capLines'
+import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { mention } from '@girae/common/utilities/mention'
+import { emitCardsNew } from '../../loaders/hooks'
+import { replyUsage } from '../commandText'
+import { resolveIdQuantities, splitByOwned } from '../commandArguments'
+import { cardItems, copies, discotecaItems, type ItemKind } from '../items'
+import { confirmByAuthor, reportTransferFailure } from '../prompts'
+import { buildCtx } from '../syntheticCtx'
+
+type Offer = Map<number, number>
+interface Giver { id: number; name: string }
+
+interface DonationKind extends ItemKind {
+  // moves everything atomically, and returns what is left to do after both sides were told
+  give: (donor: Giver, offer: Offer, recipient: Giver & { platformId: string }, ctx: IncomingCommand) => Promise<(() => Promise<void>) | undefined>
+  // /doacaocancelar reads these back, so their shape can't change
+  log: (donorId: number, action: 'doar' | 'doarclc', details: { recipientUserId: number; collectionId?: number }, offer: Offer) => Promise<unknown>
+}
+
+export const cardDonation: DonationKind = {
+  ...cardItems,
+  give: async (donor, offer, recipient, ctx) => {
+    const cards = [...offer].map(([cardId, count]) => ({ cardId, count }))
+    const { crossings } = await CardsDB.executeTrade(donor.id, cards, recipient.id, [], await EconomyDB.getIncomeInflationRate())
+    return () => emitCardsNew(recipient.id, recipient.platformId, recipient.name, ctx.message.platform, crossings.filter(c => c.userId === recipient.id))
+  },
+  log: (donorId, action, { recipientUserId, collectionId }, offer) => AuditDB.log(donorId, `card.${action}`, {
+    recipientUserId, ...(collectionId && { subcategoryId: collectionId }), cards: [...offer].map(([cardId, count]) => ({ cardId, count })),
+  }),
+}
+
+export const discotecaDonation: DonationKind = {
+  ...discotecaItems,
+  give: async (donor, offer, recipient) => {
+    await DiscotecaDB.executeDonation(donor.id, [...offer].map(([entryId, count]) => ({ entryId, count })), recipient.id)
+    return undefined
+  },
+  log: (donorId, action, { recipientUserId, collectionId }, offer) => AuditDB.log(donorId, `discoteca.${action}`, {
+    recipientUserId, ...(collectionId && { artistId: collectionId }), entries: [...offer].map(([entryId, count]) => ({ entryId, count })),
+  }),
+}
+
+// the guard rails every donation runs before looking at what is being given. null = already replied, stop.
+async function resolveParties(ctx: IncomingCommand, targetPlatformId: string, kind: DonationKind) {
+  const { t } = repliesIn(ctx.locale)
+  const { platform, author } = ctx.message
+  const refuse = async (message: string) => { await reply(ctx, message); return null }
+  if (targetPlatformId === author.id) return refuse(t.donate[kind.what].self)
+
+  const donor = await UsersDB.getUserByPlatformAccount(platform, author.id)
+  if (!donor) return null
+  if (donor.isBanned) return refuse(t.common.banned)
+
+  const recipient = await UsersDB.getUserByPlatformAccount(platform, targetPlatformId)
+  if (!recipient) return refuse(t.common.targetNeverUsed)
+  if (recipient.isBanned) return refuse(t.donate.recipientBanned)
+
+  return { donor: { id: donor.id, name: donor.displayName }, recipient: { id: recipient.id, name: recipient.displayName, platformId: targetPlatformId } }
+}
+
+const describeAmount = ({ t, pick, num }: Replies, kind: DonationKind, offer: Offer) => {
+  const count = [...offer.values()].reduce((a, b) => a + b, 0)
+  return fill(pick(t.donate[kind.what].amount, count), { count: num(count) })
+}
+
+interface Donation { offer: Offer; list: string; ask: string; collection?: { id: number; name: string } }
+
+async function finish(ctx: IncomingCommand, command: string, kind: DonationKind, parties: NonNullable<Awaited<ReturnType<typeof resolveParties>>>, { offer, list, ask, collection }: Donation) {
+  const { donor, recipient } = parties
+  const say = repliesIn(ctx.locale)
+  if (!(await confirmByAuthor(ctx, `${command}:confirm`, { content: ask }))) return
+
+  let announce: Awaited<ReturnType<DonationKind['give']>>
+  try {
+    announce = await kind.give(donor, offer, recipient, ctx)
+  } catch (e) {
+    if (kind.insufficientUserId(e) !== undefined) await reply(ctx, say.t.donate[kind.what].gone)
+    else await reportTransferFailure(ctx, command, e)
+    return
+  }
+  await kind.log(donor.id, collection ? 'doarclc' : 'doar', { recipientUserId: recipient.id, collectionId: collection?.id }, offer)
+
+  const { platform, author } = ctx.message
+  const theirs = await repliesFor(platform, recipient.platformId)
+  const user = mention(platform, author.id, donor.name)
+  const amount = describeAmount(theirs, kind, offer)
+  const received = collection
+    ? fill(theirs.t.donate[kind.what].receivedFrom, { user, collection: escapeMarkdown(collection.name), amount })
+    : fill(theirs.t.donate.received, { user, amount })
+  await reply(buildCtx(platform, recipient.platformId, recipient.name, recipient.platformId), [received, list].filter(Boolean).join('\n\n'))
+
+  const values = { amount: describeAmount(say, kind, offer), name: escapeMarkdown(recipient.name) }
+  await reply(ctx, collection
+    ? fill(say.t.donate[kind.what].doneFrom, { ...values, collection: escapeMarkdown(collection.name) })
+    : fill(say.t.donate.done, values))
+  await announce?.()
+}
+
+// the body of /doar and /doardisco
+export async function donateItems(ctx: IncomingCommand, kind: DonationKind, info: { name: string; usage?: string }, target: string, raw: string | undefined) {
+  if (!raw) {
+    await replyUsage(ctx, info)
+    return
+  }
+  const parties = await resolveParties(ctx, target, kind)
+  if (!parties) return
+  const say = repliesIn(ctx.locale)
+  const texts = say.t.donate[kind.what]
+  const name = escapeMarkdown(parties.recipient.name)
+
+  if (raw.trim() === '*') {
+    const offer = await kind.allOwned(parties.donor.id)
+    if (offer.size === 0) await reply(ctx, texts.empty)
+    else await finish(ctx, info.name, kind, parties, { offer, list: '', ask: fill(texts.all, { amount: describeAmount(say, kind, offer), name }) })
+    return
+  }
+
+  const picked = await resolveIdQuantities(raw, kind.resolve, ctx.locale)
+  if (!picked.ok) {
+    if (picked.message) await reply(ctx, picked.message)
+    else await replyUsage(ctx, info)
+    return
+  }
+  const { enough: offer, missing } = splitByOwned(picked.quantities, await kind.owned(parties.donor.id, [...picked.quantities.keys()]))
+  if (offer.size === 0) {
+    await reply(ctx, texts.notEnough)
+    return
+  }
+
+  const items = new Map((await kind.byIds([...offer.keys()])).map(i => [i.id, i]))
+  const list = [...offer].map(([id, count]) => `${items.get(id)?.label ?? `\`${id}\``}${copies(count)}`).join('\n')
+  const ask = [
+    fill(say.t.donate.ask, { amount: describeAmount(say, kind, offer), name }),
+    list,
+    missing.length > 0 && fill(say.t.common.skippedCopies, { ids: missing.map(id => `\`${id}\``).join(', ') }),
+  ].filter(Boolean).join('\n\n')
+  await finish(ctx, info.name, kind, parties, { offer, list, ask })
+}
+
+// the body of /doarclc and /doarclcdisco. `load` lists what the donor has in the collection
+export async function donateCollection(
+  ctx: IncomingCommand, kind: DonationKind, info: { name: string }, target: string, collection: { id: number; name: string },
+  load: (donorId: number) => Promise<{ id: number; label: string; count: number }[]>,
+) {
+  const parties = await resolveParties(ctx, target, kind)
+  if (!parties) return
+  const say = repliesIn(ctx.locale)
+  const texts = say.t.donate[kind.what]
+  const name = escapeMarkdown(collection.name)
+
+  const owned = (await load(parties.donor.id)).filter(i => i.count > 0)
+  if (owned.length === 0) {
+    await reply(ctx, fill(texts.noneFrom, { collection: name }))
+    return
+  }
+  const offer: Offer = new Map(owned.map(i => [i.id, i.count]))
+  const list = capLines(owned.map(i => `${i.label}${copies(i.count)}`), undefined, ctx.locale)
+  const ask = `${fill(texts.askFrom, { collection: name, amount: describeAmount(say, kind, offer), name: escapeMarkdown(parties.recipient.name) })}\n\n${list}`
+  await finish(ctx, info.name, kind, parties, { offer, list, ask, collection })
+}

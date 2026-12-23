@@ -702,7 +702,7 @@ export class DiscotecaDB {
   static getEntriesByIds = maybeTransaction('getEntriesByIds', async (client, ids: number[]) => {
     if (ids.length === 0) return [];
     return await client
-      .select({ id: discotecaEntries.id, name: discotecaEntries.name, type: discotecaEntries.type, rarityEmoji: rarities.emoji, rarityName: rarities.name })
+      .select({ id: discotecaEntries.id, name: discotecaEntries.name, type: discotecaEntries.type, artworkUrl: discotecaEntries.artworkUrl, rarityEmoji: rarities.emoji, rarityName: rarities.name })
       .from(discotecaEntries)
       .innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId))
       .where(inArray(discotecaEntries.id, ids));

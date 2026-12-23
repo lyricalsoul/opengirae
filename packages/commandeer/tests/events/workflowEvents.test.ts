@@ -1,3 +1,4 @@
+import { repliesIn } from "@girae/common/replies";
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures, StandInWorkflow, awaitRecv, waitFor } from "@girae/tests";
@@ -53,7 +54,7 @@ describe("workflow event handling", () => {
     const cards = await Promise.all([1, 2, 3].map(async i => (await fx.card({ name: `Test Offer ${i}` })).id));
     for (const id of cards) await fx.ownCard(aId, id, 1);
 
-    await Promise.all(cards.map(id => cardTrade.modifyOffer(a, 'none' as any, id, 'add')));
+    await Promise.all(cards.map(id => cardTrade.modifyOffer(a, 'none' as any, id, 'add', repliesIn('pt'))));
 
     const state = JSON.parse((await rawClient.get(`trade:state:${workflowID}`))!);
     expect(Object.keys(state.offers.proposer).map(Number).sort()).toEqual(cards.sort());

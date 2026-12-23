@@ -24,7 +24,7 @@ export default class TradeDiscoCommand extends Command {
   }
 
   @QuickView({ name: 'tradeReadyDisco' })
-  static async tradeReadyDisco(_arg: string, clickerUserId: string): Promise<string> {
-    return discotecaTrade.markReady(clickerUserId)
+  static async tradeReadyDisco(_arg: string, clickerUserId: string, platform: Platform): Promise<string> {
+    return discotecaTrade.markReady(clickerUserId, platform)
   }
 }

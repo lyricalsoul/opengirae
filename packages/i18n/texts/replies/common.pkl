@@ -27,3 +27,20 @@ seeCard = new Text.Text {
   pt = "Para ver um desses cards, use `/card id`."
   en = "To see one of these cards, use `/card ID`."
 }
+error = new Text.Text {
+  pt = "Algo deu errado do nosso lado. Tente de novo daqui a pouco. 😔"
+  en = "Something went wrong on our side. Try again in a bit. 😔"
+}
+targetNeverUsed = new Text.Text {
+  pt = "Essa pessoa nunca usou a bot! Será que você marcou a pessoa errada?"
+  en = "That person has never used the bot! Maybe you tagged the wrong one?"
+}
+skipped = new Text.Text { pt = "⚠️ Ignorados (você não tem): {ids}"; en = "⚠️ Skipped (you don't have them): {ids}" }
+skippedCopies = new Text.Text {
+  pt = "⚠️ Ignorados (você não tem em quantidade suficiente): {ids}"
+  en = "⚠️ Skipped (you don't have enough copies): {ids}"
+}
+nothingMoved = new Text.Text {
+  pt = "Algo deu errado do nosso lado e nada mudou de dono. Tente de novo daqui a pouco. 😔"
+  en = "Something went wrong on our side and nothing changed hands. Try again in a bit. 😔"
+}

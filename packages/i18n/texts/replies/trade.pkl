@@ -1,0 +1,180 @@
+// /trade, /strade, /add, /remove and their Discoteca twins. `cards` and `disco` have the same keys.
+import "../../types/Text.pkl"
+
+cards = new Dynamic {
+  self = new Text.Text {
+    pt = "Você não pode trocar cards com você mesmo! 😅"
+    en = "You can't trade cards with yourself! 😅"
+  }
+  alreadyTrading = new Text.Text {
+    pt = "Você já está em uma troca de cards. Finalize essa para começar outra."
+    en = "You're already in a card trade. Finish it to start another."
+  }
+  partnerTrading = new Text.Text {
+    pt = "Essa pessoa já está em uma troca de cards. Espere ela terminar para trocar com você."
+    en = "That person is already in a card trade. Wait until they finish to trade with them."
+  }
+  invite = new Text.Text {
+    pt = "{target}, você quer trocar cards com {proposer}?\n\n{proposer}, você ainda pode cancelar clicando em recusar!"
+    en = "{target}, do you want to trade cards with {proposer}?\n\n{proposer}, you can still call it off by pressing decline!"
+  }
+  dmHint = new Text.Text {
+    pt = "Use `/add` ou `/remove` com o ID ou o nome para colocar ou tirar cards."
+    en = "Use `/add` or `/remove` with an ID or a name to put cards in or take them out."
+  }
+  notTrading = new Text.Text { pt = "Você não está em uma troca de cards."; en = "You're not in a card trade." }
+  emptyOffer = new Text.Text { pt = "_Nenhum card até agora._"; en = "_No cards so far._" }
+  nothingOffered = new Text.Text {
+    pt = "Você ainda não colocou nenhum card na troca."
+    en = "You haven't put any cards in the trade yet."
+  }
+  gone = new Text.Text { pt = "card removido"; en = "deleted card" }
+  added = new Text.Text { pt = "Card adicionado."; en = "Card added." }
+  removed = new Text.Text { pt = "Card removido."; en = "Card removed." }
+  notInOffer = new Text.Text { pt = "Esse card não está na troca! 😅"; en = "That card isn't in the trade! 😅" }
+  max = new Text.Text {
+    pt = "Você só pode trocar {max} cards por vez! 😅"
+    en = "You can only trade {max} cards at a time! 😅"
+  }
+  missing = new Text.Text { pt = "Você não tem esse card."; en = "You don't have that card." }
+  insufficient = new Text.Text {
+    pt = "Não foi possível completar a troca: **{name}** não tem mais um dos cards oferecidos."
+    en = "The trade couldn't go through: **{name}** no longer has one of the cards on offer."
+  }
+}
+disco = new Dynamic {
+  self = new Text.Text {
+    pt = "Você não pode trocar itens com você mesmo! 😅"
+    en = "You can't trade items with yourself! 😅"
+  }
+  alreadyTrading = new Text.Text {
+    pt = "Você já está em uma troca da Discoteca. Finalize essa para começar outra."
+    en = "You're already in a Discoteca trade. Finish it to start another."
+  }
+  partnerTrading = new Text.Text {
+    pt = "Essa pessoa já está em uma troca da Discoteca. Espere ela terminar para trocar com você."
+    en = "That person is already in a Discoteca trade. Wait until they finish to trade with them."
+  }
+  invite = new Text.Text {
+    pt = "{target}, você quer trocar álbuns e singles com {proposer}?\n\n{proposer}, você ainda pode cancelar clicando em recusar!"
+    en = "{target}, do you want to trade albums and singles with {proposer}?\n\n{proposer}, you can still call it off by pressing decline!"
+  }
+  dmHint = new Text.Text {
+    pt = "Use `/adddisco` ou `/removedisco` com o ID ou o nome para colocar ou tirar itens."
+    en = "Use `/adddisco` or `/removedisco` with an ID or a name to put items in or take them out."
+  }
+  notTrading = new Text.Text { pt = "Você não está em uma troca da Discoteca."; en = "You're not in a Discoteca trade." }
+  emptyOffer = new Text.Text { pt = "_Nenhum item até agora._"; en = "_No items so far._" }
+  nothingOffered = new Text.Text {
+    pt = "Você ainda não colocou nenhum item na troca."
+    en = "You haven't put any items in the trade yet."
+  }
+  gone = new Text.Text { pt = "item removido"; en = "deleted item" }
+  added = new Text.Text { pt = "Item adicionado."; en = "Item added." }
+  removed = new Text.Text { pt = "Item removido."; en = "Item removed." }
+  notInOffer = new Text.Text { pt = "Esse item não está na troca! 😅"; en = "That item isn't in the trade! 😅" }
+  max = new Text.Text {
+    pt = "Você só pode trocar {max} itens por vez! 😅"
+    en = "You can only trade {max} items at a time! 😅"
+  }
+  missing = new Text.Text { pt = "Você não tem esse item."; en = "You don't have that item." }
+  insufficient = new Text.Text {
+    pt = "Não foi possível completar a troca: **{name}** não tem mais um dos itens oferecidos, ou ele deixou de estar trocável."
+    en = "The trade couldn't go through: **{name}** no longer has one of the items on offer, or it's not up for trade anymore."
+  }
+}
+banned = new Text.Text {
+  pt = "Uma das contas está banida da Giraê e não pode trocar."
+  en = "One of the accounts is banned from Giraê and can't trade."
+}
+allCopiesIn = new Text.Text {
+  pt = "Você já colocou na troca todas as cópias de **{name}** que tem! 😅"
+  en = "You've already put in every copy of **{name}** you have! 😅"
+}
+onlyHave = new Text.Text { pt = "Você só tem {count}."; en = "You only have {count}." }
+locked = new Text.Text {
+  pt = "Esse item não está marcado como trocável. Use `/trocodisco` primeiro."
+  en = "That item isn't marked as up for trade. Use `/trocodisco` first."
+}
+waitOther = new Text.Text {
+  pt = "Certo! Agora, espere a outra pessoa ficar pronta."
+  en = "Got it! Now wait for the other person to be ready."
+}
+accept = new Text.Text { pt = "✅ Aceitar"; en = "✅ Accept" }
+decline = new Text.Text { pt = "❌ Recusar"; en = "❌ Decline" }
+timedOut = new Text.Text { pt = "A troca expirou por inatividade. 😴"; en = "The trade timed out. 😴" }
+declined = new Text.Text { pt = "A troca entre vocês foi recusada. 😢"; en = "The trade was declined. 😢" }
+calledOff = new Text.Text { pt = "A troca entre vocês foi cancelada. 😢"; en = "The trade was called off. 😢" }
+start = new Text.Text { pt = "💱 Iniciar troca"; en = "💱 Start trading" }
+started = new Text.Text {
+  pt = "Hora de trocar, {proposer} e {target}! 🤝\n\nCliquem no botão abaixo para iniciar a troca."
+  en = "Time to trade, {proposer} and {target}! 🤝\n\nPress the button below to start."
+}
+title = new Text.Text { pt = "💱 Troca entre {proposer} e {target}"; en = "💱 Trade between {proposer} and {target}" }
+doneTitle = new Text.Text {
+  pt = "💱 Troca entre {proposer} e {target} FINALIZADA! ✅"
+  en = "💱 Trade between {proposer} and {target} DONE! ✅"
+}
+offers = new Text.Text { pt = "**{name}** está oferecendo:"; en = "**{name}** is offering:" }
+offered = new Text.Text { pt = "**{name}** ofereceu:"; en = "**{name}** offered:" }
+got = new Text.Text { pt = "**{name}** recebeu:"; en = "**{name}** got:" }
+dmFooter = new Text.Text {
+  pt = "Quando gostar da troca, clique no botão abaixo.\n{hint}\nPara cancelar, use /clear."
+  en = "When you like the trade, press the button below.\n{hint}\nTo call it off, use /clear."
+}
+ready = new Text.Text { pt = "🤝 Estou pronto"; en = "🤝 I'm ready" }
+join = new Text.Text {
+  pt = "Cliquem no botão abaixo para participar da troca."
+  en = "Press the button below to join the trade."
+}
+backToChat = new Text.Text {
+  pt = "Tudo escolhido! Volte ao chat para confirmar a troca."
+  en = "All set! Go back to the chat to confirm the trade."
+}
+backButton = new Text.Text { pt = "🔙 Voltar à troca"; en = "🔙 Back to the trade" }
+finalize = new Text.Text { pt = "✅ Finalizar troca"; en = "✅ Finish trade" }
+finalizeHelp = new Text.Text {
+  pt = "Cliquem em ✅ Finalizar troca para concluir ou em ❌ Cancelar para desistir. Se um de vocês cancelar, a troca é desfeita."
+  en = "Press ✅ Finish trade to go through with it or ❌ Cancel to drop out. If either of you cancels, the trade is off."
+}
+waitingBoth = new Text.Text { pt = "⌛ Aguardando vocês dois."; en = "⌛ Waiting for you both." }
+waiting = new Text.Text { pt = "⌛ Aguardando {name}."; en = "⌛ Waiting for {name}." }
+lastMinute = new Text.Text {
+  pt = "😬 Vish... a troca entre {proposer} e {target} foi cancelada de última hora. Brigaram?"
+  en = "😬 Yikes... the trade between {proposer} and {target} was called off at the last minute. Did you two fight?"
+}
+completed = new Text.Text {
+  pt = "🎉 {user} completou a coleção **{name}**!"
+  en = "🎉 {user} completed the **{name}** collection!"
+}
+offer = new Dynamic {
+  youLack = new Text.Text { pt = "Você não tem **{name}** para trocar!"; en = "You don't have **{name}** to trade!" }
+  theyLack = new Text.Text {
+    pt = "{user} não tem **{name}** para trocar!"
+    en = "{user} doesn't have **{name}** to trade!"
+  }
+  yoursLocked = new Text.Text {
+    pt = "**{name}** não está marcado como trocável. Use `/trocodisco {id}` primeiro."
+    en = "**{name}** isn't marked as up for trade. Use `/trocodisco {id}` first."
+  }
+  theirsLocked = new Text.Text {
+    pt = "{user} não deixou **{name}** como trocável."
+    en = "{user} hasn't put **{name}** up for trade."
+  }
+  help = new Text.Text {
+    pt = "Só {target} pode clicar em **✅ Confirmar**. Se um de vocês clicar em **❌ Cancelar**, a troca é desfeita."
+    en = "Only {target} can press **✅ Confirm**. If either of you presses **❌ Cancel**, the trade is off."
+  }
+  calledOff = new Text.Text {
+    pt = "Vish... a troca entre {proposer} e {target} foi cancelada. Será que se arrependeram? 😅"
+    en = "Yikes... the trade between {proposer} and {target} was called off. Second thoughts? 😅"
+  }
+  done = new Text.Text { pt = "🎉 Troca realizada com sucesso!"; en = "🎉 The trade went through!" }
+}
+change = new Dynamic {
+  notFound = new Text.Text { pt = "`{id}`: não encontrei esse ID."; en = "`{id}`: I couldn't find that ID." }
+  added = new Text.Text { pt = "✅ **Na troca:**"; en = "✅ **In the trade:**" }
+  removed = new Text.Text { pt = "✅ **Fora da troca:**"; en = "✅ **Out of the trade:**" }
+  notAdded = new Text.Text { pt = "❌ **Não foi possível adicionar:**"; en = "❌ **Couldn't add:**" }
+  notRemoved = new Text.Text { pt = "❌ **Não foi possível remover:**"; en = "❌ **Couldn't remove:**" }
+}

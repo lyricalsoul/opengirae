@@ -12,6 +12,6 @@ export default class AddDiscoCommand extends Command {
   }
 
   static override async execute(ctx: IncomingCommand) {
-    await changeOffer(ctx, discotecaTrade, 'add', this.info.usage)
+    await changeOffer(ctx, discotecaTrade, 'add', this.info)
   }
 }

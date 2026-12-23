@@ -132,6 +132,7 @@ export class CardsDB {
       .select({
         id: cards.id,
         name: cards.name,
+        imageUrl: cards.imageUrl,
         rarityName: rarities.name,
         rarityEmoji: rarities.emoji,
       })
@@ -1792,7 +1793,7 @@ export class CardsDB {
     return result.map(r => r.cardId)
   })
 
-  static getUserTradableCards = maybeTransaction('getUserTradableCards', async (client, userId: number) => {
+  static getUserCardsByTradable = maybeTransaction('getUserCardsByTradable', async (client, userId: number, tradable: boolean) => {
     return await client
       .select({
         id: cards.id,
@@ -1812,31 +1813,7 @@ export class CardsDB {
       .leftJoin(cardSubcategories, and(eq(cardSubcategories.cardId, cards.id), eq(cardSubcategories.isMain, true)))
       .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
       .leftJoin(categories, eq(categories.id, subcategories.categoryId))
-      .where(and(eq(userCards.userId, userId), eq(userCards.tradable, true)))
-      .orderBy(desc(cards.rarityId), cards.id);
-  })
-
-  static getUserNonTradableCards = maybeTransaction('getUserNonTradableCards', async (client, userId: number) => {
-    return await client
-      .select({
-        id: cards.id,
-        name: cards.name,
-        imageUrl: cards.imageUrl,
-        rarityName: rarities.name,
-        rarityEmoji: rarities.emoji,
-        categoryId: categories.id,
-        categoryName: categories.name,
-        categoryEmoji: categories.emoji,
-        subcategoryName: subcategories.name,
-        ownedCount: userCards.count,
-      })
-      .from(userCards)
-      .innerJoin(cards, eq(cards.id, userCards.cardId))
-      .innerJoin(rarities, eq(rarities.id, cards.rarityId))
-      .leftJoin(cardSubcategories, and(eq(cardSubcategories.cardId, cards.id), eq(cardSubcategories.isMain, true)))
-      .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
-      .leftJoin(categories, eq(categories.id, subcategories.categoryId))
-      .where(and(eq(userCards.userId, userId), eq(userCards.tradable, false)))
+      .where(and(eq(userCards.userId, userId), eq(userCards.tradable, tradable)))
       .orderBy(desc(cards.rarityId), cards.id);
   })
 

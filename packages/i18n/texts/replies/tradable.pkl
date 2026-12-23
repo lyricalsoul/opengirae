@@ -1,0 +1,82 @@
+// /troco, /naotroco and their siblings. `on` is for trade, `off` is not for trade.
+import "../../types/Text.pkl"
+
+on = new Dynamic {
+  one = new Text.Text {
+    pt = "🔄 **{name}** agora está marcado como trocável."
+    en = "🔄 **{name}** is now up for trade."
+  }
+  many = new Text.Text { pt = "🔄 **Marcados como trocáveis:**"; en = "🔄 **Now up for trade:**" }
+  collection = new Text.Text {
+    pt = "🔄 **Marcados como trocáveis ({name}, {count}):**"
+    en = "🔄 **Now up for trade ({name}, {count}):**"
+  }
+  listOf = new Text.Text { pt = "Lista de trocáveis de **{name}**"; en = "**{name}**'s cards for trade" }
+  howTo = new Text.Text {
+    pt = "Para adicionar ou remover, use `/troco` ou `/naotroco`."
+    en = "To add or take off cards, use `/troco` or `/naotroco`."
+  }
+  newCards = new Text.Text {
+    pt = "A partir de agora, cards novos já chegam trocáveis! 🔄"
+    en = "From now on, new cards arrive up for trade! 🔄"
+  }
+  markMine = new Text.Text {
+    pt = "🔄 Marcar os cards que eu já tenho como trocáveis"
+    en = "🔄 Put the cards I already have up for trade"
+  }
+  marked = new Text.Plural {
+    one { pt = "✅ {count} card marcado como trocável."; en = "✅ {count} card is now up for trade." }
+    other { pt = "✅ {count} cards marcados como trocáveis."; en = "✅ {count} cards are now up for trade." }
+  }
+}
+off = new Dynamic {
+  one = new Text.Text {
+    pt = "🔒 **{name}** agora está marcado como não trocável."
+    en = "🔒 **{name}** is no longer up for trade."
+  }
+  many = new Text.Text { pt = "🔒 **Marcados como não trocáveis:**"; en = "🔒 **No longer up for trade:**" }
+  collection = new Text.Text {
+    pt = "🔒 **Marcados como não trocáveis ({name}, {count}):**"
+    en = "🔒 **No longer up for trade ({name}, {count}):**"
+  }
+  listOf = new Text.Text { pt = "Lista de não trocáveis de **{name}**"; en = "**{name}**'s cards not for trade" }
+  howTo = new Text.Text {
+    pt = "Para adicionar ou remover, use `/naotroco` ou `/troco`."
+    en = "To add or take off cards, use `/naotroco` or `/troco`."
+  }
+  newCards = new Text.Text {
+    pt = "A partir de agora, cards novos chegam como não trocáveis. 🔒"
+    en = "From now on, new cards arrive as not for trade. 🔒"
+  }
+  markMine = new Text.Text {
+    pt = "🔒 Marcar os cards que eu já tenho como não trocáveis"
+    en = "🔒 Mark the cards I already have as not for trade"
+  }
+  marked = new Text.Plural {
+    one { pt = "✅ {count} card marcado como não trocável."; en = "✅ {count} card is no longer up for trade." }
+    other { pt = "✅ {count} cards marcados como não trocáveis."; en = "✅ {count} cards are no longer up for trade." }
+  }
+}
+missing = new Dynamic {
+  cards = new Text.Text {
+    pt = "😂 Marcar o quê? Você não tem nenhum desses cards."
+    en = "😂 Mark what? You don't have any of those cards."
+  }
+  disco = new Text.Text {
+    pt = "😂 Marcar o quê? Você não tem nenhum desses itens."
+    en = "😂 Mark what? You don't have any of those items."
+  }
+  collection = new Text.Text {
+    pt = "😂 Marcar o quê? Você não tem nenhum card de **{name}**."
+    en = "😂 Mark what? You don't have any cards from **{name}**."
+  }
+}
+inList = new Text.Plural {
+  one { pt = "`{count}` card na lista."; en = "`{count}` card on the list." }
+  other { pt = "`{count}` cards na lista."; en = "`{count}` cards on the list." }
+}
+none = new Text.Text { pt = "_Nenhum card encontrado._"; en = "_No cards found._" }
+private = new Text.Text {
+  pt = "Essa pessoa ativou o modo privado, então não dá para ver a lista dela. 🔒"
+  en = "That person has private mode on, so you can't see their list. 🔒"
+}

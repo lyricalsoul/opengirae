@@ -12,6 +12,6 @@ export default class RemoveDiscoCommand extends Command {
   }
 
   static override async execute(ctx: IncomingCommand) {
-    await changeOffer(ctx, discotecaTrade, 'remove', this.info.usage)
+    await changeOffer(ctx, discotecaTrade, 'remove', this.info)
   }
 }

@@ -24,7 +24,7 @@ export default class TradeCommand extends Command {
   }
 
   @QuickView({ name: 'tradeReady' })
-  static async tradeReady(_arg: string, clickerUserId: string): Promise<string> {
-    return cardTrade.markReady(clickerUserId)
+  static async tradeReady(_arg: string, clickerUserId: string, platform: Platform): Promise<string> {
+    return cardTrade.markReady(clickerUserId, platform)
   }
 }

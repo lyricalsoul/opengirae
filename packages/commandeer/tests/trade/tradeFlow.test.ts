@@ -15,8 +15,8 @@ import StartCommand from "../../commands/main/start";
 process.env.DITTO_URL = '';
 
 const kinds = [
-  { prefix: 'trade', trade: TradeCommand, add: AddCommand, ready: (id: string) => TradeCommand.tradeReady('', id) },
-  { prefix: 'tradedisco', trade: TradeDiscoCommand, add: AddDiscoCommand, ready: (id: string) => TradeDiscoCommand.tradeReadyDisco('', id) },
+  { prefix: 'trade', trade: TradeCommand, add: AddCommand, ready: (id: string) => TradeCommand.tradeReady('', id, 'telegram') },
+  { prefix: 'tradedisco', trade: TradeDiscoCommand, add: AddDiscoCommand, ready: (id: string) => TradeDiscoCommand.tradeReadyDisco('', id, 'telegram') },
 ];
 
 describe.each(kinds)("/$prefix from invite to finished trade", ({ prefix, trade, add, ready }) => {

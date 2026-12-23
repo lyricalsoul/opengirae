@@ -1,3 +1,5 @@
+import { repliesIn } from "@girae/common/replies";
+import { renderTradableList } from "../../services/trade/tradableList";
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
 import { sentMessages, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
 import { db } from "@girae/database/index";
@@ -5,7 +7,7 @@ import { userCards } from "@girae/database/schemas/cards";
 import { eq } from "drizzle-orm";
 import { CardsDB } from "@girae/database/cards";
 import { UsersDB } from "@girae/database/users";
-import TrocoCommand, { renderPage } from "../../commands/cards/troco";
+import TrocoCommand from "../../commands/cards/troco";
 
 describe("/troco marks one or several cards as tradable", () => {
   const fx = new TestFixtures();
@@ -84,7 +86,7 @@ describe("/troco with no tradable cards", () => {
   afterAll(() => fx.cleanup());
 
   test("shows the empty-state message, no photo, no pagination", async () => {
-    const page = await renderPage(`:${userId}`, 0);
+    const page = await renderTradableList(true, `:${userId}`, 0, repliesIn("pt"));
     expect(page?.content).toContain('_Nenhum card encontrado._');
     expect(page?.content).toContain('`0` cards na lista.');
     expect(page?.photoUrl).toBeUndefined();
@@ -133,7 +135,7 @@ describe("/troco list pagination and filters", () => {
   afterAll(() => fx.cleanup());
 
   test("page 0 lists the first 10 tradable cards and has a next page", async () => {
-    const page = await renderPage(`:${userId}`, 0);
+    const page = await renderTradableList(true, `:${userId}`, 0, repliesIn("pt"));
     expect(page?.content.match(/`\d+x`/g)).toHaveLength(10);
     expect(page?.content).toContain('`12` cards na lista.');
     expect(page?.hasNext).toBe(true);
@@ -141,13 +143,13 @@ describe("/troco list pagination and filters", () => {
   });
 
   test("page 1 lists the remaining 2", async () => {
-    const page = await renderPage(`:${userId}`, 1);
+    const page = await renderTradableList(true, `:${userId}`, 1, repliesIn("pt"));
     expect(page?.content.match(/`\d+x`/g)).toHaveLength(2);
     expect(page?.hasNext).toBe(false);
   });
 
   test("the legendary filter narrows the list to just the one legendary card", async () => {
-    const page = await renderPage(`3:${userId}`, 0);
+    const page = await renderTradableList(true, `3:${userId}`, 0, repliesIn("pt"));
     expect(page?.content.match(/`\d+x`/g)).toHaveLength(1);
     expect(page?.content).toContain('Test Troco List Legendary');
     expect(page?.hasNext).toBe(false);
@@ -160,7 +162,7 @@ describe("/troco list pagination and filters", () => {
     // after the fixture, so LIFO deletes this first
     fx.onCleanup(async () => { await db.delete(userCards).where(eq(userCards.cardId, untradable.id)); });
 
-    const page = await renderPage(`:${userId}`, 0);
+    const page = await renderTradableList(true, `:${userId}`, 0, repliesIn("pt"));
     expect(page?.content).not.toContain('Test Troco List Untradable');
   });
 });
@@ -196,7 +198,7 @@ describe("/troco list category filter", () => {
   afterAll(() => fx.cleanup());
 
   test("with no category selected, shows cards from every category and a button per category", async () => {
-    const page = await renderPage(`:${userId}`, 0);
+    const page = await renderTradableList(true, `:${userId}`, 0, repliesIn("pt"));
     expect(page?.content).toContain('Test Troco Cat A Card');
     expect(page?.content).toContain('Test Troco Cat B Card');
     const categoryRow = page?.extraRows[1];
@@ -204,7 +206,7 @@ describe("/troco list category filter", () => {
   });
 
   test("selecting a category narrows the list to just that category's card", async () => {
-    const page = await renderPage(`:${userId}:${categoryAId}`, 0);
+    const page = await renderTradableList(true, `:${userId}:${categoryAId}`, 0, repliesIn("pt"));
     expect(page?.content).toContain('Test Troco Cat A Card');
     expect(page?.content).not.toContain('Test Troco Cat B Card');
     expect(page?.content).toContain('Mostrando apenas cards de');
@@ -216,7 +218,7 @@ describe("/troco list category filter", () => {
 
   test("clicking the already-selected category's button again clears the filter", async () => {
     // toggling arg is what clicking ✅ produces: buildFilterArg(active, userIdPart) - no category suffix
-    const page = await renderPage(`:${userId}`, 0);
+    const page = await renderTradableList(true, `:${userId}`, 0, repliesIn("pt"));
     expect(page?.content).toContain('Test Troco Cat A Card');
     expect(page?.content).toContain('Test Troco Cat B Card');
   });

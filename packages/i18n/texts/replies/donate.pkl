@@ -1,0 +1,94 @@
+// /doar, /doarclc and their Discoteca twins. `cards` and `disco` have the same keys.
+import "../../types/Text.pkl"
+
+cards = new Dynamic {
+  self = new Text.Text {
+    pt = "Você não pode doar cards para você mesmo! 😅"
+    en = "You can't give cards to yourself! 😅"
+  }
+  empty = new Text.Text { pt = "Você não tem nenhum card para doar."; en = "You don't have any cards to give away." }
+  notEnough = new Text.Text {
+    pt = "Você não tem esses cards em quantidade suficiente."
+    en = "You don't have enough copies of those cards."
+  }
+  amount = new Text.Plural {
+    one { pt = "**{count}** card"; en = "**{count}** card" }
+    other { pt = "**{count}** cards"; en = "**{count}** cards" }
+  }
+  all = new Text.Text {
+    pt = "Quer doar todos os seus cards ({amount}) para **{name}**?"
+    en = "Give all your cards ({amount}) to **{name}**?"
+  }
+  gone = new Text.Text {
+    pt = "Não foi possível completar a doação: você não tem mais um dos cards escolhidos."
+    en = "The donation couldn't go through: you no longer have one of the cards you picked."
+  }
+  noneFrom = new Text.Text {
+    pt = "Você não tem nenhum card da coleção **{collection}** para doar."
+    en = "You don't have any cards from the **{collection}** collection to give away."
+  }
+  askFrom = new Text.Text {
+    pt = "Doar toda a sua coleção **{collection}** ({amount}) para **{name}**?"
+    en = "Give your whole **{collection}** collection ({amount}) to **{name}**?"
+  }
+  receivedFrom = new Text.Text {
+    pt = "💱 {user} doou a você toda a coleção **{collection}** ({amount})!"
+    en = "💱 {user} gave you their whole **{collection}** collection ({amount})!"
+  }
+  doneFrom = new Text.Text {
+    pt = "💱 Pronto! Sua coleção **{collection}** ({amount}) agora é de **{name}**."
+    en = "💱 Done! Your **{collection}** collection ({amount}) now belongs to **{name}**."
+  }
+}
+disco = new Dynamic {
+  self = new Text.Text {
+    pt = "Você não pode doar itens para você mesmo! 😅"
+    en = "You can't give items to yourself! 😅"
+  }
+  empty = new Text.Text {
+    pt = "Você não tem nenhum álbum ou single para doar."
+    en = "You don't have any albums or singles to give away."
+  }
+  notEnough = new Text.Text {
+    pt = "Você não tem esses itens em quantidade suficiente."
+    en = "You don't have enough copies of those items."
+  }
+  amount = new Text.Plural {
+    one { pt = "**{count}** item da Discoteca"; en = "**{count}** Discoteca item" }
+    other { pt = "**{count}** itens da Discoteca"; en = "**{count}** Discoteca items" }
+  }
+  all = new Text.Text {
+    pt = "Quer doar todos os seus álbuns e singles ({amount}) para **{name}**?"
+    en = "Give all your albums and singles ({amount}) to **{name}**?"
+  }
+  gone = new Text.Text {
+    pt = "Não foi possível completar a doação: você não tem mais um dos itens escolhidos."
+    en = "The donation couldn't go through: you no longer have one of the items you picked."
+  }
+  noneFrom = new Text.Text {
+    pt = "Você não tem nenhum álbum ou single de **{collection}** para doar."
+    en = "You don't have any albums or singles by **{collection}** to give away."
+  }
+  askFrom = new Text.Text {
+    pt = "Doar toda a sua discografia de **{collection}** ({amount}) para **{name}**?"
+    en = "Give everything you have by **{collection}** ({amount}) to **{name}**?"
+  }
+  receivedFrom = new Text.Text {
+    pt = "💱 {user} doou a você toda a discografia de **{collection}** ({amount})!"
+    en = "💱 {user} gave you everything they had by **{collection}** ({amount})!"
+  }
+  doneFrom = new Text.Text {
+    pt = "💱 Pronto! Sua discografia de **{collection}** ({amount}) agora é de **{name}**."
+    en = "💱 Done! Everything you had by **{collection}** ({amount}) now belongs to **{name}**."
+  }
+}
+recipientBanned = new Text.Text {
+  pt = "Essa conta está banida da Giraê e não pode receber doações."
+  en = "That account is banned from Giraê and can't be given anything."
+}
+ask = new Text.Text { pt = "Doar {amount} para **{name}**?"; en = "Give {amount} to **{name}**?" }
+received = new Text.Text { pt = "💱 {user} doou {amount} a você!"; en = "💱 {user} gave you {amount}!" }
+done = new Text.Text {
+  pt = "💱 Pronto! Você doou {amount} para **{name}**."
+  en = "💱 Done! You gave {amount} to **{name}**."
+}

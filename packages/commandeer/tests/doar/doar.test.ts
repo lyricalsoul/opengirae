@@ -92,7 +92,7 @@ describe("/doar donates cards as a one-sided trade", () => {
 
     const confirmPrompt = sentMessages.slice(startIndex).find(m => typeof m.text === 'string' && m.text.includes('Doar'));
     expect(confirmPrompt).toBeDefined();
-    expect(confirmPrompt!.text).toInclude('Doar <strong>2</strong> carta(s)');
+    expect(confirmPrompt!.text).toInclude('Doar <strong>2</strong> cards');
 
     await DBOS.send(workflowID, { value: true }, 'doar:confirm');
     await handle.getResult();

@@ -13,7 +13,7 @@ import { CommandArgumentType } from "@girae/common/commands";
 const { CATEGORIES } = await import("../../commands/main/commands");
 
 const plain = (m: (typeof sentMessages)[number]) =>
-  String(m.text ?? m.caption ?? "").replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">");
+  String(m.text ?? m.caption ?? "").replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replace(/<\/?strong>/g, "**").replace(/<\/?code>/g, "`");
 
 describe("the replies of the translated commands, in english", () => {
   const fx = new TestFixtures();
@@ -27,12 +27,12 @@ describe("the replies of the translated commands, in english", () => {
   });
   afterAll(() => fx.cleanup());
 
-  async function send(name: string, args: string[], expected: string) {
+  // `parsed` is what the command gets besides ctx, already resolved
+  async function send(name: string, args: string[], expected: string, parsed?: unknown) {
     const { module } = findCommand(name)!;
     const ctx = fakeCtx({ name, args, authorId, platform: "telegram", locale: "en", chatId: authorId });
-    const parsed = module.info.useWorkflow && name === "pix" ? [{ target: args[0], amountRaw: args[1] }] : [];
-    if (module.info.useWorkflow) await (await (DBOS.startWorkflow(module, { workflowID: ctx.workflowIDToBeAssigned }) as any).execute(ctx, ...parsed)).getResult();
-    else await (module as any).execute(ctx, ...parsed);
+    if (module.info.useWorkflow) await (await (DBOS.startWorkflow(module, { workflowID: ctx.workflowIDToBeAssigned }) as any).execute(ctx, parsed)).getResult();
+    else await (module as any).execute(ctx, parsed);
     await waitFor(() => sentMessages.some(m => plain(m).includes(expected)), { timeoutMs: 3000, label: `"${expected}" from /${name}` });
   }
 
@@ -41,8 +41,8 @@ describe("the replies of the translated commands, in english", () => {
     await send("receita", [], "Giraê's Revenue Service");
     await send("daily", [], "in a row");
     await send("daily", [], "You've already collected your daily today");
-    await send("pix", [authorId, "5000"], "You can't send a pix to yourself");
-    await send("pix", [authorId], "Usage:");
+    await send("pix", [authorId, "5000"], "You can't send a pix to yourself", { target: authorId, amountRaw: "5000" });
+    await send("pix", [authorId], "Usage:", { target: authorId });
   });
 
   test("the draw commands", async () => {
@@ -87,6 +87,29 @@ describe("the replies of the translated commands, in english", () => {
     expect(await (info.module as any)[info.methodName](String(cardId), authorId, "telegram")).toContain("1 person has this card");
   });
 
+  test("the trade commands, for cards and for the discoteca", async () => {
+    const other = `test-english-other-${Date.now()}`;
+    await fx.user({ displayName: "Outra Pessoa", platform: "telegram", platformId: other });
+    const card = await fx.card({ name: "Test English Trade" });
+    const entry = await fx.discotecaEntry({ name: "Test English Song" });
+    const collection = { id: card.id, name: "Test Collection" };
+
+    await send("trade", [], "You can't trade cards with yourself", { target: authorId });
+    await send("tradedisco", [], "You can't trade items with yourself", { target: authorId });
+    await send("strade", [], "You don't have **Test English Trade** to trade", { target: other, myCard: card, theirCard: card });
+    await send("add", ["1"], "You're not in a card trade");
+    await send("removedisco", ["1"], "You're not in a Discoteca trade");
+    await send("add", [], "/add <card name or ID>");
+    await send("doar", [], "You can't give cards to yourself", { target: authorId, cardsRaw: "1" });
+    await send("doardisco", [], "You don't have any albums or singles to give away", { target: other, entriesRaw: "*" });
+    await send("doarclc", [], "You don't have any cards from the **Test Collection** collection", { target: other, subcategory: { ...collection, id: -1 } });
+    await send("troco", [], "You don't have any of those cards", { cardsRaw: String(card.id) });
+    await send("naotrocodisco", [], "You don't have any of those items", { entriesRaw: String(entry.id) });
+    await send("trococat", [], "You don't have any cards from **Test Collection**", { subcategory: { ...collection, id: -1 } });
+    await send("troco", [], "**Test English**'s cards for trade", {});
+    await send("autotroca", [], "From now on, new cards arrive");
+  });
+
   test("the errors of arguments", async () => {
     const ctx = fakeCtx({ name: "card", args: ["-1"], authorId, platform: "telegram", locale: "en", chatId: authorId });
     expect(await resolveCommandArguments([{ name: "card", type: CommandArgumentType.CARD }], ctx, "/card")).toBeNull();
@@ -95,7 +118,7 @@ describe("the replies of the translated commands, in english", () => {
 });
 
 // add a category here once its replies are translated
-const TRANSLATED = ["girar", "cards"];
+const TRANSLATED = ["girar", "cards", "trocas"];
 
 test("the translated commands have no portuguese left in the code", async () => {
   const names = [...CATEGORIES.filter(c => TRANSLATED.includes(c.id)).flatMap(c => c.commands), "idioma"];

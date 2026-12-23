@@ -147,7 +147,7 @@ emoji in `ORDER` (`commands/main/commands.ts`).
 app reports (`linked_accounts.language`). `executeCommand` sets it. Texts are in `packages/i18n/texts/replies/`, one
 small file per command or feature, with `common.pkl` for what several share.
 
-**Translated so far:** the `girar` and `cards` categories, `/idioma`, argument errors (`commandArguments.ts`) and the checks before every
+**Translated so far:** the `girar`, `cards` and `trocas` categories, `/idioma`, argument errors (`commandArguments.ts`) and the checks before every
 command. The others still have Portuguese in the code. Translate a whole category at a time, and add it to
 `TRANSLATED` in `tests/commandText/englishReplies.test.ts`, which then fails on Portuguese left in those files.
 A new command goes straight to `texts/replies/`, whatever its category.

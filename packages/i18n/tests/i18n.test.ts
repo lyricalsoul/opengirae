@@ -29,7 +29,7 @@ test("toLocale: portuguese and unknown stay in portuguese, the rest reads englis
 test("plural picks the form of the language", () => {
   const forms = { one: 'card', other: 'cards' };
   expect([0, 1, 2].map(n => plural('en', forms, n))).toEqual(['cards', 'card', 'cards']);
-  expect([1, 2].map(n => plural('pt', forms, n))).toEqual(['card', 'cards']);
+  expect([0, 1, 2].map(n => plural('pt', forms, n))).toEqual(['cards', 'card', 'cards']);
 });
 
 test("every text file has one generated file per language", () => {
