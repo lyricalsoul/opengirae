@@ -3,7 +3,7 @@ import { DBOS } from '@dbos-inc/dbos-sdk'
 import { DiscotecaDB } from '@girae/database/discoteca'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { donateCollection, discotecaDonation } from '../../services/donations/donate'
-import { entryLabel } from '../../services/items'
+import { entryLabel } from '../../services/labels'
 import { commandText } from '../../services/commandText'
 
 export default class DoarClcDiscoCommand extends Command {

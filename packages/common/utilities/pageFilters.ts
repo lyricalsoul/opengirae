@@ -18,12 +18,6 @@ export function buildFilterArg(active: string[], rest: string): string {
   return `${active.join('')}:${rest}`
 }
 
-export function toggleFilterArg(arg: string, id: string): string {
-  const { active, rest } = parseFilterArg(arg)
-  const next = active.includes(id) ? active.filter(a => a !== id) : [...active, id]
-  return buildFilterArg(next, rest)
-}
-
 export function applyFilters<T>(items: T[], defs: FilterDef<T>[], active: string[]): T[] {
   const activeDefs = defs.filter(d => active.includes(d.id))
   if (activeDefs.length === 0) return items

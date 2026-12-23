@@ -14,7 +14,7 @@ import { mention } from '@girae/common/utilities/mention'
 import { EMOJI } from '../../constants'
 import { parseFilterArg, buildFilterArg, applyFilters, filterAdviceText, filterButtonsRow, type FilterDef } from '@girae/common/utilities/pageFilters'
 import { auctionCard, bidButton, seeButton } from '../../services/auctions/notifications'
-import { cardLabel } from '../../services/items'
+import { cardLabel } from '../../services/labels'
 import { confirmByAuthor } from '../../services/prompts'
 import { commandText, replyUsage } from '../../services/commandText'
 

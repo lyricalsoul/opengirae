@@ -104,10 +104,6 @@ export class CardsDB {
       .then(a => a?.[0]);
   })
 
-  static getRarity = maybeTransaction('getRarity', async (client, id: number) => {
-    return await client.select().from(rarities).where(eq(rarities.id, id)).limit(1).then(a => a?.[0]);
-  })
-
   static getCard = maybeTransaction('getCard', async (client, id: number) => {
     return await client.select().from(cards).where(eq(cards.id, id)).limit(1).then(a => a?.[0]);
   })
@@ -1648,12 +1644,14 @@ export class CardsDB {
       .then(a => a?.[0]));
   })
 
-  static addToGoals = maybeTransaction('addToGoals', async (client, userId: number, subcategoryId: number) => {
-    await client.insert(subcategoryGoals).values({ userId, subcategoryId }).onConflictDoNothing();
+  static addToGoals = maybeTransaction('addToGoals', async (client, userId: number, subcategoryIds: number | number[]) => {
+    const ids = [subcategoryIds].flat();
+    if (ids.length > 0) await client.insert(subcategoryGoals).values(ids.map(subcategoryId => ({ userId, subcategoryId }))).onConflictDoNothing();
   })
 
-  static removeFromGoals = maybeTransaction('removeFromGoals', async (client, userId: number, subcategoryId: number) => {
-    await client.delete(subcategoryGoals).where(and(eq(subcategoryGoals.userId, userId), eq(subcategoryGoals.subcategoryId, subcategoryId)));
+  static removeFromGoals = maybeTransaction('removeFromGoals', async (client, userId: number, subcategoryIds: number | number[]) => {
+    const ids = [subcategoryIds].flat();
+    if (ids.length > 0) await client.delete(subcategoryGoals).where(and(eq(subcategoryGoals.userId, userId), inArray(subcategoryGoals.subcategoryId, ids)));
   })
 
   static getGoalSubcategoryIdsForUser = maybeTransaction('getGoalSubcategoryIdsForUser', async (client, userId: number) => {

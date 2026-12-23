@@ -7,7 +7,7 @@ import { EMOJI } from '../../constants'
 import { ANNOUNCEMENT_AUTHOR_ID, ANNOUNCEMENT_AUTHOR_NAME } from '../cards/contentAnnouncements'
 
 const MAX_LISTED_ENTRIES = 30
-import { TYPE_EMOJI } from '../items'
+import { TYPE_EMOJI } from '../labels'
 
 interface AnnouncementEntry {
   id: number

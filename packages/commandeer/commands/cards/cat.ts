@@ -1,5 +1,5 @@
 import { Command, Page, CommandArgument, CommandArgumentType } from '@girae/common/commands'
-import { reply, pageNavRow } from '@girae/common/dbos/messaging'
+import { reply, replyPage } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { SettingsDB } from '@girae/database/settings'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
@@ -11,7 +11,7 @@ import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 20
 
-async function renderPage(categoryId: number, page: number, { t }: Replies) {
+async function renderPage(categoryId: number, page: number, { t, pageOf }: Replies) {
   const category = await CardsDB.getCategory(categoryId)
   if (!category) return null
 
@@ -22,14 +22,13 @@ async function renderPage(categoryId: number, page: number, { t }: Replies) {
   const rows = slice.length > 0
     ? slice.map(s => `${EMOJI.subcategory} \`${s.id}\`. **${escapeMarkdown(s.name)}** (\`${s.cardCount}\` cards)`).join('\n')
     : t.cards.category.none
-  const pageInfo = totalPages > 1 ? `${EMOJI.page} ${fill(t.common.page, { page: page + 1, total: totalPages })}\n` : ''
 
   const content = `${category.emoji} \`${category.id}\`. **${escapeMarkdown(category.name)}**
 ${EMOJI.dice} ${fill(t.cards.category.total, { count: subs.length })}
 
 ${rows}
 
-${pageInfo}${EMOJI.browse} ${t.cards.category.howTo}`
+${pageOf(page, totalPages, '', '\n')}${EMOJI.browse} ${t.cards.category.howTo}`
 
   return { content, photoUrl: category.drawImageUrl ?? undefined, hasNext: page < totalPages - 1, totalPages }
 }
@@ -59,12 +58,7 @@ export default class CategoryCommand extends Command {
     const page = await renderPage(args.category.id, 0, repliesIn(ctx.locale))
     if (!page) return
 
-    const navRow = pageNavRow('cat', String(args.category.id), 0, page.hasNext, page.totalPages)
-    await reply(ctx, {
-      content: page.content,
-      photoUrl: page.photoUrl,
-      buttonRows: navRow.length ? [navRow] : undefined,
-    })
+    await replyPage(ctx, 'cat', String(args.category.id), page)
   }
 
   @Page({ name: 'cat', restricted: true })

@@ -601,13 +601,6 @@ export class DiscotecaDB {
       .then(a => a?.[0]);
   })
 
-  static getAlbumsByArtist = maybeTransaction('getAlbumsByArtist', async (client, artistId: number) => {
-    return await client
-      .select({ id: discotecaEntries.id, appleMusicId: discotecaEntries.appleMusicId })
-      .from(discotecaEntries)
-      .where(and(eq(discotecaEntries.artistId, artistId), eq(discotecaEntries.type, 'album')));
-  })
-
   static getUnlinkedSinglesByArtist = maybeTransaction('getUnlinkedSinglesByArtist', async (client, artistId: number) => {
     return await client
       .select({ id: discotecaEntries.id, name: discotecaEntries.name })

@@ -1,7 +1,14 @@
-import type { Platform } from '@girae/common/commands/types'
+import { replyPage, type PageView } from '@girae/common/dbos/messaging'
+import { repliesIn, type Replies } from '@girae/common/replies'
+import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { fill } from '@girae/i18n'
+import { EMOJI, cativeiroEmoji } from '../../constants'
+import { cardLabel } from '../labels'
+import { attemptSubcategoryCompletionReward } from './collectionCompletion'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
-import { parseFilterArg, type FilterDef } from '@girae/common/utilities/pageFilters'
+import { buildFilterArg, filterAdviceText, parseFilterArg, type FilterDef } from '@girae/common/utilities/pageFilters'
 
 export type CardRow = Awaited<ReturnType<typeof CardsDB.getCardsInSubcategoryForUserFiltered>>[number]
 
@@ -52,4 +59,37 @@ export async function loadSubcategoryCollection(rawArg: string, viewerTelegramId
     filteredTotal: impossible ? 0 : stats.filteredTotal,
     active, rest,
   }
+}
+
+type Loaded = NonNullable<Awaited<ReturnType<typeof loadSubcategoryCollection>>>
+
+// a card in the user's own /leilao is out of userCards but still counts as theirs, and gets a mark instead of the
+// "not owned" emoji - see CardsDB.getSubcategoryStats/getCardsInSubcategoryForUserFiltered
+export function collectionCard(c: CardRow): string {
+  const count = c.ownedCount + (c.inAuction ? 1 : 0)
+  const owned = `\`${count}x\`${c.inAuction ? ` ${EMOJI.inAuction}` : ''}`
+  return `${cardLabel(c)} ${cativeiroEmoji(count)}${count > 0 ? owned : c.categoryEmoji}`
+}
+
+export function collectionHeader({ subcategory, category, totalCards, userOwnedCards, pct, filteredTotal, active }: Loaded, say: Replies): string {
+  const { collection } = say.t
+  return `${category?.emoji ?? EMOJI.subcategory} \`${subcategory.id}\`. **${escapeMarkdown(subcategory.name)}**
+${EMOJI.dice} ${fill(collection.total, { total: totalCards, owned: userOwnedCards })}
+${EMOJI.progress} ${fill(collection.progress, { percent: pct })}
+${filterAdviceText(FILTERS, active, filteredTotal, 'cards', say)}`
+}
+
+type RenderPage = (arg: string, page: number, viewerPlatformId: string, platform: Platform, say: Replies) => Promise<PageView | null>
+
+// the body of /clc and /clcimg
+export async function showCollection(ctx: IncomingCommand, handler: string, subcategoryId: number, renderPage: RenderPage): Promise<void> {
+  const { author, platform } = ctx.message
+  const arg = buildFilterArg([], String(subcategoryId))
+  const page = await renderPage(arg, 0, author.id, platform, repliesIn(ctx.locale))
+  if (!page) return
+  await replyPage(ctx, handler, arg, page)
+
+  // backfill for a subcategory completed before the reward existed - idempotent, safe on every view.
+  const viewer = await UsersDB.getUserByPlatformAccount(platform, author.id)
+  if (viewer) await attemptSubcategoryCompletionReward(viewer.id, subcategoryId, author.id, author.name, platform)
 }

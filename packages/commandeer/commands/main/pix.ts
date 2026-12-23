@@ -3,8 +3,9 @@ import { DBOS } from '@dbos-inc/dbos-sdk'
 import { UsersDB } from '@girae/database/users'
 import { MIN_PIX_COINS } from '@girae/database/constants'
 import { AuditDB } from '@girae/database/audit'
-import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
+import { reply } from '@girae/common/dbos/messaging'
 import { buildCtx } from '../../services/syntheticCtx'
+import { confirmByAuthor } from '../../services/prompts'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
@@ -77,16 +78,7 @@ export default class PixCommand extends Command {
       return
     }
 
-    await reply(ctx, {
-      content: fill(t.pix.ask, { coins: num(amount), name: escapeMarkdown(recipient.displayName) }),
-      eventName: CONFIRM_EVENT,
-      restricted: 'author',
-      options: [{ title: t.common.confirm, data: true }, { title: t.common.cancel, data: false }],
-    })
-
-    const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
-    if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
-    if (!confirmSelection?.value) {
+    if (!(await confirmByAuthor(ctx, CONFIRM_EVENT, { content: fill(t.pix.ask, { coins: num(amount), name: escapeMarkdown(recipient.displayName) }) }))) {
       await reply(ctx, t.pix.cancelled)
       return
     }

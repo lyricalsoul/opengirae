@@ -1,5 +1,5 @@
 import { Command, Page } from '@girae/common/commands'
-import { reply, pageNavRow } from '@girae/common/dbos/messaging'
+import { reply } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
@@ -8,9 +8,8 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 import { EMOJI } from '../../constants'
 import { outOfDrawsMessage } from '../../services/gacha/outOfDraws'
 import { claimGirar, releaseGirar } from '../../services/gacha/girarClaim'
-import { buildBulkDrawSummary, renderBulkDrawSummaryPage, cacheBulkDrawSummary, completionLines, loadBulkDrawSummary } from '../../services/gacha/bulkDrawSummary'
+import { sendBulkDraws, bulkDrawPage } from '../../services/gacha/bulkDrawSummary'
 import { resolveCategoryByIdOrName } from '../../services/commandArguments'
-import { emitCardsNew } from '../../loaders/hooks'
 import { repliesIn } from '@girae/common/replies'
 import { replyUsage, commandText } from '../../services/commandText'
 
@@ -95,28 +94,8 @@ export default class GirarAutoCommand extends Command {
 
     try {
       const incomeInflationRate = await EconomyDB.getIncomeInflationRate();
-      const { draws, countsByCard } = await GachaLogic.runBulkDraws(user.id, categoryOrder, user.luckModifier, incomeInflationRate, favoriteSubcategoryIds);
-      const summary = await buildBulkDrawSummary(draws, say, { splitFavorites: true });
-
-      if (draws.length === 0) {
-        await reply(ctx, summary.header);
-        return;
-      }
-
-      const runId = ctx.workflowIDToBeAssigned;
-      await cacheBulkDrawSummary(runId, summary);
-
-      const completed = completionLines(say, countsByCard.flatMap(c => c.completedSubcategories ?? []));
-
-      const firstPage = renderBulkDrawSummaryPage(summary, 0);
-      const navRow = pageNavRow('girarauto', runId, 0, firstPage.hasNext, firstPage.totalPages);
-      await reply(ctx, {
-        content: completed ? `${firstPage.content}\n\n${completed}` : firstPage.content,
-        photoUrl: firstPage.photoUrl,
-        buttonRows: navRow.length ? [navRow] : undefined,
-      });
-
-      await emitCardsNew(user.id, authorId, ctx.message.author.name, ctx.message.platform, countsByCard);
+      const result = await GachaLogic.runBulkDraws(user.id, categoryOrder, user.luckModifier, incomeInflationRate, favoriteSubcategoryIds);
+      await sendBulkDraws(ctx, 'girarauto', user.id, result, { splitFavorites: true });
     } finally {
       await releaseGirar(authorId, chatId, ctx.workflowIDToBeAssigned);
     }
@@ -124,8 +103,6 @@ export default class GirarAutoCommand extends Command {
 
   @Page({ name: 'girarauto', restricted: true })
   static async girarautoPage(runId: string, page: number) {
-    const summary = await loadBulkDrawSummary(runId);
-    if (!summary) return null;
-    return renderBulkDrawSummaryPage(summary, page);
+    return bulkDrawPage(runId, page);
   }
 }

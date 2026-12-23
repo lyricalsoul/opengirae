@@ -1,5 +1,5 @@
 import { Command, Page } from '@girae/common/commands'
-import { reply, toPageButton, pageNavRow } from '@girae/common/dbos/messaging'
+import { reply, replyPage } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
@@ -43,7 +43,7 @@ async function resolveFavoriteCardMedia(userId: number, favoriteCardId: number |
 }
 
 export async function renderPage(rawArg: string, page: number, viewerTelegramId: string, platform: Platform, say: Replies) {
-  const { t } = say
+  const { t, pageOf } = say
   const { active, rest } = parseFilterArg(rawArg)
   const selectedCategoryId = rest ? parseInt(rest, 10) : undefined
 
@@ -72,7 +72,6 @@ export async function renderPage(rawArg: string, page: number, viewerTelegramId:
   const categoryAdvice = selectedCategory
     ? `${fill(t.cards.onlyFrom, { category: escapeMarkdown(selectedCategory.categoryName ?? '?'), count: cards.length })}\n`
     : ''
-  const pageInfo = totalPages > 1 ? `${EMOJI.page} ${fill(t.common.page, { page: page + 1, total: totalPages })}\n` : ''
   const totalCopies = allCards.reduce((sum, c) => sum + c.ownedCount + (c.inAuction ? 1 : 0), 0)
 
   const content = `👤 \`${viewer.id}\`. ${fill(t.cards.cardsOf, { name: escapeMarkdown(viewer.displayName) })}
@@ -80,7 +79,7 @@ ${EMOJI.dice} ${fill(t.cards.total, { count: totalCopies })}
 ${advice}${categoryAdvice}
 ${rows}
 
-${pageInfo}${EMOJI.browse} ${t.common.seeCard}`
+${pageOf(page, totalPages, '', '\n')}${EMOJI.browse} ${t.common.seeCard}`
 
   const media = content.length <= MAX_CONTENT_LENGTH_FOR_PHOTO
     ? await resolveFavoriteCardMedia(viewer.id, viewer.favoriteCardId)
@@ -128,16 +127,7 @@ export default class CardsListCommand extends Command {
     const page = await renderPage('', 0, ctx.message.author.id, ctx.message.platform, say)
     if (!page) return
 
-    const navRow = pageNavRow('cts', '', 0, page.hasNext, page.totalPages)
-    await reply(ctx, {
-      content: page.content,
-      photoUrl: page.photoUrl,
-      isVideo: page.isVideo,
-      buttonRows: [
-        ...page.extraRows.map(row => row.map(b => toPageButton('cts', b))),
-        ...(navRow.length ? [navRow] : []),
-      ],
-    })
+    await replyPage(ctx, 'cts', '', page)
   }
 
   @Page({ name: 'cts', restricted: true })

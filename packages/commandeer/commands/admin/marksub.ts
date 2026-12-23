@@ -3,7 +3,8 @@ import { DBOS } from '@dbos-inc/dbos-sdk'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
-import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
+import { reply } from '@girae/common/dbos/messaging'
+import { confirmByAuthor } from '../../services/prompts'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 
@@ -33,18 +34,11 @@ export default class MarkSubcategoryCommand extends Command {
     }
     const removing = !!existing
 
-    await reply(ctx, {
+    if (!(await confirmByAuthor(ctx, CONFIRM_EVENT, {
       content: removing
         ? `Deseja remover **${escapeMarkdown(card.name)}** da subcategoria **${escapeMarkdown(subcategory.name)}**?`
         : `Deseja colocar **${escapeMarkdown(card.name)}** na subcategoria **${escapeMarkdown(subcategory.name)}**?`,
-      eventName: CONFIRM_EVENT,
-      restricted: 'author',
-      options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
-    })
-
-    const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
-    if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
-    if (!confirmSelection?.value) return
+    }))) return
 
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return

@@ -3,7 +3,7 @@ import { DBOS } from '@dbos-inc/dbos-sdk'
 import { CardsDB } from '@girae/database/cards'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { donateCollection, cardDonation } from '../../services/donations/donate'
-import { cardLabel } from '../../services/items'
+import { cardLabel } from '../../services/labels'
 import { commandText } from '../../services/commandText'
 
 export default class DoarClcCommand extends Command {

@@ -8,7 +8,7 @@ import { mention } from '@girae/common/utilities/mention'
 import { cativeiroEmoji } from '../../constants'
 import { fill } from '@girae/i18n'
 import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
-import { cardLabel } from '../../services/items'
+import { cardLabel } from '../../services/labels'
 import { commandText } from '../../services/commandText'
 
 type CardRow = { id: number; name: string; rarityName: string; rarityEmoji: string; ownedCount: number }

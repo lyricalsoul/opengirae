@@ -7,7 +7,7 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { capLines } from '@girae/common/utilities/capLines'
 import { fill } from '@girae/i18n'
 import { repliesIn } from '@girae/common/replies'
-import { cardLabel } from '../../services/items'
+import { cardLabel } from '../../services/labels'
 import { commandText } from '../../services/commandText'
 
 export default class WishFaltanteClcCommand extends Command {

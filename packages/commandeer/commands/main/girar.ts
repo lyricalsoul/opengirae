@@ -6,13 +6,13 @@ import { EconomyDB } from '@girae/database/economy'
 import { SettingsDB } from '@girae/database/settings'
 import { GachaLogic } from '@girae/database/gacha'
 import { DBOS } from '@dbos-inc/dbos-sdk'
-import { reply, buildInteractiveButtons, pageNavRow } from '@girae/common/dbos/messaging'
+import { reply, buildInteractiveButtons } from '@girae/common/dbos/messaging'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { outOfDrawsMessage } from '../../services/gacha/outOfDraws'
 import { claimGirar, getGirarActive, updateGirarStep, releaseGirar } from '../../services/gacha/girarClaim'
-import { buildBulkDrawSummary, renderBulkDrawSummaryPage, cacheBulkDrawSummary, completionLines, loadBulkDrawSummary } from '../../services/gacha/bulkDrawSummary'
+import { completionLines, sendBulkDraws, bulkDrawPage } from '../../services/gacha/bulkDrawSummary'
 import { runDiscotecaDraw } from '../../services/gacha/discotecaDraw'
 import { emitCardsNew } from '../../loaders/hooks'
 import { fill } from '@girae/i18n'
@@ -231,28 +231,8 @@ ${category.emoji} _${subcategoryNames}_
 
       const categoryOrder = Array.from({ length: drawCount }, () => categories[Math.floor(Math.random() * categories.length)]!.id);
       const incomeInflationRate = await EconomyDB.getIncomeInflationRate();
-      const { draws, countsByCard } = await GachaLogic.runBulkDraws(user.id, categoryOrder, user.luckModifier, incomeInflationRate);
-      const summary = await buildBulkDrawSummary(draws, say, { splitFavorites: false });
-
-      if (draws.length === 0) {
-        await reply(ctx, summary.header);
-        return;
-      }
-
-      const runId = ctx.workflowIDToBeAssigned;
-      await cacheBulkDrawSummary(runId, summary);
-
-      const completed = completionLines(say, countsByCard.flatMap(c => c.completedSubcategories ?? []));
-
-      const firstPage = renderBulkDrawSummaryPage(summary, 0);
-      const navRow = pageNavRow('girarall', runId, 0, firstPage.hasNext, firstPage.totalPages);
-      await reply(ctx, {
-        content: completed ? `${firstPage.content}\n\n${completed}` : firstPage.content,
-        photoUrl: firstPage.photoUrl,
-        buttonRows: navRow.length ? [navRow] : undefined,
-      });
-
-      await emitCardsNew(user.id, authorId, ctx.message.author.name, ctx.message.platform, countsByCard);
+      const result = await GachaLogic.runBulkDraws(user.id, categoryOrder, user.luckModifier, incomeInflationRate);
+      await sendBulkDraws(ctx, 'girarall', user.id, result, { splitFavorites: false });
     } finally {
       await releaseGirar(authorId, chatId, ctx.workflowIDToBeAssigned);
     }
@@ -260,8 +240,6 @@ ${category.emoji} _${subcategoryNames}_
 
   @Page({ name: 'girarall', restricted: true })
   static async girarAllPage(runId: string, page: number) {
-    const summary = await loadBulkDrawSummary(runId);
-    if (!summary) return null;
-    return renderBulkDrawSummaryPage(summary, page);
+    return bulkDrawPage(runId, page);
   }
 }

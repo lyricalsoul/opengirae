@@ -3,7 +3,8 @@ import { DBOS } from '@dbos-inc/dbos-sdk'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
-import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
+import { reply } from '@girae/common/dbos/messaging'
+import { confirmByAuthor } from '../../services/prompts'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 
@@ -35,16 +36,7 @@ export default class MergeSubcategoryCommand extends Command {
 
     const count = await CardsDB.getSubcategoryCardCount(fromId)
 
-    await reply(ctx, {
-      content: `🔀 Mover **${escapeMarkdown(from.name)}** (\`${from.id}\`) para **${escapeMarkdown(to.name)}** (\`${to.id}\`)?\n\n${count} card(s) serão movidos. **${escapeMarkdown(from.name)}** será deletada. Essa ação não pode ser desfeita.`,
-      eventName: CONFIRM_EVENT,
-      restricted: 'author',
-      options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
-    })
-
-    const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
-    if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
-    if (!confirmSelection?.value) return
+    if (!(await confirmByAuthor(ctx, CONFIRM_EVENT, { content: `🔀 Mover **${escapeMarkdown(from.name)}** (\`${from.id}\`) para **${escapeMarkdown(to.name)}** (\`${to.id}\`)?\n\n${count} card(s) serão movidos. **${escapeMarkdown(from.name)}** será deletada. Essa ação não pode ser desfeita.` }))) return
 
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return

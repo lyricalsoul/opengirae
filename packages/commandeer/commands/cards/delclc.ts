@@ -4,7 +4,9 @@ import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
 import { calculateCardDiscardReward } from '@girae/database/constants'
-import { reply, recvPrompt } from '@girae/common/dbos/messaging'
+import { reply } from '@girae/common/dbos/messaging'
+import { askAuthor } from '../../services/prompts'
+import { cardLabel, copies } from '../../services/labels'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { capLines } from '@girae/common/utilities/capLines'
@@ -41,23 +43,13 @@ export default class DelClcCommand extends Command {
 
     const incomeInflationRate = await EconomyDB.getIncomeInflationRate()
     const estimatedTotal = owned.reduce((sum, c) => sum + calculateCardDiscardReward(c.rarityName, c.ownedCount, incomeInflationRate), 0)
-    const list = capLines(owned.map(c => {
-      const qtySuffix = c.ownedCount > 1 ? ` (\`${c.ownedCount}x\`)` : ''
-      return `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}**${qtySuffix}`
-    }), undefined, ctx.locale)
+    const list = capLines(owned.map(c => `${cardLabel(c)}${copies(c.ownedCount)}`), undefined, ctx.locale)
 
-    const messageId = await reply(ctx, {
+    const { yes, messageId } = await askAuthor(ctx, CONFIRM_EVENT, {
       content: `${fill(pick(t.discard.askCollection, totalQty), { name: escapeMarkdown(args.subcategory.name), count: totalQty })}\n\n${list}\n\n${fill(t.discard.reward, { coins: num(estimatedTotal) })}`,
-      eventName: CONFIRM_EVENT,
-      restricted: 'author',
-      options: [{ title: t.common.confirm, data: true }, { title: t.common.cancel, data: false }],
     })
-
-    const selection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
-    const confirmedMessageId = selection?.messageId ?? messageId
-
-    if (!selection?.value) {
-      if (confirmedMessageId) await reply(ctx, { content: t.discard.cancelled, editMessageId: confirmedMessageId })
+    if (!yes) {
+      await reply(ctx, { content: t.discard.cancelled, editMessageId: messageId })
       return
     }
 
@@ -65,14 +57,14 @@ export default class DelClcCommand extends Command {
     if (!result.ok) {
       await reply(ctx, {
         content: fill(t.discard.changed, { id: result.cardId }),
-        editMessageId: confirmedMessageId,
+        editMessageId: messageId,
       })
       return
     }
 
     await reply(ctx, {
       content: fill(pick(t.discard.collectionDone, totalQty), { name: escapeMarkdown(args.subcategory.name), count: totalQty, coins: num(result.totalCoinsAwarded) }),
-      editMessageId: confirmedMessageId,
+      editMessageId: messageId,
     })
   }
 }

@@ -10,7 +10,8 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { EMOJI, cativeiroEmoji } from '../constants'
 import { resolveIdQuantities } from './commandArguments'
 import { replyUsage } from './commandText'
-import { cardItems, cardLabel, discotecaItems, entryLabel, type ItemKind } from './items'
+import { cardItems, discotecaItems, type ItemKind } from './items'
+import { cardLabel, entryLabel } from './labels'
 
 const PAGE_SIZE = 10
 

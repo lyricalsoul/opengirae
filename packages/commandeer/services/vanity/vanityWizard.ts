@@ -8,6 +8,7 @@ import { uploadFromUrl } from '@girae/common/utilities/storage'
 import { generateProfileImage } from '@girae/common/ditto'
 import { buildProfileData } from '@girae/common/profileData'
 import { inferVanityData } from './vanityInference'
+import { confirmByAuthor } from '../prompts'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { EMOJI } from '../../constants'
@@ -189,17 +190,10 @@ export async function editVanityItem(ctx: IncomingCommand, type: VanityType, ite
 }
 
 export async function deleteVanityItem(ctx: IncomingCommand, type: VanityType, item: VanityItem) {
-  await reply(ctx, {
+  if (!(await confirmByAuthor(ctx, DELETE_CONFIRM_EVENT, {
     content: `🗑️ Deletar **${escapeMarkdown(item.title)}** (\`${item.id}\`)? Essa ação não pode ser desfeita.`,
     photoUrl: item.itemURL,
-    eventName: DELETE_CONFIRM_EVENT,
-    restricted: 'author',
-    options: [{ title: '✅ Confirmar', data: true, color: 'success' }, { title: '❌ Cancelar', data: false, color: 'danger' }],
-  })
-
-  const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(DELETE_CONFIRM_EVENT)
-  if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
-  if (!confirmSelection?.value) return
+  }))) return
 
   const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
   if (!user) return

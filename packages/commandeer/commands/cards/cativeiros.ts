@@ -1,5 +1,5 @@
 import { Command, Page } from '@girae/common/commands'
-import { reply, pageNavRow } from '@girae/common/dbos/messaging'
+import { replyPage } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
@@ -13,7 +13,7 @@ import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 10
 
-export async function renderPage(viewerUserIdArg: string, page: number, platform: Platform, { t, pick }: Replies) {
+export async function renderPage(viewerUserIdArg: string, page: number, platform: Platform, { t, pick, pageOf }: Replies) {
   const viewerId = parseInt(viewerUserIdArg, 10)
   const viewer = await UsersDB.getUserById(viewerId)
   if (!viewer) return null
@@ -35,14 +35,13 @@ export async function renderPage(viewerUserIdArg: string, page: number, platform
     const subLabel = c.subcategoryName ? ` ${cativeiroEmoji(c.ownedCount)} — _${escapeMarkdown(c.subcategoryName)}_` : ''
     return `${rarityOrCustom} \`${c.id}\`. **${escapeMarkdown(c.name)}** \`${c.ownedCount}x\`${subLabel}`
   }).join('\n')
-  const pageInfo = totalPages > 1 ? `\n\n📃 ${fill(t.common.page, { page: page + 1, total: totalPages })}` : ''
 
   const content = `👤 \`${viewer.id}\`. ${fill(t.cativeiro.of, { name: escapeMarkdown(viewer.displayName) })}
 👑 ${fill(pick(t.cativeiro.active, total), { count: total })}
 
 ${cardLines}
 
-${t.cativeiro.useUpload}${pageInfo}`
+${t.cativeiro.useUpload}${pageOf(page, totalPages, '\n\n')}`
 
   const dittoCards = rows
     .map(c => ({ id: c.id, name: c.name, imageUrl: c.customMediaUrl ?? c.imageUrl }))
@@ -66,8 +65,7 @@ export default class CativeirosCommand extends Command {
     const page = await renderPage(String(viewer.id), 0, platform, repliesIn(ctx.locale))
     if (!page) return
 
-    const navRow = pageNavRow('cativeiros', String(viewer.id), 0, page.hasNext, page.totalPages)
-    await reply(ctx, { content: page.content, photoUrl: page.photoUrl, buttonRows: navRow.length ? [navRow] : undefined })
+    await replyPage(ctx, 'cativeiros', String(viewer.id), page)
   }
 
   @Page({ name: 'cativeiros', restricted: true })

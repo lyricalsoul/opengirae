@@ -4,7 +4,7 @@ import { repliesIn } from '@girae/common/replies'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { replyUsage } from '../commandText'
 import { resolveIdQuantities } from '../commandArguments'
-import { copies } from '../items'
+import { copies } from '../labels'
 import type { Trade } from './negotiation'
 
 // the body of /add, /remove, /adddisco and /removedisco

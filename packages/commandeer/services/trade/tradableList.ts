@@ -8,7 +8,7 @@ import { generateWishlistImage } from '@girae/common/ditto'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { applyFilters, filterAdviceText, filterButtonsRow, parseFilterArg, buildFilterArg, type FilterDef } from '@girae/common/utilities/pageFilters'
 import { EMOJI, cativeiroEmoji } from '../../constants'
-import { cardLabel } from '../items'
+import { cardLabel } from '../labels'
 import { tradableTexts } from './tradable'
 
 const PAGE_SIZE = 10

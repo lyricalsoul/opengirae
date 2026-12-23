@@ -1,5 +1,5 @@
 import { Command, Page } from '@girae/common/commands'
-import { reply, pageNavRow } from '@girae/common/dbos/messaging'
+import { reply, replyPage } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
@@ -15,7 +15,7 @@ const PAGE_SIZE = 10
 // caption cap is 1024 chars - same overflow guard as cts.ts
 const MAX_CONTENT_LENGTH_FOR_PHOTO = 950
 
-export async function renderPage(page: number, viewerTelegramId: string, platform: Platform, { t }: Replies) {
+export async function renderPage(page: number, viewerTelegramId: string, platform: Platform, { t, pageOf }: Replies) {
   const viewer = await UsersDB.getUserByPlatformAccount(platform, viewerTelegramId)
   if (!viewer) return null
 
@@ -25,9 +25,8 @@ export async function renderPage(page: number, viewerTelegramId: string, platfor
   const rowsText = rows.length > 0
     ? rows.map(r => `${r.categoryEmoji} \`${r.subcategoryId}\`. **${escapeMarkdown(r.subcategoryName)}**`).join('\n')
     : t.quero.empty
-  const pageInfo = totalPages > 1 ? `${EMOJI.page} ${fill(t.common.page, { page: page + 1, total: totalPages })}\n` : ''
 
-  const content = `${EMOJI.goal} ${t.quero.title}\n\n${rowsText}\n\n${pageInfo}${EMOJI.browse} ${t.quero.howTo}`
+  const content = `${EMOJI.goal} ${t.quero.title}\n\n${rowsText}\n\n${pageOf(page, totalPages, '', '\n')}${EMOJI.browse} ${t.quero.howTo}`
 
   let photoUrl: string | undefined
   if (content.length <= MAX_CONTENT_LENGTH_FOR_PHOTO) {
@@ -57,12 +56,7 @@ export default class QueroCommand extends Command {
       const page = await renderPage(0, ctx.message.author.id, ctx.message.platform, say)
       if (!page) return
 
-      const navRow = pageNavRow('quero', '', 0, page.hasNext, page.totalPages)
-      await reply(ctx, {
-        content: page.content,
-        photoUrl: page.photoUrl,
-        buttonRows: navRow.length ? [navRow] : undefined,
-      })
+      await replyPage(ctx, 'quero', '', page)
       return
     }
 
@@ -102,24 +96,15 @@ export default class QueroCommand extends Command {
       return
     }
 
-    const added: string[] = []
-    const removed: string[] = []
+    const goals = new Set((await CardsDB.getGoalSubcategoryIdsForUser(user.id)).map(g => g.subcategoryId))
+    const removedIds = uniqueIds.filter(id => goals.has(id))
+    const addedIds = uniqueIds.filter(id => !goals.has(id))
+    await Promise.all([CardsDB.removeFromGoals(user.id, removedIds), CardsDB.addToGoals(user.id, addedIds)])
 
-    for (const id of uniqueIds) {
-      const subcategory = foundById.get(id)!
-      const alreadyGoal = await CardsDB.isOnGoals(user.id, id)
-      if (alreadyGoal) {
-        await CardsDB.removeFromGoals(user.id, id)
-        removed.push(`\`${subcategory.id}\`. **${escapeMarkdown(subcategory.name)}**`)
-      } else {
-        await CardsDB.addToGoals(user.id, id)
-        added.push(`\`${subcategory.id}\`. **${escapeMarkdown(subcategory.name)}**`)
-      }
-    }
-
+    const namesOf = (ids: number[]) => ids.map(id => `\`${id}\`. **${escapeMarkdown(foundById.get(id)!.name)}**`).join('\n')
     const parts: string[] = []
-    if (added.length > 0) parts.push(`${EMOJI.goal} ${t.quero.addedList}\n${added.join('\n')}`)
-    if (removed.length > 0) parts.push(`💔 ${t.quero.removedList}\n${removed.join('\n')}`)
+    if (addedIds.length > 0) parts.push(`${EMOJI.goal} ${t.quero.addedList}\n${namesOf(addedIds)}`)
+    if (removedIds.length > 0) parts.push(`💔 ${t.quero.removedList}\n${namesOf(removedIds)}`)
     await reply(ctx, parts.join('\n\n'))
   }
 

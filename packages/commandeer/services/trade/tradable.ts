@@ -8,7 +8,8 @@ import { capLines } from '@girae/common/utilities/capLines'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { replyUsage } from '../commandText'
 import { MAX_IDS, tooManyIds } from '../commandArguments'
-import { cardLabel, type ItemKind } from '../items'
+import { type ItemKind } from '../items'
+import { cardLabel } from '../labels'
 
 export const tradableTexts = ({ t }: Replies, tradable: boolean) => t.tradable[tradable ? 'on' : 'off']
 

@@ -3,8 +3,9 @@ import { DBOS } from '@dbos-inc/dbos-sdk'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
-import { reply, recvPrompt } from '@girae/common/dbos/messaging'
+import { reply } from '@girae/common/dbos/messaging'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { askAuthor } from '../../services/prompts'
 import type { IncomingCommand } from '@girae/common/commands/types'
 
 const CONFIRM_EVENT = 'mergecards:confirm'
@@ -32,18 +33,9 @@ export default class MergeCardsCommand extends Command {
       return
     }
 
-    const messageId = await reply(ctx, {
-      content: `⚠️ Juntar **${escapeMarkdown(args.source.name)}** (\`${args.source.id}\`) em **${escapeMarkdown(args.target.name)}** (\`${args.target.id}\`)?\n\nTodas as cópias, desejos e histórico serão movidos. \`${args.source.id}\` será apagado. Essa ação não pode ser desfeita.`,
-      eventName: CONFIRM_EVENT,
-      restricted: 'author',
-      options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
-    })
-
-    const selection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
-    const confirmedMessageId = selection?.messageId ?? messageId
-
-    if (!selection?.value) {
-      if (confirmedMessageId) await reply(ctx, { content: '❌ Junção cancelada.', editMessageId: confirmedMessageId })
+    const { yes, messageId } = await askAuthor(ctx, CONFIRM_EVENT, { content: `⚠️ Juntar **${escapeMarkdown(args.source.name)}** (\`${args.source.id}\`) em **${escapeMarkdown(args.target.name)}** (\`${args.target.id}\`)?\n\nTodas as cópias, desejos e histórico serão movidos. \`${args.source.id}\` será apagado. Essa ação não pode ser desfeita.` })
+    if (!yes) {
+      await reply(ctx, { content: '❌ Junção cancelada.', editMessageId: messageId })
       return
     }
 
@@ -52,7 +44,7 @@ export default class MergeCardsCommand extends Command {
 
     const merged = await CardsDB.mergeCards(args.source.id, args.target.id)
     if (!merged.ok) {
-      await reply(ctx, { content: '❌ Não dá pra juntar agora: um mesmo usuário está leiloando os dois cards. Encerre um dos leilões e tente de novo.', editMessageId: confirmedMessageId })
+      await reply(ctx, { content: '❌ Não dá pra juntar agora: um mesmo usuário está leiloando os dois cards. Encerre um dos leilões e tente de novo.', editMessageId: messageId })
       return
     }
     await AuditDB.log(user.id, 'card.merge', {
@@ -62,7 +54,7 @@ export default class MergeCardsCommand extends Command {
 
     await reply(ctx, {
       content: `✅ **${escapeMarkdown(args.source.name)}** (\`${args.source.id}\`) foi juntado a **${escapeMarkdown(args.target.name)}** (\`${args.target.id}\`).`,
-      editMessageId: confirmedMessageId,
+      editMessageId: messageId,
     })
   }
 }

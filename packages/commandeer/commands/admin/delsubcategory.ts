@@ -3,7 +3,8 @@ import { DBOS } from '@dbos-inc/dbos-sdk'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
-import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
+import { reply } from '@girae/common/dbos/messaging'
+import { confirmByAuthor } from '../../services/prompts'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 
@@ -24,16 +25,7 @@ export default class DeleteSubcategoryCommand extends Command {
   static override async execute(ctx: IncomingCommand, args: { subcategory: NonNullable<Awaited<ReturnType<typeof CardsDB.getSubcategory>>> }) {
     const { subcategory } = args
 
-    await reply(ctx, {
-      content: `🗑️ Deletar a subcategoria **${escapeMarkdown(subcategory.name)}** (\`${subcategory.id}\`)? Essa ação não pode ser desfeita.`,
-      eventName: CONFIRM_EVENT,
-      restricted: 'author',
-      options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
-    })
-
-    const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
-    if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
-    if (!confirmSelection?.value) return
+    if (!(await confirmByAuthor(ctx, CONFIRM_EVENT, { content: `🗑️ Deletar a subcategoria **${escapeMarkdown(subcategory.name)}** (\`${subcategory.id}\`)? Essa ação não pode ser desfeita.` }))) return
 
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return

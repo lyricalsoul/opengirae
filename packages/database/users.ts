@@ -335,14 +335,6 @@ export class UsersDB {
     };
   }
 
-  static createUser = maybeTransaction('createUser', async (client, data: Omit<typeof users.$inferInsert, "id">) => {
-    return await client.insert(users).values(data).returning().then(rows => rows[0]);
-  })
-
-  static createUserProfile = maybeTransaction('createUserProfile', async (client, userId: number) => {
-    return await client.insert(userProfiles).values({ userId }).returning().then(rows => rows[0]);
-  })
-
   static ensureUser = maybeTransaction('ensureUser', async (client, data: { platform: Platform; platformId: string; displayName: string; avatarUrl: string; language?: string }) => {
     const [existingLink] = await client
       .select({ userId: linkedAccounts.userId })

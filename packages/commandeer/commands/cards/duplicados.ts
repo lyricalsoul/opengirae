@@ -1,5 +1,5 @@
 import { Command, Page } from '@girae/common/commands'
-import { reply, pageNavRow } from '@girae/common/dbos/messaging'
+import { replyPage } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
@@ -11,7 +11,7 @@ import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 10
 
-async function renderPage(viewerUserIdArg: string, page: number, { t, pick }: Replies) {
+async function renderPage(viewerUserIdArg: string, page: number, { t, pick, pageOf }: Replies) {
   const viewerId = parseInt(viewerUserIdArg, 10)
   const viewer = await UsersDB.getUserById(viewerId)
   if (!viewer) return null
@@ -22,14 +22,13 @@ async function renderPage(viewerUserIdArg: string, page: number, { t, pick }: Re
   const cardLines = rows.length > 0
     ? rows.map(c => `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}** \`${c.ownedCount}x\` ${cativeiroEmoji(c.ownedCount)} — _${escapeMarkdown(c.subcategoryName ?? '?')}_`).join('\n')
     : t.cards.duplicates.none
-  const pageInfo = totalPages > 1 ? `${EMOJI.page} ${fill(t.common.page, { page: page + 1, total: totalPages })}\n` : ''
 
   const content = `${EMOJI.owner} \`${viewer.id}\`. ${fill(t.cards.duplicates.of, { name: escapeMarkdown(viewer.displayName) })}
 ${EMOJI.dice} ${fill(pick(t.cards.duplicates.count, total), { count: total })}
 
 ${cardLines}
 
-${pageInfo}${EMOJI.browse} ${t.cards.duplicates.howTo}`
+${pageOf(page, totalPages, '', '\n')}${EMOJI.browse} ${t.cards.duplicates.howTo}`
 
   return { content, hasNext: page < totalPages - 1, totalPages }
 }
@@ -48,8 +47,7 @@ export default class DuplicadosCommand extends Command {
     const page = await renderPage(String(viewer.id), 0, repliesIn(ctx.locale))
     if (!page) return
 
-    const navRow = pageNavRow('duplicados', String(viewer.id), 0, page.hasNext, page.totalPages)
-    await reply(ctx, { content: page.content, buttonRows: navRow.length ? [navRow] : undefined })
+    await replyPage(ctx, 'duplicados', String(viewer.id), page)
   }
 
   @Page({ name: 'duplicados', restricted: true })

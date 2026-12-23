@@ -1,5 +1,5 @@
 import { CommandArgumentType, type CommandArgumentSpec } from '@girae/common/commands'
-import { reply, pageNavRow } from '@girae/common/dbos/messaging'
+import { reply, replyPage } from '@girae/common/dbos/messaging'
 import { fill, type Locale } from '@girae/i18n'
 import { repliesIn } from '@girae/common/replies'
 import type { IncomingCommand } from '@girae/common/commands/types'
@@ -11,6 +11,7 @@ import { DiscotecaDB } from '@girae/database/discoteca'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { normalizeText } from '@girae/common/utilities/normalizeText'
 import { isEmojiOnly } from './cards/cativeiro'
+import { cardLabel, entryLabel } from './labels'
 import { renderCardSearchResults } from './cards/search'
 
 const GREEDY_TYPES = new Set([
@@ -122,10 +123,6 @@ export async function resolveDiscotecaEntryByIdOrName(raw: string, locale?: Loca
   return parseDiscotecaEntry(raw, undefined, locale)
 }
 
-export async function resolveDiscotecaArtistByIdOrName(raw: string, locale?: Locale): Promise<ParseOutcome> {
-  return parseDiscotecaArtist(raw, locale)
-}
-
 async function parseCard(raw: string, locale?: Locale, ctx?: IncomingCommand, opts?: { paginatedAmbiguous?: boolean }): Promise<ParseOutcome> {
   const asId = parseStrictId(raw)
   if (asId !== undefined) {
@@ -142,13 +139,12 @@ async function parseCard(raw: string, locale?: Locale, ctx?: IncomingCommand, op
   const results = await CardsDB.searchCardsByName(raw, 100)
   if (results.length === 0) return { ok: false, message: repliesIn(locale).t.arguments.notFound.card.name }
   if (results.length > 1) {
-    if (opts?.paginatedAmbiguous && ctx) {
-      const rendered = await renderCardSearchResults(raw, 0, repliesIn(locale))
-      const navRow = pageNavRow('cardsearch', raw, 0, rendered.hasNext, rendered.totalPages)
-      await reply(ctx, { content: rendered.content, buttonRows: navRow.length ? [navRow] : [] })
+    // the search goes in the buttons' data, where telegram allows 64 bytes with the handler, the page and the user id
+    if (opts?.paginatedAmbiguous && ctx && Buffer.byteLength(raw) <= 24) {
+      await replyPage(ctx, 'cardsearch', raw, await renderCardSearchResults(raw, 0, repliesIn(locale)))
       return { ok: false, handled: true }
     }
-    const lines = results.map(c => `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}** ${c.categoryEmoji ?? ''} _${escapeMarkdown(c.subcategoryName ?? '')}_`)
+    const lines = results.map(c => `${cardLabel(c)} ${c.categoryEmoji ?? ''} _${escapeMarkdown(c.subcategoryName ?? '')}_`)
     return { ok: false, message: ambiguousResultsMessage(lines, locale) }
   }
 
@@ -252,7 +248,7 @@ async function parseDiscotecaEntry(raw: string, entryType?: 'album' | 'single', 
   const results = await DiscotecaDB.searchEntriesByName(raw, 100, entryType)
   if (results.length === 0) return { ok: false, message: notFound.name }
   if (results.length > 1) {
-    const lines = results.map(e => `${e.type === 'album' ? '💽' : '🎵'} \`${e.id}\`. **${escapeMarkdown(e.name)}** — ${escapeMarkdown(e.artistName)}`)
+    const lines = results.map(e => `${entryLabel(e)} _${escapeMarkdown(e.artistName)}_`)
     return { ok: false, message: ambiguousResultsMessage(lines, locale) }
   }
 

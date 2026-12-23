@@ -13,7 +13,7 @@ import { entryFilterConditions, ENTRY_FILTERS } from '../../services/discoteca/e
 import { fill } from '@girae/i18n'
 import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
 import { ambiguousResultsMessage } from '../../services/commandArguments'
-import { entryLabel, TYPE_EMOJI } from '../../services/items'
+import { entryLabel, TYPE_EMOJI } from '../../services/labels'
 import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 20

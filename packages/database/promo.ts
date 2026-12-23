@@ -45,11 +45,6 @@ export class PromoDB {
     return Number(rows[0]?.count ?? 0);
   })
 
-  static hasRedeemed = maybeTransaction('hasRedeemed', async (client, userId: number, promoCodeId: number) => {
-    const [row] = await client.select().from(promoCodeRedemptions).where(and(eq(promoCodeRedemptions.userId, userId), eq(promoCodeRedemptions.promoCodeId, promoCodeId))).limit(1);
-    return !!row;
-  })
-
   // expired/already-redeemed/maxed-out are expected outcomes, not bugs - returned, not thrown.
   static consumeCode = maybeTransaction('consumeCode', async (client, codeStr: string, userId: number) => {
     // the row lock makes redemptions of one code take turns, so the checks below can't both pass for the last use
