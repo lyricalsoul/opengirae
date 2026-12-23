@@ -2,12 +2,15 @@ import { REFUND_WINDOW_MS } from "./constants";
 import { isUniqueViolation } from "./errors";
 import { maybeTransaction } from "./decorators";
 import { storeItems, boughtItems, type storeItemTypes } from "./schemas/vanities";
-import { users, userProfiles } from "./schemas/users";
+import { userProfiles } from "./schemas/users";
 import { EconomyDB } from "./economy";
 import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 
 type StoreItemType = (typeof storeItemTypes.enumValues)[number]
 
+
+const onSale = (type: StoreItemType, query?: string) =>
+  and(eq(storeItems.type, type), eq(storeItems.isAvailable, true), query ? ilike(storeItems.title, `%${query}%`) : undefined);
 
 export class VanitiesDB {
   static listAllStoreItems = maybeTransaction('listAllStoreItems', async (client) => {
@@ -43,9 +46,7 @@ export class VanitiesDB {
     client, type: StoreItemType, opts: { query?: string; limit?: number; offset?: number } = {},
   ) => {
     const { query, limit = 20, offset = 0 } = opts;
-    const where = query
-      ? and(eq(storeItems.type, type), eq(storeItems.isAvailable, true), ilike(storeItems.title, `%${query}%`))
-      : and(eq(storeItems.type, type), eq(storeItems.isAvailable, true));
+    const where = onSale(type, query);
 
     const [rows, totalResult] = await Promise.all([
       client
@@ -72,9 +73,7 @@ export class VanitiesDB {
     client, type: StoreItemType, opts: { query?: string; limit?: number; offset?: number } = {},
   ) => {
     const { query, limit = 20, offset = 0 } = opts;
-    const where = query
-      ? and(eq(storeItems.type, type), eq(storeItems.isAvailable, true), ilike(storeItems.title, `%${query}%`))
-      : and(eq(storeItems.type, type), eq(storeItems.isAvailable, true));
+    const where = onSale(type, query);
 
     const [rows, totalResult] = await Promise.all([
       client
@@ -98,9 +97,7 @@ export class VanitiesDB {
     client, type: StoreItemType, opts: { query?: string; limit?: number; offset?: number } = {},
   ) => {
     const { query, limit = 20, offset = 0 } = opts;
-    const where = query
-      ? and(eq(storeItems.type, type), eq(storeItems.isAvailable, true), ilike(storeItems.title, `%${query}%`))
-      : and(eq(storeItems.type, type), eq(storeItems.isAvailable, true));
+    const where = onSale(type, query);
 
     const rows = await client
       .select({

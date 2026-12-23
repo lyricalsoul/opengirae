@@ -6,7 +6,6 @@ import {
   text,
   timestamp,
   boolean,
-  doublePrecision,
   primaryKey,
   index,
   pgEnum,

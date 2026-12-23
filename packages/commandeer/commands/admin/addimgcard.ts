@@ -1,12 +1,10 @@
 import { Command, CommandArgument, CommandArgumentType } from '@girae/common/commands'
 import { CardsDB } from '@girae/database/cards'
-import { UsersDB } from '@girae/database/users'
-import { AuditDB } from '@girae/database/audit'
-import { reply } from '@girae/common/dbos/messaging'
 import { uploadCardImage, isAnimatedCardMedia } from '../../services/cards/cardImage'
 import { uploadFromUrl } from '@girae/common/utilities/storage'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { updateImage } from '../../services/staffImage'
 
 export default class AddImageCardCommand extends Command {
   static override info = {
@@ -19,26 +17,11 @@ export default class AddImageCardCommand extends Command {
 
   @CommandArgument([{ name: 'card', type: CommandArgumentType.CARD }])
   static override async execute(ctx: IncomingCommand, args: { card: NonNullable<Awaited<ReturnType<typeof CardsDB.getCardWithDetails>>> }) {
-    const card = args.card
-    const photoUrl = ctx.message.photoUrl ?? ctx.message.replyTo?.photoUrl
-    const isAnimated = isAnimatedCardMedia(ctx)
-
-    if (!photoUrl) {
-      await reply(ctx, 'Não encontrei nenhuma foto na mensagem ou na resposta.')
-      return
-    }
-
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
-    if (!user) return
-
-    const cdnUrl = isAnimated ? await uploadFromUrl(photoUrl, 'cards') : await uploadCardImage(photoUrl)
-    await CardsDB.updateCard(card.id, { imageUrl: cdnUrl })
-
-    await AuditDB.log(user.id, 'card.imageUpdate', { cardId: card.id, name: card.name })
-
-    await reply(ctx, {
-      content: `🃏 Imagem do card **${escapeMarkdown(card.name)}** atualizada.`,
-      photoUrl: cdnUrl,
+    await updateImage(ctx, {
+      upload: photoUrl => isAnimatedCardMedia(ctx) ? uploadFromUrl(photoUrl, 'cards') : uploadCardImage(photoUrl),
+      save: imageUrl => CardsDB.updateCard(args.card.id, { imageUrl }),
+      audit: ['card.imageUpdate', { cardId: args.card.id, name: args.card.name }],
+      done: `🃏 Imagem do card **${escapeMarkdown(args.card.name)}** atualizada.`,
     })
   }
 }

@@ -1,5 +1,4 @@
 import { error } from "@girae/common/logger"
-import { reply } from "@girae/common/dbos/messaging"
 import { getUserByPlatformAccountCached } from "@girae/common/cache/users"
 import type { IncomingCommand } from "@girae/common/commands/types"
 

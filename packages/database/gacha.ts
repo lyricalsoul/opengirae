@@ -40,6 +40,13 @@ export interface CardCountCrossing {
 
 const RARITY_RANK_SQL = sql<number>`(SELECT COUNT(*)::int FROM rarities AS r2 WHERE r2.weight > ${rarities.weight})`;
 
+// rounding can leave the sum a hair under the total, and then it's the last one
+function pickWeighted(weights: number[], totalWeight: number): number {
+  let left = Math.random() * totalWeight;
+  const index = weights.findIndex(weight => (left -= weight) <= 0);
+  return index === -1 ? weights.length - 1 : index;
+}
+
 export class GachaLogic {
   static selectSubcategories(
     subs: SubcategoryForDraw[],
@@ -60,24 +67,7 @@ export class GachaLogic {
         return weight;
       });
 
-      const r = Math.random() * totalWeight;
-      let cumulativeSum = 0;
-      let selectedIndex = -1;
-
-      for (let i = 0; i < pool.length; i++) {
-        cumulativeSum += weights[i]!;
-        if (cumulativeSum >= r) {
-          selectedIndex = i;
-          break;
-        }
-      }
-
-      if (selectedIndex === -1) {
-        selectedIndex = pool.length - 1;
-      }
-
-      selected.push(pool[selectedIndex]!);
-      pool.splice(selectedIndex, 1);
+      selected.push(...pool.splice(pickWeighted(weights, totalWeight), 1));
     }
 
     return selected;
@@ -100,23 +90,7 @@ export class GachaLogic {
 
     if (totalWeight <= 0) return undefined;
 
-    const r = Math.random() * totalWeight;
-    let cumulativeSum = 0;
-    let selectedIndex = -1;
-
-    for (let i = 0; i < pool.length; i++) {
-      cumulativeSum += weights[i]!;
-      if (cumulativeSum >= r) {
-        selectedIndex = i;
-        break;
-      }
-    }
-
-    if (selectedIndex === -1) {
-      selectedIndex = pool.length - 1;
-    }
-
-    return pool[selectedIndex]!;
+    return pool[pickWeighted(weights, totalWeight)]!;
   }
 
   static getSubcategoriesForDraw = maybeTransaction('getSubcategoriesForDraw', async (client, categoryId: number): Promise<SubcategoryForDraw[]> => {

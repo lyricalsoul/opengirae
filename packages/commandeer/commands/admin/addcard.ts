@@ -13,11 +13,28 @@ import { runCardWizard, finalizeCard } from '../../services/cards/cardWizard'
 import { getAddcardSession, setAddcardSession } from '../../services/cards/addcardSession'
 import type { IncomingCommand } from '@girae/common/commands/types'
 
+async function createAnyway(ctx: IncomingCommand, name: string, subcategoryName: string, duplicateId: number): Promise<boolean> {
+  await reply(ctx, {
+    content: `⚠️ Já existe um card chamado **${escapeMarkdown(name)}** em **${escapeMarkdown(subcategoryName)}** (\`${duplicateId}\`).`,
+    eventName: 'addcard:confirmDuplicate',
+    restricted: 'none',
+    options: [
+      { title: '✅ Criar mesmo assim', data: true },
+      { title: '❌ Cancelar', data: false },
+    ],
+  })
+
+  const selection = await recvPrompt<{ value: boolean, messageId?: string }>('addcard:confirmDuplicate')
+  if (selection?.messageId) await deleteMsg(ctx, selection.messageId)
+  if (!selection?.value) await reply(ctx, 'Upload cancelado.')
+  return !!selection?.value
+}
+
 export default class AddCardCommand extends Command {
   static override info = {
     guards: ['isAdmin'],
     name: 'addcard',
-    description: 'Adiciona uma nova carta a partir de uma mensagem respondida (staff)',
+    description: 'Adiciona um novo card a partir de uma mensagem respondida (staff)',
     usage: '/addcard <descrição>',
     useWorkflow: true
   }
@@ -96,22 +113,7 @@ export default class AddCardCommand extends Command {
       if (existingSubcategory) {
         const duplicate = await CardsDB.getCardByNameAndSubcategory(parsed.name, existingSubcategory.id)
         if (duplicate) {
-          await reply(ctx, {
-            content: `⚠️ Já existe um card chamado **${escapeMarkdown(parsed.name)}** em **${escapeMarkdown(existingSubcategory.name)}** (\`${duplicate.id}\`).`,
-            eventName: 'addcard:confirmDuplicate',
-            restricted: 'none',
-            options: [
-              { title: '✅ Criar mesmo assim', data: true },
-              { title: '❌ Cancelar', data: false },
-            ],
-          })
-
-          const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>('addcard:confirmDuplicate')
-          if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
-          if (!confirmSelection?.value) {
-            await reply(ctx, 'Upload cancelado.')
-            return
-          }
+          if (!await createAnyway(ctx, parsed.name, existingSubcategory.name, duplicate.id)) return
         }
       }
 
@@ -162,22 +164,7 @@ export default class AddCardCommand extends Command {
 
       const duplicate = await CardsDB.getCardByNameAndSubcategory(name, session.subcategoryId)
       if (duplicate) {
-        await reply(ctx, {
-          content: `⚠️ Já existe um card chamado **${escapeMarkdown(name)}** em **${escapeMarkdown(session.subcategoryName)}** (\`${duplicate.id}\`).`,
-          eventName: 'addcard:confirmDuplicate',
-          restricted: 'none',
-          options: [
-            { title: '✅ Criar mesmo assim', data: true },
-            { title: '❌ Cancelar', data: false },
-          ],
-        })
-
-        const confirmSelection = await recvPrompt<{ value: boolean, messageId?: string }>('addcard:confirmDuplicate')
-        if (confirmSelection?.messageId) await deleteMsg(ctx, confirmSelection.messageId)
-        if (!confirmSelection?.value) {
-          await reply(ctx, 'Upload cancelado.')
-          return
-        }
+        if (!await createAnyway(ctx, name, session.subcategoryName, duplicate.id)) return
       }
 
       const rarity = await inferRarityOnly(name, session.subcategoryName, rarities.map(r => r.name)) ?? rarities[0]!.name

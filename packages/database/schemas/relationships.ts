@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { userCards, cards, categories, subcategories, rarities, cardSubcategories } from "./cards";
+import { userCards, cards, rarities, cardSubcategories } from "./cards";
 import { users, userProfiles } from "./users";
 
 export const userRelations = relations(users, ({ many, one }) => ({

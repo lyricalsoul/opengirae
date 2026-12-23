@@ -111,21 +111,25 @@ async function sendMedia(response: PendingResponse, type: keyof typeof SEND_METH
 const MAX_CAPTION_LENGTH = 1024
 const visibleLength = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&#?\w+;/g, '_').length
 
+async function sendText(response: PendingResponse, text = '', options: { disableNotification?: boolean } = {}): Promise<SendResult> {
+  const msg = await tg.sendMessage({
+    chatId: response.chatId,
+    messageThreadId: response.threadId,
+    text,
+    parseMode: 'HTML',
+    ...options,
+    ...buildReplyParameters(response.replyToMessageId, false),
+    ...buildReplyMarkup(response.buttons)
+  })
+  return { messageId: msg.id }
+}
+
 export async function sendTelegramAnswer(response: PendingResponse): Promise<SendResult | undefined> {
   const formattedContent = await processMarkdown(response.content);
 
   switch (response.method) {
     case 'sendMessage': {
-      const msg = await tg.sendMessage({
-        chatId: response.chatId,
-        messageThreadId: response.threadId,
-        text: formattedContent ?? '',
-        parseMode: 'HTML',
-        disableNotification: true,
-        ...buildReplyParameters(response.replyToMessageId, false),
-        ...buildReplyMarkup(response.buttons)
-      })
-      return { messageId: msg.id }
+      return sendText(response, formattedContent, { disableNotification: true })
     }
     case 'editMessageMedia': {
       const photoUrl = response.photoUrl
@@ -179,27 +183,12 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
       const photoUrl = response.photoUrl!
       if (!isValidHttpUrl(photoUrl)) {
         warn('answerer', `sendPhoto received invalid URL, falling back to sendMessage: ${photoUrl}`)
-        const msg = await tg.sendMessage({
-          chatId: response.chatId,
-          messageThreadId: response.threadId,
-          text: formattedContent ?? '',
-          parseMode: 'HTML',
-          ...buildReplyParameters(response.replyToMessageId, false),
-          ...buildReplyMarkup(response.buttons)
-        })
-        return { messageId: msg.id }
+        return sendText(response, formattedContent)
       }
       if (visibleLength(formattedContent ?? '') > MAX_CAPTION_LENGTH) {
         // over the caption cap telegram rejects the whole send, so the photo goes bare and the text follows as its own message (which keeps the buttons)
         await sendMedia({ ...response, buttons: undefined }, 'photo')
-        const textMsg = await tg.sendMessage({
-          chatId: response.chatId,
-          messageThreadId: response.threadId,
-          text: formattedContent!,
-          parseMode: 'HTML',
-          ...buildReplyMarkup(response.buttons)
-        })
-        return { messageId: textMsg.id }
+        return sendText({ ...response, replyToMessageId: undefined }, formattedContent)
       }
       return sendMedia(response, 'photo', formattedContent)
     }
@@ -207,15 +196,7 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
       const animationUrl = response.photoUrl!
       if (!isValidHttpUrl(animationUrl)) {
         warn('answerer', `sendAnimation received invalid URL, falling back to sendMessage: ${animationUrl}`)
-        const msg = await tg.sendMessage({
-          chatId: response.chatId,
-          messageThreadId: response.threadId,
-          text: formattedContent ?? '',
-          parseMode: 'HTML',
-          ...buildReplyParameters(response.replyToMessageId, false),
-          ...buildReplyMarkup(response.buttons)
-        })
-        return { messageId: msg.id }
+        return sendText(response, formattedContent)
       }
       try {
         return await sendMedia(response, 'animation', formattedContent)
@@ -230,15 +211,7 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
       const videoUrl = response.photoUrl!
       if (!isValidHttpUrl(videoUrl)) {
         warn('answerer', `sendVideo received invalid URL, falling back to sendMessage: ${videoUrl}`)
-        const msg = await tg.sendMessage({
-          chatId: response.chatId,
-          messageThreadId: response.threadId,
-          text: formattedContent ?? '',
-          parseMode: 'HTML',
-          ...buildReplyParameters(response.replyToMessageId, false),
-          ...buildReplyMarkup(response.buttons)
-        })
-        return { messageId: msg.id }
+        return sendText(response, formattedContent)
       }
       return sendMedia(response, 'video', formattedContent)
     }
@@ -267,15 +240,7 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
       const audioUrl = response.audioUrl!
       if (!isValidHttpUrl(audioUrl) && !audioUrl.startsWith('file://')) {
         warn('answerer', `sendAudio received invalid reference, falling back to sendMessage: ${audioUrl}`)
-        const msg = await tg.sendMessage({
-          chatId: response.chatId,
-          messageThreadId: response.threadId,
-          text: formattedContent ?? '',
-          parseMode: 'HTML',
-          ...buildReplyParameters(response.replyToMessageId, false),
-          ...buildReplyMarkup(response.buttons)
-        })
-        return { messageId: msg.id }
+        return sendText(response, formattedContent)
       }
 
       // a URL-based `audio` drops performer/title/cover - only a real upload keeps them
@@ -287,15 +252,7 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
         const file = Bun.file(resolveFilePath(ref))
         if (!(await file.exists()) || file.size === 0) {
           warn('answerer', `sendAudio: scratch file missing or empty at ${resolveFilePath(ref)} (SCRATCH_DIR not shared with the writer, or cleaned up already?), falling back to sendMessage`)
-          const msg = await tg.sendMessage({
-            chatId: response.chatId,
-            messageThreadId: response.threadId,
-            text: formattedContent ?? '',
-            parseMode: 'HTML',
-            ...buildReplyParameters(response.replyToMessageId, false),
-            ...buildReplyMarkup(response.buttons)
-          })
-          return { messageId: msg.id }
+          return sendText(response, formattedContent)
         }
         audioBuffer = Buffer.from(await file.arrayBuffer())
       } else {
