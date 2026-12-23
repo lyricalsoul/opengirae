@@ -8,18 +8,6 @@ const storeItemType = z.enum(['background', 'sticker', 'profile']);
 export const itemsRouter = t.router({
 	list: adminProcedure.query(() => VanitiesDB.listAllStoreItems()),
 
-	create: adminProcedure
-		.input(
-			z.object({
-				title: z.string(),
-				description: z.string(),
-				type: storeItemType,
-				price: z.number(),
-				itemURL: z.string()
-			})
-		)
-		.mutation(({ input }) => VanitiesDB.createStoreItem(input)),
-
 	update: adminProcedure
 		.input(
 			z.object({
@@ -27,7 +15,7 @@ export const itemsRouter = t.router({
 				title: z.string().optional(),
 				description: z.string().optional(),
 				type: storeItemType.optional(),
-				price: z.number().optional(),
+				price: z.number().int().nonnegative().optional(),
 				itemURL: z.string().optional(),
 				isAvailable: z.boolean().optional(),
 				isSearchable: z.boolean().optional()

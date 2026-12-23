@@ -93,4 +93,9 @@ describe("favorite album and song on the mini app", () => {
 	test("lists owned entries of one type", async () => {
 		expect((await caller.myDiscoteca({ type: "album" })).rows.map((r) => r.id)).toEqual([album]);
 	});
+
+	test("refuses to equip an item the user doesn't own", async () => {
+		const itemId = (await fx.storeItem({ title: `Test Not Owned ${Date.now()}`, type: "background", price: 0 })).id;
+		await expect(caller.save({ backgroundId: itemId })).rejects.toThrow("not_owned");
+	});
 });

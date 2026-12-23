@@ -24,7 +24,7 @@ export const router = t.router({
 	cards: cardsRouter,
 	rarities: raritiesRouter,
 	auctions: auctionsRouter,
-    promoCodes: promoCodesRouter,
+	promoCodes: promoCodesRouter,
 	economy: economyRouter,
 	settings: settingsRouter,
 	telegram: t.router({

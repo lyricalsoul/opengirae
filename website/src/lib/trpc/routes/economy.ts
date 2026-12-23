@@ -1,5 +1,6 @@
 import { t } from '$lib/trpc/t';
 import { z } from 'zod';
+import { TRPCError } from '@trpc/server';
 import { adminProcedure } from '$lib/trpc/middleware/auth';
 import { EconomyDB } from '@girae/database/economy';
 import { AllocationId } from '@girae/database/schemas/economy';
@@ -48,7 +49,7 @@ export const economyRouter = t.router({
 		.input(z.object({ allocationId: z.nativeEnum(AllocationId), name: z.string().min(1), percentage: z.number().min(0).max(100) }))
 		.mutation(async ({ input }) => {
 			const result = await EconomyDB.setAllocationConfig(input.allocationId, { name: input.name, percentage: input.percentage });
-			if (!result.ok) throw new Error('A soma das porcentagens não pode passar de 100%.');
+			if (!result.ok) throw new TRPCError({ code: 'BAD_REQUEST', message: 'A soma das porcentagens não pode passar de 100%.' });
 			return EconomyDB.listAllocations();
 		}),
 

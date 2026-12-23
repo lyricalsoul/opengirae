@@ -16,9 +16,9 @@ export const categoriesRouter = t.router({
 				id: z.number(),
 				name: z.string().optional(),
 				emoji: z.string().optional(),
-				subcategoriesOnDraw: z.number().optional(),
+				subcategoriesOnDraw: z.number().int().positive().optional(),
 				isHidden: z.boolean().optional(),
-				drawImageUrl: z.string().optional()
+				drawImageUrl: z.string().nullable().optional()
 			})
 		)
 		.mutation(({ input: { id, ...data } }) => CardsDB.updateCategory(id, data)),
@@ -64,9 +64,9 @@ export const categoriesRouter = t.router({
 				categoryId: z.number().optional(),
 				tags: z.array(z.string()).optional(),
 				isSecondary: z.boolean().optional(),
-				imageUrl: z.string().optional(),
-				emoji: z.string().optional(),
-				rarityModifier: z.number().optional()
+				imageUrl: z.string().nullable().optional(),
+				emoji: z.string().nullable().optional(),
+				rarityModifier: z.number().int().nonnegative().optional()
 			})
 		)
 		.mutation(({ input: { id, ...data } }) => CardsDB.updateSubcategory(id, data)),

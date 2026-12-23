@@ -106,8 +106,10 @@ export const telegramInventoryRouter = t.router({
 		.input(z.object({ backgroundId: z.number().int().positive().optional(), stickerId: z.number().int().positive().optional() }))
 		.mutation(async ({ ctx, input }) => {
 			const user = await requireUser(ctx.tgUser.id.toString());
-			if (input.backgroundId) await VanitiesDB.equipItem(user.id, 'background', input.backgroundId);
-			if (input.stickerId) await VanitiesDB.equipItem(user.id, 'sticker', input.stickerId);
+			for (const [type, id] of [['background', input.backgroundId], ['sticker', input.stickerId]] as const) {
+				const result = id && await VanitiesDB.equipItem(user.id, type, id);
+				if (result && !result.ok) throw new TRPCError({ code: 'BAD_REQUEST', message: result.reason });
+			}
 			return { ok: true };
 		}),
 

@@ -1,10 +1,41 @@
+import { randomInt } from "node:crypto";
 import { promoCodes, promoCodeRedemptions } from "./schemas/promo";
 import { users } from "./schemas/users";
 import { maybeTransaction } from "./decorators";
 import { eq, and, sql } from "drizzle-orm";
 import { EconomyDB } from "./economy";
 
+const CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
 export class PromoDB {
+  static listPromoCodes = maybeTransaction('listPromoCodes', async (client) => {
+    return await client
+      .select({
+        id: promoCodes.id,
+        code: promoCodes.code,
+        rewards: promoCodes.rewards,
+        expiresAt: promoCodes.expiresAt,
+        createdAt: promoCodes.createdAt,
+        maxUses: promoCodes.maxUses,
+        redemptions: sql<number>`CAST(COUNT(${promoCodeRedemptions.id}) AS INTEGER)`,
+      })
+      .from(promoCodes)
+      .leftJoin(promoCodeRedemptions, eq(promoCodes.id, promoCodeRedemptions.promoCodeId))
+      .groupBy(promoCodes.id)
+      .orderBy(promoCodes.id);
+  })
+
+  static createPromoCode = maybeTransaction('createPromoCode', async (client, data: Pick<typeof promoCodes.$inferInsert, 'rewards' | 'expiresAt' | 'maxUses'>) => {
+    const code = Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('');
+    const [row] = await client.insert(promoCodes).values({ ...data, code }).returning();
+    return row!;
+  })
+
+  static deletePromoCode = maybeTransaction('deletePromoCode', async (client, id: number) => {
+    await client.delete(promoCodeRedemptions).where(eq(promoCodeRedemptions.promoCodeId, id));
+    await client.delete(promoCodes).where(eq(promoCodes.id, id));
+  })
+
   static getPromoCode = maybeTransaction('getPromoCode', async (client, code: string) => {
     return await client.select().from(promoCodes).where(eq(promoCodes.code, code.toUpperCase())).limit(1).then(rows => rows[0]);
   })

@@ -41,7 +41,7 @@ export const cardsRouter = t.router({
 				name: z.string().optional(),
 				imageUrl: z.string().optional(),
 				rarityId: z.number().optional(),
-				rarityModifier: z.number().optional()
+				rarityModifier: z.number().int().nonnegative().optional()
 			})
 		)
 		.mutation(({ input: { id, ...data } }) => CardsDB.updateCard(id, data)),

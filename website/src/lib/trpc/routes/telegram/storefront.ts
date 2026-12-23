@@ -38,14 +38,6 @@ export const telegramStorefrontRouter = t.router({
 		return { cards: cardsOut, resetsAt };
 	}),
 
-	card: telegramProcedure
-		.input(z.object({ cardId: z.number().int().positive() }))
-		.query(async ({ ctx, input }) => {
-			const user = await requireUser(ctx.tgUser.id.toString());
-			const { cardsOut } = await buildOfferedCards(user.id);
-			return cardsOut.find(c => c.id === input.cardId) ?? null;
-		}),
-
 	buy: telegramProcedure
 		.input(z.object({ cardId: z.number().int().positive() }))
 		.mutation(async ({ ctx, input }) => {

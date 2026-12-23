@@ -12,8 +12,8 @@ export const raritiesRouter = t.router({
 				id: z.number(),
 				name: z.string().optional(),
 				emoji: z.string().optional(),
-				weight: z.number().optional(),
-				cativeiroThreshold: z.number().optional()
+				weight: z.number().int().nonnegative().optional(),
+				cativeiroThreshold: z.number().int().nonnegative().optional()
 			})
 		)
 		.mutation(({ input: { id, ...data } }) => CardsDB.updateRarity(id, data))
