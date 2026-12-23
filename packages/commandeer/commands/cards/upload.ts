@@ -62,7 +62,7 @@ export default class UploadCommand extends Command {
 
     // TODO: once the new file system is in place, MAX_UPLOAD should go to 50MB and the string above needs to change
     if ((source?.fileSizeBytes ?? 0) > MAX_UPLOAD_BYTES) {
-      await reply(ctx, '😔 Essa mídia passa de 20 MB e eu não posso aceitar ela... Tenta comprimir ou enviar uma versão mais leve?')
+      await reply(ctx, '😔 Essa mídia passa de 20 MB e eu não posso aceitar ela... Tente comprimir ou enviar uma versão mais leve?')
       return
     }
 
@@ -144,7 +144,7 @@ export default class UploadCommand extends Command {
     await postDecisionMessage(submission, card, 'rejeitou', 'REJEIÇÃO', reviewer.displayName, clickerUserId, platform)
 
     const dm = buildCtx(submission.submitterPlatform as 'telegram' | 'discord', submission.submitterPlatformId, submission.submitterName, submission.submitterPlatformId)
-    await reply(dm, `😔 Hmm, sua submissão para o card ${card?.rarityEmoji ?? ''} \`${submission.cardId}\`. **${escapeMarkdown(card?.name ?? '?')}** não seguiu o formato aceito para ser personalizado.\n\nDá uma olhadinha nas dimensões pedidas em /upload e tenta de novo!`)
+    await reply(dm, `😔 Hmm, sua submissão para o card ${card?.rarityEmoji ?? ''} \`${submission.cardId}\`. **${escapeMarkdown(card?.name ?? '?')}** não seguiu o formato aceito para ser personalizado.\n\nDê uma olhadinha nas dimensões pedidas em /upload e tente de novo!`)
 
     return '❌ Rejeitado.'
   }

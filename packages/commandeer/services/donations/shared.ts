@@ -47,5 +47,5 @@ export async function confirmByAuthor(ctx: IncomingCommand, eventName: string, c
 // an unexpected failure mid-transfer: the db error text can carry SQL and parameters, so it is logged and the chat gets a generic line.
 export async function reportTransferFailure(ctx: IncomingCommand, scope: string, kind: 'doação' | 'troca', e: unknown) {
   error(scope, `${kind} failed unexpectedly: ${e instanceof Error ? e.message : String(e)}`)
-  await reply(ctx, `Não foi possível completar a ${kind}, algo deu errado do nosso lado. Nada foi movido, tenta de novo daqui a pouco. 😔`)
+  await reply(ctx, `Não foi possível completar a ${kind}, algo deu errado do nosso lado. Nada foi movido, tente de novo daqui a pouco. 😔`)
 }

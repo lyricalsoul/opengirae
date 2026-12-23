@@ -324,7 +324,7 @@ function parseEmoji(raw: string): ParseOutcome {
   const wireMatch = trimmed.match(CUSTOM_EMOJI_WIRE_TAG_REGEX)
   if (wireMatch) return { ok: true, value: `<tg-emoji emoji-id="${wireMatch[1]}">${wireMatch[2]}</tg-emoji>` }
   if (isEmojiOnly(trimmed)) return { ok: true, value: trimmed }
-  return { ok: false, message: '🤔 Manda um emoji de verdade, por favor.' }
+  return { ok: false, message: '🤔 Mande um emoji de verdade, por favor.' }
 }
 
 function parseBoolean(raw: string): ParseOutcome {

@@ -38,7 +38,7 @@ export default class LinkCommand extends Command {
   @DBOS.workflow()
   static override async execute(ctx: IncomingCommand, args: { code?: string }) {
     if (!isPrivateLinkChat(ctx)) {
-      await reply(ctx, '🔒 Por segurança, o `/link` só funciona no privado com a bot. Me chama no privado e tenta de novo.')
+      await reply(ctx, '🔒 Por segurança, o `/link` só funciona no privado com a bot. Me chame no privado e tente de novo.')
       return
     }
 

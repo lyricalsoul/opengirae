@@ -513,6 +513,8 @@ instead of trusting a diff by eye.
 Every reply string in this codebase follows the same voice — match it
 exactly, don't default to a generic/corporate tone:
 
+- **Commands to the player take the "você" form**: `Tente de novo`, `Confira`, `Verifique`, `Me chame`, never
+  `Tenta`, `Confere`, `Verifica`, `Me chama`. This goes for the Mini App and the website too.
 - **Portuguese first, informal "você."** Casual contractions are fine
   (`"Vish..."`, `"Chega de..."`). English aliases exist alongside Portuguese
   ones, but reply text itself is Portuguese (only descriptions and usages are translated so far).

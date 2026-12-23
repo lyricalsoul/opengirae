@@ -62,9 +62,9 @@ ${pageInfo}${EMOJI.browse} Para adicionar um card, use \`/leilao wish id ou nome
 
 // mirrors AuctionsDB.createAuction's reason union.
 const CREATE_FAILURE_MESSAGES: Record<string, string> = {
-  auctions_disabled: `${EMOJI.auction} Os leilões estão temporariamente desativados. Tenta mais tarde.`,
-  daily_limit: `${EMOJI.auction} Você já criou o **máximo de 3** leilões hoje. Tenta amanhã!`,
-  rarity_not_configured: '😅 Essa raridade ainda não está configurada pra leilão. Fala com a staff.',
+  auctions_disabled: `${EMOJI.auction} Os leilões estão temporariamente desativados. Tente mais tarde.`,
+  daily_limit: `${EMOJI.auction} Você já criou o **máximo de 3** leilões hoje. Tente amanhã!`,
+  rarity_not_configured: '😅 Essa raridade ainda não está configurada pra leilão. Fale com a staff.',
   not_owned: '😂 Leiloar o quê? Você não tem esse card marcado como trocável (ou não tem ele).',
   // cooldown is handled dynamically below (needs the actual time remaining), not from this map.
   already_active: `${EMOJI.auction} **OPS!** Este card já está em um leilão ativo.`,
@@ -430,7 +430,7 @@ export default class LeilaoCommand extends Command {
     }
 
     const botUsername = await getBotUsername()
-    await reply(ctx, `${base}\n\n${EMOJI.inAuction} E olha só, esse card já tem **${activeAuctions.length} leilões ativos** agora! Dá uma olhada na [aba de Leilões](https://t.me/${botUsername}/leilao).`)
+    await reply(ctx, `${base}\n\n${EMOJI.inAuction} E olha só, esse card já tem **${activeAuctions.length} leilões ativos** agora! Dê uma olhada na [aba de Leilões](https://t.me/${botUsername}/leilao).`)
   }
 
   private static async confirm(ctx: IncomingCommand, content: string): Promise<boolean> {

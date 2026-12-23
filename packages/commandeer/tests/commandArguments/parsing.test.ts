@@ -513,7 +513,7 @@ describe("parseCommandArguments - EMOJI", () => {
 
   test("rejects plain text that isn't an emoji", async () => {
     const result = await parseCommandArguments(specs, ['not-an-emoji'], fakeCtx([]));
-    expect(result).toEqual({ ok: false, message: '🤔 Manda um emoji de verdade, por favor.' });
+    expect(result).toEqual({ ok: false, message: '🤔 Mande um emoji de verdade, por favor.' });
   });
 
   test("rejects a malformed tag", async () => {
