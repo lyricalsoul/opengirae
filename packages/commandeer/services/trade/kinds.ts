@@ -4,6 +4,7 @@ import { EconomyDB } from '@girae/database/economy'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { emitCardsNew } from '../../loaders/hooks'
+import { resolveCardByIdOrName, resolveDiscotecaEntryByIdOrName } from '../commandArguments'
 import { createTrade } from './negotiation'
 
 export const cardTrade = createTrade({
@@ -29,6 +30,7 @@ export const cardTrade = createTrade({
     cannotAddMore: name => `Você não pode adicionar mais ${name ?? 'carta'}s à troca - você já colocou todos os que tem! 😅`,
     insufficient: who => `Não foi possível completar a troca: **${who}** não tem mais uma das cartas oferecidas.`,
   },
+  resolve: resolveCardByIdOrName,
   getAvailable: async (userId, cardId) => {
     const owned = await CardsDB.getUserCard(userId, cardId)
     return owned?.count ? { count: owned.count } : { refusal: 'Você não tem essa carta...' }
@@ -76,6 +78,7 @@ export const discotecaTrade = createTrade({
     cannotAddMore: name => `Você não pode adicionar mais ${name ?? 'itens'} à troca - você já colocou todos os que tem! 😅`,
     insufficient: who => `Não foi possível completar a troca: **${who}** não tem mais um dos itens oferecidos, ou ele deixou de estar trocável.`,
   },
+  resolve: resolveDiscotecaEntryByIdOrName,
   getAvailable: async (userId, entryId) => {
     const owned = await DiscotecaDB.getUserDiscoteca(userId, entryId)
     if (!owned?.count) return { refusal: 'Você não tem esse item...' }

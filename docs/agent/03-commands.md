@@ -32,8 +32,10 @@ packages/commandeer/commands/<category>/<name>.ts
   ```
   **Add every new public command to a category in `CATEGORIES` (`main/commands.ts`)**: `/help` shows
   only what is listed there, and `tests/help` fails if one is missing. Staff commands are added alone.
-  A command that takes copies of a card (`/doar`, `/del`, `/doardisco`, `/venderdisco`) reads its ids with
-  `parseIdQuantities` (`services/commandArguments.ts`): `23137:15` or a repeated id.
+  A command that takes copies of a card accepts `23137:15` or a repeated id. Read them with
+  `resolveIdQuantities` (`services/commandArguments.ts`), which also handles a single name, or
+  `parseIdQuantities` when names aren't allowed; `splitByOwned` separates what the user has enough of.
+  `/add`, `/remove`, `/adddisco` and `/removedisco` are one function, `services/trade/offerCommand.ts`.
   The website's `/commands` page reads `website/src/lib/commands.json`: after changing a public command's
   name, description, usage, aliases, subcommands or category, run `bun run commands:export` (`tests/help`
   fails when that file is out of date).

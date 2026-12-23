@@ -244,7 +244,7 @@
       },
       {
         "name": "add",
-        "usage": "/add <nome ou ID do card> [ID2 ID3 ...]",
+        "usage": "/add <nome ou ID do card> [ID2 ID3 ...] (ID:2 põe 2 cópias)",
         "description": "Põe cards na troca em andamento",
         "aliases": [
           "adicionar"
@@ -253,7 +253,7 @@
       },
       {
         "name": "remove",
-        "usage": "/remove <nome ou ID do card> [ID2 ID3 ...]",
+        "usage": "/remove <nome ou ID do card> [ID2 ID3 ...] (ID:2 tira 2 cópias)",
         "description": "Tira cards da troca em andamento",
         "aliases": [
           "rem"
@@ -636,7 +636,7 @@
       },
       {
         "name": "adddisco",
-        "usage": "/adddisco <nome ou ID> [ID2 ID3 ...]",
+        "usage": "/adddisco <nome ou ID> [ID2 ID3 ...] (ID:2 põe 2 cópias)",
         "description": "Põe álbuns e singles na troca em andamento",
         "aliases": [
           "adicionardisco"
@@ -645,7 +645,7 @@
       },
       {
         "name": "removedisco",
-        "usage": "/removedisco <nome ou ID> [ID2 ID3 ...]",
+        "usage": "/removedisco <nome ou ID> [ID2 ID3 ...] (ID:2 tira 2 cópias)",
         "description": "Tira álbuns e singles da troca em andamento",
         "aliases": [
           "remdisco"

@@ -10,7 +10,7 @@ describe("/add and /remove support multiple space-separated card IDs", () => {
   const fx = new TestFixtures();
   const proposerPlatformId = "test-addremove-proposer";
   const targetPlatformId = "test-addremove-target";
-  let cardAId: number, cardBId: number, cardCId: number;
+  let cardAId: number, cardBId: number, cardCId: number, cardDId: number;
   let workflowID: string;
 
   function stateKey() {
@@ -45,6 +45,8 @@ describe("/add and /remove support multiple space-separated card IDs", () => {
 
     await fx.ownCard(proposerId, cardAId, 1);
     await fx.ownCard(proposerId, cardBId, 1);
+    cardDId = (await fx.card({ name: `Test AddRemove Card D ${Date.now()}`, subcategoryId })).id;
+    await fx.ownCard(proposerId, cardDId, 5);
   });
 
   afterAll(async () => {
@@ -88,5 +90,26 @@ describe("/add and /remove support multiple space-separated card IDs", () => {
     const raw = await rawClient.get(stateKey());
     const state = JSON.parse(raw!);
     expect(state.offers.proposer[cardAId]).toBe(1);
+  });
+
+  const offer = async () => JSON.parse((await rawClient.get(stateKey()))!).offers.proposer;
+
+  test("id:quantity adds and removes that many copies", async () => {
+    await seedTradeState();
+    await AddCommand.execute(ctx([`${cardDId}:2`, String(cardAId)]));
+    expect(await offer()).toEqual({ [cardDId]: 2, [cardAId]: 1 });
+
+    await RemoveCommand.execute(ctx([`${cardDId}:1`]));
+    expect(await offer()).toEqual({ [cardDId]: 1, [cardAId]: 1 });
+
+    await RemoveCommand.execute(ctx([`${cardDId}:9`]));
+    expect(await offer()).toEqual({ [cardAId]: 1 });
+  });
+
+  test("id:quantity above the trade limit or the copies owned adds nothing", async () => {
+    await seedTradeState();
+    await AddCommand.execute(ctx([`${cardDId}:4`]));
+    await AddCommand.execute(ctx([`${cardAId}:2`]));
+    expect(await offer()).toEqual({});
   });
 });

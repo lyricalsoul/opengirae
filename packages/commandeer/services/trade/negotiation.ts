@@ -10,6 +10,7 @@ import { mention } from '@girae/common/utilities/mention'
 import { error } from '@girae/common/logger'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { getBotUsername } from '../botInfo'
+import type { ParseOutcome } from '../commandArguments'
 import { reportTransferFailure } from '../donations/shared'
 import { sideCtx } from '../syntheticCtx'
 import { acquireWorkflowLock, releaseWorkflowLock, WORKFLOW_LOCK_TTL_SECONDS } from '../workflowLock'
@@ -66,6 +67,7 @@ export interface TradeKind {
     cannotAddMore: (name: string | undefined) => string
     insufficient: (who: string) => string
   }
+  resolve: (raw: string) => Promise<ParseOutcome>
   // how many copies the user can offer, or why they can't offer this item at all
   getAvailable: (userId: number, itemId: number) => Promise<{ count: number } | { refusal: string }>
   getItem: (itemId: number) => Promise<{ name: string; label: string; imageUrl: string | null } | undefined>
@@ -168,43 +170,42 @@ export function createTrade(kind: TradeKind) {
     return { workflowID: lock.workflowID, state, side: telegramId === state.targetTelegramId ? 'target' : 'proposer' }
   }
 
-  async function modifyOffer(telegramId: string, platform: Platform, itemId: number, action: 'add' | 'remove'): Promise<string> {
+  async function modifyOffer(telegramId: string, platform: Platform, itemId: number, action: 'add' | 'remove', count = 1): Promise<{ ok: boolean; message: string }> {
+    const refuse = (message: string) => ({ ok: false, message })
     const active = await getActiveSide(telegramId)
-    if (!active) return text.notTrading
+    if (!active) return refuse(text.notTrading)
     const { workflowID, side } = active
 
-    let done: string
     let refusal: string | undefined | null
     if (action === 'add') {
       const user = await UsersDB.getUserByPlatformAccount(platform, telegramId)
-      if (!user) return 'Erro ao processar.'
+      if (!user) return refuse('Erro ao processar.')
       const available = await kind.getAvailable(user.id, itemId)
-      if ('refusal' in available) return available.refusal
+      if ('refusal' in available) return refuse(available.refusal)
       const item = await kind.getItem(itemId)
 
-      done = text.added
       refusal = await updateState(workflowID, ({ offers }) => {
         const offer = offers[side]
         const alreadyInOffer = offer[itemId] ?? 0
         if (alreadyInOffer >= available.count) return text.cannotAddMore(item?.name)
-        if (Object.values(offer).reduce((a, b) => a + b, 0) >= MAX_ITEMS_PER_SIDE) return text.maxItems
-        offer[itemId] = alreadyInOffer + 1
+        if (Object.values(offer).reduce((a, b) => a + b, 0) + count > MAX_ITEMS_PER_SIDE) return text.maxItems
+        if (alreadyInOffer + count > available.count) return `Você só tem ${available.count}.`
+        offer[itemId] = alreadyInOffer + count
       })
     } else {
-      done = text.removed
       refusal = await updateState(workflowID, ({ offers }) => {
         const offer = offers[side]
         const inOffer = offer[itemId]
         if (!inOffer) return text.notInOffer
-        if (inOffer <= 1) delete offer[itemId]
-        else offer[itemId] = inOffer - 1
+        if (inOffer <= count) delete offer[itemId]
+        else offer[itemId] = inOffer - count
       })
     }
 
-    if (refusal === null) return text.notTrading
-    if (refusal) return refusal
+    if (refusal === null) return refuse(text.notTrading)
+    if (refusal) return refuse(refusal)
     await notify(workflowID, { type: 'stateChanged', clickerUserId: telegramId })
-    return done
+    return { ok: true, message: action === 'add' ? text.added : text.removed }
   }
 
   // `arg` is "add:<id>" or "remove:<id>"
@@ -212,7 +213,7 @@ export function createTrade(kind: TradeKind) {
     const [action, id] = arg.split(':')
     const itemId = parseInt(id ?? '', 10)
     if ((action !== 'add' && action !== 'remove') || isNaN(itemId)) return 'Erro ao processar.'
-    return modifyOffer(telegramId, platform, itemId, action)
+    return (await modifyOffer(telegramId, platform, itemId, action)).message
   }
 
   async function markReady(telegramId: string): Promise<string> {
@@ -503,5 +504,7 @@ export function createTrade(kind: TradeKind) {
     }
   }
 
-  return { lockKey, tryAcquireLock, getActiveSide, modifyOffer, handleItemButton, markReady, openDm, cancel, run }
+  return { kind, lockKey, tryAcquireLock, getActiveSide, modifyOffer, handleItemButton, markReady, openDm, cancel, run }
 }
+
+export type Trade = ReturnType<typeof createTrade>
