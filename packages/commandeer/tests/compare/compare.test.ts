@@ -5,6 +5,7 @@ import { userCards, wishlist } from "@girae/database/schemas/cards";
 import { inArray } from "drizzle-orm";
 import { CardsDB } from "@girae/database/cards";
 import { UsersDB } from "@girae/database/users";
+import { repliesIn } from "@girae/common/replies";
 import { renderPage } from "../../commands/cards/compare";
 
 describe("/compare pages through both sides", () => {
@@ -14,7 +15,7 @@ describe("/compare pages through both sides", () => {
   const iHave: number[] = [];
   let theyHave: number;
 
-  const page = (n: number) => renderPage(String(targetId), n, viewerPlatformId, "telegram");
+  const page = (n: number) => renderPage(String(targetId), n, viewerPlatformId, "telegram", repliesIn("pt"));
 
   beforeAll(async () => {
     viewerId = (await fx.user({ displayName: "Test Compare Viewer", platform: "telegram", platformId: viewerPlatformId })).id;
@@ -27,7 +28,7 @@ describe("/compare pages through both sides", () => {
       ...iHave.map(cardId => ({ userId: viewerId, cardId, count: 1, tradable: true })),
       { userId: targetId, cardId: theyHave, count: 1, tradable: true },
     ]);
-    await CardsDB.addManyToWishlist(targetId, iHave);
+    await CardsDB.addToWishlist(targetId, iHave);
     await CardsDB.addToWishlist(viewerId, theyHave);
 
     fx.onCleanup(async () => {

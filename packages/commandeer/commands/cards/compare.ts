@@ -1,16 +1,19 @@
 import { Command, CommandArgument, CommandArgumentType, Page } from '@girae/common/commands'
-import { reply, pageNavRow } from '@girae/common/dbos/messaging'
+import { reply, replyPage } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import { CardsDB } from '@girae/database/cards'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
-import { EMOJI, cativeiroEmoji } from '../../constants'
+import { cativeiroEmoji } from '../../constants'
+import { fill } from '@girae/i18n'
+import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
+import { cardLabel } from '../../services/items'
 import { commandText } from '../../services/commandText'
 
 type CardRow = { id: number; name: string; rarityName: string; rarityEmoji: string; ownedCount: number }
 
-const cardLine = (c: CardRow) => `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}** \`${c.ownedCount}x\` ${cativeiroEmoji(c.ownedCount)}`
+const cardLine = (c: CardRow) => `${cardLabel(c)} \`${c.ownedCount}x\` ${cativeiroEmoji(c.ownedCount)}`
 
 const PAGE_SIZE = 10
 
@@ -21,7 +24,8 @@ function section(rows: CardRow[], page: number, title: string, empty: string): s
   return slice.length > 0 ? `${title}\n\n${slice.map(cardLine).join('\n')}` : undefined
 }
 
-export async function renderPage(targetIdArg: string, page: number, viewerPlatformId: string, platform: Platform) {
+export async function renderPage(targetIdArg: string, page: number, viewerPlatformId: string, platform: Platform, { t, pageOf }: Replies) {
+  const texts = t.wish.compare
   const viewer = await UsersDB.getUserByPlatformAccount(platform, viewerPlatformId)
   const target = await UsersDB.getUserById(parseInt(targetIdArg, 10))
   if (!viewer || !target) return null
@@ -36,12 +40,10 @@ export async function renderPage(targetIdArg: string, page: number, viewerPlatfo
   const totalPages = Math.max(1, Math.ceil(Math.max(iHave.length, theyHave.length) / PAGE_SIZE))
 
   const content = [
-    '🔍 Comparando listas de desejos',
-    section(iHave, page, `🎁 Você tem \`${iHave.length}\` que ${name} quer:`, `🎁 Você não tem nenhum card trocável que ${name} quer.`),
-    section(theyHave, page, `🎁 ${name} tem \`${theyHave.length}\` que você quer:`, viewable
-      ? `🎁 ${name} não tem nenhum card trocável que você quer.`
-      : `🔒 ${name} ativou o modo privado — não é possível ver o que ele(a) tem que você quer.`),
-    totalPages > 1 ? `${EMOJI.page} Página \`${page + 1}\` de **${totalPages}**` : undefined,
+    texts.title,
+    section(iHave, page, fill(texts.iHave, { count: iHave.length, name }), fill(texts.iHaveNone, { name })),
+    section(theyHave, page, fill(texts.theyHave, { count: theyHave.length, name }), fill(viewable ? texts.theyHaveNone : texts.private, { name })),
+    pageOf(page, totalPages),
   ].filter(Boolean).join('\n\n')
 
   return { content, hasNext: page < totalPages - 1, totalPages }
@@ -56,31 +58,24 @@ export default class CompareCommand extends Command {
 
   @CommandArgument([{ name: 'target', type: CommandArgumentType.USER_MENTION, description: 'Usuário para comparar' }])
   static override async execute(ctx: IncomingCommand, args: { target: string }) {
-    const targetTelegramId = args.target
-
-    if (targetTelegramId === ctx.message.author.id) {
-      await reply(ctx, 'Você não pode comparar sua lista de desejos com você mesmo! 😅')
+    const say = repliesIn(ctx.locale)
+    if (args.target === ctx.message.author.id) {
+      await reply(ctx, say.t.wish.compare.self)
       return
     }
 
-    const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
-    if (!viewer) return
-
-    const target = await UsersDB.getUserByPlatformAccount(ctx.message.platform, targetTelegramId)
+    const target = await UsersDB.getUserByPlatformAccount(ctx.message.platform, args.target)
     if (!target) {
-      await reply(ctx, 'O usuário mencionado nunca usou a bot! Talvez você marcou a pessoa errada?')
+      await reply(ctx, say.t.common.targetNeverUsed)
       return
     }
 
-    const page = await renderPage(String(target.id), 0, ctx.message.author.id, ctx.message.platform)
-    if (!page) return
-
-    const navRow = pageNavRow('compare', String(target.id), 0, page.hasNext, page.totalPages)
-    await reply(ctx, { content: page.content, buttonRows: navRow.length ? [navRow] : undefined })
+    const page = await renderPage(String(target.id), 0, ctx.message.author.id, ctx.message.platform, say)
+    if (page) await replyPage(ctx, 'compare', String(target.id), page)
   }
 
   @Page({ name: 'compare', restricted: true })
   static async comparePage(arg: string, page: number, authorId: string, platform: Platform) {
-    return renderPage(arg, page, authorId, platform)
+    return renderPage(arg, page, authorId, platform, await repliesFor(platform, authorId))
   }
 }

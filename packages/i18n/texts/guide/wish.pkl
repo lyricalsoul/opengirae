@@ -1,4 +1,5 @@
 amends "../../types/Guide.pkl"
+import "../../types/Text.pkl"
 
 title { pt = "Fazer a lista de desejos"; en = "Making a wish list" }
 before {
@@ -16,12 +17,15 @@ chat {
     new { from = "player"; text = "/compare" }
     new {
       from = "bot"
-      text = "🔍 Comparando listas de desejos\n\n🎁 Você tem `1` que Léo quer:\n\n🥇 `6785`. **Cooky** `2x`\n\n🎁 Léo tem `1` que você quer:\n\n🥇 `6784`. **Tata** `1x`"
+      text = new Text.Text {
+        pt = "🔍 Comparando listas de desejos\n\n🎁 Você tem `1` que Léo quer:\n\n🥇 `6785`. **Cooky** `2x`\n\n🎁 Léo tem `1` que você quer:\n\n🥇 `6784`. **Tata** `1x`"
+        en = "🔍 Comparing wish lists\n\n🎁 You have `1` that Léo wants:\n\n🥇 `6785`. **Cooky** `2x`\n\n🎁 Léo has `1` that you want:\n\n🥇 `6784`. **Tata** `1x`"
+      }
     }
   }
   meaning {
     pt = "Aqui vale propor a troca: você tem um Cooky sobrando e Léo tem o Tata."
-    en = "You have a card Léo wants (Cooky, 2 copies) and Léo has one you want (Tata). Time to propose a trade."
+    en = "This is a trade worth proposing: you have a spare Cooky and Léo has the Tata."
   }
 }
 after {

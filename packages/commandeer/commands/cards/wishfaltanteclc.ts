@@ -5,6 +5,9 @@ import { reply } from '@girae/common/dbos/messaging'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { capLines } from '@girae/common/utilities/capLines'
+import { fill } from '@girae/i18n'
+import { repliesIn } from '@girae/common/replies'
+import { cardLabel } from '../../services/items'
 import { commandText } from '../../services/commandText'
 
 export default class WishFaltanteClcCommand extends Command {
@@ -15,28 +18,30 @@ export default class WishFaltanteClcCommand extends Command {
 
   @CommandArgument([{ name: 'subcategory', type: CommandArgumentType.SUBCATEGORY }])
   static override async execute(ctx: IncomingCommand, args: { subcategory: NonNullable<Awaited<ReturnType<typeof CardsDB.getSubcategory>>> }) {
-    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform as 'telegram' | 'discord', ctx.message.author.id)
+    const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
 
+    const { t, pick } = repliesIn(ctx.locale)
+    const texts = t.wish.collection
+    const name = escapeMarkdown(args.subcategory.name)
     const subcategoryCards = await CardsDB.getCardsInSubcategoryForUser(args.subcategory.id, user.id)
     const missing = subcategoryCards.filter(c => c.ownedCount === 0)
     if (missing.length === 0) {
-      await reply(ctx, `Você já tem todos os cards da coleção **${escapeMarkdown(args.subcategory.name)}**. Nada para adicionar à lista de desejos.`)
+      await reply(ctx, fill(texts.complete, { name }))
       return
     }
 
-    const addedIds = await CardsDB.addManyToWishlist(user.id, missing.map(c => c.id))
+    const addedIds = await CardsDB.addToWishlist(user.id, missing.map(c => c.id))
     if (addedIds.length === 0) {
-      await reply(ctx, `Todos os cards que faltam da coleção **${escapeMarkdown(args.subcategory.name)}** já estavam na sua lista de desejos.`)
+      await reply(ctx, fill(texts.allListed, { name }))
       return
     }
 
     const addedIdSet = new Set(addedIds)
-    const list = capLines(missing.filter(c => addedIdSet.has(c.id)).map(c => `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}**`))
-    const skippedNote = addedIds.length < missing.length
-      ? `\n\n_${missing.length - addedIds.length} já estavam na sua lista de desejos._`
-      : ''
+    const list = capLines(missing.filter(c => addedIdSet.has(c.id)).map(cardLabel), undefined, ctx.locale)
+    const skipped = missing.length - addedIds.length
+    const skippedNote = skipped > 0 ? `\n\n${fill(pick(texts.skipped, skipped), { count: skipped })}` : ''
 
-    await reply(ctx, `💝 Adicionei **${addedIds.length}** card(s) que faltam da coleção **${escapeMarkdown(args.subcategory.name)}** à sua lista de desejos:\n\n${list}${skippedNote}`)
+    await reply(ctx, `${fill(pick(texts.missingAdded, addedIds.length), { count: addedIds.length, name })}\n\n${list}${skippedNote}`)
   }
 }

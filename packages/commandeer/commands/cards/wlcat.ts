@@ -5,6 +5,9 @@ import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { capLines } from '@girae/common/utilities/capLines'
+import { fill } from '@girae/i18n'
+import { repliesIn } from '@girae/common/replies'
+import { cardLabel } from '../../services/items'
 import { commandText } from '../../services/commandText'
 
 type Subcategory = NonNullable<Awaited<ReturnType<typeof CardsDB.getSubcategory>>>
@@ -21,23 +24,23 @@ export default class WishlistCategoryCommand extends Command {
     const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!viewer) return
 
+    const texts = repliesIn(ctx.locale).t.wish
+    const name = escapeMarkdown(args.subcategory.name)
     const cardsInSubcategory = await CardsDB.getCardsInSubcategoryForUser(args.subcategory.id, viewer.id)
     if (cardsInSubcategory.length === 0) {
-      await reply(ctx, `**${escapeMarkdown(args.subcategory.name)}** não tem nenhum card.`)
+      await reply(ctx, fill(texts.collection.empty, { name }))
       return
     }
 
-    const addedIds = new Set(await CardsDB.addManyToWishlist(viewer.id, cardsInSubcategory.map(c => c.id)))
-
+    const ids = cardsInSubcategory.map(c => c.id)
+    const addedIds = new Set(await CardsDB.addToWishlist(viewer.id, ids))
     if (addedIds.size === 0) {
-      await CardsDB.removeManyFromWishlist(viewer.id, cardsInSubcategory.map(c => c.id))
-      await reply(ctx, `💔 **${escapeMarkdown(args.subcategory.name)}** foi removido da sua lista de desejos.`)
+      await CardsDB.removeFromWishlist(viewer.id, ids)
+      await reply(ctx, fill(texts.removed, { name }))
       return
     }
 
-    const list = capLines(cardsInSubcategory
-      .filter(c => addedIds.has(c.id))
-      .map(c => `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}**`))
-    await reply(ctx, `💝 **Adicionados à lista de desejos (${escapeMarkdown(args.subcategory.name)}, ${addedIds.size}):**\n${list}`)
+    const list = capLines(cardsInSubcategory.filter(c => addedIds.has(c.id)).map(cardLabel), undefined, ctx.locale)
+    await reply(ctx, `${fill(texts.collection.added, { name, count: addedIds.size })}\n${list}`)
   }
 }

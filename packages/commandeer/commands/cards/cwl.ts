@@ -1,15 +1,16 @@
 import { Command, CommandArgument, CommandArgumentType } from '@girae/common/commands'
 import { DBOS } from '@dbos-inc/dbos-sdk'
-import { reply, recvPrompt } from '@girae/common/dbos/messaging'
+import { reply } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
-import { resolveCardByIdOrName } from '../../services/commandArguments'
+import { fill } from '@girae/i18n'
+import { repliesIn } from '@girae/common/replies'
+import { resolveCardByIdOrName, resolveIdQuantities } from '../../services/commandArguments'
+import { cardItems } from '../../services/items'
+import { confirmByAuthor } from '../../services/prompts'
+import { replyChanges } from '../../services/wishlist'
 import type { IncomingCommand } from '@girae/common/commands/types'
-import { escapeMarkdown } from '@girae/common/utilities/markdown'
-import { commandText } from '../../services/commandText'
-
-const CONFIRM_EVENT = 'cwl:confirm'
-const MAX_CARDS = 50
+import { commandText, replyUsage } from '../../services/commandText'
 
 export default class ClearWishlistCommand extends Command {
   static override info = {
@@ -25,69 +26,33 @@ export default class ClearWishlistCommand extends Command {
     const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!viewer) return
 
+    const { t, pick } = repliesIn(ctx.locale)
+
     if (!args.cardsRaw) {
-      const { total } = await CardsDB.getWishlist(viewer.id, {})
+      const { total } = await CardsDB.getWishlist(viewer.id, { limit: 1 })
       if (total === 0) {
-        await reply(ctx, 'Sua lista de desejos já está vazia.')
+        await reply(ctx, t.wish.clear.empty)
         return
       }
-
-      const messageId = await reply(ctx, {
-        content: `Limpar sua lista de desejos inteira (**${total}** card${total === 1 ? '' : 's'})? Essa ação não pode ser desfeita.`,
-        eventName: CONFIRM_EVENT,
-        restricted: 'author',
-        options: [{ title: '✅ Confirmar', data: true }, { title: '❌ Cancelar', data: false }],
-      })
-
-      const selection = await recvPrompt<{ value: boolean, messageId?: string }>(CONFIRM_EVENT)
-      const confirmedMessageId = selection?.messageId ?? messageId
-
-      if (!selection?.value) {
-        if (confirmedMessageId) await reply(ctx, { content: '❌ Cancelado.', editMessageId: confirmedMessageId })
-        return
-      }
-
+      if (!(await confirmByAuthor(ctx, 'cwl:confirm', { content: fill(pick(t.wish.clear.ask, total), { count: total }), danger: true }))) return
       await CardsDB.clearWishlist(viewer.id)
-      await reply(ctx, { content: `💔 Sua lista de desejos foi limpa (**${total}** card${total === 1 ? '' : 's'} removidos).`, editMessageId: confirmedMessageId })
+      await reply(ctx, t.wish.clear.done)
       return
     }
 
-    const tokens = args.cardsRaw.split(/\s+/).filter(Boolean)
-
-    if (tokens.length === 1 || !tokens.every(t => /^\d+$/.test(t))) {
-      const outcome = await resolveCardByIdOrName(args.cardsRaw)
-      if (!outcome.ok) {
-        await reply(ctx, outcome.message ?? `Uso: \`${ClearWishlistCommand.info.usage}\``)
-        return
-      }
-      const card = outcome.value as { id: number; name: string }
-      await CardsDB.removeFromWishlist(viewer.id, card.id)
-      await reply(ctx, `💔 **${escapeMarkdown(card.name)}** removido da sua lista de desejos.`)
+    const picked = await resolveIdQuantities(args.cardsRaw, resolveCardByIdOrName, ctx.locale)
+    if (!picked.ok) {
+      if (picked.message) await reply(ctx, picked.message)
+      else await replyUsage(ctx, ClearWishlistCommand.info)
       return
     }
-
-    if (tokens.length > MAX_CARDS) {
-      await reply(ctx, `Você só pode remover até ${MAX_CARDS} cards de uma vez.`)
+    const ids = [...picked.quantities.keys()]
+    const removed = await CardsDB.removeFromWishlist(viewer.id, ids)
+    if (removed.length === 0) {
+      await reply(ctx, t.wish.noneListed)
       return
     }
-
-    const requestedIds = [...new Set(tokens.map(t => parseInt(t, 10)))]
-    const removedIds = await CardsDB.removeManyFromWishlist(viewer.id, requestedIds)
-    const notOnListIds = requestedIds.filter(id => !removedIds.includes(id))
-
-    if (removedIds.length === 0) {
-      await reply(ctx, 'Nenhum desses cards estava na sua lista de desejos.')
-      return
-    }
-
-    const cards = await CardsDB.getCardsByIds(removedIds)
-    const cardsById = new Map(cards.map(c => [c.id, c]))
-    const list = removedIds.map(id => {
-      const c = cardsById.get(id)
-      return c ? `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}**` : `\`${id}\``
-    }).join('\n')
-    const notOnListNote = notOnListIds.length > 0 ? `\n\n⚠️ Não estavam na lista: ${notOnListIds.map(id => `\`${id}\``).join(', ')}` : ''
-
-    await reply(ctx, `💔 **Removidos:**\n${list}${notOnListNote}`)
+    const notListed = ids.filter(id => !removed.includes(id)).map(id => `\`${id}\``)
+    await replyChanges(ctx, cardItems, [], removed, notListed.length > 0 ? fill(t.wish.notListed, { ids: notListed.join(', ') }) : '')
   }
 }

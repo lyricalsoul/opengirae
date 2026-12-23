@@ -1,0 +1,111 @@
+// /wish, /wishdisco, /wlcat, /wishfaltanteclc, /cwl and /compare. `cards` and `disco` have the same keys.
+import "../../types/Text.pkl"
+
+cards = new Dynamic {
+  title = new Text.Text { pt = "💝 `{id}`. Lista de desejos de **{name}**"; en = "💝 `{id}`. **{name}**'s wish list" }
+  count = new Text.Plural {
+    one { pt = "`{count}` card na lista."; en = "`{count}` card on the list." }
+    other { pt = "`{count}` cards na lista."; en = "`{count}` cards on the list." }
+  }
+  empty = new Text.Text { pt = "_A lista de desejos está vazia._"; en = "_The wish list is empty._" }
+  howTo = new Text.Text {
+    pt = "Para adicionar um card, use `/wish id ou nome`."
+    en = "To add a card, use `/wish ID or name`."
+  }
+}
+disco = new Dynamic {
+  title = new Text.Text {
+    pt = "💝 `{id}`. Lista de desejos da Discoteca de **{name}**"
+    en = "💝 `{id}`. **{name}**'s Discoteca wish list"
+  }
+  count = new Text.Plural {
+    one { pt = "`{count}` item na lista."; en = "`{count}` item on the list." }
+    other { pt = "`{count}` itens na lista."; en = "`{count}` items on the list." }
+  }
+  empty = new Text.Text {
+    pt = "_A lista de desejos da Discoteca está vazia._"
+    en = "_The Discoteca wish list is empty._"
+  }
+  howTo = new Text.Text {
+    pt = "Para adicionar um álbum ou single, use `/wishdisco id ou nome`."
+    en = "To add an album or single, use `/wishdisco ID or name`."
+  }
+}
+private = new Text.Text {
+  pt = "Essa pessoa ativou o modo privado, então não dá para ver a lista de desejos dela. 🔒"
+  en = "That person has private mode on, so you can't see their wish list. 🔒"
+}
+added = new Text.Text {
+  pt = "💝 **{name}** entrou na sua lista de desejos."
+  en = "💝 **{name}** is now on your wish list."
+}
+removed = new Text.Text {
+  pt = "💔 **{name}** saiu da sua lista de desejos."
+  en = "💔 **{name}** is off your wish list."
+}
+addedMany = new Text.Text { pt = "💝 **Adicionados:**"; en = "💝 **Added:**" }
+removedMany = new Text.Text { pt = "💔 **Removidos:**"; en = "💔 **Removed:**" }
+unknownIds = new Text.Text {
+  pt = "Não encontrei nada com estes IDs: {ids}"
+  en = "I couldn't find anything with these IDs: {ids}"
+}
+notListed = new Text.Text { pt = "⚠️ Não estavam na lista: {ids}"; en = "⚠️ Weren't on the list: {ids}" }
+noneListed = new Text.Text {
+  pt = "Nada disso estava na sua lista de desejos."
+  en = "None of that was on your wish list."
+}
+collection = new Dynamic {
+  empty = new Text.Text { pt = "**{name}** não tem nenhum card."; en = "**{name}** has no cards." }
+  added = new Text.Text {
+    pt = "💝 **{name}** entrou na sua lista de desejos (`{count}`):"
+    en = "💝 **{name}** is now on your wish list (`{count}`):"
+  }
+  complete = new Text.Text {
+    pt = "Você já tem todos os cards da coleção **{name}**. Nada para adicionar à lista de desejos."
+    en = "You already have every card in the **{name}** collection. Nothing to add to your wish list."
+  }
+  allListed = new Text.Text {
+    pt = "Todos os cards que faltam da coleção **{name}** já estavam na sua lista de desejos."
+    en = "Every card you're missing from the **{name}** collection was already on your wish list."
+  }
+  missingAdded = new Text.Plural {
+    one { pt = "💝 Adicionei **{count}** card que falta da coleção **{name}** à sua lista de desejos:"; en = "💝 I added **{count}** card you're missing from the **{name}** collection to your wish list:" }
+    other { pt = "💝 Adicionei **{count}** cards que faltam da coleção **{name}** à sua lista de desejos:"; en = "💝 I added **{count}** cards you're missing from the **{name}** collection to your wish list:" }
+  }
+  skipped = new Text.Plural {
+    one { pt = "_{count} já estava na lista._"; en = "_{count} was already on the list._" }
+    other { pt = "_{count} já estavam na lista._"; en = "_{count} were already on the list._" }
+  }
+}
+clear = new Dynamic {
+  empty = new Text.Text { pt = "Sua lista de desejos já está vazia."; en = "Your wish list is already empty." }
+  ask = new Text.Plural {
+    one { pt = "Limpar sua lista de desejos inteira (**{count}** card)? Não dá para desfazer."; en = "Clear your whole wish list (**{count}** card)? This can't be undone." }
+    other { pt = "Limpar sua lista de desejos inteira (**{count}** cards)? Não dá para desfazer."; en = "Clear your whole wish list (**{count}** cards)? This can't be undone." }
+  }
+  done = new Text.Text { pt = "💔 Sua lista de desejos agora está vazia."; en = "💔 Your wish list is now empty." }
+}
+compare = new Dynamic {
+  title = new Text.Text { pt = "🔍 Comparando listas de desejos"; en = "🔍 Comparing wish lists" }
+  self = new Text.Text {
+    pt = "Você não pode comparar sua lista de desejos com você mesmo! 😅"
+    en = "You can't compare your wish list with yourself! 😅"
+  }
+  iHave = new Text.Text {
+    pt = "🎁 Você tem `{count}` que {name} quer:"
+    en = "🎁 You have `{count}` that {name} wants:"
+  }
+  iHaveNone = new Text.Text {
+    pt = "🎁 Você não tem nenhum card trocável que {name} quer."
+    en = "🎁 You have no cards up for trade that {name} wants."
+  }
+  theyHave = new Text.Text { pt = "🎁 {name} tem `{count}` que você quer:"; en = "🎁 {name} has `{count}` that you want:" }
+  theyHaveNone = new Text.Text {
+    pt = "🎁 {name} não tem nenhum card trocável que você quer."
+    en = "🎁 {name} has no cards up for trade that you want."
+  }
+  private = new Text.Text {
+    pt = "🔒 {name} ativou o modo privado, então não dá para ver o que essa pessoa tem que você quer."
+    en = "🔒 {name} has private mode on, so you can't see what they have that you want."
+  }
+}

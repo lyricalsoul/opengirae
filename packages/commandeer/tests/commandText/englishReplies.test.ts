@@ -110,6 +110,30 @@ describe("the replies of the translated commands, in english", () => {
     await send("autotroca", [], "From now on, new cards arrive");
   });
 
+  test("the wish lists, for cards and for the discoteca", async () => {
+    const other = `test-english-wisher-${Date.now()}`;
+    await fx.user({ displayName: "Outra Pessoa", platform: "telegram", platformId: other });
+    const collection = await fx.subcategory({ categoryId: (await fx.category({ name: `Test English ${authorId}` })).id, name: `Test English ${authorId}` });
+    const cards = [];
+    for (const name of ["Test English Wish A", "Test English Wish B"]) cards.push(await fx.card({ name, subcategoryId: collection.id }));
+    const entry = await fx.discotecaEntry({ name: "Test English Wish Song" });
+    const subcategory = { id: collection.id, name: "Test Collection" };
+
+    await send("wish", [], "The wish list is empty");
+    await send("wish", [String(cards[0]!.id)], "**Test English Wish A** is now on your wish list");
+    await send("wish", [], "`1` card on the list");
+    await send("wishfaltanteclc", [], "I added **1** card you're missing from the **Test Collection**", { subcategory });
+    await send("wlcat", [], "**Test Collection** is off your wish list", { subcategory });
+    await send("wlcat", [], "**Test Collection** is now on your wish list (`2`)", { subcategory });
+    await send("cwl", [], "💔 **Removed:**", { cardsRaw: cards.map(c => c.id).join(" ") });
+    await send("cwl", [], "None of that was on your wish list", { cardsRaw: String(cards[0]!.id) });
+    await send("cwl", [], "Your wish list is already empty", {});
+    await send("wishdisco", [String(entry.id)], "**Test English Wish Song** is now on your wish list");
+    await send("wishdisco", [], "Discoteca wish list");
+    await send("compare", [], "You have no cards up for trade that", { target: other });
+    await send("compare", [], "You can't compare your wish list with yourself", { target: authorId });
+  });
+
   test("the errors of arguments", async () => {
     const ctx = fakeCtx({ name: "card", args: ["-1"], authorId, platform: "telegram", locale: "en", chatId: authorId });
     expect(await resolveCommandArguments([{ name: "card", type: CommandArgumentType.CARD }], ctx, "/card")).toBeNull();
@@ -118,7 +142,7 @@ describe("the replies of the translated commands, in english", () => {
 });
 
 // add a category here once its replies are translated
-const TRANSLATED = ["girar", "cards", "trocas"];
+const TRANSLATED = ["girar", "cards", "trocas", "desejos"];
 
 test("the translated commands have no portuguese left in the code", async () => {
   const names = [...CATEGORIES.filter(c => TRANSLATED.includes(c.id)).flatMap(c => c.commands), "idioma"];

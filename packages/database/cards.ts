@@ -1544,18 +1544,9 @@ export class CardsDB {
     return await client.update(rarities).set(data).where(eq(rarities.id, id)).returning().then(a => a?.[0]);
   })
 
-  static addToWishlist = maybeTransaction('addToWishlist', async (client, userId: number, cardId: number) => {
-    const nextPosition = await client
-      .select({ max: sql<number>`COALESCE(MAX(${wishlist.position}), -1) + 1` })
-      .from(wishlist)
-      .where(eq(wishlist.userId, userId))
-      .then(a => a?.[0]?.max ?? 0);
-
-    await client.insert(wishlist).values({ userId, cardId, position: nextPosition }).onConflictDoNothing();
-  })
-
-  // bulk addToWishlist - returns only the cards actually inserted, skipping ones already on the list
-  static addManyToWishlist = maybeTransaction('addManyToWishlist', async (client, userId: number, cardIds: number[]) => {
+  // returns only the cards actually inserted, skipping ones already on the list
+  static addToWishlist = maybeTransaction('addToWishlist', async (client, userId: number, ids: number | number[]) => {
+    const cardIds = [ids].flat();
     if (cardIds.length === 0) return [];
 
     const nextPosition = await client
@@ -1578,11 +1569,8 @@ export class CardsDB {
     }
   })
 
-  static removeFromWishlist = maybeTransaction('removeFromWishlist', async (client, userId: number, cardId: number) => {
-    await client.delete(wishlist).where(and(eq(wishlist.userId, userId), eq(wishlist.cardId, cardId)));
-  })
-
-  static removeManyFromWishlist = maybeTransaction('removeManyFromWishlist', async (client, userId: number, cardIds: number[]) => {
+  static removeFromWishlist = maybeTransaction('removeFromWishlist', async (client, userId: number, ids: number | number[]) => {
+    const cardIds = [ids].flat();
     if (cardIds.length === 0) return [];
     const removed = await client
       .delete(wishlist)

@@ -84,10 +84,10 @@ describe("CardsDB wishlist methods", () => {
     await CardsDB.removeFromWishlist(userId, cardBId);
   });
 
-  test("removeManyFromWishlist removes only the requested cards and reports which were actually on the list", async () => {
+  test("removeFromWishlist removes only the requested cards and reports which were actually on the list", async () => {
     await CardsDB.addToWishlist(userId, cardAId);
 
-    const removed = await CardsDB.removeManyFromWishlist(userId, [cardAId, cardBId]);
+    const removed = await CardsDB.removeFromWishlist(userId, [cardAId, cardBId]);
     expect(removed).toEqual([cardAId]);
     expect(await CardsDB.isOnWishlist(userId, cardAId)).toBe(false);
   });

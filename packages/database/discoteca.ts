@@ -856,18 +856,31 @@ export class DiscotecaDB {
       .where(eq(discotecaEntries.id, entryId));
   })
 
-  static addToWishlist = maybeTransaction('addToWishlist', async (client, userId: number, entryId: number) => {
+  static addToWishlist = maybeTransaction('addToWishlist', async (client, userId: number, ids: number | number[]) => {
+    const entryIds = [ids].flat();
+    if (entryIds.length === 0) return [];
     const nextPosition = await client
       .select({ max: sql<number>`COALESCE(MAX(${discotecaWishlist.position}), -1) + 1` })
       .from(discotecaWishlist)
       .where(eq(discotecaWishlist.userId, userId))
       .then(a => a?.[0]?.max ?? 0);
 
-    await client.insert(discotecaWishlist).values({ userId, entryId, position: nextPosition }).onConflictDoNothing();
+    const inserted = await client
+      .insert(discotecaWishlist)
+      .values(entryIds.map((entryId, i) => ({ userId, entryId, position: nextPosition + i })))
+      .onConflictDoNothing()
+      .returning({ entryId: discotecaWishlist.entryId });
+    return inserted.map(r => r.entryId);
   })
 
-  static removeFromWishlist = maybeTransaction('removeFromWishlist', async (client, userId: number, entryId: number) => {
-    await client.delete(discotecaWishlist).where(and(eq(discotecaWishlist.userId, userId), eq(discotecaWishlist.entryId, entryId)));
+  static removeFromWishlist = maybeTransaction('removeFromWishlist', async (client, userId: number, ids: number | number[]) => {
+    const entryIds = [ids].flat();
+    if (entryIds.length === 0) return [];
+    const removed = await client
+      .delete(discotecaWishlist)
+      .where(and(eq(discotecaWishlist.userId, userId), inArray(discotecaWishlist.entryId, entryIds)))
+      .returning({ entryId: discotecaWishlist.entryId });
+    return removed.map(r => r.entryId);
   })
 
   static isOnWishlist = maybeTransaction('isOnWishlist', async (client, userId: number, entryId: number) => {
@@ -880,9 +893,9 @@ export class DiscotecaDB {
   })
 
   static getWishlist = maybeTransaction('getWishlist', async (
-    client, userId: number, opts: { limit?: number; offset?: number } = {},
+    client, userId: number, opts: { limit?: number; offset?: number; viewerId?: number } = {},
   ) => {
-    const { limit = 20, offset = 0 } = opts;
+    const { limit = 20, offset = 0, viewerId = userId } = opts;
 
     const [rows, totalRow] = await Promise.all([
       client
@@ -899,13 +912,13 @@ export class DiscotecaDB {
         .innerJoin(discotecaEntries, eq(discotecaEntries.id, discotecaWishlist.entryId))
         .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))
         .innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId))
-        .leftJoin(userDiscoteca, and(eq(userDiscoteca.entryId, discotecaEntries.id), eq(userDiscoteca.userId, userId)))
+        .leftJoin(userDiscoteca, and(eq(userDiscoteca.entryId, discotecaEntries.id), eq(userDiscoteca.userId, viewerId)))
         .leftJoin(cards, eq(cards.id, discotecaArtists.cardId))
         .leftJoin(cardSubcategories, and(eq(cardSubcategories.cardId, cards.id), eq(cardSubcategories.isMain, true)))
         .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
         .leftJoin(categories, eq(categories.id, subcategories.categoryId))
         .where(eq(discotecaWishlist.userId, userId))
-        .orderBy(discotecaWishlist.position)
+        .orderBy(discotecaWishlist.position, discotecaEntries.id)
         .limit(limit)
         .offset(offset),
       client.select({ total: sql<number>`count(*)::int` }).from(discotecaWishlist).where(eq(discotecaWishlist.userId, userId)).then(a => a?.[0]),
