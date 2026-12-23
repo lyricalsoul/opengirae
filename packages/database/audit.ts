@@ -46,6 +46,64 @@ export class DiscotecaDonationRevertImpossibleError extends Error {
   }
 }
 
+// the donations of a user with the people in them; the two histories below add what was donated.
+// recipientUserId lives in jsonb metadata (no FK), hence the casts. opts.direction narrows to one side, opts.withUserId
+// to just this pair; opts.platform also resolves each party's platform id (for mention() links, /doacoes only).
+type HistoryOptions = { limit?: number; offset?: number; direction?: 'sent' | 'received'; withUserId?: number; platform?: 'telegram' | 'discord' };
+
+async function donationLogs<M extends { recipientUserId: number }>(client: DrizzleClient, actions: string[], userId: number, opts: HistoryOptions) {
+  const sentCond = eq(auditLogs.actorUserId, userId);
+  const receivedCond = sql`(${auditLogs.metadata}->>'recipientUserId')::int = ${userId}`;
+  const membershipCond = opts.withUserId !== undefined
+    ? or(
+      and(sentCond, sql`(${auditLogs.metadata}->>'recipientUserId')::int = ${opts.withUserId}`),
+      and(eq(auditLogs.actorUserId, opts.withUserId), receivedCond),
+    )
+    : opts.direction === 'sent' ? sentCond
+    : opts.direction === 'received' ? receivedCond
+    : or(sentCond, receivedCond);
+  const where = and(inArray(auditLogs.action, actions), membershipCond);
+
+  const [rows, total] = await Promise.all([
+    client.select().from(auditLogs).where(where).orderBy(desc(auditLogs.createdAt), desc(auditLogs.id)).limit(opts.limit ?? 20).offset(opts.offset ?? 0),
+    client.select({ total: sql<number>`count(*)::int` }).from(auditLogs).where(where).then(r => r[0]?.total ?? 0),
+  ]);
+
+  const people = [...new Set(rows.flatMap(r => [r.actorUserId, (r.metadata as M).recipientUserId, r.revertedByAdminId]).filter(id => id !== null))];
+  const [users, platformIdById] = await Promise.all([
+    UsersDB.getUsersByIds(people),
+    opts.platform ? UsersDB.getPlatformIdsForUsers(people, opts.platform) : new Map<number, string>(),
+  ]);
+  const nameById = new Map(users.map(u => [u.id, u.displayName]));
+
+  return {
+    total,
+    logs: rows.map(row => {
+      const meta = row.metadata as M;
+      return {
+        meta,
+        base: {
+          id: row.id,
+          action: row.action,
+          createdAt: row.createdAt,
+          direction: (row.actorUserId === userId ? 'sent' : 'received') as 'sent' | 'received',
+          donorUserId: row.actorUserId,
+          donorName: nameById.get(row.actorUserId) ?? null,
+          donorPlatformId: platformIdById.get(row.actorUserId) ?? null,
+          recipientUserId: meta.recipientUserId,
+          recipientName: nameById.get(meta.recipientUserId) ?? null,
+          recipientPlatformId: platformIdById.get(meta.recipientUserId) ?? null,
+          revertedAt: row.revertedAt,
+          revertedByAdminName: row.revertedByAdminId !== null ? (nameById.get(row.revertedByAdminId) ?? null) : null,
+          revertedByAdminPlatformId: row.revertedByAdminId !== null ? (platformIdById.get(row.revertedByAdminId) ?? null) : null,
+        },
+      };
+    }),
+  };
+}
+
+const idsOf = (ids: (number | undefined)[]) => [...new Set(ids.filter(id => id !== undefined))];
+
 export class AuditDB {
   static log = maybeTransaction('log', async (client, actorUserId: number, action: string, metadata: Record<string, unknown> = {}) => {
     return await client
@@ -55,91 +113,26 @@ export class AuditDB {
       .then(a => a?.[0]);
   })
 
-  static getLogsForActor = maybeTransaction('getLogsForActor', async (client, actorUserId: number) => {
-    return await client
-      .select()
-      .from(auditLogs)
-      .where(eq(auditLogs.actorUserId, actorUserId))
-      .orderBy(desc(auditLogs.createdAt));
-  })
-
-  // recipientUserId lives in jsonb metadata (no FK), hence the casts below. opts.direction
-  // narrows to one side; opts.withUserId narrows to just this pair; opts.platform additionally
-  // resolves each party's platform id (for mention() links, /doacoes only).
-  static getDonationHistory = maybeTransaction('getDonationHistory', async (client, userId: number, opts: {
-    limit?: number; offset?: number; direction?: 'sent' | 'received'; withUserId?: number; platform?: 'telegram' | 'discord';
-  } = {}) => {
-    const limit = opts.limit ?? 20;
-    const offset = opts.offset ?? 0;
-    const sentCond = eq(auditLogs.actorUserId, userId);
-    const receivedCond = sql`(${auditLogs.metadata}->>'recipientUserId')::int = ${userId}`;
-
-    const membershipCond = opts.withUserId !== undefined
-      ? or(
-        and(sentCond, sql`(${auditLogs.metadata}->>'recipientUserId')::int = ${opts.withUserId}`),
-        and(eq(auditLogs.actorUserId, opts.withUserId), receivedCond),
-      )
-      : opts.direction === 'sent' ? sentCond
-      : opts.direction === 'received' ? receivedCond
-      : or(sentCond, receivedCond);
-
-    const where = and(inArray(auditLogs.action, DONATION_ACTIONS), membershipCond);
-
-    const [rows, total] = await Promise.all([
-      client.select().from(auditLogs).where(where).orderBy(desc(auditLogs.createdAt), desc(auditLogs.id)).limit(limit).offset(offset),
-      client.select({ total: sql<number>`count(*)::int` }).from(auditLogs).where(where).then(r => r[0]?.total ?? 0),
+  static getDonationHistory = maybeTransaction('getDonationHistory', async (client, userId: number, opts: HistoryOptions = {}) => {
+    const { logs, total } = await donationLogs<DoarMeta>(client, DONATION_ACTIONS, userId, opts);
+    const [cards, subcats] = await Promise.all([
+      CardsDB.getCardsWithDetailsByIds(idsOf(logs.flatMap(l => normalizeDonationCards(l.meta).map(c => c.cardId)))),
+      CardsDB.getSubcategoriesByIds(idsOf(logs.map(l => l.meta.subcategoryId))),
     ]);
-
-    const metas = rows.map(r => r.metadata as DoarMeta);
-    const offers = metas.map(normalizeDonationCards);
-
-    const otherUserIds = new Set<number>();
-    for (const row of rows) otherUserIds.add(row.actorUserId);
-    for (const meta of metas) otherUserIds.add(meta.recipientUserId);
-    for (const row of rows) if (row.revertedByAdminId !== null) otherUserIds.add(row.revertedByAdminId);
-
-    const cardIds = [...new Set(offers.flatMap(o => o.map(c => c.cardId)))];
-    const subcategoryIds = [...new Set(metas.map(m => m.subcategoryId).filter((id): id is number => id !== undefined))];
-
-    const [users, platformIdById, cardDetails, subcats] = await Promise.all([
-      UsersDB.getUsersByIds([...otherUserIds]),
-      opts.platform ? UsersDB.getPlatformIdsForUsers([...otherUserIds], opts.platform) : Promise.resolve(new Map<number, string>()),
-      CardsDB.getCardsWithDetailsByIds(cardIds),
-      CardsDB.getSubcategoriesByIds(subcategoryIds),
-    ]);
-
-    const nameById = new Map(users.map(u => [u.id, u.displayName]));
-    const cardById = new Map(cardDetails.map(c => [c.id, c]));
+    const cardById = new Map(cards.map(c => [c.id, c]));
     const subcategoryNameById = new Map(subcats.map(s => [s.id, s.name]));
 
-    const enriched = rows.map((row, i) => {
-      const meta = metas[i]!;
-      const offer = offers[i]!;
-      return {
-        id: row.id,
-        action: row.action,
-        createdAt: row.createdAt,
-        direction: (row.actorUserId === userId ? 'sent' : 'received') as 'sent' | 'received',
-        donorUserId: row.actorUserId,
-        donorName: nameById.get(row.actorUserId) ?? null,
-        donorPlatformId: platformIdById.get(row.actorUserId) ?? null,
-        recipientUserId: meta.recipientUserId,
-        recipientName: nameById.get(meta.recipientUserId) ?? null,
-        recipientPlatformId: platformIdById.get(meta.recipientUserId) ?? null,
+    return {
+      total,
+      rows: logs.map(({ base, meta }) => ({
+        ...base,
         subcategoryName: meta.subcategoryId !== undefined ? (subcategoryNameById.get(meta.subcategoryId) ?? null) : undefined,
-        cards: offer
-          .map(o => {
-            const c = cardById.get(o.cardId);
-            return c ? { id: c.id, name: c.name, rarityEmoji: c.rarityEmoji, count: o.count } : undefined;
-          })
-          .filter(c => c !== undefined),
-        revertedAt: row.revertedAt,
-        revertedByAdminName: row.revertedByAdminId !== null ? (nameById.get(row.revertedByAdminId) ?? null) : null,
-        revertedByAdminPlatformId: row.revertedByAdminId !== null ? (platformIdById.get(row.revertedByAdminId) ?? null) : null,
-      };
-    });
-
-    return { rows: enriched, total };
+        cards: normalizeDonationCards(meta).flatMap(({ cardId, count }) => {
+          const c = cardById.get(cardId);
+          return c ? [{ id: c.id, name: c.name, rarityEmoji: c.rarityEmoji, count }] : [];
+        }),
+      })),
+    };
   })
 
   // Reverts a donation card-by-card, falling back to a penalty (draw/coins/same-tier card) when
@@ -216,79 +209,26 @@ export class AuditDB {
     return { ok: false };
   }
 
-  // same jsonb-metadata shape as getDonationHistory - entries/artist instead of cards/subcategory.
-  static getDiscotecaDonationHistory = maybeTransaction('getDiscotecaDonationHistory', async (client, userId: number, opts: {
-    limit?: number; offset?: number; direction?: 'sent' | 'received'; withUserId?: number; platform?: 'telegram' | 'discord';
-  } = {}) => {
-    const limit = opts.limit ?? 20;
-    const offset = opts.offset ?? 0;
-    const sentCond = eq(auditLogs.actorUserId, userId);
-    const receivedCond = sql`(${auditLogs.metadata}->>'recipientUserId')::int = ${userId}`;
-
-    const membershipCond = opts.withUserId !== undefined
-      ? or(
-        and(sentCond, sql`(${auditLogs.metadata}->>'recipientUserId')::int = ${opts.withUserId}`),
-        and(eq(auditLogs.actorUserId, opts.withUserId), receivedCond),
-      )
-      : opts.direction === 'sent' ? sentCond
-      : opts.direction === 'received' ? receivedCond
-      : or(sentCond, receivedCond);
-
-    const where = and(inArray(auditLogs.action, DISCOTECA_DONATION_ACTIONS), membershipCond);
-
-    const [rows, total] = await Promise.all([
-      client.select().from(auditLogs).where(where).orderBy(desc(auditLogs.createdAt), desc(auditLogs.id)).limit(limit).offset(offset),
-      client.select({ total: sql<number>`count(*)::int` }).from(auditLogs).where(where).then(r => r[0]?.total ?? 0),
+  static getDiscotecaDonationHistory = maybeTransaction('getDiscotecaDonationHistory', async (client, userId: number, opts: HistoryOptions = {}) => {
+    const { logs, total } = await donationLogs<DiscoDoarMeta>(client, DISCOTECA_DONATION_ACTIONS, userId, opts);
+    const [entries, artists] = await Promise.all([
+      DiscotecaDB.getEntriesByIds(idsOf(logs.flatMap(l => l.meta.entries.map(e => e.entryId)))),
+      DiscotecaDB.getArtistsByIds(idsOf(logs.map(l => l.meta.artistId))),
     ]);
-
-    const metas = rows.map(r => r.metadata as DiscoDoarMeta);
-
-    const otherUserIds = new Set<number>();
-    for (const row of rows) otherUserIds.add(row.actorUserId);
-    for (const meta of metas) otherUserIds.add(meta.recipientUserId);
-    for (const row of rows) if (row.revertedByAdminId !== null) otherUserIds.add(row.revertedByAdminId);
-
-    const entryIds = [...new Set(metas.flatMap(m => m.entries.map(e => e.entryId)))];
-    const artistIds = [...new Set(metas.map(m => m.artistId).filter((id): id is number => id !== undefined))];
-
-    const [users, platformIdById, entryDetails, artists] = await Promise.all([
-      UsersDB.getUsersByIds([...otherUserIds]),
-      opts.platform ? UsersDB.getPlatformIdsForUsers([...otherUserIds], opts.platform) : Promise.resolve(new Map<number, string>()),
-      DiscotecaDB.getEntriesByIds(entryIds),
-      DiscotecaDB.getArtistsByIds(artistIds),
-    ]);
-
-    const nameById = new Map(users.map(u => [u.id, u.displayName]));
-    const entryById = new Map(entryDetails.map(e => [e.id, e]));
+    const entryById = new Map(entries.map(e => [e.id, e]));
     const artistNameById = new Map(artists.map(a => [a.id, a.name]));
 
-    const enriched = rows.map((row, i) => {
-      const meta = metas[i]!;
-      return {
-        id: row.id,
-        action: row.action,
-        createdAt: row.createdAt,
-        direction: (row.actorUserId === userId ? 'sent' : 'received') as 'sent' | 'received',
-        donorUserId: row.actorUserId,
-        donorName: nameById.get(row.actorUserId) ?? null,
-        donorPlatformId: platformIdById.get(row.actorUserId) ?? null,
-        recipientUserId: meta.recipientUserId,
-        recipientName: nameById.get(meta.recipientUserId) ?? null,
-        recipientPlatformId: platformIdById.get(meta.recipientUserId) ?? null,
+    return {
+      total,
+      rows: logs.map(({ base, meta }) => ({
+        ...base,
         artistName: meta.artistId !== undefined ? (artistNameById.get(meta.artistId) ?? null) : undefined,
-        entries: meta.entries
-          .map(o => {
-            const e = entryById.get(o.entryId);
-            return e ? { id: e.id, name: e.name, type: e.type, rarityEmoji: e.rarityEmoji, count: o.count } : undefined;
-          })
-          .filter(e => e !== undefined),
-        revertedAt: row.revertedAt,
-        revertedByAdminName: row.revertedByAdminId !== null ? (nameById.get(row.revertedByAdminId) ?? null) : null,
-        revertedByAdminPlatformId: row.revertedByAdminId !== null ? (platformIdById.get(row.revertedByAdminId) ?? null) : null,
-      };
-    });
-
-    return { rows: enriched, total };
+        entries: meta.entries.flatMap(({ entryId, count }) => {
+          const e = entryById.get(entryId);
+          return e ? [{ id: e.id, name: e.name, type: e.type, rarityEmoji: e.rarityEmoji, count }] : [];
+        }),
+      })),
+    };
   })
 
   // reverts a Discoteca donation entry-by-entry, falling back to a penalty when the recipient no longer has a given entry - same shape as revertDonation.

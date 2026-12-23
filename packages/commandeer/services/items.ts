@@ -1,6 +1,6 @@
 import { CardsDB, InsufficientCardError } from '@girae/database/cards'
 import { DiscotecaDB, InsufficientDiscotecaEntryError } from '@girae/database/discoteca'
-import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { cardLabel, entryLabel } from './labels'
 import type { Locale } from '@girae/i18n'
 import { resolveCardByIdOrName, resolveDiscotecaEntryByIdOrName, type ParseOutcome } from './commandArguments'
 
@@ -21,11 +21,6 @@ export interface ItemKind {
   // the user who no longer has what they offered
   insufficientUserId: (e: unknown) => number | undefined
 }
-
-export const copies = (count: number) => count > 1 ? ` (\`${count}x\`)` : ''
-export const cardLabel = (c: { id: number; name: string; rarityEmoji: string }) => `${c.rarityEmoji} \`${c.id}\`. **${escapeMarkdown(c.name)}**`
-export const TYPE_EMOJI = { album: '💽', single: '🎵' }
-export const entryLabel = (e: { id: number; name: string; type: 'album' | 'single' }) => `${TYPE_EMOJI[e.type]} \`${e.id}\`. **${escapeMarkdown(e.name)}**`
 
 export const cardItems: ItemKind = {
   what: 'cards',
