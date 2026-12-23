@@ -42,6 +42,13 @@ describe("/start promo code E2E", () => {
 
     afterAll(() => fx.cleanup());
 
+    test("the welcome message links to the player guide", async () => {
+        sentMessages.length = 0;
+        await StartCommand.execute(fakeCtx({ name: 'start', authorId: testPlatformId, platform: 'telegram', chatId: 'chat-1' }), {});
+        await waitFor(() => sentMessages.length >= 1);
+        expect(JSON.stringify(sentMessages[0])).toContain("https://girae.io/guia");
+    });
+
     test("should redeem a promo code and give rewards, formatting the message correctly", async () => {
         sentMessages.length = 0; // reset sentMessages array
 

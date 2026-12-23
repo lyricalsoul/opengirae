@@ -7,7 +7,7 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 import { tradeByStartPayload } from '../../services/trade/kinds'
 import { commandText } from '../../services/commandText'
 
-const WELCOME_MESSAGE = `**👾 Boas-vindas à Giraê!**\n\n🕹 Digite / para ver meus comandos. O mais importante é, obviamente, o /girar.\n\n📢 Para usar a bot, entre no nosso canal @canalgirae [clicando aqui](https://t.me/canalgirae).`
+const WELCOME_MESSAGE = `**👾 Boas-vindas à Giraê!**\n\n🕹 Digite / para ver meus comandos. O mais importante é, obviamente, o /girar.\n\n📢 Para usar a bot, entre no nosso canal @canalgirae [clicando aqui](https://t.me/canalgirae).\n\n📖 Primeira vez por aqui? [Veja como jogar](https://girae.io/guia).`
 
 export default class StartCommand extends Command {
   static override info = {
