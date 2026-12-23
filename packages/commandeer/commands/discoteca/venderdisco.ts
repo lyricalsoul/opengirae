@@ -5,12 +5,11 @@ import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
 import { calculateCardDiscardReward } from '@girae/database/constants'
 import { reply, recvPrompt } from '@girae/common/dbos/messaging'
-import { parseIdQuantities } from '../../services/commandArguments'
+import { MAX_IDS, TOO_MANY_IDS, parseIdQuantities, splitByOwned } from '../../services/commandArguments'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 
 const CONFIRM_EVENT = 'venderdisco:confirm'
-const MAX_ENTRIES_PER_REQUEST = 50
 
 export default class VenderDiscoCommand extends Command {
   static override info = {
@@ -26,8 +25,8 @@ export default class VenderDiscoCommand extends Command {
   static override async execute(ctx: IncomingCommand, args: { ids: string }) {
     const tokens = args.ids.split(/\s+/).filter(Boolean)
 
-    if (tokens.length > MAX_ENTRIES_PER_REQUEST) {
-      await reply(ctx, `Você só pode vender até ${MAX_ENTRIES_PER_REQUEST} itens de uma vez.`)
+    if (tokens.length > MAX_IDS) {
+      await reply(ctx, TOO_MANY_IDS)
       return
     }
 
@@ -44,21 +43,14 @@ export default class VenderDiscoCommand extends Command {
     const owned = await DiscotecaDB.getOwnedEntryQuantities(user.id, [...requestedQty.keys()])
     const ownedCountById = new Map(owned.map(o => [o.entryId, o.count]))
 
-    const finalIds: number[] = []
-    for (const [entryId, qty] of requestedQty) {
-      const have = ownedCountById.get(entryId) ?? 0
-      if (have >= qty) {
-        for (let i = 0; i < qty; i++) finalIds.push(entryId)
-      }
-    }
+    const { enough: finalQty } = splitByOwned(requestedQty, ownedCountById)
+    const finalIds = [...finalQty].flatMap(([id, count]) => Array<number>(count).fill(id))
 
     if (finalIds.length === 0) {
       await reply(ctx, 'Você não possui esses álbuns/singles em quantidade suficiente.')
       return
     }
 
-    const finalQty = new Map<number, number>()
-    for (const id of finalIds) finalQty.set(id, (finalQty.get(id) ?? 0) + 1)
     const uniqueFinalIds = [...finalQty.keys()]
 
     const entries = await DiscotecaDB.getEntriesByIds(uniqueFinalIds)

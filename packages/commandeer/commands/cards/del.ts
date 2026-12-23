@@ -5,12 +5,11 @@ import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
 import { calculateCardDiscardReward } from '@girae/database/constants'
 import { reply, recvPrompt } from '@girae/common/dbos/messaging'
-import { parseIdQuantities } from '../../services/commandArguments'
+import { MAX_IDS, TOO_MANY_IDS, parseIdQuantities, splitByOwned } from '../../services/commandArguments'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 
 const CONFIRM_EVENT = 'del:confirm'
-const MAX_CARDS_PER_REQUEST = 50
 
 export default class DelCommand extends Command {
   static override info = {
@@ -26,8 +25,8 @@ export default class DelCommand extends Command {
   static override async execute(ctx: IncomingCommand, args: { ids: string }) {
     const tokens = args.ids.split(/\s+/).filter(Boolean)
 
-    if (tokens.length > MAX_CARDS_PER_REQUEST) {
-      await reply(ctx, `Você só pode descartar até ${MAX_CARDS_PER_REQUEST} cards de uma vez.`)
+    if (tokens.length > MAX_IDS) {
+      await reply(ctx, TOO_MANY_IDS)
       return
     }
 
@@ -44,22 +43,14 @@ export default class DelCommand extends Command {
     const owned = await CardsDB.getOwnedCardQuantities(user.id, [...requestedQty.keys()])
     const ownedCountById = new Map(owned.map(o => [o.cardId, o.count]))
 
-    // keep only IDs where the user actually has enough copies for what was requested
-    const finalIds: number[] = []
-    for (const [cardId, qty] of requestedQty) {
-      const have = ownedCountById.get(cardId) ?? 0
-      if (have >= qty) {
-        for (let i = 0; i < qty; i++) finalIds.push(cardId)
-      }
-    }
+    const { enough: finalQty } = splitByOwned(requestedQty, ownedCountById)
+    const finalIds = [...finalQty].flatMap(([id, count]) => Array<number>(count).fill(id))
 
     if (finalIds.length === 0) {
       await reply(ctx, 'Você não possui esses cards em quantidade suficiente.')
       return
     }
 
-    const finalQty = new Map<number, number>()
-    for (const id of finalIds) finalQty.set(id, (finalQty.get(id) ?? 0) + 1)
     const uniqueFinalIds = [...finalQty.keys()]
 
     const cards = await CardsDB.getCardsByIds(uniqueFinalIds)

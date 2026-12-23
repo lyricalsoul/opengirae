@@ -73,6 +73,32 @@ export function parseIdQuantities(tokens: string[]): Map<number, number> | undef
   return quantities
 }
 
+export const MAX_IDS = 50
+export const TOO_MANY_IDS = `Você só pode escolher até ${MAX_IDS} por vez.`
+
+// a list of ids with quantities, or a single name/id for `resolve` to look up (it words the "not found")
+export async function resolveIdQuantities(raw: string, resolve: (raw: string) => Promise<ParseOutcome>):
+  Promise<{ ok: true; quantities: Map<number, number> } | { ok: false; message?: string }> {
+  const tokens = raw.split(/\s+/).filter(Boolean)
+  const quantities = parseIdQuantities(tokens)
+  if (!quantities || (tokens.length === 1 && !raw.includes(':'))) {
+    const outcome = await resolve(raw)
+    return outcome.ok ? { ok: true, quantities: new Map([[(outcome.value as { id: number }).id, 1]]) } : outcome
+  }
+  return tokens.length > MAX_IDS ? { ok: false, message: TOO_MANY_IDS } : { ok: true, quantities }
+}
+
+// ids with fewer copies than asked for are left out whole
+export function splitByOwned(requested: Map<number, number>, ownedById: Map<number, number>) {
+  const enough = new Map<number, number>()
+  const missing: number[] = []
+  for (const [id, count] of requested) {
+    if ((ownedById.get(id) ?? 0) >= count) enough.set(id, count)
+    else missing.push(id)
+  }
+  return { enough, missing }
+}
+
 export async function resolveCardByIdOrName(raw: string): Promise<ParseOutcome> {
   return parseCard(raw)
 }

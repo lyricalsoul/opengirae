@@ -7,14 +7,13 @@ import { AuditDB } from '@girae/database/audit'
 import { reply } from '@girae/common/dbos/messaging'
 import { resolveDonationParties, confirmByAuthor, reportTransferFailure } from '../../services/donations/shared'
 import { buildCtx } from '../../services/syntheticCtx'
-import { parseIdQuantities, resolveCardByIdOrName } from '../../services/commandArguments'
+import { resolveCardByIdOrName, resolveIdQuantities, splitByOwned } from '../../services/commandArguments'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { emitCardsNew } from '../../loaders/hooks'
 
 const CONFIRM_EVENT = 'doar:confirm'
-const MAX_CARDS = 50
 
 export default class DoarCommand extends Command {
   static override info = {
@@ -54,32 +53,16 @@ export default class DoarCommand extends Command {
       confirmContent = `Quer doar todos os seus cards (**${offerA.length}**) para **${escapeMarkdown(recipient.displayName)}**?`
       successList = ''
     } else {
-      const tokens = args.cardsRaw.split(/\s+/).filter(Boolean)
-      let requestedQty = parseIdQuantities(tokens)
-
-      // a lone id goes through the lookup too, for its "not found" message
-      if (!requestedQty || /^\d+$/.test(args.cardsRaw.trim())) {
-        const outcome = await resolveCardByIdOrName(args.cardsRaw)
-        if (!outcome.ok) {
-          await reply(ctx, outcome.message ?? `Uso: \`${DoarCommand.info.usage}\``)
-          return
-        }
-        requestedQty = new Map([[(outcome.value as { id: number }).id, 1]])
-      } else if (tokens.length > MAX_CARDS) {
-        await reply(ctx, `Você só pode doar até ${MAX_CARDS} cartas de uma vez.`)
+      const picked = await resolveIdQuantities(args.cardsRaw, resolveCardByIdOrName)
+      if (!picked.ok) {
+        await reply(ctx, picked.message ?? `Uso: \`${DoarCommand.info.usage}\``)
         return
       }
 
-      const owned = await CardsDB.getOwnedCardQuantities(donor.id, [...requestedQty.keys()])
+      const owned = await CardsDB.getOwnedCardQuantities(donor.id, [...picked.quantities.keys()])
       const ownedCountById = new Map(owned.map(o => [o.cardId, o.count]))
 
-      const finalQty = new Map<number, number>()
-      const skippedIds: number[] = []
-      for (const [id, qty] of requestedQty) {
-        const have = ownedCountById.get(id) ?? 0
-        if (have >= qty) finalQty.set(id, qty)
-        else skippedIds.push(id)
-      }
+      const { enough: finalQty, missing: skippedIds } = splitByOwned(picked.quantities, ownedCountById)
 
       if (finalQty.size === 0) {
         await reply(ctx, 'Você não tem essas cartas em quantidade suficiente.')

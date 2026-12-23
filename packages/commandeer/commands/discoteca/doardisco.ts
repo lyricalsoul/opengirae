@@ -6,13 +6,12 @@ import { AuditDB } from '@girae/database/audit'
 import { reply } from '@girae/common/dbos/messaging'
 import { resolveDonationParties, confirmByAuthor, reportTransferFailure } from '../../services/donations/shared'
 import { buildCtx } from '../../services/syntheticCtx'
-import { parseIdQuantities, resolveDiscotecaEntryByIdOrName } from '../../services/commandArguments'
+import { resolveDiscotecaEntryByIdOrName, resolveIdQuantities, splitByOwned } from '../../services/commandArguments'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 
 const CONFIRM_EVENT = 'doardisco:confirm'
-const MAX_ENTRIES = 50
 
 export default class DoarDiscoCommand extends Command {
   static override info = {
@@ -52,32 +51,16 @@ export default class DoarDiscoCommand extends Command {
       confirmContent = `Quer doar todos os seus álbuns/singles (**${offerA.length}**) para **${escapeMarkdown(recipient.displayName)}**?`
       successList = ''
     } else {
-      const tokens = args.entriesRaw.split(/\s+/).filter(Boolean)
-      let requestedQty = parseIdQuantities(tokens)
-
-      // a lone id goes through the lookup too, for its "not found" message
-      if (!requestedQty || /^\d+$/.test(args.entriesRaw.trim())) {
-        const outcome = await resolveDiscotecaEntryByIdOrName(args.entriesRaw)
-        if (!outcome.ok) {
-          await reply(ctx, outcome.message ?? `Uso: \`${DoarDiscoCommand.info.usage}\``)
-          return
-        }
-        requestedQty = new Map([[(outcome.value as { id: number }).id, 1]])
-      } else if (tokens.length > MAX_ENTRIES) {
-        await reply(ctx, `Você só pode doar até ${MAX_ENTRIES} itens de uma vez.`)
+      const picked = await resolveIdQuantities(args.entriesRaw, resolveDiscotecaEntryByIdOrName)
+      if (!picked.ok) {
+        await reply(ctx, picked.message ?? `Uso: \`${DoarDiscoCommand.info.usage}\``)
         return
       }
 
-      const owned = await DiscotecaDB.getOwnedEntryQuantities(donor.id, [...requestedQty.keys()])
+      const owned = await DiscotecaDB.getOwnedEntryQuantities(donor.id, [...picked.quantities.keys()])
       const ownedCountById = new Map(owned.map(o => [o.entryId, o.count]))
 
-      const finalQty = new Map<number, number>()
-      const skippedIds: number[] = []
-      for (const [id, qty] of requestedQty) {
-        const have = ownedCountById.get(id) ?? 0
-        if (have >= qty) finalQty.set(id, qty)
-        else skippedIds.push(id)
-      }
+      const { enough: finalQty, missing: skippedIds } = splitByOwned(picked.quantities, ownedCountById)
 
       if (finalQty.size === 0) {
         await reply(ctx, 'Você não tem esses itens em quantidade suficiente.')
