@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { bgImage } from '$lib/css';
-	import { Page, Navbar, Block, BlockFooter, Segmented, SegmentedButton, Preloader, Toolbar, Button, ListInput, Toggle } from 'konsta/svelte';
+	import { Page, Navbar, Block, BlockFooter, Segmented, SegmentedButton, Preloader, Toolbar, Button, List, ListItem, ListInput, Toggle } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { MAX_BIO_LENGTH } from '@girae/database/constants';
+	import FavoritePicker, { type FavoriteEntry, type FavoriteType } from './FavoritePicker.svelte';
 
 	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' };
 	type Section = 'background' | 'sticker' | 'profile';
@@ -27,19 +28,29 @@
 	let hexDraft = $state('#000000');
 	let cardHexDraft = $state('#000000');
 
+	let savedAlbum = $state.raw<FavoriteEntry | null>(null);
+	let savedSong = $state.raw<FavoriteEntry | null>(null);
+	let favoriteAlbum = $state.raw<FavoriteEntry | null>(null);
+	let favoriteSong = $state.raw<FavoriteEntry | null>(null);
+	let picking = $state<FavoriteType | undefined>(undefined);
+
 	let previewUrl = $state<string | null>(null);
 	let previewLoading = $state(false);
 	let saving = $state(false);
 	let ready = $state(false);
 
-	let dirty = $derived(
-		selectedBackgroundId !== equippedBackgroundId
-		|| selectedStickerId !== equippedStickerId
-		|| bio !== savedBio
+	let itemsDirty = $derived(selectedBackgroundId !== equippedBackgroundId || selectedStickerId !== equippedStickerId);
+	let profileDirty = $derived(
+		bio !== savedBio
 		|| favoriteColor !== savedFavoriteColor
 		|| favoriteCardColor !== savedFavoriteCardColor
-		|| showEmojis !== savedShowEmojis,
+		|| showEmojis !== savedShowEmojis
+		|| favoriteAlbum?.id !== savedAlbum?.id
+		|| favoriteSong?.id !== savedSong?.id,
 	);
+	let dirty = $derived(itemsDirty || profileDirty);
+	// left out on the other sections, where the cover could hide the sticker being picked
+	let previewMusic = $derived(section === 'profile' && !!(favoriteAlbum || favoriteSong));
 
 	async function init() {
 		const [equipped, profile] = await Promise.all([
@@ -54,6 +65,10 @@
 		savedFavoriteColor = profile.favoriteColor;
 		savedFavoriteCardColor = profile.favoriteCardColor;
 		savedShowEmojis = !profile.hideEmojis;
+		savedAlbum = profile.favoriteAlbum;
+		savedSong = profile.favoriteSong;
+		favoriteAlbum = profile.favoriteAlbum;
+		favoriteSong = profile.favoriteSong;
 		bio = profile.bio;
 		favoriteColor = profile.favoriteColor;
 		favoriteCardColor = profile.favoriteCardColor;
@@ -72,18 +87,25 @@
 		itemsLoading = false;
 	}
 
+	let previewId = 0;
 	async function renderPreview() {
+		const id = ++previewId;
 		previewLoading = true;
-		const result = await telegramTrpc.telegram.inventory.render.query({
-			backgroundId: selectedBackgroundId ?? undefined,
-			stickerId: selectedStickerId ?? undefined,
-			bio,
-			favoriteColor,
-			favoriteCardColor,
-			hideEmojis: !showEmojis,
-		});
-		previewUrl = result?.url ?? null;
-		previewLoading = false;
+		try {
+			const result = await telegramTrpc.telegram.inventory.render.query({
+				backgroundId: selectedBackgroundId ?? undefined,
+				stickerId: selectedStickerId ?? undefined,
+				bio,
+				favoriteColor,
+				favoriteCardColor,
+				hideEmojis: !showEmojis,
+				...(previewMusic ? { favoriteAlbumId: favoriteAlbum?.id ?? null, favoriteSongId: favoriteSong?.id ?? null } : {}),
+			});
+			// covers make some previews slower, so an older one can arrive last
+			if (id === previewId) previewUrl = result?.url ?? null;
+		} finally {
+			if (id === previewId) previewLoading = false;
+		}
 	}
 
 	$effect(() => {
@@ -100,6 +122,9 @@
 		favoriteColor;
 		favoriteCardColor;
 		showEmojis;
+		previewMusic;
+		favoriteAlbum;
+		favoriteSong;
 		if (!ready) return;
 		clearTimeout(previewDebounce);
 		previewDebounce = setTimeout(renderPreview, 400);
@@ -145,24 +170,34 @@
 
 	async function save() {
 		saving = true;
-		await Promise.all([
-			selectedBackgroundId !== equippedBackgroundId || selectedStickerId !== equippedStickerId
-				? telegramTrpc.telegram.inventory.save.mutate({
-					backgroundId: selectedBackgroundId ?? undefined,
-					stickerId: selectedStickerId ?? undefined,
-				})
-				: null,
-			bio !== savedBio || favoriteColor !== savedFavoriteColor || favoriteCardColor !== savedFavoriteCardColor || showEmojis !== savedShowEmojis
-				? telegramTrpc.telegram.inventory.saveProfile.mutate({ bio, favoriteColor, favoriteCardColor, hideEmojis: !showEmojis })
-				: null,
-		]);
-		equippedBackgroundId = selectedBackgroundId;
-		equippedStickerId = selectedStickerId;
-		savedBio = bio;
-		savedFavoriteColor = favoriteColor;
-		savedFavoriteCardColor = favoriteCardColor;
-		savedShowEmojis = showEmojis;
-		saving = false;
+		const album = favoriteAlbum;
+		const song = favoriteSong;
+		try {
+			await Promise.all([
+				itemsDirty
+					? telegramTrpc.telegram.inventory.save.mutate({
+						backgroundId: selectedBackgroundId ?? undefined,
+						stickerId: selectedStickerId ?? undefined,
+					})
+					: null,
+				profileDirty
+					? telegramTrpc.telegram.inventory.saveProfile.mutate({
+						bio, favoriteColor, favoriteCardColor, hideEmojis: !showEmojis,
+						favoriteAlbumId: album?.id ?? null, favoriteSongId: song?.id ?? null,
+					})
+					: null,
+			]);
+			equippedBackgroundId = selectedBackgroundId;
+			equippedStickerId = selectedStickerId;
+			savedBio = bio;
+			savedFavoriteColor = favoriteColor;
+			savedFavoriteCardColor = favoriteCardColor;
+			savedShowEmojis = showEmojis;
+			savedAlbum = album;
+			savedSong = song;
+		} finally {
+			saving = false;
+		}
 	}
 </script>
 
@@ -205,6 +240,14 @@
 		</span>
 	{/snippet}
 
+	{#snippet favoriteRow(label: string, type: FavoriteType, entry: FavoriteEntry | null)}
+		<ListItem link header={label} title={entry?.name ?? 'Escolher'} subtitle={entry?.artistName ?? ''} onClick={() => (picking = type)}>
+			{#snippet media()}
+				<div class="h-12 w-12 rounded-lg bg-black/10 bg-cover bg-center dark:bg-white/10" style={entry?.artworkUrl ? bgImage(entry.artworkUrl) : ''}></div>
+			{/snippet}
+		</ListItem>
+	{/snippet}
+
 	{#if section === 'profile'}
 		<Block strong outline>
 			<ListInput
@@ -234,6 +277,10 @@
 				<Toggle bind:checked={showEmojis} />
 			</div>
 		</Block>
+		<List strong outline>
+			{@render favoriteRow('Álbum favorito', 'album', favoriteAlbum)}
+			{@render favoriteRow('Música favorita', 'single', favoriteSong)}
+		</List>
 		<BlockFooter>Dica: toque no quadrado colorido pra mais opções de cor</BlockFooter>
 	{:else if itemsLoading}
 		<div class="flex justify-center p-8"><Preloader /></div>
@@ -272,3 +319,10 @@
 		</div>
 	</Toolbar>
 {/if}
+
+<FavoritePicker
+	type={picking}
+	selected={picking === 'single' ? favoriteSong : favoriteAlbum}
+	onPick={(entry) => (picking === 'single' ? (favoriteSong = entry) : (favoriteAlbum = entry))}
+	onClose={() => (picking = undefined)}
+/>

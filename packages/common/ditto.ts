@@ -3,6 +3,7 @@ import { error, warn } from "./logger"
 import { DEFAULT_BACKGROUND_URL } from "@girae/database/constants"
 import { VanitiesDB } from "@girae/database/vanities"
 import { buildProfileData } from "./profileData"
+import { pickProfileMusic, type Favorites } from "./profileMusic"
 
 export { DEFAULT_BACKGROUND_URL }
 
@@ -189,7 +190,7 @@ export async function generateWishlistImage(cards: DittoWishlistCard[]): Promise
 export async function renderProfile(
   platform: Platform,
   telegramId: string,
-  overrides?: { backgroundId?: number; stickerId?: number; bio?: string; favoriteColor?: string; favoriteCardColor?: string | null; hideEmojis?: boolean },
+  overrides?: { backgroundId?: number; stickerId?: number; bio?: string; favoriteColor?: string; favoriteCardColor?: string | null; hideEmojis?: boolean; favorites?: Favorites; video?: boolean },
 ): Promise<{ url: string } | null> {
   const [background, sticker] = await Promise.all([
     overrides?.backgroundId ? VanitiesDB.getStoreItemById(overrides.backgroundId) : null,
@@ -206,7 +207,8 @@ export async function renderProfile(
   })
   if (!profileData) return null
 
-  return generateProfileImage(profileData)
+  const music = overrides?.favorites && (await pickProfileMusic(overrides.favorites))?.music
+  return generateProfileImage({ ...profileData, music: music && { ...music, video: overrides?.video ?? false } })
 }
 
 export async function previewItem(platform: Platform, telegramId: string, itemId: number): Promise<{ url: string } | null> {

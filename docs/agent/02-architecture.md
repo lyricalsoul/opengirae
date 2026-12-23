@@ -77,6 +77,10 @@ DBOS workflow via `DBOS.send` instead of being dropped.
   `typescript@6` copy in `node_modules/.bun` works; expect pre-existing noise (`data` typed `{}`,
   `strong` on `SegmentedButton`) and compare against a baseline instead of aiming for zero.
 
+- **Website tests import the fixtures by path** (`packages/tests`, see `inventoryFavorites.test.ts`):
+  adding `@girae/tests` to `website/package.json` makes bun move the `better-auth` packages around in
+  the lockfile. That test also shows how to call a `telegramProcedure` router with signed init data.
+
 ## Hooks: reacting to a domain event without coupling the DB layer to messaging
 
 For behavior that should fire whenever something happens (not whenever a
@@ -198,10 +202,10 @@ Not just a BullMQ backend — also used directly for:
 | **Ditto** (`packages/common/ditto.ts`, `DITTO_URL`) | Generating the actual profile/card/trade/wishlist preview images shown in replies | Every Ditto call (`generateProfileImage`, etc.) returns `null` immediately if `DITTO_URL` is unset — no network call attempted |
 
 `generateWishlistImage`/`DittoWishlistCard.imageUrl` accepts a cativeiro custom **video** URL directly, same as a photo URL — Ditto derives the preview frame on its side. Don't add local video-frame-extraction for this; `ffmpeg` exists in the runtime image (see the Apple Music row below) for Discoteca's preview-audio tagging only, not for this. This is what `/cativeiros` and `/perfil`'s favorite-card image (`packages/common/profileData.ts`) both rely on to show a user's cativeiro customization (`userCards.customMediaUrl`, preferred over the card's default `imageUrl` when set) whether it's a photo or a video.
-**Music on `/profile`**: `buildProfileMusic` (`packages/commandeer/services/discoteca/profileMusic.ts`) turns the favorite album/song into the optional `music` field of `generateProfileImage`. On Telegram the generator may then answer with an `.mp4` instead of an image, or fall back to the still image by itself (dead cover, too slow), so look at the returned URL's extension, never assume. Three rules:
-- Only `/profile` sends `music`. `buildProfileData`, and so every shop/edit preview, leaves it out: with `/profile album on` the cover hides the sticker being previewed.
+**Music on `/profile`**: `buildProfileMusic` (`packages/commandeer/services/discoteca/profileMusic.ts`) turns the favorite album/song into the optional `music` field of `generateProfileImage`. Which cover and name to show is decided in `pickProfileMusic` (`packages/common/profileMusic.ts`), shared with the Mini App; commandeer only adds the sound and video. On Telegram the generator may then answer with an `.mp4` instead of an image, or fall back to the still image by itself (dead cover, too slow), so look at the returned URL's extension, never assume. Three rules:
+- Previews leave `music` out unless asked (`renderProfile`'s `favorites`): with `/profile album on` the cover hides the sticker being previewed. Only the Mini App's Inventário > Perfil section asks, as a still picture.
 - Stored song previews are `file://scratch/...` on the bot's own disk, which the generator can't read. Send `getPreviewUrl()` (Apple's public address, one day in Dragonfly) instead.
-- The first render of a moving cover takes seconds, so `prepareProfileCover` starts it when someone picks an album or switches layouts. Un-awaited on purpose.
+- The first render of a moving cover takes seconds, so `prepareProfileCover` starts it when someone picks an album or switches layouts (the Mini App's `saveProfile` does the same through `renderProfile`). Un-awaited on purpose.
 
 | **Mistral** (`packages/common/mistral.ts`, `@mistralai/mistralai`) | `/addcard`'s AI-assisted field inference from a photo | Inference calls fail; the addcard wizard still works, just without auto-filled suggestions |
 | **Apple Music** (`packages/services/apple-music/`, via `@syncfm/applemusic-api`) | Discoteca entry search, metadata, and preview audio for `/addalbum`/`/addsingle` (Phase 3) | Unofficial, zero-config scraped-session client — no API key to manage. Every wrapper catches its own errors (`searchAlbums`/`searchSongs` → `[]`, `getAlbum`/`getSong`/`getOrProcessPreview`/`getPreviewUrl` → `null`), so a client or network failure degrades to "no results" rather than crashing command logic |
