@@ -60,9 +60,16 @@ DBOS workflow via `DBOS.send` instead of being dropped.
   and the site's "lance mínimo" button all use. Don't re-implement a server rule in a `.svelte`
   file; it drifted once already. Anything importable by the client must stay free of `pg`/drizzle
   value imports.
-- **Every list goes through `createPaginatedList`** (`lib/paginatedList.svelte.ts`), which now
-  exposes `error` and always clears its loading flags; render `LoadError` (with `onRetry`) when
+- **Every list goes through `createPaginatedList(fetcher, key)`** (`lib/paginatedList.svelte.ts`) and
+  ends with `<InfiniteScrollSentinel list={...} />`. The key drops rows a shifted page repeats, since a
+  duplicate `{#each}` key crashes the page. Render `LoadError` (with `onRetry`) when
   `error && items.length === 0` rather than the empty-state text, which would claim "nothing here".
+  Never reload a list from an effect that checks `items.length === 0`: an empty answer loops forever.
+- **Paged queries need a unique last sort column** (`orderBy(coins, users.id)`), or tied rows repeat
+  or go missing between pages.
+- **Search inputs go through `debounced(() => query)`** (`lib/debounced.svelte.ts`).
+- **A failed action is reported with `toast.error`** (`lib/stores/toast.svelte.ts`): `AppToast` shows it
+  in the Mini App, `Toaster` in the admin panel. Admin grids share `gridTheme` from `lib/grid.ts`.
 - **Any `await` on a tRPC call in a component needs a `try/catch/finally`**: the loading/busy flag
   is reset in `finally`, or one failed request leaves a dialog or button stuck forever.
 - **Set a background image with `bgImage(url)`** (`lib/css.ts`), never a hand-built
@@ -72,10 +79,17 @@ DBOS workflow via `DBOS.send` instead of being dropped.
 - **An `$effect` tracks every `$state` read synchronously inside functions it calls.** An effect
   that calls `load()` which reads `offset` re-runs whenever `offset` changes; wrap the call in
   `untrack` when the effect should only react to its own trigger (`DonationHistoryModal`).
-- **Type-checking the website**: `bun run check` crashes under TypeScript 7 (svelte-check needs the
-  JS compiler API). Running svelte-check through a `require` hook that points `typescript` at the
-  `typescript@6` copy in `node_modules/.bun` works; expect pre-existing noise (`data` typed `{}`,
-  `strong` on `SegmentedButton`) and compare against a baseline instead of aiming for zero.
+- **Type-checking the website**: `bun run check`. The website stays on TypeScript 6 because
+  svelte-check and SvelteKit's type generation need the JS compiler API that 7 dropped (under 7 every
+  page's `data` is typed `{}`). A few known errors remain (commandeer decorators, dates typed as
+  `Date` that arrive as strings), so compare against a baseline.
+- **`@opentelemetry/*` and `winston` in `website/package.json` look unused but aren't**: the build
+  bundles the DBOS SDK (through `@girae/database`), which loads them at startup. `vite build` passes
+  without them and the server then dies, so start `build/index.js` after touching dependencies.
+- **"Data source with name app-db is already registered"** in dev means Vite reloaded
+  `@girae/database` in the same process: restart the dev server.
+- **Never run a second dev server from `website/` with the same `outDir`**: both write
+  `.svelte-kit/generated`, and the pages of the first one get swapped (`/admin` showed `/app`).
 
 - **Website tests import the fixtures by path** (`packages/tests`, see `inventoryFavorites.test.ts`):
   adding `@girae/tests` to `website/package.json` makes bun move the `better-auth` packages around in
