@@ -169,6 +169,15 @@ describe("sendTelegramAnswer sendPhoto caption cap", () => {
     expect(sentMessages[1]!.text).toContain('x'.repeat(1500));
   });
 
+  // a 10-card /wish is about 450 visible characters, but over 1024 with its tags
+  test("only the visible text counts towards the cap, so a formatted list stays on the photo", async () => {
+    sentMessages.length = 0;
+    const line = '🥇 `21809`. **Kwon Tae-Young & Cia** — _Solistas de K-Pop_ `1x`';
+    await sendTelegramAnswer({ method: 'sendPhoto', chatId: '1', platform: 'telegram', photoUrl: 'https://cdn.example.com/a.png', content: Array(14).fill(line).join('\n') } as any);
+    expect(sentMessages.map(m => m.method)).toEqual(['sendPhoto']);
+    expect((sentMessages[0]!.caption as string).length).toBeGreaterThan(1024);
+  });
+
   test("a short caption still rides on the photo", async () => {
     await sendTelegramAnswer({ method: 'sendPhoto', chatId: '1', platform: 'telegram', content: 'oi', photoUrl: 'https://example.com/a.jpg' } as any);
     expect(sentMessages.map(m => m.method)).toEqual(['sendPhoto']);

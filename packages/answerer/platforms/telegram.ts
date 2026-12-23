@@ -107,8 +107,9 @@ async function sendMedia(response: PendingResponse, type: keyof typeof SEND_METH
   }
 }
 
-// telegram's cap on a media caption (plain messages allow 4096); measured on the html we send, so it errs toward splitting
+// telegram's cap on a media caption (plain messages allow 4096). It counts the visible text, without the tags
 const MAX_CAPTION_LENGTH = 1024
+const visibleLength = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&#?\w+;/g, '_').length
 
 export async function sendTelegramAnswer(response: PendingResponse): Promise<SendResult | undefined> {
   const formattedContent = await processMarkdown(response.content);
@@ -188,7 +189,7 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
         })
         return { messageId: msg.id }
       }
-      if ((formattedContent?.length ?? 0) > MAX_CAPTION_LENGTH) {
+      if (visibleLength(formattedContent ?? '') > MAX_CAPTION_LENGTH) {
         // over the caption cap telegram rejects the whole send, so the photo goes bare and the text follows as its own message (which keeps the buttons)
         await sendMedia({ ...response, buttons: undefined }, 'photo')
         const textMsg = await tg.sendMessage({
