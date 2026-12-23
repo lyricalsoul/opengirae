@@ -84,9 +84,9 @@ const PENDING_TEXT_TTL_SECONDS = 1 * 60 * 60
 
 const RESPONSE_JOB_OPTIONS = { attempts: 3, backoff: { type: 'exponential', delay: 1000 } } as const
 
-export const SLOW_SEND_PRIORITY = 10
+const SLOW_SEND_PRIORITY = 10
 const SLOW_SEND_METHODS = new Set<PendingResponse['method']>(['sendPhoto', 'sendVideo', 'sendAnimation', 'sendAudio', 'editMessageMedia'])
-const responseJobOptions = (method: PendingResponse['method']) =>
+export const responseJobOptions = (method: PendingResponse['method']) =>
     SLOW_SEND_METHODS.has(method) ? { ...RESPONSE_JOB_OPTIONS, priority: SLOW_SEND_PRIORITY } : RESPONSE_JOB_OPTIONS
 
 const isAnimatedMediaUrl = (url?: string) => !!url && /\.(gif|mp4|webm)(\?|#|$)/i.test(url)

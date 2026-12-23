@@ -6,7 +6,7 @@ import { DBOS } from '@girae/common/dbos'
 import { info, error } from '@girae/common/logger'
 import { findQuickView, findPage } from './loaders/commands'
 import type { PendingResponse, Platform } from '@girae/common/commands/types'
-import { listenForReplies, pageNavSteps, reply, SLOW_SEND_PRIORITY } from '@girae/common/dbos/messaging'
+import { listenForReplies, pageNavSteps, reply, responseJobOptions } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { uploadFromUrl } from '@girae/common/utilities/storage'
 import { buildCtx } from './services/syntheticCtx'
@@ -112,9 +112,10 @@ export const pageWorker = new Worker(PAGE_QUEUE_NAME, async (job) => {
   const extraRows = (result.extraRows ?? []).map(row => row.map(b => pageButton(b.text, b.page, b.arg)))
   const buttons = [...extraRows, ...(navRow.length ? [navRow] : [])]
 
+  const method = result.photoUrl ? 'editMessageMedia' : 'editMessageText'
   await Promise.all([
     responseQueue.add('page', {
-      method: result.photoUrl ? 'editMessageMedia' : 'editMessageText',
+      method,
       chatId,
       messageId,
       content: result.content,
@@ -122,7 +123,7 @@ export const pageWorker = new Worker(PAGE_QUEUE_NAME, async (job) => {
       isVideo: result.isVideo,
       platform,
       buttons: buttons.length ? buttons : undefined,
-    } satisfies PendingResponse, result.photoUrl ? { priority: SLOW_SEND_PRIORITY } : undefined),
+    } satisfies PendingResponse, responseJobOptions(method)),
     ackPageCallback(platform, callbackQueryId, ''),
   ])
 }, { connection, concurrency: 10, metrics: { maxDataPoints: MetricsTime.ONE_WEEK * 2 } })
