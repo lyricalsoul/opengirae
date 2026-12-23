@@ -75,7 +75,7 @@ jobs:
       - name: Typecheck the website
         working-directory: website
         run: |
-          bun run check > "$RUNNER_TEMP/check.log" 2>&1 || true
+          bun run check --output machine > "$RUNNER_TEMP/check.log" 2>&1 || true
           grep -q " COMPLETED " "$RUNNER_TEMP/check.log" || { cat "$RUNNER_TEMP/check.log"; exit 1; }
           ! grep ' ERROR "src/' "$RUNNER_TEMP/check.log" | grep -v '"src/routes/admin/'
 
