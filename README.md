@@ -25,7 +25,7 @@ The [flowchart](#flowchart) at the end of this page has the details. It's also i
 - `@girae/services` - The Apple Music integration.
 - `@girae/common` - Shared types, queues, command decorators and the messaging API.
 - `@girae/tests` - Test helpers, the local playground and debugging scripts.
-- `website` - SvelteKit app with the Telegram Mini App and the admin panel.
+- `website` - SvelteKit app with the landing page, the Telegram Mini App and the admin panel.
 
 A separate service built on [lipslap](https://github.com/lyricalsoul/lipslap) draws the profile, wishlist and trade images. Its source code is not public, but the bot runs without it.
 
