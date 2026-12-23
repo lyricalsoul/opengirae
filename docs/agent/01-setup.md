@@ -149,12 +149,9 @@ crashed run, a missing `afterAll`), later runs can fail with
 `duplicate key value violates unique constraint` on an unrelated test — see
 `05-debugging.md` for how to find and clean that up.
 
-## 8. Sync bot commands (Telegram only)
+## 8. Update the command lists
 
-```sh
-bun run commands:sync
-```
-
-Replaces the command menu of the bot in `TELEGRAM_TOKEN` with every public command and its Portuguese
-description. Commands work without it, they just don't show in the menu. Re-run after adding, renaming or
-rewording one. Discord doesn't need it: `discord-inbounder` registers its slash commands every time it starts.
+Send `/sync` to the bot as staff. It replaces Telegram's command menu and Discord's slash commands with every
+public command, on the bots in `TELEGRAM_TOKEN` and `DISCORD_TOKEN` (only in the test server when
+`DISCORD_DEV_GUILD_ID` is set). Do it after adding, renaming or rewording a command. Telegram commands work
+without it, they just don't show in the menu, and `discord-inbounder` also registers Discord's when it starts.

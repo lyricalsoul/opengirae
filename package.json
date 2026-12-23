@@ -39,7 +39,6 @@
     "dev:telegram-inbound": "PORT=8081 bun --watch packages/telegram-inbound/index.ts",
     "dev:commandeer": "PORT=8082 bun --watch packages/commandeer/index.ts",
     "i18n:build": "cd packages/i18n && rm -rf .build && pkl eval -m .build build.pkl > /dev/null && rm -rf generated && mv .build generated",
-    "commands:sync": "bun packages/commandeer/scripts/setMyCommands.ts",
     "commands:export": "bun packages/commandeer/scripts/exportCommands.ts",
     "playground": "bun --watch packages/tests/playground/index.ts",
     "investigate": "bun packages/tests/scripts/investigate.ts",

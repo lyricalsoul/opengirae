@@ -1,5 +1,5 @@
 import { test, expect, describe } from "bun:test";
-import { buildApplicationCommands, fromDiscordSubcommandName } from "../registerCommands";
+import { buildApplicationCommands, fromDiscordSubcommandName } from "../../services/discordCommands";
 
 // discord subcommand/option names must match ^[-_\p{L}\p{N}]{1,32}$
 const DISCORD_NAME_RE = /^[-_\p{L}\p{N}]{1,32}$/u;

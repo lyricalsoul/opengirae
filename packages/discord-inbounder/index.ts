@@ -4,7 +4,7 @@ import { processCallback } from '@girae/common/inbound/callback'
 import { commandQueue } from '@girae/common/queue'
 import { info, error } from '@girae/common/logger'
 import { startHealthServer } from '@girae/common/health'
-import { buildApplicationCommands, findArgumentSpec, searchChoicesFor, fromDiscordSubcommandName } from './registerCommands'
+import { buildApplicationCommands, findArgumentSpec, searchChoicesFor, fromDiscordSubcommandName } from '@girae/commandeer/services/discordCommands'
 import { UsersDB } from '@girae/database/users'
 import { findCommand } from '@girae/commandeer/loaders/commands'
 

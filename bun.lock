@@ -42,6 +42,7 @@
       "name": "@girae/commandeer",
       "dependencies": {
         "@discordeno/rest": "^21.0.0",
+        "@discordeno/types": "^21.0.0",
         "@girae/answerer": "workspace:*",
         "@girae/common": "workspace:*",
         "@girae/database": "workspace:*",

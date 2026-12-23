@@ -1,7 +1,7 @@
-import { listCommands, findCommand } from '@girae/commandeer/loaders/commands'
+import { listCommands, findCommand } from '../loaders/commands'
 import { CommandArgumentType, type CommandArgumentSpec } from '@girae/common/commands'
-import { ApplicationCommandOptionTypes, DiscordApplicationIntegrationType, DiscordInteractionContextType } from 'discordeno'
-import type { CreateApplicationCommand } from 'discordeno'
+import { ApplicationCommandOptionTypes, DiscordApplicationIntegrationType, DiscordInteractionContextType } from '@discordeno/types'
+import type { CreateApplicationCommand } from '@discordeno/types'
 import { CardsDB } from '@girae/database/cards'
 import { VanitiesDB } from '@girae/database/vanities'
 

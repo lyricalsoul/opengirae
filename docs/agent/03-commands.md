@@ -123,8 +123,7 @@ bun run i18n:build        # needs pkl; writes packages/i18n/generated, never edi
 bun run commands:export   # writes website/src/lib/commands.json: names, aliases, subcommands, categories
 ```
 
-After deploying, `bun run commands:sync` updates Telegram's command menu. Discord's list updates by itself when
-`discord-inbounder` starts.
+After deploying, a staff member sends `/sync` to update the command lists on Telegram and Discord.
 
 **What stops you when something is missing:**
 
