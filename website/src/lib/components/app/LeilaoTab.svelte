@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { Page, Navbar, Searchbar, Preloader, BlockTitle } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
@@ -19,7 +20,8 @@
 
 	const PAGE_SIZE = 10;
 
-	let { initialAuctionId }: { initialAuctionId?: number } = $props();
+	// the switch between trades and auctions, while the trade market is open
+	let { initialAuctionId, switcher }: { initialAuctionId?: number; switcher?: Snippet } = $props();
 
 	let searchQuery = $state('');
 	const search = debounced(() => searchQuery);
@@ -60,7 +62,7 @@
 	<MyBidsView onBack={() => (myBidsOpen = false)} onOpenAuction={(id) => (selectedId = id)} />
 {:else}
 	<Page class="pb-safe-24">
-		<Navbar title={t.auctions.title}>
+		<Navbar title={switcher ? t.market.title : t.auctions.title}>
 			{#snippet right()}
 				<AuctionBalanceBadge />
 			{/snippet}
@@ -74,6 +76,7 @@
 			{/snippet}
 		</Navbar>
 
+		{@render switcher?.()}
 		<div class="flex gap-2 px-4 pt-4">
 			<button
 				type="button"

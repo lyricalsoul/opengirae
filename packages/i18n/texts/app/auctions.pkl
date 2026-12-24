@@ -1,6 +1,7 @@
 import "../../types/Text.pkl"
 
 title = new Text.Text { pt = "Leilão"; en = "Auctions" }
+many = new Text.Text { pt = "Leilões"; en = "Auctions" }
 one = new Text.Text { pt = "Leilão {id}"; en = "Auction {id}" }
 search = new Text.Text { pt = "Este card está em leilão?"; en = "Is this card up for auction?" }
 mine = new Text.Text { pt = "Meus leilões"; en = "My auctions" }

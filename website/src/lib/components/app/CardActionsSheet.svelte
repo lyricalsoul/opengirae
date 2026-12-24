@@ -4,6 +4,7 @@
 	import { toast } from '$lib/stores/toast.svelte';
 	import DiscardConfirmDialog from './DiscardConfirmDialog.svelte';
 	import { clipUrl, emojiOf, isLocked, kindOf, shapeOf, wordsFor, type ShelfItem } from '$lib/app/shelf.svelte';
+	import { findTrade, market } from '$lib/app/market.svelte';
 	import { fill, t } from '$lib/app/texts';
 
 	let {
@@ -148,6 +149,7 @@
 			<ActionsButton onClick={toggleWishlist}>
 				{onWishlist ? t.cards.removeWish : t.cards.addWish}
 			</ActionsButton>
+			{#if market.enabled && card && !owned}<ActionsButton onClick={() => { const item = card!; onClose(); findTrade(item); }}>{t.market.find}</ActionsButton>{/if}
 			{#if owned}
 				<ActionsButton onClick={setFavorite}>
 					{isFavorite ? words.isFavorite : words.favorite}

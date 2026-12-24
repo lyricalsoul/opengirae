@@ -3,6 +3,7 @@
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { emojiOf, kindOf, shapeOf, type WishItem } from '$lib/app/shelf.svelte';
+	import { findTrade, market } from '$lib/app/market.svelte';
 	import { t } from '$lib/app/texts';
 
 	let {
@@ -57,6 +58,7 @@
 		<ActionsButton onClick={toggle}>
 			{onWishlist ? t.cards.removeWish : t.cards.addWish}
 		</ActionsButton>
+		{#if market.enabled && card}<ActionsButton onClick={() => { const item = card!; onClose(); findTrade(item); }}>{t.market.find}</ActionsButton>{/if}
 	</ActionsGroup>
 	<ActionsGroup>
 		<ActionsButton onClick={onClose}>{t.common.cancel}</ActionsButton>

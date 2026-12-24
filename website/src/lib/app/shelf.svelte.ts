@@ -29,7 +29,7 @@ export async function loadShelf() {
 
 export const kindOf = (item: { type?: string }): Kind => (item.type ? 'discoteca' : 'cards');
 export const wordsFor = (kind: Kind) => (kind === 'discoteca' ? { ...t.cards, ...t.discoteca } : t.cards);
-export const shapeOf = (item: { type?: string }) => (item.type ? 'aspect-square' : 'aspect-[3/4]');
+export const shapeOf = (item: { type?: string | null }) => (item.type ? 'aspect-square' : 'aspect-[3/4]');
 // only a copy someone has can be marked, so an item they don't have isn't locked
 export const isLocked = (item: ShelfItem) => item.ownedCount > 0 && !item.tradable;
 export const emojiOf = (item: { rarityEmoji: string; customEmoji?: string | null }) => resolveDisplayEmoji(item.customEmoji, item.rarityEmoji, false);

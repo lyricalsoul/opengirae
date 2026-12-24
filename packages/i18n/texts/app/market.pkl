@@ -1,0 +1,182 @@
+// the Mercado tab. `name` is the other player
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Mercado"; en = "Market" }
+trades = new Text.Text { pt = "Trocas"; en = "Trades" }
+search = new Text.Text { pt = "Buscar card, álbum ou single"; en = "Search cards, albums or singles" }
+announce = new Text.Text { pt = "Anunciar"; en = "List" }
+
+offers = new Text.Text { pt = "Propostas"; en = "Offers" }
+noOffersYet = new Text.Text { pt = "Nenhuma esperando você"; en = "None waiting for you" }
+waiting = new Text.Plural {
+  one { pt = "{count} esperando sua resposta"; en = "{count} waiting for your answer" }
+  other { pt = "{count} esperando sua resposta"; en = "{count} waiting for your answer" }
+}
+listings = new Text.Text { pt = "Meus anúncios"; en = "My listings" }
+noneOpen = new Text.Text { pt = "Nenhum aberto"; en = "None open" }
+openCount = new Text.Plural {
+  one { pt = "{count} aberto"; en = "{count} open" }
+  other { pt = "{count} abertos"; en = "{count} open" }
+}
+
+haveWished = new Text.Text { pt = "Têm algo da sua wishlist"; en = "Have something from your wish list" }
+wantYours = new Text.Text { pt = "Querem algo que você tem"; en = "Want something you have" }
+nobodyHas = new Text.Text {
+  pt = "Ninguém está anunciando algo da sua wishlist agora. Anuncie, e a bot avisa quando aparecer."
+  en = "Nobody is listing anything from your wish list right now. Post a listing and the bot lets you know."
+}
+empty = new Text.Text {
+  pt = "Nenhum anúncio combina com a sua lista de troco ainda. Marque mais cards como trocáveis ou faça o seu anúncio."
+  en = "No listing fits your trade list yet. Mark more cards as tradeable or post your own listing."
+}
+hasWished = new Text.Text { pt = "tem {count} da sua wishlist"; en = "has {count} from your wish list" }
+
+youGive = new Text.Text { pt = "Você dá"; en = "You give" }
+youGet = new Text.Text { pt = "Você recebe"; en = "You get" }
+chooseOne = new Text.Text { pt = "Escolha 1 de {count}"; en = "Pick 1 of {count}" }
+and = new Text.Text { pt = "{first} e {last}"; en = "{first} and {last}" }
+or = new Text.Text { pt = "{first} ou {last}"; en = "{first} or {last}" }
+pickBelow = new Text.Text { pt = "Escolha na lista"; en = "Pick from the list" }
+
+tradeWith = new Text.Text { pt = "Trocar com {name}"; en = "Trade with {name}" }
+theyWant = new Text.Text { pt = "{name} quer"; en = "{name} wants" }
+yourList = new Text.Text { pt = "Sua lista de troco"; en = "Your trade list" }
+inYourWishlist = new Text.Text { pt = "Na sua wishlist ({count})"; en = "On your wish list ({count})" }
+all = new Text.Text { pt = "Todos ({count})"; en = "All ({count})" }
+theirWishlist = new Text.Text { pt = "Da wishlist de {name}"; en = "From {name}'s wish list" }
+together = new Text.Text { pt = "Os {count} juntos"; en = "All {count} together" }
+youLack = new Text.Text { pt = "Você não tem {name}"; en = "You don't have {name}" }
+nothingTheyWant = new Text.Text {
+  pt = "Nada do que {name} quer está na sua lista de troco. Você ainda pode oferecer outra coisa."
+  en = "Nothing {name} wants is on your trade list. You can still offer something else."
+}
+noneWished = new Text.Text { pt = "{name} não tem nada da sua wishlist na lista de troco."; en = "{name} has nothing from your wish list up for trade." }
+emptyTroco = new Text.Text {
+  pt = "Sua lista de troco está vazia. Marque cards como trocáveis para oferecer."
+  en = "Your trade list is empty. Mark cards as tradeable to offer them."
+}
+atOnce = new Text.Text { pt = "Troca na hora"; en = "Trades right away" }
+needsYes = new Text.Text { pt = "{name} precisa aceitar"; en = "{name} has to accept" }
+copies = new Text.Text { pt = "Cópias"; en = "Copies" }
+maxPerSide = new Text.Text { pt = "Cada lado pode ter até {max} itens."; en = "Each side can have up to {max} items." }
+chooseReceive = new Text.Text { pt = "Escolher o que recebo"; en = "Pick what I get" }
+chooseGive = new Text.Text { pt = "Escolher o que dou"; en = "Pick what I give" }
+tradeNow = new Text.Text { pt = "Trocar agora"; en = "Trade now" }
+sendOffer = new Text.Text { pt = "Enviar proposta"; en = "Send offer" }
+sendCounter = new Text.Text { pt = "Enviar contraproposta"; en = "Send counteroffer" }
+whyMore = new Text.Text {
+  pt = "São {picked} por {given}, então {name} precisa aceitar."
+  en = "That's {picked} for {given}, so {name} has to accept."
+}
+whyRarer = new Text.Text {
+  pt = "Você pediu algo mais raro do que está dando, então {name} precisa aceitar."
+  en = "You asked for something rarer than what you give, so {name} has to accept."
+}
+confirmTitle = new Text.Text { pt = "Trocar agora?"; en = "Trade now?" }
+confirmText = new Text.Text { pt = "Você dá {given} e recebe {picked}. Não dá para desfazer."; en = "You give {given} and get {picked}. This can't be undone." }
+traded = new Text.Text { pt = "Troca feita! Você recebeu {items}."; en = "Traded! You got {items}." }
+sent = new Text.Text { pt = "Proposta enviada para {name}."; en = "Offer sent to {name}." }
+notFound = new Text.Text { pt = "Essa troca não está mais aberta."; en = "This trade isn't open anymore." }
+
+whoHas = new Text.Text { pt = "Quem tem para trocar"; en = "Who has it up for trade" }
+nobodyTrading = new Text.Text {
+  pt = "Ninguém tem esse item na lista de troco agora. Anuncie que você quer, e a bot avisa quando aparecer."
+  en = "Nobody has this item up for trade right now. List that you want it and the bot lets you know."
+}
+hasListing = new Text.Text { pt = "Tem anúncio aberto"; en = "Has an open listing" }
+onTheirList = new Text.Text { pt = "Está na lista de troco"; en = "On their trade list" }
+find = new Text.Text { pt = "Encontrar troca"; en = "Find a trade" }
+
+newListing = new Text.Text { pt = "Novo anúncio"; en = "New listing" }
+youWantOne = new Text.Text { pt = "Você quer um destes"; en = "You want one of these" }
+addWishlist = new Text.Text { pt = "Adicionar toda a wishlist"; en = "Add your whole wish list" }
+pickItems = new Text.Text { pt = "Escolher itens"; en = "Pick items" }
+yourWishlist = new Text.Text { pt = "Sua wishlist"; en = "Your wish list" }
+anyOf = new Text.Plural {
+  one { pt = "{count} item"; en = "{count} item" }
+  other { pt = "Qualquer um dos {count} itens"; en = "Any of the {count} items" }
+}
+wishlistNote = new Text.Text {
+  pt = "O que você colocar ou tirar da wishlist muda o anúncio também."
+  en = "Whatever you add to or remove from your wish list changes the listing too."
+}
+optionsNote = new Text.Text {
+  pt = "Itens escolhidos ao mesmo tempo valem juntos. Para dar outra opção, escolha de novo."
+  en = "Items you pick at the same time go together. To give another option, pick again."
+}
+troco = new Text.Text { pt = "Lista de troco"; en = "Trade list" }
+itemCount = new Text.Plural {
+  one { pt = "{count} item"; en = "{count} item" }
+  other { pt = "{count} itens"; en = "{count} items" }
+}
+trocoNote = new Text.Text {
+  pt = "Para cada item que você receber, a outra pessoa escolhe 1 da sua lista. Se ela quiser mais itens, ou um mais raro que o dela, você decide."
+  en = "For each item you get, the other person picks 1 from your list. If they want more items, or a rarer one, it's up to you."
+}
+fixedNote = new Text.Text {
+  pt = "Quem tiver o que você quer troca na hora por estes itens."
+  en = "Whoever has what you want trades for these items right away."
+}
+useTroco = new Text.Text { pt = "Usar a lista de troco"; en = "Use my trade list" }
+giveOnly = new Text.Text { pt = "Dar só alguns itens"; en = "Give specific items" }
+remove = new Text.Text { pt = "Remover"; en = "Remove" }
+publish = new Text.Text { pt = "Publicar"; en = "Post" }
+published = new Text.Text { pt = "Anúncio publicado. A bot avisa quando alguém combinar."; en = "Listing posted. The bot lets you know when someone fits." }
+publishedMatches = new Text.Plural {
+  one { pt = "Anúncio publicado. A bot vai avisar {count} pessoa que combina."; en = "Listing posted. The bot will tell {count} person who fits." }
+  other { pt = "Anúncio publicado. A bot vai avisar {count} pessoas que combinam."; en = "Listing posted. The bot will tell {count} people who fit." }
+}
+choose = new Text.Text { pt = "Escolher ({count})"; en = "Pick ({count})" }
+youWant = new Text.Text { pt = "Você quer"; en = "You want" }
+wishlistEmpty = new Text.Text { pt = "Sua wishlist está vazia. Busque o que você quer."; en = "Your wish list is empty. Search for what you want." }
+
+noListings = new Text.Text { pt = "Você não tem nenhum anúncio aberto."; en = "You have no open listings." }
+expires = new Text.Plural {
+  one { pt = "Fecha em {count} dia"; en = "Closes in {count} day" }
+  other { pt = "Fecha em {count} dias"; en = "Closes in {count} days" }
+}
+removeTitle = new Text.Text { pt = "Remover o anúncio?"; en = "Remove the listing?" }
+removeText = new Text.Text { pt = "As propostas feitas nele são canceladas."; en = "Offers made on it are cancelled." }
+
+received = new Text.Text { pt = "Recebidas"; en = "Received" }
+sentBox = new Text.Text { pt = "Enviadas"; en = "Sent" }
+noReceived = new Text.Text { pt = "Você ainda não recebeu nenhuma proposta."; en = "You haven't received any offers yet." }
+noSent = new Text.Text { pt = "Você ainda não enviou nenhuma proposta."; en = "You haven't sent any offers yet." }
+accept = new Text.Text { pt = "Aceitar"; en = "Accept" }
+decline = new Text.Text { pt = "Recusar"; en = "Decline" }
+counter = new Text.Text { pt = "Contraproposta"; en = "Counteroffer" }
+cancelOffer = new Text.Text { pt = "Cancelar proposta"; en = "Cancel offer" }
+declinedToast = new Text.Text { pt = "Proposta recusada."; en = "Offer declined." }
+status = new Dynamic {
+  waiting = new Text.Text { pt = "Esperando resposta"; en = "Waiting for an answer" }
+  accepted = new Text.Text { pt = "Aceita"; en = "Accepted" }
+  declined = new Text.Text { pt = "Recusada"; en = "Declined" }
+  countered = new Text.Text { pt = "Respondida com contraproposta"; en = "Countered" }
+  cancelled = new Text.Text { pt = "Cancelada"; en = "Cancelled" }
+  expired = new Text.Text { pt = "Expirada"; en = "Expired" }
+}
+
+failed = new Text.Text {
+  pt = "Não foi possível concluir. Verifique a conexão e confira seus cards antes de tentar de novo."
+  en = "Couldn't finish. Check your connection and your cards before trying again."
+}
+refusals = new Dynamic {
+  empty = new Text.Text { pt = "Escolha pelo menos 1 item de cada lado."; en = "Pick at least 1 item on each side." }
+  too_many = new Text.Text { pt = "São no máximo 3 itens de cada lado e 3 opções por anúncio."; en = "At most 3 items on each side and 3 options per listing." }
+  bad_count = new Text.Text { pt = "Cada item pode ter de 1 a 10 cópias."; en = "Each item can have 1 to 10 copies." }
+  repeated = new Text.Text { pt = "O mesmo item apareceu duas vezes."; en = "The same item is there twice." }
+  both_sides = new Text.Text { pt = "O mesmo item não pode estar dos dois lados."; en = "The same item can't be on both sides." }
+  own = new Text.Text { pt = "Você não pode trocar com você mesmo."; en = "You can't trade with yourself." }
+  gone = new Text.Text { pt = "Essa troca não está mais aberta."; en = "This trade isn't open anymore." }
+  banned = new Text.Text { pt = "Você está banido de usar a Giraê."; en = "You're banned from using Giraê." }
+  not_owned = new Text.Text { pt = "Você não tem mais um desses itens."; en = "You no longer have one of these items." }
+  unavailable = new Text.Text { pt = "Um dos itens não está mais disponível para troca."; en = "One of the items isn't up for trade anymore." }
+  needs_approval = new Text.Text { pt = "O anúncio mudou. Confira a troca de novo."; en = "The listing changed. Check the trade again." }
+  too_many_offers = new Text.Text { pt = "Você já tem 20 propostas esperando resposta. Cancele uma para enviar outra."; en = "You already have 20 offers waiting. Cancel one to send another." }
+  too_many_to_player = new Text.Text { pt = "Você já tem 3 propostas esperando resposta dessa pessoa."; en = "You already have 3 offers waiting for this person." }
+  not_found = new Text.Text { pt = "Um dos itens não existe mais."; en = "One of the items no longer exists." }
+  empty_wishlist = new Text.Text { pt = "Sua wishlist está vazia."; en = "Your wish list is empty." }
+  already_wants_wishlist = new Text.Text { pt = "Você já tem um anúncio aberto com a wishlist inteira."; en = "You already have an open listing for your whole wish list." }
+  too_many_listings = new Text.Text { pt = "Você já tem 5 anúncios abertos. Remova um para publicar outro."; en = "You already have 5 open listings. Remove one to post another." }
+  private = new Text.Text { pt = "Você usa o modo privado, então ninguém veria o anúncio."; en = "You're in private mode, so nobody would see the listing." }
+}
