@@ -4,7 +4,7 @@ import { userCards } from "./schemas/cards";
 import { userDiscoteca } from "./schemas/discoteca";
 import { tradeOffers } from "./schemas/tradeMarket";
 import { TradeMarketDB, type Listing } from "./tradeMarket";
-import { answersFrom, holders, itemPage, itemsByIds, partner, trocoPreviews, type Holder, type ItemFilter, type ItemSource, type MarketRow, type TradeCard } from "./tradeQueries";
+import { answersFrom, holders, itemCategories, itemPage, itemsByIds, partner, trocoPreviews, type Holder, type ItemCategory, type ItemFilter, type ItemSource, type ItemWhere, type MarketRow, type TradeCard } from "./tradeQueries";
 import { itemKey, type TradeItem } from "./tradeRules";
 
 // the market as the mini app draws it: names, images and how many there are. nothing here changes anything
@@ -83,6 +83,9 @@ async function partnerOf(client: DrizzleClient, userId: number, partnerId: numbe
 
 export class TradeBrowseDB {
   static getItems = maybeTransaction('getTradeItems', (client, source: ItemSource, filter: ItemFilter) => itemsOf(client, source, filter))
+
+  static getItemCategories = maybeTransaction('getTradeItemCategories', async (client, source: ItemSource, where: Omit<ItemWhere, 'category'>): Promise<ItemCategory[]> =>
+    source === 'everything' && !where.query ? [] : (await client.execute<ItemCategory>(itemCategories(source, where))).rows)
 
   static getMarket = maybeTransaction('browseTradeMarket', async (client, userId: number, page: Page): Promise<MarketCard[]> =>
     withPreviews(client, userId, await TradeMarketDB.marketWithClient(client, userId, page)))

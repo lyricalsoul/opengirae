@@ -76,6 +76,7 @@ describe("the trade market on the mini app", () => {
 		await db.update(users).set({ privacyMode: true }).where(eq(users.id, ana.id));
 		await expect(caio.caller.items({ list: 'theirs', partnerId: ana.id })).rejects.toThrow('FORBIDDEN');
 		await expect(caio.caller.items({ list: 'mine', partnerId: ana.id })).rejects.toThrow('FORBIDDEN');
+		await expect(caio.caller.categories({ list: 'theirs', partnerId: ana.id })).rejects.toThrow('FORBIDDEN');
 		await db.update(users).set({ privacyMode: false }).where(eq(users.id, ana.id));
 	});
 

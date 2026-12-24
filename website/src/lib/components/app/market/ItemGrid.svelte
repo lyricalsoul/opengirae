@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { Preloader } from 'konsta/svelte';
+	import { Button, Preloader } from 'konsta/svelte';
 	import { CheckmarkCircleFill } from 'framework7-icons/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
 	import { shapeOf } from '$lib/app/shelf.svelte';
-	import { isSame, rowKey, type Chosen, type Pickable } from '$lib/app/market.svelte';
+	import { isSame, rowKey, type Chosen, type Pickable, type Trades } from '$lib/app/market.svelte';
 	import { fill, num, t } from '$lib/app/texts';
 	import InfiniteScrollSentinel from '../InfiniteScrollSentinel.svelte';
 	import LoadError from '../LoadError.svelte';
@@ -30,17 +30,44 @@
 		onTotal?: (total: number) => void;
 	} = $props();
 
+	let categories = $state<Trades['categories']>([]);
+	let category = $state<number | 'discoteca'>();
+	const source = $derived({ list, partnerId: partner?.id, onlyWished, query: query || undefined });
+
 	const items = createPaginatedList<Pickable, { rows: Pickable[]; total: number }>(
-		(offset) => telegramTrpc.telegram.trades.items.query({ list, partnerId: partner?.id, onlyWished, query: query || undefined, offset }),
+		(offset) => telegramTrpc.telegram.trades.items.query({ ...source, category, offset }),
 		rowKey,
-		(result) => { if (!query) onTotal?.(result.total); },
+		(result) => { if (!query && category === undefined) onTotal?.(result.total); },
 	);
 
 	$effect(() => {
-		list; partner?.id; onlyWished; query;
+		source; category;
 		untrack(items.reset);
 	});
+
+	$effect(() => {
+		let stale = false;
+		telegramTrpc.telegram.trades.categories.query(source).then((result) => {
+			if (stale) return;
+			categories = result;
+			if (!result.some((c) => (c.id ?? 'discoteca') === category)) category = undefined;
+		}).catch(() => {});
+		return () => (stale = true);
+	});
 </script>
+
+{#snippet filter(value: typeof category, label: string)}
+	<Button small rounded inline tonal={category !== value} class="shrink-0" aria-pressed={category === value} onClick={() => (category = value)}>{label}</Button>
+{/snippet}
+
+{#if categories.length > 1}
+	<div class="flex gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none]">
+		{@render filter(undefined, t.market.allItems)}
+		{#each categories as c (c.id)}
+			{@render filter(c.id ?? 'discoteca', c.id === null ? `💿 ${t.discoteca.title}` : `${c.emoji} ${c.name}`)}
+		{/each}
+	</div>
+{/if}
 
 {#if items.resetLoading && items.items.length === 0}
 	<div class="flex justify-center p-8"><Preloader /></div>

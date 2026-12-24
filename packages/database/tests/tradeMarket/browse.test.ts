@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { TestFixtures } from "@girae/tests";
 import { eq } from "drizzle-orm";
 import { db } from "../../index";
-import { userCards, wishlist } from "../../schemas/cards";
+import { cardSubcategories, userCards, wishlist } from "../../schemas/cards";
 import { discotecaWishlist, userDiscoteca } from "../../schemas/discoteca";
 import { users } from "../../schemas/users";
 import { TradeBrowseDB } from "../../tradeBrowse";
@@ -86,6 +86,22 @@ describe("what the market screens show", () => {
     test("comes a page at a time", async () => {
       const { rows, total } = await TradeBrowseDB.getItems({ troco: ana }, { wishedBy: me, limit: 1, offset: 1 });
       expect([names(rows), total]).toEqual([["Browse Rara"], 3]);
+    });
+
+    test("a category shows only its own items, and only categories with something are offered", async () => {
+      const [music, tv] = [(await fx.category({ name: `Browse Música ${Bun.randomUUIDv7()}` })).id, (await fx.category({ name: `Browse TV ${Bun.randomUUIDv7()}` })).id];
+      const inBoth = [music, tv].map(async categoryId => (await fx.subcategory({ categoryId, name: `Browse Sub ${Bun.randomUUIDv7()}` })).id);
+      const again = (await fx.subcategory({ categoryId: music, name: `Browse Sub ${Bun.randomUUIDv7()}` })).id;
+      // two subcategories of the same category still count once
+      await db.insert(cardSubcategories).values([...await Promise.all(inBoth), again].map(subcategoryId => ({ cardId: wish, subcategoryId })));
+      fx.onCleanup(async () => { await db.delete(cardSubcategories).where(eq(cardSubcategories.cardId, wish)); });
+
+      const inCategory = async (category: number | 'discoteca') => names((await TradeBrowseDB.getItems({ troco: ana }, { ...page, category })).rows);
+      expect(await inCategory(music)).toEqual(["Browse Água"]);
+      expect(await inCategory('discoteca')).toEqual(["Browse Disco"]);
+      expect(await TradeBrowseDB.getItemCategories({ troco: ana }, {})).toMatchObject([{ id: music, count: 1 }, { id: tv, count: 1 }, { id: null, count: 1 }]);
+      expect(await TradeBrowseDB.getItemCategories({ troco: ana }, { query: "disco" })).toMatchObject([{ id: null, count: 1 }]);
+      expect(await TradeBrowseDB.getItemCategories('everything', {})).toEqual([]);
     });
 
     test("the wishlist keeps its own order", async () => {

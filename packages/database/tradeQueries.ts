@@ -104,7 +104,8 @@ export const matchCandidates = (terms: Terms, since: Date, today: Date, perDay: 
 
 export type ItemSource = { troco: number } | { wishlist: number } | 'everything';
 // wishedBy marks what that player wants and puts it first
-export type ItemFilter = { wishedBy?: number; onlyWished?: boolean; query?: string; limit: number; offset: number };
+export type ItemWhere = { wishedBy?: number; onlyWished?: boolean; query?: string; category?: number | 'discoteca' };
+export type ItemFilter = ItemWhere & { limit: number; offset: number };
 export type TradeCard = {
   cardId: number | null; entryId: number | null; name: string; imageUrl: string | null;
   rarityEmoji: string; weight: number; type: 'album' | 'single' | null; artistName: string | null;
@@ -121,14 +122,17 @@ export const itemsByIds = (items: { cardId: number | null; entryId: number | nul
 
 const nameMatches = (column: SQL, query: string) => sql`immutable_unaccent(${column}) ILIKE immutable_unaccent(${`%${query.replace(/[\\%_]/g, '\\$&')}%`})`;
 
-export function itemPage(source: ItemSource, { wishedBy, onlyWished, query, limit, offset }: ItemFilter) {
-  const rows = eachKind(k => {
+const itemRows = (source: ItemSource, { wishedBy, onlyWished, query, category }: ItemWhere) =>
+  eachKind(k => {
+    const isCards = k.item === KINDS[0].item;
     const wished = wishedBy === undefined ? sql`false` : sql`EXISTS (SELECT 1 FROM ${k.wish} m WHERE m."userId" = ${wishedBy} AND m.${k.id} = k.id)`;
     const matches = nameMatches(sql`k.name`, query ?? '');
     const where = [
       source === 'everything' ? sql`true` : 'troco' in source ? sql`s."userId" = ${source.troco} AND s.tradable` : sql`s."userId" = ${source.wishlist}`,
       ...(onlyWished ? [wished] : []),
-      ...(!query ? [] : k.item === KINDS[0].item ? [matches] : [sql`(${matches} OR k."artistId" IN (SELECT id FROM discoteca_artists WHERE ${nameMatches(sql`name`, query)}))`]),
+      ...(category === undefined || (category === 'discoteca' && !isCards) ? [] : category === 'discoteca' || !isCards ? [sql`false`]
+        : [sql`EXISTS (SELECT 1 FROM card_subcategories cs JOIN subcategories s2 ON s2.id = cs."subcategoryId" WHERE cs."cardId" = k.id AND s2."categoryId" = ${category})`]),
+      ...(!query ? [] : isCards ? [matches] : [sql`(${matches} OR k."artistId" IN (SELECT id FROM discoteca_artists WHERE ${nameMatches(sql`name`, query)}))`]),
     ];
     const [owned, position] = source === 'everything' ? [sql`0`, sql`0`] : 'troco' in source ? [sql`s.count`, sql`0`] : [sql`0`, sql`s.position`];
     return sql`
@@ -136,11 +140,20 @@ export function itemPage(source: ItemSource, { wishedBy, onlyWished, query, limi
       FROM ${k.item} k JOIN rarities r ON r.id = k."rarityId" ${source === 'everything' ? sql`` : sql`JOIN ${'troco' in source ? k.own : k.wish} s ON s.${k.id} = k.id`}
       WHERE ${sql.join(where, sql` AND `)}`;
   });
-  // names and images only for the rows of this page
-  return sql`${described(sql`
+
+// names and images only for the rows of this page
+export const itemPage = (source: ItemSource, { limit, offset, ...where }: ItemFilter) => sql`${described(sql`
     SELECT "cardId", "entryId", owned, wished, COUNT(*) OVER ()::int AS total, ROW_NUMBER() OVER (ORDER BY position, wished DESC, "sortWeight", "sortName", "cardId", "entryId") AS at
-    FROM (${rows}) i ORDER BY at LIMIT ${limit} OFFSET ${offset}`)} ORDER BY x.at`;
-}
+    FROM (${itemRows(source, where)}) i ORDER BY at LIMIT ${limit} OFFSET ${offset}`)} ORDER BY x.at`;
+
+export type ItemCategory = { id: number | null; name: string | null; emoji: string | null; count: number };
+// the categories a list has something of. the discoteca has none, so it comes last with a null id
+export const itemCategories = (source: ItemSource, where: Omit<ItemWhere, 'category'>) => sql`
+  WITH i AS MATERIALIZED (${itemRows(source, where)})
+  SELECT c.id, c.name, c.emoji, n.count FROM (
+    SELECT s."categoryId" AS id, COUNT(DISTINCT i."cardId")::int AS count FROM i JOIN card_subcategories cs ON cs."cardId" = i."cardId" JOIN subcategories s ON s.id = cs."subcategoryId" GROUP BY s."categoryId"
+    UNION ALL SELECT NULL, COUNT(*)::int FROM i WHERE "entryId" IS NOT NULL
+  ) n LEFT JOIN categories c ON c.id = n.id WHERE n.count > 0 AND NOT COALESCE(c."isHidden", false) ORDER BY c.id NULLS LAST`;
 
 // three things to show from each list and how big it is, without sorting thousands of rows. what userId wants, or else whatever is there
 export const trocoPreviews = (userId: number, owners: { userId: number; receives: number }[]) => described(sql`

@@ -27,6 +27,16 @@ const tradeProcedure = telegramProcedure.use(async ({ ctx, next }) => {
 	return next({ ctx: { ...ctx, user: await me(ctx) } });
 });
 
+const itemList = z.object({ list: z.enum(['mine', 'theirs', 'wishlist', 'everything']), partnerId: id.optional(), onlyWished: z.boolean().optional(), query: z.string().trim().max(100).optional() });
+
+async function listOf(mine: number, { list, partnerId, ...where }: z.infer<typeof itemList>) {
+	if (partnerId !== undefined && !(await TradeBrowseDB.canTrade(mine, partnerId))) throw forbidden();
+	if (list === 'theirs' && partnerId === undefined) throw new TRPCError({ code: 'BAD_REQUEST' });
+	const source = list === 'everything' ? list : list === 'wishlist' ? { wishlist: mine } : { troco: list === 'theirs' ? partnerId! : mine };
+	// in my own list what counts is what the other player wants
+	return { source, where: { ...where, wishedBy: list === 'mine' ? partnerId : mine } };
+}
+
 export const telegramTradesRouter = t.router({
 	enabled: telegramProcedure.query(() => SettingsDB.isTradeMarketEnabled()),
 
@@ -42,15 +52,17 @@ export const telegramTradesRouter = t.router({
 	others: tradeProcedure.input(z.object({ before: id.optional() })).query(({ ctx, input }) => TradeBrowseDB.getOthers(ctx.user.id, { before: input.before, limit: OTHERS_WINDOW })),
 
 	items: tradeProcedure
-		.input(z.object({ list: z.enum(['mine', 'theirs', 'wishlist', 'everything']), partnerId: id.optional(), onlyWished: z.boolean().optional(), query: z.string().trim().max(100).optional(), offset }))
-		.query(async ({ ctx, input: { list, partnerId, ...filter } }) => {
-			const mine = ctx.user.id;
-			if (partnerId !== undefined && !(await TradeBrowseDB.canTrade(mine, partnerId))) throw forbidden();
-			if (list === 'theirs' && partnerId === undefined) throw new TRPCError({ code: 'BAD_REQUEST' });
-			const source = list === 'everything' ? list : list === 'wishlist' ? { wishlist: mine } : { troco: list === 'theirs' ? partnerId! : mine };
-			// in my own list what counts is what the other player wants
-			return TradeBrowseDB.getItems(source, { ...filter, limit: ITEMS_PAGE, wishedBy: list === 'mine' ? partnerId : mine });
+		.input(itemList.extend({ category: z.union([id, z.literal('discoteca')]).optional(), offset }))
+		.query(async ({ ctx, input: { category, offset, ...input } }) => {
+			const { source, where } = await listOf(ctx.user.id, input);
+			return TradeBrowseDB.getItems(source, { ...where, category, limit: ITEMS_PAGE, offset });
 		}),
+
+	// what the list can be narrowed to
+	categories: tradeProcedure.input(itemList).query(async ({ ctx, input }) => {
+		const { source, where } = await listOf(ctx.user.id, input);
+		return TradeBrowseDB.getItemCategories(source, where);
+	}),
 
 	whoHas: tradeProcedure
 		.input(z.object({ item: itemIds.refine(isOneItem), offset }))
