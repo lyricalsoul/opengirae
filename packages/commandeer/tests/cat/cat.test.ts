@@ -20,7 +20,7 @@ describe("/cat with no args (the /ctg alias)", () => {
   });
 
   function ctx() {
-    return fakeCtx({ name: 'cat', authorId, platform: 'telegram' as const });
+    return fakeCtx({ name: 'cat', authorId, chatId: authorId, platform: 'telegram' as const });
   }
 
   test("lists Discoteca alongside categories when it's enabled", async () => {
@@ -28,11 +28,9 @@ describe("/cat with no args (the /ctg alias)", () => {
 
     const startIndex = sentMessages.length;
     await CategoryCommand.execute(ctx(), {});
-    await waitFor(() => sentMessages.length >= startIndex + 1);
+    const msg = await waitFor(() => sentMessages.slice(startIndex).find(m => m.chatId === authorId));
 
-    const msg = sentMessages[sentMessages.length - 1]!;
-    const content = msg.text ?? msg.content ?? "";
-    expect(content).toContain("Discoteca");
+    expect(msg.text).toContain("Discoteca");
   });
 
   test("omits Discoteca when it's disabled", async () => {
@@ -40,10 +38,8 @@ describe("/cat with no args (the /ctg alias)", () => {
 
     const startIndex = sentMessages.length;
     await CategoryCommand.execute(ctx(), {});
-    await waitFor(() => sentMessages.length >= startIndex + 1);
+    const msg = await waitFor(() => sentMessages.slice(startIndex).find(m => m.chatId === authorId));
 
-    const msg = sentMessages[sentMessages.length - 1]!;
-    const content = msg.text ?? msg.content ?? "";
-    expect(content).not.toContain("Discoteca");
+    expect(msg.text).not.toContain("Discoteca");
   });
 });

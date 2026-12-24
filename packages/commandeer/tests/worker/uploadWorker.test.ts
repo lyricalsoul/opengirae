@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { TestFixtures, bootstrapCommandeerWorkers, waitFor } from "@girae/tests";
+import { TestFixtures, bootstrapCommandeerWorkers, sentMessages, waitFor } from "@girae/tests";
 import { uploadQueue } from "@girae/common/queue";
 import { db } from "@girae/database/index";
 import { cardCustomizationSubmissions } from "@girae/database/schemas/cards";
@@ -24,6 +24,7 @@ describe("uploadWorker", () => {
   const TEST_IMAGE_DATA_URI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
 
   test("processes a queued job into a pending cativeiro submission", async () => {
+    const startIndex = sentMessages.length;
     await uploadQueue.add('processUpload', {
       userId, cardId,
       photoUrl: TEST_IMAGE_DATA_URI,
@@ -37,6 +38,8 @@ describe("uploadWorker", () => {
     expect(pending).toBeTruthy();
     expect(pending?.mediaType).toBe('photo');
     expect(pending?.status).toBe('pending');
+    // the photo for the reviewers goes out after the row is saved, and would otherwise land in the next test
+    await waitFor(() => sentMessages.slice(startIndex).some(m => m.method === 'sendPhoto'), { label: 'the review photo' });
 
     fx.onCleanup(async () => { await db.delete(cardCustomizationSubmissions).where(eq(cardCustomizationSubmissions.userId, userId)); });
   });
