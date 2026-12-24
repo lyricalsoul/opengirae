@@ -123,6 +123,23 @@ describe("favorite album and song on the mini app", () => {
 		expect((await caller.myProfile()).replaceStickerWithCover).toBe(false);
 	});
 
+	test("the background color of a design that has one", async () => {
+		await UsersDB.updateUserProfile(userId, { profileTheme: "flip3d_profile" });
+		expect(await caller.myProfile()).toMatchObject({ profileTheme: "flip3d_profile", backgroundColor: null });
+		await caller.render({ backgroundColor: "#ffb9dc" });
+		expect(requests.at(-1)).toMatchObject({ theme: "flip3d_profile", still: true, data: { backgroundColor: "#ffb9dc" } });
+		expect((await caller.myProfile()).backgroundColor).toBeNull();
+
+		await caller.saveProfile({ backgroundColor: "#ffb9dc" });
+		await caller.saveProfile({ bio: "oi" });
+		expect((await caller.myProfile()).backgroundColor).toBe("#ffb9dc");
+		await caller.render({ backgroundColor: null });
+		expect(requests.at(-1).data.backgroundColor).toBeUndefined();
+		await caller.saveProfile({ backgroundColor: null });
+		expect((await caller.myProfile()).backgroundColor).toBeNull();
+		await expect(caller.saveProfile({ backgroundColor: "red" })).rejects.toThrow();
+	});
+
 	test("refuses to equip an item the user doesn't own", async () => {
 		const itemId = (await fx.storeItem({ title: `Test Not Owned ${Date.now()}`, type: "background", price: 0 })).id;
 		await expect(caller.save({ backgroundId: itemId })).rejects.toThrow("not_owned");

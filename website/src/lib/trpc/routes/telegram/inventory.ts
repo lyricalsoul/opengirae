@@ -79,6 +79,8 @@ export const telegramInventoryRouter = t.router({
 			favoriteColor: profileRow?.user_profiles?.favoriteColor ?? '#000000',
 			favoriteCardColor: profileRow?.user_profiles?.favoriteCardColor ?? null,
 			hideEmojis: profileRow?.user_profiles?.hideProfileEmojis ?? false,
+			profileTheme: profileRow?.user_profiles?.profileTheme ?? null,
+			backgroundColor: profileRow?.user_profiles?.profileBackgroundColor ?? null,
 			replaceStickerWithCover: profileRow?.user_profiles?.replaceStickerWithCover ?? false,
 		};
 	}),
@@ -90,6 +92,7 @@ export const telegramInventoryRouter = t.router({
 			bio: z.string().max(MAX_BIO_LENGTH).optional(),
 			favoriteColor: hexColorInput.optional(),
 			favoriteCardColor: hexColorInput.nullable().optional(),
+			backgroundColor: hexColorInput.nullable().optional(),
 			hideEmojis: z.boolean().optional(),
 			favoriteAlbumId: favoriteInput,
 			favoriteSongId: favoriteInput,
@@ -122,6 +125,7 @@ export const telegramInventoryRouter = t.router({
 			bio: z.string().max(MAX_BIO_LENGTH).optional(),
 			favoriteColor: hexColorInput.optional(),
 			favoriteCardColor: hexColorInput.nullable().optional(),
+			backgroundColor: hexColorInput.nullable().optional(),
 			hideEmojis: z.boolean().optional(),
 			favoriteAlbumId: favoriteInput,
 			favoriteSongId: favoriteInput,
@@ -130,11 +134,12 @@ export const telegramInventoryRouter = t.router({
 		.mutation(async ({ ctx, input }) => {
 			const telegramId = ctx.tgUser.id.toString();
 			const user = await requireUser(telegramId);
-			const { hideEmojis, favoriteAlbumId, favoriteSongId, ...rest } = input;
+			const { hideEmojis, backgroundColor, favoriteAlbumId, favoriteSongId, ...rest } = input;
 			const { saved, favorites } = await resolveFavorites(telegramId, { favoriteAlbumId, favoriteSongId, replaceStickerWithCover: rest.replaceStickerWithCover });
 			await UsersDB.updateUserProfile(user.id, {
 				...rest,
 				...(hideEmojis !== undefined ? { hideProfileEmojis: hideEmojis } : {}),
+				...(backgroundColor !== undefined ? { profileBackgroundColor: backgroundColor } : {}),
 				...(favoriteAlbumId !== undefined ? { favoriteDiscotecaAlbumId: favorites.favoriteDiscotecaAlbumId } : {}),
 				...(favoriteSongId !== undefined ? { favoriteDiscotecaSingleId: favorites.favoriteDiscotecaSingleId } : {}),
 			});

@@ -28,15 +28,20 @@
 	let savedBio = $state('');
 	let savedFavoriteColor = $state('#000000');
 	let savedFavoriteCardColor = $state<string | null>(null);
+	let savedBackgroundColor = $state<string | null>(null);
 	let savedShowEmojis = $state(true);
 	let savedCoverForSticker = $state(false);
 	let bio = $state('');
 	let favoriteColor = $state('#000000');
 	let favoriteCardColor = $state<string | null>(null);
+	// only the flip 3d design draws it
+	let hasBackgroundColor = $state(false);
+	let backgroundColor = $state<string | null>(null);
 	let showEmojis = $state(true);
 	let coverForSticker = $state(false);
 	let hexDraft = $state('#000000');
 	let cardHexDraft = $state('#000000');
+	let backgroundHexDraft = $state('#ffffff');
 
 	let savedAlbum = $state.raw<FavoriteEntry | null>(null);
 	let savedSong = $state.raw<FavoriteEntry | null>(null);
@@ -55,6 +60,7 @@
 		bio !== savedBio
 		|| favoriteColor !== savedFavoriteColor
 		|| favoriteCardColor !== savedFavoriteCardColor
+		|| backgroundColor !== savedBackgroundColor
 		|| showEmojis !== savedShowEmojis
 		|| coverForSticker !== savedCoverForSticker
 		|| favoriteAlbum?.id !== savedAlbum?.id
@@ -86,6 +92,10 @@
 		bio = profile.bio;
 		favoriteColor = profile.favoriteColor;
 		favoriteCardColor = profile.favoriteCardColor;
+		hasBackgroundColor = profile.profileTheme === 'flip3d_profile';
+		savedBackgroundColor = profile.backgroundColor;
+		backgroundColor = profile.backgroundColor;
+		backgroundHexDraft = profile.backgroundColor ?? '#ffffff';
 		showEmojis = !profile.hideEmojis;
 		hexDraft = profile.favoriteColor;
 		cardHexDraft = profile.favoriteCardColor ?? '#000000';
@@ -113,6 +123,7 @@
 				bio,
 				favoriteColor,
 				favoriteCardColor,
+				backgroundColor,
 				hideEmojis: !showEmojis,
 				...(previewMusic ? { favoriteAlbumId: favoriteAlbum?.id ?? null, favoriteSongId: favoriteSong?.id ?? null, replaceStickerWithCover: coverForSticker } : {}),
 			});
@@ -138,6 +149,7 @@
 		bio;
 		favoriteColor;
 		favoriteCardColor;
+		backgroundColor;
 		showEmojis;
 		coverForSticker;
 		previewMusic;
@@ -156,31 +168,32 @@
 		coverForSticker = false;
 	}
 
-	function onHexInput(e: Event) {
-		const value = (e.target as HTMLInputElement).value;
+	// from the color square, always a full color, or typed, which only counts once it is one
+	const isHex = (value: string) => /^#[0-9a-fA-F]{6}$/.test(value);
+
+	function setColor(value: string) {
 		hexDraft = value;
-		if (/^#[0-9a-fA-F]{6}$/.test(value)) favoriteColor = value;
+		if (isHex(value)) favoriteColor = value;
 	}
 
-	function onColorPicked(e: Event) {
-		favoriteColor = (e.target as HTMLInputElement).value;
-		hexDraft = favoriteColor;
-	}
-
-	function onCardHexInput(e: Event) {
-		const value = (e.target as HTMLInputElement).value;
+	function setCardColor(value: string) {
 		cardHexDraft = value;
-		if (/^#[0-9a-fA-F]{6}$/.test(value)) favoriteCardColor = value;
-	}
-
-	function onCardColorPicked(e: Event) {
-		favoriteCardColor = (e.target as HTMLInputElement).value;
-		cardHexDraft = favoriteCardColor;
+		if (isHex(value)) favoriteCardColor = value;
 	}
 
 	function clearCardColor() {
 		favoriteCardColor = null;
 		cardHexDraft = '#000000';
+	}
+
+	function setBackgroundColor(value: string) {
+		backgroundHexDraft = value;
+		if (isHex(value)) backgroundColor = value;
+	}
+
+	function clearBackgroundColor() {
+		backgroundColor = null;
+		backgroundHexDraft = '#ffffff';
 	}
 
 	async function save() {
@@ -198,7 +211,7 @@
 					: null,
 				profileDirty
 					? telegramTrpc.telegram.inventory.saveProfile.mutate({
-						bio, favoriteColor, favoriteCardColor, hideEmojis: !showEmojis,
+						bio, favoriteColor, favoriteCardColor, backgroundColor, hideEmojis: !showEmojis,
 						favoriteAlbumId: album?.id ?? null, favoriteSongId: song?.id ?? null, replaceStickerWithCover: cover,
 					})
 					: null,
@@ -208,6 +221,7 @@
 			savedBio = bio;
 			savedFavoriteColor = favoriteColor;
 			savedFavoriteCardColor = favoriteCardColor;
+			savedBackgroundColor = backgroundColor;
 			savedShowEmojis = showEmojis;
 			savedCoverForSticker = cover;
 			savedAlbum = album;
@@ -248,18 +262,26 @@
 		</Segments>
 	</div>
 
-	{#snippet cardColorLabel()}
-		<span class="flex items-center gap-1.5">
-			{t.inventory.cardColor}
-			{#if favoriteCardColor}
-				<button
-					type="button"
-					onclick={clearCardColor}
-					aria-label={t.inventory.clearCardColor}
-					class="flex h-4 w-4 items-center justify-center rounded-full bg-black/10 text-[10px] leading-none text-black/60 dark:bg-white/15 dark:text-white/60"
-				>✕</button>
-			{/if}
-		</span>
+	{#snippet colorRow(label: string, draft: string, set: (value: string) => void, clear?: { label: string; active: boolean; onclick: () => void })}
+		{#snippet rowLabel()}
+			<span class="flex items-center gap-1.5">
+				{label}
+				{#if clear?.active}
+					<button
+						type="button"
+						onclick={clear.onclick}
+						aria-label={clear.label}
+						class="flex h-4 w-4 items-center justify-center rounded-full bg-black/10 text-[10px] leading-none text-black/60 dark:bg-white/15 dark:text-white/60"
+					>✕</button>
+				{/if}
+			</span>
+		{/snippet}
+		<div class="mt-4 flex items-center gap-1.5">
+			<input type="color" aria-label={label} value={draft} oninput={(e) => set(e.currentTarget.value)} class="h-10 w-10 shrink-0 appearance-none rounded-lg border border-black/10 [&::-webkit-color-swatch]:rounded-lg [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0 dark:border-white/15" />
+			<div class="flex-1">
+				<ListInput component="div" label={rowLabel} placeholder="#rrggbb" value={!clear || clear.active ? draft : ''} oninput={(e: Event) => set((e.target as HTMLInputElement).value)} />
+			</div>
+		</div>
 	{/snippet}
 
 	{#snippet favoriteRow(label: string, type: FavoriteType, entry: FavoriteEntry | null)}
@@ -309,18 +331,11 @@
 				inputClass="min-h-24 resize-none !bg-black/5 dark:!bg-white/10 rounded-lg px-2"
 			/>
 			<p class="mt-1 text-right text-xs text-black/45 dark:text-white/45">{bio.length}/{MAX_BIO_LENGTH}</p>
-			<div class="mt-4 flex items-center gap-1.5">
-				<input type="color" value={favoriteColor} oninput={onColorPicked} class="h-10 w-10 shrink-0 appearance-none rounded-lg border border-black/10 [&::-webkit-color-swatch]:rounded-lg [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0 dark:border-white/15" />
-				<div class="flex-1">
-					<ListInput component="div" label={t.inventory.color} placeholder="#rrggbb" value={hexDraft} oninput={onHexInput} />
-				</div>
-			</div>
-			<div class="mt-4 flex items-center gap-1.5">
-				<input type="color" value={cardHexDraft} oninput={onCardColorPicked} class="h-10 w-10 shrink-0 appearance-none rounded-lg border border-black/10 [&::-webkit-color-swatch]:rounded-lg [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0 dark:border-white/15" />
-				<div class="flex-1">
-					<ListInput component="div" label={cardColorLabel} placeholder="#rrggbb" value={favoriteCardColor ? cardHexDraft : ''} oninput={onCardHexInput} />
-				</div>
-			</div>
+			{@render colorRow(t.inventory.color, hexDraft, setColor)}
+			{@render colorRow(t.inventory.cardColor, cardHexDraft, setCardColor, { label: t.inventory.clearCardColor, active: !!favoriteCardColor, onclick: clearCardColor })}
+			{#if hasBackgroundColor}
+				{@render colorRow(t.inventory.backgroundColor, backgroundHexDraft, setBackgroundColor, { label: t.inventory.clearBackgroundColor, active: !!backgroundColor, onclick: clearBackgroundColor })}
+			{/if}
 			<div class="mt-4 flex items-center justify-between">
 				<span class="text-sm text-black dark:text-white">{t.inventory.showEmojis}</span>
 				<Toggle bind:checked={showEmojis} />
