@@ -102,6 +102,7 @@ file imports may open a connection or a listener at import time either: the repl
   bot runs on (`packages/database/constants.ts`, `auctionRules.ts`), so changing a constant updates the page. What the
   database holds (copies for a cativeiro, the 10% sale fee) is written by hand, as are the bot messages in the examples (one `text` per language once that command's replies are translated): change
   a rule or one of those messages and the guide needs the same change. A test fails when it mentions a command that doesn't exist.
+  The `market` section and the Mercado tab only show while `enableTradeMarket` is on (`guia/+page.server.ts`).
 - **Every public page renders `<Meta title description preview />`** (`lib/Meta.svelte`): title, description, language links
   and the tags link previews read. The images are drawn by `bun scripts/previews.ts` into `static/previews/`, one per page
   and language, under 300 KB because WhatsApp is reported to drop bigger ones. Apps keep an old preview for days; on Telegram,
