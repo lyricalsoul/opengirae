@@ -31,9 +31,16 @@ const eligible = sql`
       + (SELECT COUNT(*) FROM auctions WHERE "cardId" = c.id AND status = 'active')
       + (SELECT COALESCE(SUM(count), 0) FROM hipoteca_holdings WHERE "cardId" = c.id) <= ${WANTED_MAX_COPIES}`;
 
+// 0 on the last day. rounded, so a card picked a few seconds into monday has 7
+export function daysLeft(endsAt: Date): number {
+  const days = (endsAt.getTime() - Date.now()) / DAY_MS;
+  return days < 1 ? 0 : Math.round(days);
+}
+
 const openAt = (now: Date) => and(lte(wantedCards.startsAt, now), gt(wantedCards.endsAt, now));
 
-export type HandInResult = { ok: true; reward: number } | { ok: false; reason: 'over' | 'banned' | 'already' | 'not_owned' | 'no_funds' };
+export type Refusal = 'over' | 'banned' | 'already' | 'not_owned' | 'no_funds';
+export type HandInResult = { ok: true; reward: number } | { ok: false; reason: Refusal };
 
 export class WantedDB {
   static eligibleCardIds = async (): Promise<number[]> => (await db.execute<{ id: number }>(eligible)).rows.map(r => r.id)
@@ -42,7 +49,7 @@ export class WantedDB {
   static pick = maybeTransaction('pickWanted', async (client: DrizzleClient, at: Date) => {
     const { startsAt, endsAt } = wantedWeek(at);
     const [existing] = await client.select({ id: wantedCards.id }).from(wantedCards).where(eq(wantedCards.startsAt, startsAt));
-    if (existing || await EconomyDB.getAllocatedPortion(AllocationId.PROCURASE) < WANTED_REWARD) return null;
+    if (existing || await EconomyDB.getAllocatedPortion(AllocationId.PROCURASE, client) < WANTED_REWARD) return null;
 
     const [card] = (await client.execute<{ id: number }>(sql`${eligible} ORDER BY random() LIMIT 1`)).rows;
     if (!card) return null;
@@ -50,30 +57,32 @@ export class WantedDB {
     return picked ?? null;
   })
 
-  static getOpen = maybeTransaction('getOpenWanted', async (client, userId?: number, now: Date = new Date()) => {
+  // refusal: why this player can't hand the card in, null when they can
+  static getOpen = maybeTransaction('getOpenWanted', async (client, userId: number, now: Date = new Date()) => {
     const [wanted] = await client.select().from(wantedCards).where(openAt(now)).orderBy(desc(wantedCards.startsAt)).limit(1);
     if (!wanted) return null;
-    const funded = await EconomyDB.getAllocatedPortion(AllocationId.PROCURASE) >= wanted.reward;
-    if (userId === undefined) return { ...wanted, owned: 0, claimed: false, funded };
-
     const [card] = await client.select({ count: userCards.count }).from(userCards).where(and(eq(userCards.userId, userId), eq(userCards.cardId, wanted.cardId)));
     const [claim] = await client.select().from(wantedClaims).where(and(eq(wantedClaims.wantedId, wanted.id), eq(wantedClaims.userId, userId)));
-    return { ...wanted, owned: card?.count ?? 0, claimed: !!claim, funded };
+    const owned = card?.count ?? 0;
+    const refusal: Refusal | null = claim ? 'already'
+      : await EconomyDB.getAllocatedPortion(AllocationId.PROCURASE, client) < wanted.reward ? 'no_funds'
+      : owned === 0 ? 'not_owned' : null;
+    return { ...wanted, owned, refusal };
   })
 
   static handIn = maybeTransaction('handInWanted', async (client, userId: number, wantedId: number, now: Date = new Date()): Promise<HandInResult> => {
-    // the lock makes one account's attempts take turns
-    const [user] = await client.select({ isBanned: users.isBanned }).from(users).where(eq(users.id, userId)).for('update');
-    if (!user || user.isBanned) return { ok: false, reason: 'banned' };
-
     const [wanted] = await client.select().from(wantedCards).where(and(eq(wantedCards.id, wantedId), openAt(now)));
     if (!wanted) return { ok: false, reason: 'over' };
+
+    // the locks make one account's attempts take turns. card before user, the order selling and trading use, or they deadlock
+    const [held] = await client.select({ count: userCards.count }).from(userCards)
+      .where(and(eq(userCards.userId, userId), eq(userCards.cardId, wanted.cardId), gte(userCards.count, 1))).for('update');
+    const [user] = await client.select({ isBanned: users.isBanned }).from(users).where(eq(users.id, userId)).for('update');
+    if (!user || user.isBanned) return { ok: false, reason: 'banned' };
 
     const [claim] = await client.select().from(wantedClaims).where(and(eq(wantedClaims.wantedId, wantedId), eq(wantedClaims.userId, userId)));
     if (claim) return { ok: false, reason: 'already' };
 
-    const [held] = await client.select({ count: userCards.count }).from(userCards)
-      .where(and(eq(userCards.userId, userId), eq(userCards.cardId, wanted.cardId), gte(userCards.count, 1))).for('update');
     if (!held) return { ok: false, reason: 'not_owned' };
 
     // the first write, so every refusal above and this one leave nothing behind

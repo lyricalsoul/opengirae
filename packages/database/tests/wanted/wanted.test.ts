@@ -2,6 +2,7 @@ import { test, expect, describe, beforeEach, afterEach } from "bun:test";
 import { TestFixtures, seedWanted, seedWantedFunds, setWantedFunds } from "@girae/tests";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../index";
+import { CardsDB } from "../../cards";
 import { EconomyDB } from "../../economy";
 import { UsersDB } from "../../users";
 import { AllocationId } from "../../schemas/economy";
@@ -9,7 +10,7 @@ import { categories, userCards } from "../../schemas/cards";
 import { users } from "../../schemas/users";
 import { wantedCards, wantedClaims } from "../../schemas/wanted";
 import { WANTED_REWARD } from "../../constants";
-import { WantedDB, wantedWeek } from "../../wanted";
+import { WantedDB, daysLeft, wantedWeek } from "../../wanted";
 
 test.each([
   ["2026-12-28T03:00:00Z", "2026-12-28T03:00:00Z"],
@@ -20,6 +21,10 @@ test.each([
   const { startsAt, endsAt } = wantedWeek(new Date(at));
   expect(startsAt).toEqual(new Date(start));
   expect(endsAt.getTime() - startsAt.getTime()).toBe(7 * 24 * 60 * 60 * 1000);
+});
+
+test.each([[7 * 24 - 0.1, 7], [24.1, 1], [23, 0], [0.1, 0]])("with %d hours to go, %d days are left", (hours, days) => {
+  expect(daysLeft(new Date(Date.now() + hours * 60 * 60 * 1000))).toBe(days);
 });
 
 describe("WantedDB", () => {
@@ -98,10 +103,29 @@ describe("WantedDB", () => {
   test("getOpen tells what this player can do", async () => {
     const wanted = await seedWanted(fx, cardId);
     await fx.ownCard(a, cardId, 1);
-    expect(await WantedDB.getOpen(a)).toMatchObject({ id: wanted.id, cardId, reward: WANTED_REWARD, owned: 1, claimed: false, funded: true });
+    expect(await WantedDB.getOpen(a)).toMatchObject({ id: wanted.id, cardId, reward: WANTED_REWARD, owned: 1, refusal: null });
     await WantedDB.handIn(a, wanted.id);
+    expect(await WantedDB.getOpen(a)).toMatchObject({ owned: 0, refusal: 'already' });
+    expect(await WantedDB.getOpen(b)).toMatchObject({ refusal: 'not_owned' });
     await setWantedFunds(WANTED_REWARD - 1);
-    expect(await WantedDB.getOpen(a)).toMatchObject({ owned: 0, claimed: true, funded: false });
+    expect(await WantedDB.getOpen(b)).toMatchObject({ refusal: 'no_funds' });
+  });
+
+  test("more players at once than there are connections", async () => {
+    await seedWanted(fx, cardId);
+    const all = await Promise.all(Array.from({ length: 40 }, () => WantedDB.getOpen(a)));
+    expect(all.every(w => w?.cardId === cardId)).toBe(true);
+  });
+
+  test("selling and handing in the same card at once doesn't deadlock", async () => {
+    const wanted = await seedWanted(fx, cardId);
+    await setWantedFunds(WANTED_REWARD * 100);
+    for (let i = 0; i < 25; i++) {
+      await fx.ownCard(a, cardId, 2);
+      await Promise.all([WantedDB.handIn(a, wanted.id), CardsDB.discardUserCards(a, [cardId])]);
+      await db.delete(wantedClaims).where(eq(wantedClaims.userId, a));
+      await db.delete(userCards).where(eq(userCards.userId, a));
+    }
   });
 
   // a year no real pick will reach

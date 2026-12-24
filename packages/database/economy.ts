@@ -76,8 +76,8 @@ export class EconomyDB {
     return await client.update(economy).set({ auctionsEnabled: enabled, updatedAt: new Date() }).returning().then(rows => rows[0]);
   })
 
-  static getAllocatedPortion = async (id: AllocationId): Promise<number> => {
-    const [row] = await db.select().from(treasuryAllocations).where(eq(treasuryAllocations.allocationId, id)).limit(1);
+  static getAllocatedPortion = async (id: AllocationId, client: DrizzleClient = db): Promise<number> => {
+    const [row] = await client.select().from(treasuryAllocations).where(eq(treasuryAllocations.allocationId, id)).limit(1);
     return row?.balance ?? 0;
   }
 

@@ -354,6 +354,12 @@ duplicating a workflow's logic behind a "button version."
   `getInflationRate()` (`packages/database/economy.ts`) for the pattern:
   reads are plain, only the mutations (`setInflationRate`, etc.) are
   `maybeTransaction`-wrapped.
+- **Inside a transaction, read through its `client`.** A helper that uses `db` takes a second connection while
+  yours stays open, so on the website a burst of requests as big as the pool (15) waits on itself forever. Fetch the
+  value before the transaction, as `discardUserCards` does with the income rate, or let the helper take the client:
+  `EconomyDB.getAllocatedPortion(id, client)`.
+- **Lock the player's card row before the player's `users` row.** Selling and trading do it in that order; the other way around
+  deadlocks when both happen at once. See `WantedDB.handIn`.
 - The non-DBOS fallback is a real `db.transaction(...)`, not a bare client —
   a multi-statement method still rolls back atomically outside a workflow
   (e.g. in a test).

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { telegramProcedure, requireUser } from '$lib/trpc/middleware/telegramAuth';
 import { t } from '$lib/trpc/t';
 import { CardsDB } from '@girae/database/cards';
-import { WantedDB } from '@girae/database/wanted';
+import { WantedDB, daysLeft } from '@girae/database/wanted';
 
 export const telegramWantedRouter = t.router({
 	get: telegramProcedure.query(async ({ ctx }) => {
@@ -10,8 +10,8 @@ export const telegramWantedRouter = t.router({
 		const wanted = await WantedDB.getOpen(user.id);
 		const card = wanted && (await CardsDB.getCardWithDetails(wanted.cardId));
 		if (!card) return null;
-		const { id, reward, endsAt, owned, claimed, funded } = wanted;
-		return { id, reward, endsAt: endsAt.toISOString(), owned, claimed, funded, card };
+		const { id, reward, endsAt, refusal } = wanted;
+		return { id, reward, days: daysLeft(endsAt), refusal, card };
 	}),
 
 	handIn: telegramProcedure

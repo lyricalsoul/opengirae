@@ -108,8 +108,10 @@ describe("/procurase", () => {
 
   test("the announcement shows the card and how to hand it in", async () => {
     const start = sentMessages.length;
-    await announceWanted('-1001', undefined, await seedWanted(fx, cardId));
+    // picked a moment after midnight, like the real job
+    await announceWanted('-1001', undefined, await seedWanted(fx, cardId, { endsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000 - 5000) }));
     const sent = await replyWith(start, 'Card Sumido');
     expect(sent.text).toContain('Use /procurase');
+    expect(sent.text).toContain('7 dias');
   });
 });

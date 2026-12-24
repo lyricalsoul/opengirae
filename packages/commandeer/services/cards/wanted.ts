@@ -1,9 +1,10 @@
 import { CardsDB } from '@girae/database/cards'
-import { WantedDB } from '@girae/database/wanted'
+import { WantedDB, daysLeft } from '@girae/database/wanted'
 import { reply } from '@girae/common/dbos/messaging'
 import { repliesIn, type Replies } from '@girae/common/replies'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { fill } from '@girae/i18n'
+import { EMOJI } from '../../constants'
 import { cardLabel } from '../labels'
 import { buildCtx } from '../syntheticCtx'
 import { ANNOUNCEMENT_AUTHOR_ID, ANNOUNCEMENT_AUTHOR_NAME } from './contentAnnouncements'
@@ -11,8 +12,9 @@ import { ANNOUNCEMENT_AUTHOR_ID, ANNOUNCEMENT_AUTHOR_NAME } from './contentAnnou
 const MINUTE_MS = 60_000
 
 function timeLeft({ t, pick }: Replies, endsAt: Date): string {
+  const days = daysLeft(endsAt)
   const minutes = Math.max(1, Math.floor((endsAt.getTime() - Date.now()) / MINUTE_MS))
-  const [forms, count] = minutes >= 24 * 60 ? [t.daily.days, Math.floor(minutes / (24 * 60))] as const
+  const [forms, count] = days > 0 ? [t.daily.days, days] as const
     : minutes >= 60 ? [t.daily.hours, Math.floor(minutes / 60)] as const
     : [t.daily.minutes, minutes] as const
   return fill(pick(forms, count), { count })
@@ -25,7 +27,7 @@ export async function wantedPoster(say: Replies, wanted: { cardId: number; rewar
   const content = `${say.t.wanted.title}
 
 ${cardLabel(card)}
-${card.categoryEmoji ?? '📁'} _${escapeMarkdown(card.subcategoryName ?? '?')}_
+${card.categoryEmoji ?? EMOJI.category} _${escapeMarkdown(card.subcategoryName ?? '?')}_
 
 ${fill(say.t.wanted.reward, { coins: say.num(wanted.reward) })}
 ${fill(say.t.wanted.timeLeft, { time: timeLeft(say, wanted.endsAt) })}`
@@ -35,7 +37,7 @@ ${fill(say.t.wanted.timeLeft, { time: timeLeft(say, wanted.endsAt) })}`
 // '' unless one of these cards is wanted and this player can still hand it in
 export async function wantedLine(say: Replies, userId: number, drawn: { id: number; name: string }[]): Promise<string> {
   const wanted = await WantedDB.getOpen(userId)
-  const card = wanted && !wanted.claimed && wanted.funded && drawn.find(c => c.id === wanted.cardId)
+  const card = wanted && !wanted.refusal && drawn.find(c => c.id === wanted.cardId)
   return card ? fill(say.t.wanted.drawn, { name: escapeMarkdown(card.name), coins: say.num(wanted.reward) }) : ''
 }
 

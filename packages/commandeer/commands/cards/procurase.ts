@@ -2,7 +2,7 @@ import { Command, Subcommand } from '@girae/common/commands'
 import { DBOS } from '@dbos-inc/dbos-sdk'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
-import { WantedDB, type HandInResult } from '@girae/database/wanted'
+import { WantedDB, type Refusal } from '@girae/database/wanted'
 import { reply } from '@girae/common/dbos/messaging'
 import { repliesIn, type Replies } from '@girae/common/replies'
 import { mention } from '@girae/common/utilities/mention'
@@ -14,7 +14,7 @@ import { commandText, subText } from '../../services/commandText'
 import { cardLabel } from '../../services/labels'
 import { askAuthor } from '../../services/prompts'
 
-const refusal = ({ t }: Replies, reason: Extract<HandInResult, { ok: false }>['reason'], card: string) => ({
+const refusal = ({ t }: Replies, reason: Refusal, card: string) => ({
   over: t.wanted.nobody,
   banned: t.common.banned,
   already: t.wanted.already,
@@ -43,16 +43,14 @@ export default class ProcuraSeCommand extends Command {
     }
 
     const { card, photoUrl } = poster
-    const canHandIn = wanted.owned > 0 && !wanted.claimed && wanted.funded
-    const status = wanted.claimed ? t.wanted.already
-      : !wanted.funded ? t.wanted.broke
-      : wanted.owned === 0 ? fill(t.wanted.whereToDraw, { category: `${card.categoryEmoji ?? EMOJI.category} **${card.categoryName ?? '?'}**` })
+    const status = wanted.refusal === 'not_owned' ? fill(t.wanted.whereToDraw, { category: `${card.categoryEmoji ?? EMOJI.category} **${card.categoryName ?? '?'}**` })
+      : wanted.refusal ? refusal(say, wanted.refusal, cardLabel(card))
       : `${EMOJI.owner} \`${user.id}\`. ${mention(platform, author.id, author.name)} (\`${wanted.owned}x\`)`
     await reply(ctx, {
       content: `${poster.content}\n\n${status}`,
       photoUrl,
       // whoever taps it hands in their own card, as if they had typed the command
-      buttons: canHandIn ? [{ text: t.wanted.handIn, runCommand: { name: 'procurase', args: ['entregar'] }, color: 'success' }] : undefined,
+      buttons: !wanted.refusal ? [{ text: t.wanted.handIn, runCommand: { name: 'procurase', args: ['entregar'] }, color: 'success' }] : undefined,
     })
   }
 
@@ -71,9 +69,8 @@ export default class ProcuraSeCommand extends Command {
     }
 
     const label = cardLabel(card)
-    const reason = wanted.claimed ? 'already' : !wanted.funded ? 'no_funds' : wanted.owned === 0 ? 'not_owned' : undefined
-    if (reason) {
-      await reply(ctx, refusal(say, reason, label))
+    if (wanted.refusal) {
+      await reply(ctx, refusal(say, wanted.refusal, label))
       return
     }
 

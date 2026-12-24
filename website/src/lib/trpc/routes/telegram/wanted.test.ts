@@ -32,9 +32,9 @@ describe("the wanted card on the mini app", () => {
 		await seedWanted(fx, cardId);
 		await fx.ownCard(userId, cardId, 1);
 		const shown = await caller.get();
-		expect(shown).toMatchObject({ reward: WANTED_REWARD, owned: 1, claimed: false, funded: true, card: { id: cardId } });
+		expect(shown).toMatchObject({ reward: WANTED_REWARD, refusal: null, card: { id: cardId } });
 		expect(await caller.handIn({ wantedId: shown!.id })).toEqual({ ok: true, reward: WANTED_REWARD });
 		expect(await caller.handIn({ wantedId: shown!.id })).toEqual({ ok: false, reason: "already" });
-		expect(await caller.get()).toMatchObject({ owned: 0, claimed: true });
+		expect(await caller.get()).toMatchObject({ refusal: 'already' });
 	});
 });
