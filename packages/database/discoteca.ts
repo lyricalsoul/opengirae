@@ -12,12 +12,15 @@ import {
   discotecaAlbumTracks,
   userDiscoteca,
   discotecaWishlist,
+  discotecaGenreGoals,
 } from "./schemas/discoteca";
 import { users, userProfiles } from "./schemas/users";
 import { cards, categories, subcategories, cardSubcategories, rarities } from "./schemas/cards";
 import { eq, and, or, sql, gt, gte, lt, isNull, inArray } from "drizzle-orm";
 import { calculateCardDiscardReward } from "./constants";
 import { EconomyDB } from "./economy";
+
+export interface EntryGain { entryId: number; previousCount: number; newCount: number }
 
 export class InsufficientDiscotecaEntryError extends Error {
   constructor(public userId: number, public entryId: number) {
@@ -85,6 +88,41 @@ export class DiscotecaDB {
 
   static getSubcategories = maybeTransaction('getSubcategories', async (client) => {
     return await client.select().from(discotecaSubcategories);
+  })
+
+  static getSubcategoriesByIds = maybeTransaction('getDiscotecaSubcategoriesByIds', async (client, ids: number[]) => {
+    if (ids.length === 0) return [];
+    return await client.select().from(discotecaSubcategories).where(inArray(discotecaSubcategories.id, ids));
+  })
+
+  static addToGoals = maybeTransaction('addToGenreGoals', async (client, userId: number, subcategoryIds: number | number[]) => {
+    const ids = [subcategoryIds].flat();
+    if (ids.length > 0) await client.insert(discotecaGenreGoals).values(ids.map(subcategoryId => ({ userId, subcategoryId }))).onConflictDoNothing();
+  })
+
+  static removeFromGoals = maybeTransaction('removeFromGenreGoals', async (client, userId: number, subcategoryIds: number | number[]) => {
+    const ids = [subcategoryIds].flat();
+    if (ids.length > 0) await client.delete(discotecaGenreGoals).where(and(eq(discotecaGenreGoals.userId, userId), inArray(discotecaGenreGoals.subcategoryId, ids)));
+  })
+
+  static getGoalIds = maybeTransaction('getGenreGoalIds', async (client, userId: number) => {
+    const rows = await client.select({ id: discotecaGenreGoals.subcategoryId }).from(discotecaGenreGoals).where(eq(discotecaGenreGoals.userId, userId));
+    return rows.map(r => r.id);
+  })
+
+  static getGoals = maybeTransaction('getGenreGoals', async (client, userId: number, { limit = 20, offset = 0 }: { limit?: number; offset?: number } = {}) => {
+    const [rows, total] = await Promise.all([
+      client
+        .select({ id: discotecaSubcategories.id, name: discotecaSubcategories.name, emoji: discotecaSubcategories.emoji, imageUrl: discotecaSubcategories.imageUrl })
+        .from(discotecaGenreGoals)
+        .innerJoin(discotecaSubcategories, eq(discotecaSubcategories.id, discotecaGenreGoals.subcategoryId))
+        .where(eq(discotecaGenreGoals.userId, userId))
+        .orderBy(discotecaGenreGoals.createdAt, discotecaSubcategories.id)
+        .limit(limit)
+        .offset(offset),
+      client.select({ total: sql<number>`count(*)::int` }).from(discotecaGenreGoals).where(eq(discotecaGenreGoals.userId, userId)).then(r => r[0]?.total ?? 0),
+    ]);
+    return { rows, total };
   })
 
   static getSubcategoryByName = maybeTransaction('getSubcategoryByName', async (client, name: string) => {
@@ -649,15 +687,7 @@ export class DiscotecaDB {
   })
 
   static addUserDiscoteca = maybeTransaction('addUserDiscoteca', async (client, userId: number, entryId: number) => {
-    return await client
-      .insert(userDiscoteca)
-      .values({ userId, entryId })
-      .onConflictDoUpdate({
-        target: [userDiscoteca.userId, userDiscoteca.entryId],
-        set: { count: sql`${userDiscoteca.count} + 1`, updatedAt: sql`now()` },
-      })
-      .returning({ count: userDiscoteca.count })
-      .then(a => a?.[0]?.count);
+    return (await DiscotecaDB.grantWithClient(client, userId, [{ entryId, count: 1 }]))[0]!;
   })
 
   // the one decrement: conditional UPDATE (so the check and the write can't race), row deleted at zero. Returns the remaining count, or null when the user doesn't have `count` (or, with requireTradable, it isn't tradable).
@@ -680,15 +710,19 @@ export class DiscotecaDB {
     if ((await DiscotecaDB.decrementEntry(client, userId, entryId, count, { requireTradable: true })) === null) throw new InsufficientDiscotecaEntryError(userId, entryId);
   }
 
-  static async incrementWithClient(client: DrizzleClient, userId: number, entryId: number, count: number): Promise<void> {
-    // one upsert, not select-then-insert: two concurrent grants of the same entry would otherwise both take the insert branch
-    await client
+  // the one increment. items can't repeat an entry, and go in id order so two grants can't wait for each other
+  static async grantWithClient(client: DrizzleClient, userId: number, items: { entryId: number; count: number }[]): Promise<EntryGain[]> {
+    if (items.length === 0) return [];
+    const rows = await client
       .insert(userDiscoteca)
-      .values({ userId, entryId, count })
+      .values(items.toSorted((a, b) => a.entryId - b.entryId).map(({ entryId, count }) => ({ userId, entryId, count })))
       .onConflictDoUpdate({
         target: [userDiscoteca.userId, userDiscoteca.entryId],
-        set: { count: sql`${userDiscoteca.count} + ${count}`, updatedAt: sql`now()` },
-      });
+        set: { count: sql`${userDiscoteca.count} + excluded.${sql.identifier(userDiscoteca.count.name)}`, updatedAt: sql`now()` },
+      })
+      .returning({ entryId: userDiscoteca.entryId, count: userDiscoteca.count });
+    const gained = new Map(items.map(i => [i.entryId, i.count]));
+    return rows.map(r => ({ entryId: r.entryId, previousCount: r.count - gained.get(r.entryId)!, newCount: r.count }));
   }
 
   static getOwnedEntryQuantities = maybeTransaction('getOwnedEntryQuantities', async (client, userId: number, entryIds: number[]) => {
@@ -729,7 +763,7 @@ export class DiscotecaDB {
     if (offer.some(o => o.count <= 0)) throw new Error('executeDonation: offer counts must be positive');
 
     for (const { entryId, count } of offer) await DiscotecaDB.decrementForDonationWithClient(client, donorId, entryId, count);
-    for (const { entryId, count } of offer) await DiscotecaDB.incrementWithClient(client, recipientId, entryId, count);
+    return await DiscotecaDB.grantWithClient(client, recipientId, offer);
   })
 
   // mirrors CardsDB.tryDecrementOneWithClient, minus cativeiro clearing - used by AuditDB.revertDiscotecaDonation.

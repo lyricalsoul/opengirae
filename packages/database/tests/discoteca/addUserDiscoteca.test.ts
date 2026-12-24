@@ -19,12 +19,12 @@ describe("DiscotecaDB.addUserDiscoteca", () => {
   afterAll(() => fx.cleanup());
 
   test("creates a new ownership row with count 1 on first draw", async () => {
-    const count = await DiscotecaDB.addUserDiscoteca(userId, entryId);
+    const { newCount: count } = await DiscotecaDB.addUserDiscoteca(userId, entryId);
     expect(count).toBe(1);
   });
 
   test("increments the existing row's count on a second draw of the same entry", async () => {
-    const count = await DiscotecaDB.addUserDiscoteca(userId, entryId);
+    const { newCount: count } = await DiscotecaDB.addUserDiscoteca(userId, entryId);
     expect(count).toBe(2);
 
     const rows = await db.select().from(userDiscoteca).where(and(eq(userDiscoteca.userId, userId), eq(userDiscoteca.entryId, entryId)));

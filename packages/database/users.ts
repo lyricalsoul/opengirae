@@ -57,6 +57,7 @@ export const MERGE_KEYED_TABLES: ReadonlyArray<{ table: string; keys: readonly s
   { table: 'promo_code_redemptions', keys: ['promoCodeId'] },
   { table: 'storefront_purchases', keys: ['cardId', 'storefrontId'] },
   { table: 'discoteca_wishlist', keys: ['entryId'] },
+  { table: 'discoteca_genre_goals', keys: ['subcategoryId'] },
   { table: 'auction_watches', keys: ['cardId'] },
   { table: 'hipoteca_sessions', keys: [] },
   { table: 'wanted_claims', keys: ['wantedId'] },

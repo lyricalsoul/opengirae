@@ -22,12 +22,12 @@ commands {
   }
   ["girarauto"] {
     description {
-      pt = "Gira automaticamente nas categorias das suas coleções favoritas"
-      en = "Draws automatically from the categories of your favorite collections"
+      pt = "Gira automaticamente nas categorias dos seus favoritos, ou só na que você escolher"
+      en = "Draws automatically from the categories of your favorites, or only from the one you choose"
     }
     usage {
-      pt = "/girarauto <quantidade|*|all|tudo> [categoria]"
-      en = "/girarauto <amount|*|all> [category]"
+      pt = "/girarauto <quantidade|*|all|tudo> [categoria|discoteca|álbuns|singles]"
+      en = "/girarauto <amount|*|all> [category|discoteca|albums|singles]"
     }
   }
   ["quero"] {
@@ -38,6 +38,16 @@ commands {
     usage {
       pt = "/quero [id ou nome da coleção]"
       en = "/quero [collection ID or name]"
+    }
+  }
+  ["favgenero"] {
+    description {
+      pt = "Marca ou desmarca um gênero favorito da Discoteca para o /girarauto. Sozinho, lista os seus"
+      en = "Adds or removes a favorite Discoteca genre for /girarauto. On its own, lists yours"
+    }
+    usage {
+      pt = "/favgenero [id ou nome do gênero]"
+      en = "/favgenero [genre ID or name]"
     }
   }
   ["daily"] {

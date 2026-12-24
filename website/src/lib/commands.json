@@ -29,6 +29,15 @@
         "subs": []
       },
       {
+        "name": "favgenero",
+        "aliases": [
+          "favgenre",
+          "favgeneros",
+          "favgenres"
+        ],
+        "subs": []
+      },
+      {
         "name": "daily",
         "aliases": [
           "reward",

@@ -118,6 +118,10 @@ export async function resolveCategoryByIdOrName(raw: string, locale?: Locale): P
   return parseCategory(raw, locale)
 }
 
+export async function resolveDiscotecaSubcategoryByIdOrName(raw: string, locale?: Locale): Promise<ParseOutcome> {
+  return parseDiscotecaSubcategory(raw, undefined, locale)
+}
+
 export async function resolveDiscotecaAlbumByIdOrName(raw: string, locale?: Locale): Promise<ParseOutcome> {
   return parseDiscotecaEntry(raw, 'album', locale)
 }

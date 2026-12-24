@@ -2,7 +2,7 @@ import { DBOS } from '@dbos-inc/dbos-sdk'
 import { GachaLogic } from '@girae/database/gacha'
 import { DiscotecaDB } from '@girae/database/discoteca'
 import { UsersDB } from '@girae/database/users'
-import { DRAW_TIMEOUT_SECONDS } from '@girae/database/constants'
+import { DISCOTECA_GENRES_ON_DRAW, DRAW_TIMEOUT_SECONDS } from '@girae/database/constants'
 import { reply, buildInteractiveButtons } from '@girae/common/dbos/messaging'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
@@ -13,7 +13,6 @@ import { outOfDrawsMessage } from './outOfDraws'
 import type { IncomingCommand } from '@girae/common/commands/types'
 
 const GENRE_SELECTED_EVENT = 'discotecaGenreSelected'
-const GENRES_PER_TYPE = 3
 
 interface DiscotecaGenreOption {
   id: number
@@ -35,8 +34,8 @@ export async function runDiscotecaDraw(
     GachaLogic.getDiscotecaSubcategoriesForDraw(false),
   ])
 
-  const albumGenres = GachaLogic.selectSubcategories(albumPool, GENRES_PER_TYPE, user.luckModifier)
-  const singleGenres = GachaLogic.selectSubcategories(singlePool, GENRES_PER_TYPE, user.luckModifier)
+  const albumGenres = GachaLogic.selectSubcategories(albumPool, DISCOTECA_GENRES_ON_DRAW, user.luckModifier)
+  const singleGenres = GachaLogic.selectSubcategories(singlePool, DISCOTECA_GENRES_ON_DRAW, user.luckModifier)
 
   if (albumGenres.length === 0 && singleGenres.length === 0) {
     await reply(ctx, { content: t.girar.discoteca.empty, editMessageId: messageId })
@@ -94,7 +93,7 @@ export async function runDiscotecaDraw(
     return
   }
 
-  const [count, details] = await Promise.all([
+  const [gain, details] = await Promise.all([
     DiscotecaDB.addUserDiscoteca(user.id, drawnEntry.id),
     DiscotecaDB.getEntryWithDetails(drawnEntry.id),
   ])
@@ -108,7 +107,7 @@ export async function runDiscotecaDraw(
 ${details.rarityEmoji} \`${details.id}\`. **${escapeMarkdown(details.name)}**
 ${typeEmoji} _${escapeMarkdown(details.artistName)}_ — ${escapeMarkdown(chosenGenre?.name ?? '')}
 
-👾 \`${user.id}\`. ${mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name)} (\`${count}x\`)`
+👾 \`${user.id}\`. ${mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name)} (\`${gain.newCount}x\`)`
 
   await reply(ctx, {
     content: text,

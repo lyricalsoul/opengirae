@@ -83,9 +83,9 @@ describe("DiscotecaDB's trade-support primitives", () => {
     });
   });
 
-  describe("incrementWithClient", () => {
+  describe("grantWithClient", () => {
     test("creates a new row (default not tradable) when the user doesn't own the entry yet", async () => {
-      await db.transaction(client => DiscotecaDB.incrementWithClient(client, userId, entryId, 2));
+      await db.transaction(client => DiscotecaDB.grantWithClient(client, userId, [{ entryId, count: 2 }]));
 
       const row = await db.select().from(userDiscoteca).where(and(eq(userDiscoteca.userId, userId), eq(userDiscoteca.entryId, entryId))).then(r => r[0]);
       expect(row?.count).toBe(2);
@@ -94,7 +94,7 @@ describe("DiscotecaDB's trade-support primitives", () => {
 
     test("adds to the existing count without changing tradable", async () => {
       await db.insert(userDiscoteca).values({ userId, entryId, count: 1, tradable: true });
-      await db.transaction(client => DiscotecaDB.incrementWithClient(client, userId, entryId, 3));
+      await db.transaction(client => DiscotecaDB.grantWithClient(client, userId, [{ entryId, count: 3 }]));
 
       const row = await db.select().from(userDiscoteca).where(and(eq(userDiscoteca.userId, userId), eq(userDiscoteca.entryId, entryId))).then(r => r[0]);
       expect(row?.count).toBe(4);

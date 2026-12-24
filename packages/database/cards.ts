@@ -806,8 +806,10 @@ export class CardsDB {
 
     for (const { cardId, count } of cardOfferA) await incrementCard(userBId, cardId, count);
     for (const { cardId, count } of cardOfferB) await incrementCard(userAId, cardId, count);
-    for (const { entryId, count } of discoOfferA) await DiscotecaDB.incrementWithClient(client, userBId, entryId, count);
-    for (const { entryId, count } of discoOfferB) await DiscotecaDB.incrementWithClient(client, userAId, entryId, count);
+    const entryGains = [
+      ...(await DiscotecaDB.grantWithClient(client, userBId, discoOfferA)).map(g => ({ ...g, userId: userBId })),
+      ...(await DiscotecaDB.grantWithClient(client, userAId, discoOfferB)).map(g => ({ ...g, userId: userAId })),
+    ];
 
     const [trade] = await client
       .insert(trades)
@@ -821,7 +823,7 @@ export class CardsDB {
       })
       .returning();
 
-    return { trade, crossings };
+    return { trade, crossings, entryGains };
   }
 
   static executeTrade = maybeTransaction('executeTrade', async (

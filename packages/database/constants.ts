@@ -10,6 +10,9 @@ export const DRAWS_PER_HOUR = 2;
 export const MONTHLY_STREAK_DRAWS = 2;
 export const MAX_ITEMS_PER_TRADE_SIDE = 3;
 export const MIN_PIX_COINS = 1000;
+// the discoteca's place among the category ids, in /girar and in a batch
+export const DISCOTECA_CATEGORY_ID = -1;
+export const DISCOTECA_GENRES_ON_DRAW = 3; // of albums, and as many of singles
 export const REFUND_WINDOW_MS = 60 * 60 * 1000;
 export const DRAW_TIMEOUT_SECONDS = 15 * 60;
 export const TRADE_TIMEOUT_SECONDS = 30 * 60;

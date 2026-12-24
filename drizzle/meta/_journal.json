@@ -477,6 +477,13 @@
       "when": 1798079742246,
       "tag": "0067_wanted_card",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1798081849855,
+      "tag": "0068_favorite_genres",
+      "breakpoints": true
     }
   ]
 }

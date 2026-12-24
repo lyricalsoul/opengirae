@@ -1,7 +1,7 @@
 import { Command, Subcommand, Page } from '@girae/common/commands'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
-import { DRAW_TIMEOUT_SECONDS } from '@girae/database/constants'
+import { DISCOTECA_CATEGORY_ID, DRAW_TIMEOUT_SECONDS } from '@girae/database/constants'
 import { EconomyDB } from '@girae/database/economy'
 import { SettingsDB } from '@girae/database/settings'
 import { GachaLogic } from '@girae/database/gacha'
@@ -31,7 +31,6 @@ export default class GirarCommand extends Command {
   static CATEGORY_SELECTED_EVENT = 'categorySelected'
   static SUBCATEGORY_SELECTED_EVENT = 'subcategorySelected'
   static NUMBER_EMOJIS = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟']
-  static DISCOTECA_CATEGORY_ID = -1
 
   @DBOS.workflow()
   static override async execute(ctx: IncomingCommand) {
@@ -76,7 +75,7 @@ export default class GirarCommand extends Command {
       const discotecaEnabled = await SettingsDB.isDiscotecaEnabled()
       const categoryOptions = [
         ...categories.map(c => ({ title: `${c.emoji} ${c.name}`, data: c.id })),
-        ...(discotecaEnabled ? [{ title: '💽 Discoteca', data: GirarCommand.DISCOTECA_CATEGORY_ID }] : []),
+        ...(discotecaEnabled ? [{ title: '💽 Discoteca', data: DISCOTECA_CATEGORY_ID }] : []),
       ]
       const categoryRows = [...Array(Math.ceil(categories.length / 2)).fill(2), ...(discotecaEnabled ? [1] : [])]
       const categoryContent = fill(t.girar.welcome, {
@@ -105,7 +104,7 @@ export default class GirarCommand extends Command {
       const categoryId = categorySelection.value
       let messageId = categorySelection.messageId
 
-      if (categoryId === GirarCommand.DISCOTECA_CATEGORY_ID) {
+      if (categoryId === DISCOTECA_CATEGORY_ID) {
         await runDiscotecaDraw(ctx, user, authorId, chatId, messageId)
         return
       }

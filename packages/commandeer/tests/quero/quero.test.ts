@@ -5,7 +5,8 @@ import { db } from "@girae/database/index";
 import { subcategoryGoals } from "@girae/database/schemas/cards";
 import { eq } from "drizzle-orm";
 import { CardsDB } from "@girae/database/cards";
-import QueroCommand, { renderPage } from "../../commands/cards/quero";
+import QueroCommand from "../../commands/cards/quero";
+import { collectionGoals, goalsPage } from "../../services/goals";
 
 // Regression: multi-word names (the normal case) fell through to bulk-ID mode and choked on the first word.
 describe("/quero multi-word name resolution", () => {
@@ -89,7 +90,7 @@ describe("/quero list with no favorites", () => {
   afterAll(() => fx.cleanup());
 
   test("shows the empty-state message, no photo, no pagination", async () => {
-    const page = await renderPage(0, authorId, 'telegram', repliesIn('pt'));
+    const page = await goalsPage(collectionGoals, 0, authorId, 'telegram', repliesIn('pt'));
     expect(page?.content).toContain('_Nenhuma coleção ainda._');
     expect(page?.photoUrl).toBeUndefined();
     expect(page?.hasNext).toBe(false);
@@ -125,7 +126,7 @@ describe("/quero list pagination and banner", () => {
   afterAll(() => fx.cleanup());
 
   test("page 0 lists the first 10, has a next page, and shows the first-ever favorite's banner", async () => {
-    const page = await renderPage(0, authorId, 'telegram', repliesIn('pt'));
+    const page = await goalsPage(collectionGoals, 0, authorId, 'telegram', repliesIn('pt'));
     expect(page?.content.match(/`\d+`\. \*\*/g)).toHaveLength(10);
     expect(page?.content).toContain(`\`${firstSubcategoryId}\`. **Test Quero List Sub 0**`);
     expect(page?.hasNext).toBe(true);
@@ -134,7 +135,7 @@ describe("/quero list pagination and banner", () => {
   });
 
   test("page 1 lists the remaining 2 and keeps the same banner as page 0", async () => {
-    const page = await renderPage(1, authorId, 'telegram', repliesIn('pt'));
+    const page = await goalsPage(collectionGoals, 1, authorId, 'telegram', repliesIn('pt'));
     expect(page?.content.match(/`\d+`\. \*\*/g)).toHaveLength(2);
     expect(page?.hasNext).toBe(false);
     expect(page?.photoUrl).toBe('https://example.com/first-banner.png');
@@ -158,7 +159,7 @@ describe("/quero list without a banner", () => {
   afterAll(() => fx.cleanup());
 
   test("omits the photo when the collection has no banner, and escapes markdown in the name", async () => {
-    const page = await renderPage(0, authorId, 'telegram', repliesIn('pt'));
+    const page = await goalsPage(collectionGoals, 0, authorId, 'telegram', repliesIn('pt'));
     expect(page?.photoUrl).toBeUndefined();
     expect(page?.content).toContain('Nome\\*Estranho');
   });

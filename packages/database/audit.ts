@@ -260,7 +260,7 @@ export class AuditDB {
         const outcome = await AuditDB.applyDiscotecaDonationRevertPenaltyWithClient(client, recipientId, entryId);
         if (!outcome.ok) throw new DiscotecaDonationRevertImpossibleError(entryId);
         unitOutcomes.push({ ...outcome, donatedEntryId: entryId });
-        await DiscotecaDB.incrementWithClient(client, donorId, entryId, 1);
+        await DiscotecaDB.grantWithClient(client, donorId, [{ entryId, count: 1 }]);
       }
     }
 

@@ -1,27 +1,56 @@
-// /quero
+// /quero and /favgenero. `cards` and `disco` have the same keys.
 import "../../types/Text.pkl"
 
-title = new Text.Text { pt = "Lista de coleções favoritas"; en = "Favorite collections" }
-empty = new Text.Text { pt = "_Nenhuma coleção ainda._"; en = "_No collections yet._" }
-howTo = new Text.Text {
-  pt = "Para adicionar ou remover, use `/quero id`."
-  en = "To add or remove one, use `/quero ID`."
+cards = new Dynamic {
+  title = new Text.Text { pt = "Lista de coleções favoritas"; en = "Favorite collections" }
+  empty = new Text.Text { pt = "_Nenhuma coleção ainda._"; en = "_No collections yet._" }
+  howTo = new Text.Text {
+    pt = "Para adicionar ou remover, use `/quero id`."
+    en = "To add or remove one, use `/quero ID`."
+  }
+  removed = new Text.Text {
+    pt = "**{name}** removida das suas coleções favoritas."
+    en = "**{name}** removed from your favorite collections."
+  }
+  added = new Text.Text {
+    pt = "**{name}** adicionada às suas coleções favoritas."
+    en = "**{name}** added to your favorite collections."
+  }
+  tooMany = new Text.Text {
+    pt = "Você só pode adicionar ou remover até {max} coleções por vez."
+    en = "You can only add or remove up to {max} collections at a time."
+  }
+  notFound = new Text.Text {
+    pt = "Não encontrei coleções com os IDs: {ids}"
+    en = "I couldn't find collections with these IDs: {ids}"
+  }
+  addedList = new Text.Text { pt = "**Adicionadas:**"; en = "**Added:**" }
+  removedList = new Text.Text { pt = "**Removidas:**"; en = "**Removed:**" }
 }
-removed = new Text.Text {
-  pt = "**{name}** removida das suas coleções favoritas."
-  en = "**{name}** removed from your favorite collections."
+
+disco = new Dynamic {
+  title = new Text.Text { pt = "Lista de gêneros favoritos"; en = "Favorite genres" }
+  empty = new Text.Text { pt = "_Nenhum gênero ainda._"; en = "_No genres yet._" }
+  howTo = new Text.Text {
+    pt = "Para adicionar ou remover, use `/favgenero id ou nome`. Os gêneros e seus ids estão em `/generos`."
+    en = "To add or remove one, use `/favgenero ID or name`. See `/generos` for the genres and their IDs."
+  }
+  removed = new Text.Text {
+    pt = "**{name}** removido dos seus gêneros favoritos."
+    en = "**{name}** removed from your favorite genres."
+  }
+  added = new Text.Text {
+    pt = "**{name}** adicionado aos seus gêneros favoritos."
+    en = "**{name}** added to your favorite genres."
+  }
+  tooMany = new Text.Text {
+    pt = "Você só pode adicionar ou remover até {max} gêneros por vez."
+    en = "You can only add or remove up to {max} genres at a time."
+  }
+  notFound = new Text.Text {
+    pt = "Não encontrei gêneros com os IDs: {ids}"
+    en = "I couldn't find genres with these IDs: {ids}"
+  }
+  addedList = new Text.Text { pt = "**Adicionados:**"; en = "**Added:**" }
+  removedList = new Text.Text { pt = "**Removidos:**"; en = "**Removed:**" }
 }
-added = new Text.Text {
-  pt = "**{name}** adicionada às suas coleções favoritas."
-  en = "**{name}** added to your favorite collections."
-}
-tooMany = new Text.Text {
-  pt = "Você só pode adicionar ou remover até {max} coleções por vez."
-  en = "You can only add or remove up to {max} collections at a time."
-}
-notFound = new Text.Text {
-  pt = "Não encontrei coleções com os IDs: {ids}"
-  en = "I couldn't find collections with these IDs: {ids}"
-}
-addedList = new Text.Text { pt = "**Adicionadas:**"; en = "**Added:**" }
-removedList = new Text.Text { pt = "**Removidas:**"; en = "**Removed:**" }

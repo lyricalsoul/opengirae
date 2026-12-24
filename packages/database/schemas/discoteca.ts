@@ -177,3 +177,21 @@ export const discotecaWishlist = pgTable(
     index("discoteca_wishlist_entry_idx").on(table.entryId),
   ],
 );
+
+// the genres a player prefers when drawing: subcategory_goals for the discoteca
+export const discotecaGenreGoals = pgTable(
+  "discoteca_genre_goals",
+  {
+    userId: integer()
+      .notNull()
+      .references(() => users.id),
+    subcategoryId: integer()
+      .notNull()
+      .references(() => discotecaSubcategories.id, { onDelete: "cascade" }),
+    createdAt: timestamp().notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.subcategoryId] }),
+    index("discoteca_genre_goals_sub_idx").on(table.subcategoryId),
+  ],
+);
