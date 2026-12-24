@@ -85,9 +85,9 @@ export async function resolveTraders(ctx: IncomingCommand, targetTelegramId: str
   return parties
 }
 
-export async function renderTradeImage(scope: string, parties: Record<Side, TradeParty>, images: Record<Side, string[]>): Promise<string> {
+export async function renderTradeImage(scope: string, what: ItemKind['what'], parties: Record<Side, TradeParty>, images: Record<Side, string[]>): Promise<string> {
   const side = ({ avatarUrl, name }: TradeParty, cards: string[]) => ({ avatarURL: avatarUrl || DEFAULT_AVATAR_URL, name, cards })
-  const image = await generateTradeImage({ user1: side(parties.proposer, images.proposer), user2: side(parties.target, images.target) })
+  const image = await generateTradeImage({ user1: side(parties.proposer, images.proposer), user2: side(parties.target, images.target), square: what === 'disco' })
     .catch((e) => { error(scope, `generateTradeImage failed: ${e}`); return null })
   return image?.url ?? FALLBACK_TRADE_IMAGE
 }
@@ -302,7 +302,7 @@ export function createTrade(kind: TradeKind) {
     const both = { proposer: m('proposer'), target: m('target') }
 
     const renderImage = (offers: TradeState['offers'], items: Map<number, Item>) =>
-      renderTradeImage(prefix, parties, { proposer: offerImages(offers.proposer, items), target: offerImages(offers.target, items) })
+      renderTradeImage(prefix, what, parties, { proposer: offerImages(offers.proposer, items), target: offerImages(offers.target, items) })
 
     const offersContent = (say: Replies, offers: TradeState['offers'], items: Map<number, Item>, finished = false) => [
       fill(finished ? say.t.trade.doneTitle : say.t.trade.title, both),

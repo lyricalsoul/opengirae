@@ -188,7 +188,7 @@ ${texts.useUpload}${pageOf(page, totalPages, '\n\n')}`
 
   const pictures = rows.flatMap(r => {
     const imageUrl = r.customMediaUrl ?? r.imageUrl
-    return imageUrl ? [{ id: r.id, name: r.name, imageUrl }] : []
+    return imageUrl ? [{ id: r.id, name: r.name, imageUrl, square: kind.what === 'disco' }] : []
   })
   const image = pictures.length > 0 ? await generateWishlistImage(pictures) : null
   return { content, photoUrl: image?.url, hasNext: page < totalPages - 1, totalPages }

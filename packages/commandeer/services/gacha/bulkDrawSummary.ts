@@ -44,7 +44,7 @@ export async function buildBulkDrawSummary(
   const dittoCards = ordered
     .filter(r => r.card.imageUrl)
     .slice(0, 10)
-    .map(r => ({ id: r.card.id, name: r.card.name, imageUrl: r.card.imageUrl! }))
+    .map(r => ({ id: r.card.id, name: r.card.name, imageUrl: r.card.imageUrl!, square: !!r.entryType }))
   const image = dittoCards.length > 0 ? await generateWishlistImage(dittoCards) : null
 
   return { header, ordered, photoUrl: image?.url, locale }

@@ -50,6 +50,21 @@ describe("cativeiro commands of the discoteca", () => {
     expect(await run('cativeirosdisco', [])).toContain('nenhum álbum ou single');
   });
 
+  test("asks the generator for whole covers", async () => {
+    const previous = { url: process.env.DITTO_URL, key: process.env.DITTO_API_KEY };
+    let asked: any;
+    const generator = Bun.serve({ port: 0, fetch: async req => { asked = await req.json(); return Response.json({ url: 'https://example.com/list.jpg' }); } });
+    Object.assign(process.env, { DITTO_URL: `http://localhost:${generator.port}`, DITTO_API_KEY: 'test' });
+    try {
+      await db.update(userDiscoteca).set({ customMediaUrl: 'https://example.com/a.jpg', customMediaType: 'photo' }).where(eq(userDiscoteca.userId, userId));
+      await run('cativeirosdisco', []);
+      expect(asked.data.map((c: any) => c.square)).toEqual([true, true]);
+    } finally {
+      Object.assign(process.env, { DITTO_URL: previous.url ?? '', DITTO_API_KEY: previous.key ?? '' });
+      generator.stop(true);
+    }
+  });
+
   test("/emojidisco works on a single, shows in the list, and remover undoes it", async () => {
     await run('emojidisco', [String(singleId), '🎸']);
     expect((await DiscotecaDB.getUserDiscoteca(userId, singleId))!.customEmoji).toBe('🎸');

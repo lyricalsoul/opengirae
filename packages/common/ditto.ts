@@ -107,6 +107,8 @@ export interface DittoTradeSide {
 export interface DittoTradeData {
   user1: DittoTradeSide
   user2: DittoTradeSide
+  // album and single covers, shown whole instead of cut to the shape of a card
+  square: boolean
 }
 
 export async function generateTradeImage(data: DittoTradeData): Promise<{ url: string } | null> {
@@ -149,6 +151,8 @@ export interface DittoWishlistCard {
   id: number
   name: string
   imageUrl: string
+  // an album or single cover, see DittoTradeData
+  square?: boolean
 }
 
 export async function generateWishlistImage(cards: DittoWishlistCard[]): Promise<{ url: string } | null> {

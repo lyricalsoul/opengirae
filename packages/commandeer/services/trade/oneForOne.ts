@@ -39,7 +39,7 @@ export async function tradeOneForOne(ctx: IncomingCommand, { kind }: Trade, info
     }
   }
 
-  const photoUrl = await renderTradeImage(info.name, parties, { proposer: mine.imageUrl ? [mine.imageUrl] : [], target: theirs.imageUrl ? [theirs.imageUrl] : [] })
+  const photoUrl = await renderTradeImage(info.name, kind.what, parties, { proposer: mine.imageUrl ? [mine.imageUrl] : [], target: theirs.imageUrl ? [theirs.imageUrl] : [] })
   const line = (text: typeof t.trade.offers | typeof t.trade.got, party: typeof proposer, item: typeof mine) =>
     `${kind.emoji} ${fill(text, { name: escapeMarkdown(party.name) })}\n\n${item.label}`
 
