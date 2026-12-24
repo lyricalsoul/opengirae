@@ -158,6 +158,17 @@ cause; don't leave speculative logging behind "just in case."
   - Telegram doesn't consistently use HTTP 403 for permanent send failures — "bot was kicked from the supergroup", "not enough rights to send X", "bot was blocked by the user" sometimes arrive as plain 400s instead of 403, so `isPermanentSendError` matches on message text too, not just `err.code === 403`. Same message-matching also covers "message is not modified" (a harmless edit no-op, not really a failure) and "message to be replied/edit not found" (the target message is gone) — both permanent, neither worth 3 retries. `answerer`'s worker treats a match as a normal completion (logs and returns), not a BullMQ failure — nothing can be done about these from a retry, so they shouldn't show up in failure counts/alerting either.
   - `editMessageMedia`'s flood-control error doesn't always set `parameters.retry_after`, even though the retry delay is still present in the message text ("Too Many Requests: retry after N") — `extractRetryAfter` falls back to parsing it. Without this, `answerer` retried on BullMQ's default ~3s backoff instead of Telegram's actual (much longer) cooldown, guaranteeing the retry hit the same rate limit and the message never sent.
 
+- **A process that is up, "healthy" and doing nothing** — found in prod after a
+  Docker restart: one `commandeer` ran only crons for 10 hours. `@redis/client`
+  6.1.0 could break its own list of queued commands when several timed out
+  together (startup blocks the process for seconds while the commands load), and
+  then never sent another one while `isReady` stayed `true`. Fixed by redis 6.4;
+  `packages/common/tests/redis.test.ts` fails on the old version. `/health` now
+  pings Redis (`redisAnswers()` in `packages/common/health.ts`), so never go back
+  to checking `isReady` alone. Docker only marks the container `unhealthy`, it
+  doesn't restart it. To spot one, compare the containers' logs: a stuck one
+  repeats `TimeoutError` and completes no jobs.
+
 ## Test-suite pollution: stale rows from a crashed run
 
 Since tests run against a real local Postgres (see `01-setup.md`,

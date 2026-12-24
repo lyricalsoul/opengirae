@@ -4,9 +4,9 @@ import { processCommand, hasPendingText } from '@girae/common/inbound/handler'
 import { processCallback } from '@girae/common/inbound/callback'
 import { info, error } from '@girae/common/logger'
 import { UsersDB } from '@girae/database/users'
-import { commandQueue, responseQueue, rawClient } from '@girae/common/queue'
+import { commandQueue, responseQueue } from '@girae/common/queue'
 import { refreshAvatar } from '@girae/common/avatarRefresh'
-import { startHealthServer } from '@girae/common/health'
+import { healthResponse, startHealthServer } from '@girae/common/health'
 import { buildReplyTo, resolveMedia } from './replyTo'
 import { withCustomEmojiTags } from './customEmoji'
 
@@ -141,9 +141,7 @@ if (webhookUrl) {
     hostname: '0.0.0.0',
     async fetch(req) {
       const url = new URL(req.url)
-      if (url.pathname === '/health') {
-        return rawClient.isReady ? new Response('OK') : new Response('Redis not connected', { status: 503 })
-      }
+      if (url.pathname === '/health') return healthResponse()
       if (url.pathname !== path) return new Response(null, { status: 404 })
       if (secretToken && req.headers.get('x-telegram-bot-api-secret-token') !== secretToken) {
         return new Response(null, { status: 403 })
