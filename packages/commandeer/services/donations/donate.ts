@@ -74,7 +74,11 @@ const describeAmount = ({ t, pick, num }: Replies, kind: DonationKind, offer: Of
   return fill(pick(t.donate[kind.what].amount, count), { count: num(count) })
 }
 
-interface Donation { offer: Offer; list: string; ask: string; collection?: { id: number; name: string } }
+// what /doarclc, /doarclcdisco and /doarcat empty
+interface Source { id: number; name: string; isCategory?: boolean }
+const sourceTexts = ({ t }: Replies, kind: DonationKind, from: Source) => from.isCategory ? t.donate.category : t.donate[kind.what]
+
+interface Donation { offer: Offer; list: string; ask: string; collection?: Source }
 
 async function finish(ctx: IncomingCommand, command: string, kind: DonationKind, parties: NonNullable<Awaited<ReturnType<typeof resolveParties>>>, { offer, list, ask, collection }: Donation) {
   const { donor, recipient } = parties
@@ -89,20 +93,21 @@ async function finish(ctx: IncomingCommand, command: string, kind: DonationKind,
     else await reportTransferFailure(ctx, command, e)
     return
   }
-  await kind.log(donor.id, collection ? 'doarclc' : 'doar', { recipientUserId: recipient.id, collectionId: collection?.id }, offer)
+  const collectionId = collection?.isCategory ? undefined : collection?.id
+  await kind.log(donor.id, collectionId ? 'doarclc' : 'doar', { recipientUserId: recipient.id, collectionId }, offer)
 
   const { platform, author } = ctx.message
   const theirs = await repliesFor(platform, recipient.platformId)
   const user = mention(platform, author.id, donor.name)
   const amount = describeAmount(theirs, kind, offer)
   const received = collection
-    ? fill(theirs.t.donate[kind.what].receivedFrom, { user, collection: escapeMarkdown(collection.name), amount })
+    ? fill(sourceTexts(theirs, kind, collection).receivedFrom, { user, collection: escapeMarkdown(collection.name), amount })
     : fill(theirs.t.donate.received, { user, amount })
   await reply(buildCtx(platform, recipient.platformId, recipient.name, recipient.platformId), [received, list].filter(Boolean).join('\n\n'))
 
   const values = { amount: describeAmount(say, kind, offer), name: escapeMarkdown(recipient.name) }
   await reply(ctx, collection
-    ? fill(say.t.donate[kind.what].doneFrom, { ...values, collection: escapeMarkdown(collection.name) })
+    ? fill(sourceTexts(say, kind, collection).doneFrom, { ...values, collection: escapeMarkdown(collection.name) })
     : fill(say.t.donate.done, values))
   await announce?.()
 }
@@ -148,15 +153,15 @@ export async function donateItems(ctx: IncomingCommand, kind: DonationKind, info
   await finish(ctx, info.name, kind, parties, { offer, list, ask })
 }
 
-// the body of /doarclc and /doarclcdisco. `load` lists what the donor has in the collection
+// the body of /doarclc, /doarclcdisco and /doarcat. `load` lists what the donor has there
 export async function donateCollection(
-  ctx: IncomingCommand, kind: DonationKind, info: { name: string }, target: string, collection: { id: number; name: string },
+  ctx: IncomingCommand, kind: DonationKind, info: { name: string }, target: string, collection: Source,
   load: (donorId: number) => Promise<{ id: number; label: string; count: number }[]>,
 ) {
   const parties = await resolveParties(ctx, target, kind)
   if (!parties) return
   const say = repliesIn(ctx.locale)
-  const texts = say.t.donate[kind.what]
+  const texts = sourceTexts(say, kind, collection)
   const name = escapeMarkdown(collection.name)
 
   const owned = (await load(parties.donor.id)).filter(i => i.count > 0)

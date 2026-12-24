@@ -67,6 +67,16 @@ commands {
       en = "/doarclc <user ID or name> <collection name or ID> (or as a reply to the person)"
     }
   }
+  ["doarcat"] {
+    description {
+      pt = "Doa todos os cards que você tem de uma categoria"
+      en = "Gives away every card you have from a category"
+    }
+    usage {
+      pt = "/doarcat <ID ou nome do usuário> <nome ou ID da categoria> (ou em resposta ao usuário)"
+      en = "/doarcat <user ID or name> <category name or ID> (or as a reply to the person)"
+    }
+  }
   ["troco"] {
     description {
       pt = "Marca cards como trocáveis. Sozinho, lista os que você já marcou"

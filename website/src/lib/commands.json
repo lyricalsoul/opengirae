@@ -214,6 +214,14 @@
         "subs": []
       },
       {
+        "name": "doarcat",
+        "aliases": [
+          "doarcategoria",
+          "doarctg"
+        ],
+        "subs": []
+      },
+      {
         "name": "troco",
         "aliases": [],
         "subs": []

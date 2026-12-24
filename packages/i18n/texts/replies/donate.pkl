@@ -1,4 +1,4 @@
-// /doar, /doarclc and their Discoteca twins. `cards` and `disco` have the same keys.
+// /doar, /doarclc, /doarcat and the Discoteca twins. `cards` and `disco` have the same keys, and `category` the ones that end in From.
 import "../../types/Text.pkl"
 
 cards = new Dynamic {
@@ -80,6 +80,24 @@ disco = new Dynamic {
   doneFrom = new Text.Text {
     pt = "💱 Pronto! Sua discografia de **{collection}** ({amount}) agora é de **{name}**."
     en = "💱 Done! Everything you had by **{collection}** ({amount}) now belongs to **{name}**."
+  }
+}
+category = new Dynamic {
+  noneFrom = new Text.Text {
+    pt = "Você não tem nenhum card da categoria **{collection}** para doar."
+    en = "You don't have any cards from the **{collection}** category to give away."
+  }
+  askFrom = new Text.Text {
+    pt = "Doar todos os seus cards da categoria **{collection}** ({amount}) para **{name}**?"
+    en = "Give all your cards from the **{collection}** category ({amount}) to **{name}**?"
+  }
+  receivedFrom = new Text.Text {
+    pt = "💱 {user} doou a você todos os cards que tinha da categoria **{collection}** ({amount})!"
+    en = "💱 {user} gave you every card they had from the **{collection}** category ({amount})!"
+  }
+  doneFrom = new Text.Text {
+    pt = "💱 Pronto! Seus cards da categoria **{collection}** ({amount}) agora são de **{name}**."
+    en = "💱 Done! Your cards from the **{collection}** category ({amount}) now belong to **{name}**."
   }
 }
 recipientBanned = new Text.Text {

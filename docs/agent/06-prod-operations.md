@@ -71,7 +71,7 @@ reworked to take a bot `users.id` instead once the trigger moved to a
 command, so `audit_logs.revertedByAdminId` is a real FK to `users` now, not
 free text.
 
-**Only `/doar`/`/doarclc` write an audit log entry** (`audit_logs.action =
+**Only `/doar`/`/doarclc`/`/doarcat` write an audit log entry** (`audit_logs.action =
 'card.doar'`/`'card.doarclc'` — donor is `actorUserId`). `/trade`
 (two-sided) does not audit-log at all today and has no revert button; if
 asked to revert a `/trade`, you'll need to reconstruct it from DBOS
