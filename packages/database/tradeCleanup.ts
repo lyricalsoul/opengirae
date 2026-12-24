@@ -7,7 +7,7 @@ import { tradeListingItems, tradeListings, tradeOfferItems, tradeOffers } from "
 
 const closeListings = (client: DrizzleClient, where: SQL) =>
   client.update(tradeListings).set({ status: 'cancelled' }).where(and(eq(tradeListings.status, 'open'), where));
-const cancelOffers = (client: DrizzleClient, where: SQL) =>
+export const cancelOffers = (client: DrizzleClient, where: SQL) =>
   client.update(tradeOffers).set({ status: 'cancelled' }).where(and(eq(tradeOffers.status, 'waiting'), where));
 
 // waiting offers on a listing go with it
