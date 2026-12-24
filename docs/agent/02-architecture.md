@@ -203,6 +203,44 @@ depends on — `commandArguments.ts`, `commands.ts`, `guards.ts`,
 a new service, put it under the matching domain subfolder; only add a new
 subfolder for a genuinely new domain, not a one-off file.
 
+## The economy
+
+Coins live in `users.coins`. Everything the bot itself holds is in the single `economy` row, and all of it goes
+through `EconomyDB` (`packages/database/economy.ts`).
+
+**Where coins come from.** `/daily`, selling cards or Discoteca items, completion prizes and promo codes create new
+coins (staff can with `/dar` too). `/pix` only moves them between players, and the treasury never sees it.
+
+**Where they go.** A purchase moves the price from the player to the treasury (`economy.treasuryBalance`) and adds it
+to `users.treasuryContributed`: wallpapers, stickers, draw packages, the store's legendary cards, and the
+donation-revert penalty. Auctions work differently. The bid leaves the bidder's balance right away, comes back if
+someone outbids them, and at the end the seller gets it minus `auctionSaleFeeRate`, which goes to the treasury.
+`/tirar` destroys coins.
+
+| You want to | Use |
+|---|---|
+| charge for something | `EconomyDB.deductCoinsToTreasury(client, userId, amount)`, or `UsersDB.spendCoins` outside a transaction |
+| undo that charge | `EconomyDB.refundCoinsFromTreasury` |
+| move coins between players | `UsersDB.transferCoins` |
+| give coins out of nowhere | `UsersDB.addCoins` |
+| pay a prize the bot can run out of | `EconomyDB.spendFromAllocation(client, id, amount)`, then credit the player in the same transaction |
+
+**Two rates, changed by staff in `/admin/economy`.** `inflationRate` multiplies store prices (`applyInflation`) and
+`incomeInflationRate` multiplies what players earn (`applyIncomeInflation`). Show the price after the rate. A reward
+paid from a portion is a fixed amount and takes neither.
+
+**Portions of the treasury.** `treasury_allocations` reserves part of the income for one purpose: `rifa` (nothing
+spends it yet) and `procurase`, which pays `/procurase`. `syncAllocations` runs hourly and gives each portion its
+percentage of what the treasury grew since `lastSyncedTreasuryBalance`. A portion is still inside
+`treasuryBalance`, so spending lowers the portion, the treasury and that watermark together. Lower only the first
+two and the next income up to that amount is never split. `spendFromAllocation` returns `false` when the portion
+can't pay: tell the player and take nothing from them. `WantedDB.handIn` (`packages/database/wanted.ts`) is the
+example to copy.
+
+To add a portion: a value in `AllocationId` (`schemas/economy.ts`), then a migration that recreates the enum type and
+inserts the row. Postgres can't use a value added with `ALTER TYPE ... ADD VALUE` in the same transaction, and
+migrations run in one; see `drizzle/0067_wanted_card.sql`. All percentages together can't pass 100.
+
 ## Redis / DragonflyDB usage
 
 Not just a BullMQ backend — also used directly for:

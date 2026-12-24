@@ -11,12 +11,12 @@ specific file if you already know the codebase and need one detail.
 1. [**01-setup.md**](./01-setup.md) — get the bot running locally: Bun,
    Docker (Postgres + DragonflyDB), `.env`, migrations, `dev:all`, tests.
 2. [**02-architecture.md**](./02-architecture.md) — the packages, the
-   message flow between them, BullMQ queues, Redis usage, and the
+   message flow between them, BullMQ queues, the economy, Redis usage, and the
    third-party services (all optional locally, all fail safe).
 3. [**03-commands.md**](./03-commands.md) — how to write a new command:
    file anatomy, guards/aliases, texts in every language, `@CommandArgument`, `@QuickView`/`@Page`,
    database conventions, **testing conventions** (write tests for new DB
-   methods and command branching, every time), and the bot's writing style.
+   methods and command branching, every time), and how to write text that sounds like the bot.
 4. [**04-dbos.md**](./04-dbos.md) — when a command needs a real DBOS
    workflow vs. staying plain vs. stateless pagination, the messaging API,
    multi-party button flows, and known DBOS/Telegram-library gotchas.

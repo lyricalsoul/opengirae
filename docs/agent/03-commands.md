@@ -588,8 +588,8 @@ exactly, don't default to a generic/corporate tone:
 - **Errors are gentle, never terse.** "Não encontrei..." + a clarifying
   question ("Ele já usou a bot?", "Talvez você marcou a pessoa errada?"),
   not a bare "not found." A blocked action explains *why*, in the same
-  friendly tone, e.g. `"Esse usuário ativou o modo privado e não é possível
-  ver [x] dele. 🔒"` — not an HTTP-error-flavored refusal.
+  friendly tone, e.g. `"Essa pessoa ativou o modo privado, então não dá para
+  ver o perfil dela. 🔒"` — not an HTTP-error-flavored refusal.
 - **`mention(platform, userId, name)`** (`@girae/common/utilities/mention`)
   builds the platform-correct way to reference another user in running
   text — a Telegram deep-link markdown mention or a Discord `<@id>`. Use it
@@ -599,6 +599,53 @@ exactly, don't default to a generic/corporate tone:
 - **Confirmation flows use ✅/❌ with `color: 'success' | 'danger'`**
   (Discord-only button coloring, ignored on Telegram) — see any
   `awaitMultiPartyChoice`/button-confirm command.
+
+### Writing text that sounds like the bot
+
+Before writing a reply, open two commands that do something similar and copy their layout. Text invented from
+scratch comes out sounding like an ad. Here is `/procurase` written that way, then what the bot really says:
+
+> 🚨 **ATENÇÃO, COLECIONADORES!** Um card extremamente raro está à solta! Será que você tem o que é preciso para
+> encontrá-lo? Corra, porque o tempo está passando!
+
+> 🤠 **PROCURA-SE!**
+>
+> 🥇 `10876`. **Emily Dickinson**
+> 🧳 _Autores_
+>
+> 💰 O xerife paga **100.000** moedas por este card.
+> 📆 Ele fica procurado por mais **4 dias**.
+
+**Layout**
+
+- A card is always `cardLabel` (rarity, id, bold name), an album or single is `entryLabel`, and the collection goes
+  on the next line in italics. Repeated copies are `copies(count)`: `` (`3x`) ``. Never show `0x`.
+- One fact per line, with the emoji in front of it. A blank line separates blocks: what it is, the details, what to do.
+- The player's line (`👾 id. name`) goes last.
+- Bold is for the number or name the player is looking for, not for whole sentences.
+
+**Wording**
+
+- Say what happened, then what to do next, with the command: "Você não está em uma troca de cards." / "Para adicionar
+  ou remover, use `/quero id`."
+- Before something permanent, say what the player gets or loses and stop there: "Você vai receber **300** moedas. Não
+  dá para desfazer."
+- When it works, name the result: "💝 **Louro José** entrou na sua lista de desejos." Skip "com sucesso".
+- When it doesn't, use "Não encontrei", "Não deu para" or "Você não tem", never "Não foi possível" or "Ocorreu um erro".
+- Players say "card", "coleção", "giro" and "a bot". Not carta, personagem, subcategoria or "o bot".
+- Real numbers come from the code (`{max}`, `{coins}`), formatted with `num()`. Counts use `Plural`.
+- The humor is dry and short, and it lives in refusals and dead ends: "💳 Pix recusado, sem coca hoje…", "Brigaram?".
+  One joke per message. None when the player lost something because of us.
+
+**Cut these on sight**
+
+- Hype: "extremamente raro", "incrível", "prepare-se", "corra", and exclamation marks on every line.
+- Questions the text answers itself ("Quer ganhar moedas? Então..."), and "Será que você consegue?".
+- "Não é só X, é Y", groups of three adjectives, em dashes, and a closing line that repeats the first.
+- Explaining the feature inside its own reply. That belongs in `/ajuda` and the player guide (`texts/guide/`).
+
+English follows the same rules and gets its own sentence instead of a word-by-word translation. Then read both out
+loud: if you wouldn't send it to a friend in the group, rewrite it.
 
 ## Checklist for a new command
 

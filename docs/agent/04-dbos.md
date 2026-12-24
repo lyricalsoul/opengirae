@@ -75,8 +75,9 @@ with multiple replicas).
   through `drainAuctionOutboxes` (`services/auctions/notifications.ts`: outbid, resolution and
   `/leilao wish` watch alerts) — add any new outbox *there*, not inline in `cron.ts`: a merge once
   dropped the watch drain from the sweep and the feature silently stopped notifying for weeks
-  (`tests/auctions/outboxes.test.ts` now pins the wiring). The other two schedules in
-  `index.ts` are `storefront-refresh` (every 6h, also runs `announceNewContent`) and
+  (`tests/auctions/outboxes.test.ts` now pins the wiring). The other schedules in
+  `index.ts` are `storefront-refresh` (every 6h, also runs `announceNewContent`), `wanted-card`
+  (every hour on Mondays from 03:00 UTC: the first run picks the week's card, the others only matter if that one was missed) and
   `dbos-system-db-cleanup` (daily, deletes finished `dbos.workflow_status` rows older than 3 days
   by raw SQL against DBOS's own tables - re-check it after a DBOS upgrade). The outbox pattern itself is worth knowing about for any future
   feature the **website** can trigger: `@girae/database` has no messaging access (see
