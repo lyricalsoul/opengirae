@@ -25,7 +25,7 @@ self = new Text.Text {
   en = "❌ You can't link your account to itself."
 }
 failed = new Text.Text {
-  pt = "❌ Não deu para vincular as contas. Tente de novo com o mesmo código."
+  pt = "❌ Não foi possível vincular as contas. Tente de novo com o mesmo código."
   en = "❌ Couldn't link the accounts. Try again with the same code."
 }
 done = new Text.Text { pt = "✅ Contas vinculadas!"; en = "✅ Accounts linked!" }

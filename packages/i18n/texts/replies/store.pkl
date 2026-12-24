@@ -37,7 +37,7 @@ bought = new Text.Text {
   pt = "🛍 Você comprou **{title}**!\n💸 -{price} moedas"
   en = "🛍 You bought **{title}**!\n💸 -{price} coins"
 }
-equipFailed = new Text.Text { pt = "Não deu para equipar."; en = "Couldn't equip it." }
+equipFailed = new Text.Text { pt = "Não foi possível equipar."; en = "Couldn't equip it." }
 notOwned = new Text.Text { pt = "Você não tem este item."; en = "You don't own this item." }
 equipped = new Text.Text { pt = "✅ {title} equipado!"; en = "✅ {title} equipped!" }
 refund = new Dynamic {

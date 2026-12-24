@@ -67,8 +67,8 @@ disabled = new Text.Text {
   pt = "Os leilões estão temporariamente desativados."
   en = "Auctions are turned off for now."
 }
-bidRefused = new Text.Text { pt = "Não deu pra registrar o lance."; en = "Couldn't place the bid." }
+bidRefused = new Text.Text { pt = "Não foi possível registrar o lance."; en = "Couldn't place the bid." }
 bidFailed = new Text.Text {
-  pt = "Não deu pra enviar o lance. Verifique a conexão e confira se ele entrou antes de tentar de novo."
+  pt = "Não foi possível enviar o lance. Verifique a conexão e confira se ele entrou antes de tentar de novo."
   en = "Couldn't send the bid. Check your connection and see if it went through before trying again."
 }

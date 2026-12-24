@@ -17,7 +17,7 @@ confirmDraws = new Text.Text {
   en = "Buy {count} draws for {price} coins?"
 }
 drawsFailed = new Text.Text {
-  pt = "Não deu pra carregar os pacotes de giros."
+  pt = "Não foi possível carregar os pacotes de giros."
   en = "Couldn't load the draw packs."
 }
 drawsSoldOut = new Text.Text {

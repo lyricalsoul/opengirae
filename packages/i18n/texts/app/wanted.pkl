@@ -23,6 +23,6 @@ confirm = new Text.Text {
 }
 done = new Text.Text { pt = "Card entregue! Você recebeu {price} moedas."; en = "Card handed in! You got {price} coins." }
 failed = new Text.Text {
-  pt = "Não deu para entregar. Confira seu saldo antes de tentar de novo."
+  pt = "Não foi possível entregar. Confira seu saldo antes de tentar de novo."
   en = "Couldn't hand it in. Check your balance before trying again."
 }

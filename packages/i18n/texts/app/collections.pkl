@@ -11,7 +11,7 @@ progress = new Text.Text { pt = "{owned} / {total} cards"; en = "{owned} / {tota
 addGoal = new Text.Text { pt = "Adicionar aos objetivos"; en = "Add to goals" }
 removeGoal = new Text.Text { pt = "Remover dos objetivos"; en = "Remove from goals" }
 goalFailed = new Text.Text {
-  pt = "Não deu pra mudar o objetivo. Tente de novo."
+  pt = "Não foi possível mudar o objetivo. Tente de novo."
   en = "Couldn't change the goal. Try again."
 }
 found = new Text.Text { pt = "Encontrados ({count})"; en = "Found ({count})" }

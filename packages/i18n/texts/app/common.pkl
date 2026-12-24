@@ -6,7 +6,7 @@ telegramOnly = new Text.Text {
 }
 openTelegram = new Text.Text { pt = "Abrir no Telegram"; en = "Open in Telegram" }
 loadFailed = new Text.Text {
-  pt = "Não deu pra carregar. Verifique a conexão e tente de novo."
+  pt = "Não foi possível carregar. Verifique a conexão e tente de novo."
   en = "Couldn't load this. Check your connection and try again."
 }
 retry = new Text.Text { pt = "Tentar de novo"; en = "Try again" }
@@ -17,7 +17,7 @@ back = new Text.Text { pt = "Voltar"; en = "Back" }
 search = new Text.Text { pt = "Pesquisar..."; en = "Search..." }
 nothingFound = new Text.Text { pt = "Nada encontrado."; en = "Nothing found." }
 seeMore = new Text.Text { pt = "Ver mais"; en = "See more" }
-saveFailed = new Text.Text { pt = "Não deu pra salvar. Tente de novo."; en = "Couldn't save. Try again." }
+saveFailed = new Text.Text { pt = "Não foi possível salvar. Tente de novo."; en = "Couldn't save. Try again." }
 coins = new Text.Text { pt = "{count} moedas"; en = "{count} coins" }
 coinsUnit = new Text.Text { pt = "moedas"; en = "coins" }
 confirmPurchase = new Text.Text { pt = "Confirmar compra"; en = "Confirm purchase" }
@@ -25,6 +25,6 @@ buyFor = new Text.Text { pt = "Comprar por {price} moedas"; en = "Buy for {price
 confirmBuy = new Text.Text { pt = "Comprar {name} por {price} moedas?"; en = "Buy {name} for {price} coins?" }
 notEnoughCoins = new Text.Text { pt = "Moedas insuficientes."; en = "You don't have enough coins." }
 purchaseFailed = new Text.Text {
-  pt = "Não deu pra concluir a compra. Confira o seu saldo antes de tentar de novo."
+  pt = "Não foi possível concluir a compra. Confira o seu saldo antes de tentar de novo."
   en = "Couldn't finish the purchase. Check your balance before trying again."
 }

@@ -640,7 +640,7 @@ scratch comes out sounding like an ad. Here is `/procurase` written that way, th
 - Before something permanent, say what the player gets or loses and stop there: "Você vai receber **300** moedas. Não
   dá para desfazer."
 - When it works, name the result: "💝 **Louro José** entrou na sua lista de desejos." Skip "com sucesso".
-- When it doesn't, use "Não encontrei", "Não deu para" or "Você não tem", never "Não foi possível" or "Ocorreu um erro".
+- When it doesn't, use "Não encontrei", "Não foi possível" or "Você não tem", never "Não deu pra" or "Ocorreu um erro".
 - Players say "card", "coleção", "giro" and "a bot". Not carta, personagem, subcategoria or "o bot".
 - Real numbers come from the code (`{max}`, `{coins}`), formatted with `num()`. Counts use `Plural`.
 - The humor is dry and short, and it lives in refusals and dead ends: "💳 Pix recusado, sem coca hoje…", "Brigaram?".

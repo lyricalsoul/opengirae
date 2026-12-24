@@ -3,7 +3,7 @@ import "../../types/Text.pkl"
 title = new Text.Text { pt = "Inventário"; en = "Inventory" }
 profile = new Text.Text { pt = "Perfil"; en = "Profile" }
 noPreview = new Text.Text { pt = "Sem prévia"; en = "No preview" }
-previewFailed = new Text.Text { pt = "Não deu pra gerar a prévia."; en = "Couldn't make the preview." }
+previewFailed = new Text.Text { pt = "Não foi possível gerar a prévia."; en = "Couldn't make the preview." }
 bio = new Text.Text { pt = "Biografia"; en = "Bio" }
 bioHint = new Text.Text { pt = "Fale um pouco sobre você..."; en = "Say something about yourself..." }
 color = new Text.Text { pt = "Cor favorita"; en = "Favorite color" }

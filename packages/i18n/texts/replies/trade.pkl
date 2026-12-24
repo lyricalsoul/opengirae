@@ -175,6 +175,6 @@ change = new Dynamic {
   notFound = new Text.Text { pt = "`{id}`: não encontrei esse ID."; en = "`{id}`: I couldn't find that ID." }
   added = new Text.Text { pt = "✅ **Na troca:**"; en = "✅ **In the trade:**" }
   removed = new Text.Text { pt = "✅ **Fora da troca:**"; en = "✅ **Out of the trade:**" }
-  notAdded = new Text.Text { pt = "❌ **Não deu para adicionar:**"; en = "❌ **Couldn't add:**" }
-  notRemoved = new Text.Text { pt = "❌ **Não deu para remover:**"; en = "❌ **Couldn't remove:**" }
+  notAdded = new Text.Text { pt = "❌ **Não foi possível adicionar:**"; en = "❌ **Couldn't add:**" }
+  notRemoved = new Text.Text { pt = "❌ **Não foi possível remover:**"; en = "❌ **Couldn't remove:**" }
 }

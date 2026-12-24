@@ -10,15 +10,15 @@ select = new Text.Text { pt = "Selecionar"; en = "Select" }
 searchAny = new Text.Text { pt = "Pesquisar qualquer card..."; en = "Search any card..." }
 wishlist = new Text.Text { pt = "Lista de desejos"; en = "Wish list" }
 wishlistEmpty = new Text.Text { pt = "Nenhum card na lista de desejos."; en = "No cards on the wish list." }
-orderFailed = new Text.Text { pt = "Não deu pra salvar a ordem."; en = "Couldn't save the order." }
+orderFailed = new Text.Text { pt = "Não foi possível salvar a ordem."; en = "Couldn't save the order." }
 addWish = new Text.Text { pt = "Adicionar à lista de desejos"; en = "Add to wish list" }
 removeWish = new Text.Text { pt = "Remover da lista de desejos"; en = "Remove from wish list" }
 wishFailed = new Text.Text {
-  pt = "Não deu pra mudar a lista de desejos. Tente de novo."
+  pt = "Não foi possível mudar a lista de desejos. Tente de novo."
   en = "Couldn't change the wish list. Try again."
 }
 copyId = new Text.Text { pt = "Copiar ID do card"; en = "Copy card ID" }
-copyFailed = new Text.Text { pt = "Não deu pra copiar. O ID é {id}."; en = "Couldn't copy it. The ID is {id}." }
+copyFailed = new Text.Text { pt = "Não foi possível copiar. O ID é {id}."; en = "Couldn't copy it. The ID is {id}." }
 favorite = new Text.Text { pt = "Marcar como favorita"; en = "Make it your favorite" }
 isFavorite = new Text.Text { pt = "Carta favorita atual"; en = "Your current favorite" }
 markTradable = new Text.Text { pt = "Marcar como trocável"; en = "Mark as tradeable" }
@@ -41,7 +41,7 @@ notThatMany = new Text.Text {
   en = "You no longer have that many copies of this card."
 }
 discardFailed = new Text.Text {
-  pt = "Não deu pra confirmar. Confira seus cards antes de tentar de novo."
+  pt = "Não foi possível confirmar. Confira seus cards antes de tentar de novo."
   en = "Couldn't confirm it. Check your cards before trying again."
 }
 selected = new Text.Plural {
