@@ -92,6 +92,8 @@ export type MessageReply = string | {
     buttons?: ButtonSpec[];
     buttonRows?: ButtonSpec[][];
     captionOnly?: boolean;
+    // plays the notification sound: text messages are silent without it.
+    sound?: boolean;
 }
 
 const WORKFLOW_TTL_SECONDS = 1 * 60 * 60
@@ -143,7 +145,7 @@ const resolveButton = (cmd: IncomingCommand, b: ButtonSpec) => ({
 export const reply = maybeStep('reply', async (cmd: IncomingCommand, content: MessageReply | InlineReplyOptions): Promise<string | undefined> => {
     if (typeof content === 'string' || !('options' in content)) {
         const {
-            content: text, photoUrl, isVideo, audioUrl, audioFileId, audio, editMessageId, captionOnly, buttons: singleRow, buttonRows,
+            content: text, photoUrl, isVideo, audioUrl, audioFileId, audio, editMessageId, captionOnly, sound, buttons: singleRow, buttonRows,
         } = typeof content === 'string' ? { content } as Exclude<MessageReply, string> : content;
         const buttons = (buttonRows ?? (singleRow && [singleRow]))?.map(row => row.map(b => resolveButton(cmd, b)));
 
@@ -171,6 +173,7 @@ export const reply = maybeStep('reply', async (cmd: IncomingCommand, content: Me
             replyToMessageId: targetMessageId ? undefined : cmd.message.id,
             threadId: targetMessageId ? undefined : cmd.message.chat.threadId,
             platform: cmd.message.platform,
+            sound,
             buttons,
             interactionToken,
             embedColor: await getEmbedColor(cmd),

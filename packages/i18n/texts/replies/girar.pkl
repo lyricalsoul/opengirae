@@ -38,6 +38,23 @@ outOfDraws = new Text.Text {
   pt = "Ah... sinto muito, mas você já girou os cards que podia por agora. 😣\nVocê vai receber mais giros **{when}**."
   en = "Ah... I'm so sorry, but you've used all your draws for now. 😣\nYou'll get more **{when}**."
 }
+alert {
+  turnOn = new Text.Text { pt = "🔔 Me avise quando encher"; en = "🔔 Tell me when they're full" }
+  turnOff = new Text.Text { pt = "🔕 Parar de avisar"; en = "🔕 Stop telling me" }
+  on = new Text.Text {
+    pt = "🔔 Vou te avisar no privado quando seus giros encherem. Se você nunca falou comigo lá, mande /start."
+    en = "🔔 I'll message you privately when your draws are full. If we've never talked there, send me /start."
+  }
+  off = new Text.Text {
+    pt = "🔕 Não vou mais avisar quando seus giros encherem."
+    en = "🔕 I won't tell you when your draws are full anymore."
+  }
+  full = new Text.Text {
+    pt = "🎨 Seus giros encheram! Você tem **{max}** de **{max}**."
+    en = "🎨 Your draws are full! You have **{max}** of **{max}**."
+  }
+  draw = new Text.Text { pt = "🎲 Girar"; en = "🎲 Draw" }
+}
 nothingDrawn = new Text.Text {
   pt = "Nenhum card foi sorteado dessa vez... tente de novo mais tarde. 😔"
   en = "No cards came out this time... try again later. 😔"

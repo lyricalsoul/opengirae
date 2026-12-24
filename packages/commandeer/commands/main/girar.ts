@@ -62,7 +62,7 @@ export default class GirarCommand extends Command {
     }
 
     if (user.usedDraws >= user.maxDraws) {
-      await reply(ctx, outOfDrawsMessage(say));
+      await reply(ctx, outOfDrawsMessage(say, user));
       await releaseGirar(authorId, chatId, ctx.workflowIDToBeAssigned);
       return;
     }
@@ -126,7 +126,7 @@ export default class GirarCommand extends Command {
 
       // spent before the options are shown, so an expired prompt can't be used to reroll
       if (!(await UsersDB.consumeDraw(user.id))) {
-        await reply(ctx, outOfDrawsMessage(say))
+        await reply(ctx, outOfDrawsMessage(say, user))
         return
       }
 
@@ -211,7 +211,7 @@ ${category.emoji} _${subcategoryNames}_
     if (!user) return;
 
     if (user.usedDraws >= user.maxDraws) {
-      await reply(ctx, outOfDrawsMessage(say));
+      await reply(ctx, outOfDrawsMessage(say, user));
       return;
     }
 

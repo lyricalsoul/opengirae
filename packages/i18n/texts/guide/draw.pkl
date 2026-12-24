@@ -38,6 +38,10 @@ chat {
 }
 after {
   new {
+    pt = "Para saber quando todos os seus giros voltarem, mande /avisargiros. A bot avisa no privado."
+    en = "To know when all your draws are back, send /avisargiros. The bot tells you in a private chat."
+  }
+  new {
     pt = "Card comum tem 🥉, raro tem 🥈 e lendário tem 🥇. De cada 130 giros, uns 5 dão lendário."
     en = "Common cards have a 🥉, rare ones a 🥈 and legendary ones a 🥇. About 5 in every 130 draws are legendary."
   }

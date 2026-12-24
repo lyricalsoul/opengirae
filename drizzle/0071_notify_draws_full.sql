@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "notifyDrawsFull" boolean DEFAULT false NOT NULL;

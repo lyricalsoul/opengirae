@@ -29,6 +29,7 @@ export const users = pgTable("users", {
   coins: integer().notNull().default(0),
   privacyMode: boolean().notNull().default(false),
   makeCardsTradeableByDefault: boolean().notNull().default(false),
+  notifyDrawsFull: boolean().notNull().default(false),
 
   language: text(), // picked with /idioma; empty follows linked_accounts.language
   displayName: text().notNull(),

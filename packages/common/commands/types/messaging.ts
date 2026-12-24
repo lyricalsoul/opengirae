@@ -73,6 +73,8 @@ export interface PendingResponse {
   chatId: string;
   // forum topic for a new message; irrelevant when editing/deleting an existing one.
   threadId?: string;
+  // plays the notification sound: text messages are silent without it.
+  sound?: boolean;
   platform: Platform;
   buttons?: Array<Array<{ text: string; callbackData?: string; url?: string; color?: ButtonColor }>>;
   interactionToken?: string;

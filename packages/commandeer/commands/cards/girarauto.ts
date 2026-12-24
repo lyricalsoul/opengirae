@@ -50,7 +50,7 @@ export default class GirarAutoCommand extends Command {
 
     const remaining = user.maxDraws - user.usedDraws;
     if (remaining <= 0) {
-      await reply(ctx, outOfDrawsMessage(say));
+      await reply(ctx, outOfDrawsMessage(say, user));
       return;
     }
 

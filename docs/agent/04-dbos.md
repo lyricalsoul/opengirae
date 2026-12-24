@@ -115,7 +115,9 @@ with multiple replicas).
   a second midnight schedule. Same reasoning for
   `EconomyDB.syncAllocations()` — called from inside the existing
   `runHourlyDrawDecay`, not a new `scheduleName`, since both already run
-  hourly. `CronJobs.announceNewContent` (subcategories/cards older than 1h
+  hourly. The same job DMs whoever turned on `/avisargiros` (`users.notifyDrawsFull`) and just got every
+  draw back: `decrementUsedDraws` returns their ids, and `sendDrawsFull` runs last so a failed DM can't hold up
+  the rest. `CronJobs.announceNewContent` (subcategories/cards older than 1h
   with `announcedAt IS NULL` — see `CardsDB.claimUnannouncedSubcategories`/
   `claimUnannouncedCards`, `packages/database/cards.ts`) is called from
   inside `runStorefrontRefresh` for the same reason: both already run every

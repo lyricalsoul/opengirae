@@ -162,7 +162,7 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
 
   switch (response.method) {
     case 'sendMessage': {
-      return sendText(response, formattedContent, { disableNotification: true })
+      return sendText(response, formattedContent, { disableNotification: !response.sound })
     }
     case 'editMessageMedia': {
       const photoUrl = response.photoUrl

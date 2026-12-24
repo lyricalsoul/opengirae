@@ -398,11 +398,20 @@ export class UsersDB {
   // false = no draws left.
   static consumeDraw = maybeTransaction('consumeDraw', (client, userId: number) => UsersDB.tryConsumeDrawAsPenaltyWithClient(client, userId))
 
-  static decrementUsedDraws = maybeTransaction('decrementUsedDraws', async (client, amount: number) => {
-    await client
+  // returns who just got every draw back and asked to be told.
+  static decrementUsedDraws = maybeTransaction('decrementUsedDraws', (client, amount: number) => UsersDB.decrementUsedDrawsWithClient(client, amount))
+
+  static async decrementUsedDrawsWithClient(client: DrizzleClient, amount: number): Promise<number[]> {
+    const rows = await client
       .update(users)
       .set({ usedDraws: sql`GREATEST(${users.usedDraws} - ${amount}, 0)` })
-      .where(gt(users.usedDraws, 0));
+      .where(gt(users.usedDraws, 0))
+      .returning({ id: users.id, usedDraws: users.usedDraws, notify: users.notifyDrawsFull, isBanned: users.isBanned });
+    return rows.filter(u => u.usedDraws === 0 && u.notify && !u.isBanned).map(u => u.id);
+  }
+
+  static setNotifyDrawsFull = maybeTransaction('setNotifyDrawsFull', async (client, userId: number, notifyDrawsFull: boolean) => {
+    await client.update(users).set({ notifyDrawsFull }).where(eq(users.id, userId));
   })
 
   // single guarded UPDATE claims the tier slot, spends coins, and grants draws atomically -

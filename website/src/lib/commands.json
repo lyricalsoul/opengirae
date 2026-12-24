@@ -24,6 +24,15 @@
         "subs": []
       },
       {
+        "name": "avisargiros",
+        "aliases": [
+          "avisogiros",
+          "avisagiros",
+          "drawalert"
+        ],
+        "subs": []
+      },
+      {
         "name": "quero",
         "aliases": [],
         "subs": []

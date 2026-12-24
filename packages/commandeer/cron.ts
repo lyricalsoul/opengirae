@@ -12,6 +12,7 @@ import { info } from '@girae/common/logger'
 import { announceNewSubcategory, announceNewCardsGroup, groupCardsBySubcategory } from './services/cards/contentAnnouncements'
 import { announceNewVanityItems } from './services/vanity/vanityAnnouncements'
 import { announceNewArtist, announceNewEntriesGroup, groupEntriesByArtist } from './services/discoteca/discotecaAnnouncements'
+import { sendDrawsFull } from './services/gacha/drawsAlert'
 import { announceWanted } from './services/cards/wanted'
 import { deleteOldDbosRecords } from './services/dbosMaintenance'
 import { drainAuctionOutboxes } from './services/auctions/notifications'
@@ -28,8 +29,9 @@ export class CronJobs {
   @DBOS.workflow()
   static async runHourlyDrawDecay(schedTime: Date) {
     info('cron', `Running hourly draw decay for ${schedTime.toISOString()}`)
-    await UsersDB.decrementUsedDraws(DRAWS_PER_HOUR)
+    const full = await UsersDB.decrementUsedDraws(DRAWS_PER_HOUR)
     await EconomyDB.syncAllocations()
+    await sendDrawsFull(full)
   }
 
   @DBOS.workflow()

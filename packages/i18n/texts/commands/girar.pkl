@@ -30,6 +30,16 @@ commands {
       en = "/girarauto <amount|*|all> [category|discoteca|albums|singles]"
     }
   }
+  ["avisargiros"] {
+    description {
+      pt = "Liga ou desliga o aviso no privado quando todos os seus giros voltarem"
+      en = "Turns on or off a private message for when all your draws are back"
+    }
+    usage {
+      pt = "/avisargiros"
+      en = "/avisargiros"
+    }
+  }
   ["quero"] {
     description {
       pt = "Marca ou desmarca uma coleção favorita para o /girarauto. Sozinho, lista as suas"

@@ -498,6 +498,13 @@
       "when": 1798084328103,
       "tag": "0070_storefront_discoteca",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798086376265,
+      "tag": "0071_notify_draws_full",
+      "breakpoints": true
     }
   ]
 }

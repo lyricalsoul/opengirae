@@ -23,7 +23,7 @@ interface DiscotecaGenreOption {
 
 export async function runDiscotecaDraw(
   ctx: IncomingCommand,
-  user: { id: number; luckModifier: number },
+  user: { id: number; luckModifier: number; notifyDrawsFull: boolean },
   authorId: string,
   chatId: string,
   messageId: string | undefined,
@@ -44,7 +44,7 @@ export async function runDiscotecaDraw(
   }
 
   if (!(await UsersDB.consumeDraw(user.id))) {
-    await reply(ctx, outOfDrawsMessage(say))
+    await reply(ctx, outOfDrawsMessage(say, user))
     return
   }
 
