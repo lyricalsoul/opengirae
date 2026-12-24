@@ -44,7 +44,6 @@ export interface DittoProfileData {
   coins: number
   backgroundURL: string
   stickerURL?: string
-  profileFrameURL?: string
   favoriteCardName?: string
   favoriteCardImageURL?: string
   favoriteCardRarity?: string
@@ -53,12 +52,22 @@ export interface DittoProfileData {
   totalCards: number
   hideEmojis?: boolean
   music?: DittoMusic
+  // goes at the top of the request, not with the rest. the default design without it
+  theme?: 'flip3d_profile'
+  // only drawn by flip3d_profile, white without it
+  backgroundColor?: string
 }
 
 // without this, a hung Ditto leaves the whole command stuck forever with no reply and no error
 const GENERATE_TIMEOUT_MS = 15_000
 
-async function generate(caller: string, theme: string, data: unknown, overlays?: string[]): Promise<{ url: string } | null> {
+interface GenerateOptions {
+  overlays?: string[]
+  // always a picture, even from a design that moves
+  still?: boolean
+}
+
+async function generate(caller: string, theme: string, data: unknown, { overlays, still }: GenerateOptions = {}): Promise<{ url: string } | null> {
   if (!process.env.DITTO_URL) return null
 
   try {
@@ -68,7 +77,7 @@ async function generate(caller: string, theme: string, data: unknown, overlays?:
         "Content-Type": "application/json",
         "X-Api-Key": process.env.DITTO_API_KEY!,
       },
-      body: JSON.stringify({ theme, ...(overlays?.length ? { overlays } : {}), data, image_pack: "girae" }),
+      body: JSON.stringify({ theme, ...(overlays?.length ? { overlays } : {}), ...(still ? { still } : {}), data, image_pack: "girae" }),
       signal: AbortSignal.timeout(GENERATE_TIMEOUT_MS),
     })
     const text = await r.text()
@@ -83,8 +92,10 @@ async function generate(caller: string, theme: string, data: unknown, overlays?:
   }
 }
 
-export async function generateProfileImage(data: DittoProfileData, overlays?: string[]): Promise<{ url: string } | null> {
-  return generate('generateProfileImage', 'default_profile', { ...data, position: 1 }, overlays)
+export async function generateProfileImage({ theme, ...profile }: DittoProfileData, options?: GenerateOptions): Promise<{ url: string } | null> {
+  const data = { ...profile, position: 1 }
+  return (theme && await generate('generateProfileImage', theme, data, options))
+    || generate('generateProfileImage', 'default_profile', data, options)
 }
 
 export interface DittoTradeSide {
@@ -137,7 +148,7 @@ export async function renderProfile(
   if (!profileData) return null
 
   const music = overrides?.favorites && (await pickProfileMusic(overrides.favorites))?.music
-  return generateProfileImage({ ...profileData, music: music && { ...music, video: overrides?.video ?? false } })
+  return generateProfileImage({ ...profileData, music: music && { ...music, video: overrides?.video ?? false } }, { still: !overrides?.video })
 }
 
 export async function previewItem(platform: Platform, telegramId: string, itemId: number): Promise<{ url: string } | null> {
@@ -148,5 +159,5 @@ export async function previewItem(platform: Platform, telegramId: string, itemId
   const profileData = await buildProfileData(platform, telegramId, overrides)
   if (!profileData) return null
 
-  return generateProfileImage(profileData, ['preview'])
+  return generateProfileImage(profileData, { overlays: ['preview'] })
 }

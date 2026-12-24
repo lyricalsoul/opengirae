@@ -16,7 +16,7 @@ export async function buildProfileData(
   const profile = profileRow?.user_profiles
   if (!user || !profile) return null
 
-  const equippedIds = [profile.equipedBackgroundId, profile.equipedStickerId, profile.equipedProfileId]
+  const equippedIds = [profile.equipedBackgroundId, profile.equipedStickerId]
     .filter((id): id is number => id != null)
 
   const [favoriteCard, favoriteUserCard, vanities, cardsCount] = await Promise.all([
@@ -30,7 +30,6 @@ export async function buildProfileData(
 
   const background = vanities.find(v => v.id === profile.equipedBackgroundId)
   const sticker = vanities.find(v => v.id === profile.equipedStickerId)
-  const profileFrame = vanities.find(v => v.id === profile.equipedProfileId)
 
   const data = {
     avatarURL: avatarUrl,
@@ -41,7 +40,6 @@ export async function buildProfileData(
     coins: user.coins,
     backgroundURL: overrides?.backgroundURL ?? background?.itemURL ?? DEFAULT_BACKGROUND_URL,
     stickerURL: (overrides?.stickerURL !== undefined ? overrides.stickerURL : sticker?.itemURL) ?? undefined,
-    profileFrameURL: profileFrame?.itemURL,
     favoriteCardName: favoriteCard?.name,
     favoriteCardImageURL: favoriteUserCard?.customMediaUrl ?? favoriteCard?.imageUrl ?? undefined,
     favoriteCardRarity: favoriteCard?.rarityName,
@@ -49,6 +47,8 @@ export async function buildProfileData(
     favoriteCardColor: (overrides?.favoriteCardColor !== undefined ? overrides.favoriteCardColor : profile.favoriteCardColor) ?? undefined,
     totalCards: cardsCount,
     hideEmojis: overrides?.hideEmojis ?? profile.hideProfileEmojis,
+    theme: profile.profileTheme ?? undefined,
+    backgroundColor: profile.profileBackgroundColor ?? undefined,
   }
 
   return data

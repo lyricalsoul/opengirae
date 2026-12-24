@@ -215,7 +215,7 @@ export async function runVanityWizard(
     backgroundURL: type === 'background' ? photoUrl : undefined,
     stickerURL: type === 'sticker' ? photoUrl : undefined,
   })
-  const preview = profileData ? await generateProfileImage(profileData) : null
+  const preview = profileData ? await generateProfileImage({ ...profileData, theme: undefined }) : null
   if (!preview) {
     await reply(ctx, 'Erro ao gerar preview. Tente novamente em instantes.')
     return

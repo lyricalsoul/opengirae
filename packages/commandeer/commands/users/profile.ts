@@ -60,7 +60,7 @@ export default class ProfileCommand extends Command {
       songId ? DiscotecaDB.getEntryWithDetails(songId) : undefined,
       albumId ? DiscotecaDB.getEntryWithDetails(albumId) : undefined,
     ])
-    const image = profileData ? await generateProfileImage({ ...profileData, music }) : null
+    const image = profileData ? await generateProfileImage({ ...profileData, music }, { still: ctx.message.platform !== 'telegram' }) : null
 
     const cardsCount = profileData?.totalCards ?? 0
     const drawsLeft = user.maxDraws - user.usedDraws

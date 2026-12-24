@@ -48,7 +48,7 @@ export default class ComprarCommand extends Command {
 
     const overrides = item.type === 'background' ? { backgroundURL: item.itemURL } : { stickerURL: item.itemURL }
     const profileData = await buildProfileData(ctx.message.platform, ctx.message.author.id, overrides)
-    const preview = profileData ? await generateProfileImage(profileData, ['preview']) : null
+    const preview = profileData ? await generateProfileImage(profileData, { overlays: ['preview'] }) : null
     const confirmed = await confirmByAuthor(ctx, 'comprar:confirm', {
       content: `**${title}** — ${escapeMarkdown(item.description)}\n💸 ${fill(texts.price, { price: num(price) })}\n\n${texts[item.type].askBuy}`,
       photoUrl: preview?.url ?? item.itemURL,

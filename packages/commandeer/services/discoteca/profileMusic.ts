@@ -24,6 +24,8 @@ export async function prepareProfileCover(platform: Platform, platformId: string
   try {
     if (platform !== 'telegram') return
     const profile = (await UsersDB.getUserProfileByPlatformAccount(platform, platformId))?.user_profiles
+    // that design shows covers still
+    if (profile?.profileTheme === 'flip3d_profile') return
     const music = profile && await buildProfileMusic(profile, platform)
     if (!music?.animatedCoverURL) return
     const data = await buildProfileData(platform, platformId)

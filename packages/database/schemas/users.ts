@@ -78,6 +78,9 @@ export const userProfiles = pgTable("user_profiles", {
 
   hideProfileEmojis: boolean().notNull().default(false),
   replaceStickerWithCover: boolean().notNull().default(false),
+  // a design from the generator. null is the default one
+  profileTheme: text({ enum: ['flip3d_profile'] }),
+  profileBackgroundColor: text(),
 
   equipedBackgroundId: integer().references(() => storeItems.id, { onDelete: "set null" }),
   equipedStickerId: integer().references(() => storeItems.id, { onDelete: "set null" }),
