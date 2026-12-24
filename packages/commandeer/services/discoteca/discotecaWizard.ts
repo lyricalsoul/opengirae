@@ -246,6 +246,12 @@ async function runResourceConfirm(ctx: IncomingCommand, candidate: AppleMusicSea
   const typeEmoji = isAlbum ? '💿' : '🎵'
   const typeLabel = isAlbum ? 'álbum' : 'single'
 
+  const saved = await DiscotecaDB.getEntryByAppleMusicId(candidate.id)
+  if (saved) {
+    await reply(ctx, { content: `😅 Esse ${typeLabel} já está na Discoteca: \`${saved.id}\`. **${escapeMarkdown(saved.name)}**`, editMessageId: messageId })
+    return
+  }
+
   const detail = isAlbum ? await getAlbum(candidate.id) : await getSong(candidate.id)
   if (!detail) {
     await reply(ctx, { content: `😅 Não consegui buscar os detalhes desse ${typeLabel} no Apple Music. Tente de novo.`, editMessageId: messageId })

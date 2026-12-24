@@ -179,6 +179,25 @@ describe("/addsingle", () => {
     expect(captions[0]).toContain('Já existe um single');
   }, 15000);
 
+  test("stops at once when that exact song is already in the Discoteca", async () => {
+    const appleMusicId = `test-song-saved-${Date.now()}`;
+    const artistId = (await fx.discotecaArtist({ name: "Test Saved Artist" })).id;
+    const saved = (await fx.discotecaEntry({ name: "Saved Song", artistId, type: 'single', rarityId, appleMusicId }))!;
+    const song = { id: appleMusicId, attributes: { name: "Saved Song", artistName: "Test Saved Artist", artwork: { url: "https://example.com/{w}x{h}bb.{f}" }, releaseDate: "2024-01-01", genreNames: [] } };
+    appleMusicState.searchResult = { results: { songs: { data: [song] } } };
+    appleMusicState.songResult = { data: [song] };
+
+    const workflowID = Bun.randomUUIDv7();
+    const runCtx = fakeCtx({ name: 'addsingle', authorId: staffPlatformId, args: ['saved song'], platform: 'telegram', workflowID });
+    const handle = await DBOS.startWorkflow(AddSingleCommand, { workflowID }).execute(runCtx, { query: 'saved song' });
+    await DBOS.send(workflowID, { value: { index: 0 } }, 'discoteca:pick');
+    await handle.getResult();
+
+    const steps = await DBOS.listWorkflowSteps(workflowID);
+    expect(steps?.map(s => s.name)).not.toContain('getOrCreateArtist');
+    expect(sentMessages.some(m => JSON.stringify(m).includes(`já está na Discoteca: <code>${saved.id}</code>`))).toBe(true);
+  }, 15000);
+
   test("staff can override the suggested album via the 🔄 Trocar álbum button", async () => {
     const artistId = (await fx.discotecaArtist({ name: "Test Override Artist", appleMusicArtistId: "test-artist-apple-id-override" })).id;
     const wrongAlbum = await DiscotecaDB.createEntry({
