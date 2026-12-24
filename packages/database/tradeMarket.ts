@@ -160,6 +160,15 @@ async function withItems(client: DrizzleClient, rows: Array<typeof tradeListings
 }
 
 export class TradeMarketDB {
+  // the ...WithClient reads are also used by tradeBrowse.ts
+  static offerItemsWithClient = offerItems;
+
+  static listingsWithClient = async (client: DrizzleClient, ids: number[]): Promise<Listing[]> =>
+    ids.length ? withItems(client, await client.select().from(tradeListings).where(and(inArray(tradeListings.id, ids), openListing()))) : [];
+
+  static myListingsWithClient = async (client: DrizzleClient, userId: number): Promise<Listing[]> =>
+    withItems(client, await client.select().from(tradeListings).where(and(eq(tradeListings.userId, userId), openListing())).orderBy(desc(tradeListings.id)));
+
   static publish = maybeTransaction('publishTradeListing', async (client, userId: number, { givesTroco, wantsWishlist, give, options }: NewListing): Promise<{ ok: true; listingId: number } | { ok: false; reason: ListingRefusal }> => {
     const refuse = (reason: ListingRefusal) => ({ ok: false as const, reason });
 
@@ -195,11 +204,10 @@ export class TradeMarketDB {
     return { ok: true, listingId };
   })
 
-  static getListings = maybeTransaction('getTradeListings', async (client, userId: number): Promise<Listing[]> =>
-    withItems(client, await client.select().from(tradeListings).where(and(eq(tradeListings.userId, userId), openListing())).orderBy(desc(tradeListings.id))))
+  static getListings = maybeTransaction('getTradeListings', (client, userId: number): Promise<Listing[]> => TradeMarketDB.myListingsWithClient(client, userId))
 
   static getListing = maybeTransaction('getTradeListing', async (client, listingId: number): Promise<Listing | null> =>
-    (await withItems(client, await client.select().from(tradeListings).where(and(eq(tradeListings.id, listingId), openListing()))))[0] ?? null)
+    (await TradeMarketDB.listingsWithClient(client, [listingId]))[0] ?? null)
 
   static closeListing = maybeTransaction('closeTradeListing', async (client, userId: number, listingId: number): Promise<boolean> => {
     const closed = await client.update(tradeListings).set({ status: 'cancelled' })
@@ -317,7 +325,7 @@ export class TradeMarketDB {
   static cancelOffer = maybeTransaction('cancelTradeOffer', async (client, userId: number, offerId: number): Promise<boolean> =>
     (await cancelOffers(client, and(eq(tradeOffers.id, offerId), eq(tradeOffers.fromUserId, userId))!).returning({ id: tradeOffers.id })).length > 0)
 
-  static getOffers = maybeTransaction('getTradeOffers', async (client, userId: number, box: 'received' | 'sent', { limit, offset }: { limit: number; offset: number }) => {
+  static offersWithClient = async (client: DrizzleClient, userId: number, box: 'received' | 'sent', { limit, offset }: { limit: number; offset: number }) => {
     const [mine, other] = box === 'received' ? [tradeOffers.toUserId, tradeOffers.fromUserId] : [tradeOffers.fromUserId, tradeOffers.toUserId];
     // what the bot suggested in someone's name only shows once it became a trade
     const where = and(eq(mine, userId), box === 'sent' ? or(ne(tradeOffers.kind, 'match'), eq(tradeOffers.status, 'accepted')) : undefined);
@@ -328,7 +336,9 @@ export class TradeMarketDB {
       .orderBy(desc(eq(tradeOffers.status, 'waiting')), desc(tradeOffers.id)).limit(limit).offset(offset);
     const sideOf = await offerItems(client, rows.map(r => r.id));
     return { rows: rows.map(r => ({ ...r, from: sideOf(r.id, 'from'), to: sideOf(r.id, 'to') })), total: await client.$count(tradeOffers, where) };
-  })
+  }
+
+  static getOffers = maybeTransaction('getTradeOffers', (client, userId: number, box: 'received' | 'sent', page: { limit: number; offset: number }) => TradeMarketDB.offersWithClient(client, userId, box, page))
 
   // whoever shows it to a player checks that it's theirs
   static getOffer = maybeTransaction('getTradeOffer', async (client, offerId: number) => {
@@ -362,15 +372,19 @@ export class TradeMarketDB {
   })
 
   // listings that give something from my wishlist and take something of mine
-  static getMarket = maybeTransaction('getTradeMarket', async (client, userId: number, { limit, offset }: { limit: number; offset: number }): Promise<MarketRow[]> =>
-    (await client.execute<MarketRow>(marketPage(userId, limit, offset))).rows)
+  static marketWithClient = async (client: DrizzleClient, userId: number, { limit, offset }: { limit: number; offset: number }): Promise<MarketRow[]> =>
+    (await client.execute<MarketRow>(marketPage(userId, limit, offset))).rows;
+
+  static getMarket = maybeTransaction('getTradeMarket', (client, userId: number, page: { limit: number; offset: number }) => TradeMarketDB.marketWithClient(client, userId, page))
 
   // the rest i could answer, looking at `limit` listings at a time. next is where to continue, null at the end
-  static getOtherListings = maybeTransaction('getOtherTradeListings', async (client, userId: number, { before, limit }: { before?: number; limit: number }): Promise<{ rows: MarketRow[]; next: number | null }> => {
+  static otherListingsWithClient = async (client: DrizzleClient, userId: number, { before, limit }: { before?: number; limit: number }): Promise<{ rows: MarketRow[]; next: number | null }> => {
     const ids = (await client.execute<{ id: number }>(listingWindow(userId, before, limit))).rows.map(r => r.id);
     if (ids.length === 0) return { rows: [], next: null };
     return { rows: (await client.execute<MarketRow>(otherListings(userId, ids))).rows, next: ids.length < limit ? null : ids.at(-1)! };
-  })
+  }
+
+  static getOtherListings = maybeTransaction('getOtherTradeListings', (client, userId: number, window: { before?: number; limit: number }) => TradeMarketDB.otherListingsWithClient(client, userId, window))
 
   static openListingIds = maybeTransaction('openTradeListingIds', async (client): Promise<number[]> =>
     (await client.select({ id: tradeListings.id }).from(tradeListings).where(openListing()).orderBy(asc(tradeListings.id))).map(l => l.id))

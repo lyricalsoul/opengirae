@@ -1,0 +1,144 @@
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
+import { maybeTransaction, type DrizzleClient } from "./decorators";
+import { userCards } from "./schemas/cards";
+import { userDiscoteca } from "./schemas/discoteca";
+import { tradeOffers } from "./schemas/tradeMarket";
+import { TradeMarketDB, type Listing } from "./tradeMarket";
+import { answersFrom, holders, itemPage, itemsByIds, partner, trocoPreviews, type Holder, type ItemFilter, type ItemSource, type MarketRow, type TradeCard } from "./tradeQueries";
+import { itemKey, type TradeItem } from "./tradeRules";
+
+// the market as the mini app draws it: names, images and how many there are. nothing here changes anything
+const SHOWN = 3;
+
+export type PickableCard = TradeCard & { owned: number; wished: boolean };
+export type CountedCard = TradeCard & { count: number };
+export type Page = { limit: number; offset: number };
+type Preview = { items: CountedCard[]; total: number | null };
+export type MarketCard = MarketRow & { give: Preview; receive: Preview };
+
+async function itemsOf(client: DrizzleClient, source: ItemSource, filter: ItemFilter): Promise<{ rows: PickableCard[]; total: number }> {
+  if (source === 'everything' && !filter.query) return { rows: [], total: 0 };
+  const { rows } = await client.execute<PickableCard & { total: number }>(itemPage(source, filter));
+  return { rows, total: rows[0]?.total ?? 0 };
+}
+
+const once = ({ rows, total }: { rows: PickableCard[]; total: number }): Preview => ({ items: rows.map(r => ({ ...r, count: 1 })), total });
+
+// an item deleted meanwhile is left out
+async function describer(client: DrizzleClient, items: TradeItem[]) {
+  const rows = items.length ? (await client.execute<TradeCard>(itemsByIds([...new Map(items.map(i => [itemKey(i), i])).values()]))).rows : [];
+  const byKey = new Map(rows.map(r => [itemKey(r), r]));
+  return (some: TradeItem[]): CountedCard[] => some.flatMap(i => {
+    const card = byKey.get(itemKey(i));
+    return card ? { ...card, count: i.count } : [];
+  });
+}
+
+async function withPreviews(client: DrizzleClient, userId: number, rows: MarketRow[]): Promise<MarketCard[]> {
+  const listings = await TradeMarketDB.listingsWithClient(client, rows.map(r => r.listingId));
+  const owners = new Map(rows.filter(r => listings.find(l => l.id === r.listingId)?.givesTroco).map(r => [r.userId, r]));
+  const trocos = Map.groupBy(owners.size ? (await client.execute<TradeCard & { owner: number; total: number }>(trocoPreviews(userId, [...owners.values()]))).rows : [], r => r.owner);
+  const answers = new Map<number, TradeItem[]>();
+  for (const { id, userId: owner, ...terms } of listings) {
+    const mine = (await client.execute<TradeItem & { option: number; position: number }>(answersFrom({ id, userId: owner, ...terms }, sql`SELECT ${userId}::int AS "userId"`))).rows;
+    // the sets it asks for come before the wishlist
+    answers.set(id, mine.sort((a, b) => Number(a.option === 0) - Number(b.option === 0) || a.option - b.option || a.position - b.position));
+  }
+  const describe = await describer(client, [...listings.flatMap(l => l.give), ...[...answers.values()].flatMap(a => a.slice(0, SHOWN))]);
+  return rows.flatMap(row => {
+    const listing = listings.find(l => l.id === row.listingId);
+    if (!listing) return [];
+    return {
+      ...row,
+      give: { items: describe(answers.get(row.listingId)!.slice(0, SHOWN)), total: row.gives },
+      receive: listing.givesTroco ? { items: (trocos.get(row.userId) ?? []).map(i => ({ ...i, count: 1 })), total: trocos.get(row.userId)?.[0]?.total ?? 0 } : { items: describe(listing.give), total: null },
+    };
+  });
+}
+
+async function describeListings(client: DrizzleClient, listings: Listing[]) {
+  const describe = await describer(client, listings.flatMap(l => [...l.give, ...l.options.flat()]));
+  return listings.map(l => ({ ...l, give: describe(l.give), options: l.options.map(describe) }));
+}
+
+async function ownedOf(client: DrizzleClient, userId: number, items: TradeItem[]) {
+  const [cardIds, entryIds] = [items.flatMap(i => i.cardId ?? []), items.flatMap(i => i.entryId ?? [])];
+  const cards = cardIds.length ? await client.select({ id: userCards.cardId, count: userCards.count }).from(userCards).where(and(eq(userCards.userId, userId), inArray(userCards.cardId, cardIds))) : [];
+  const entries = entryIds.length ? await client.select({ id: userDiscoteca.entryId, count: userDiscoteca.count }).from(userDiscoteca).where(and(eq(userDiscoteca.userId, userId), inArray(userDiscoteca.entryId, entryIds))) : [];
+  const owned = new Map<string, number>([...cards.map(c => [`c${c.id}`, c.count] as const), ...entries.map(e => [`e${e.id}`, e.count] as const)]);
+  return (item: Pick<TradeItem, 'cardId' | 'entryId'>) => owned.get(itemKey(item)) ?? 0;
+}
+
+const waitingFrom = (userId: number, partnerId: number) =>
+  and(eq(tradeOffers.fromUserId, partnerId), eq(tradeOffers.toUserId, userId), eq(tradeOffers.status, 'waiting'), gt(tradeOffers.expiresAt, new Date()));
+
+// whoever hides from everyone can still be answered while an offer of theirs waits
+async function partnerOf(client: DrizzleClient, userId: number, partnerId: number) {
+  const found = (await client.execute<{ id: number; name: string; avatarUrl: string; reachable: boolean }>(partner(userId, partnerId))).rows[0];
+  if (!found || partnerId === userId) return null;
+  if (!found.reachable && await client.$count(tradeOffers, waitingFrom(userId, partnerId)) === 0) return null;
+  const { reachable, ...rest } = found;
+  return rest;
+}
+
+export class TradeBrowseDB {
+  static getItems = maybeTransaction('getTradeItems', (client, source: ItemSource, filter: ItemFilter) => itemsOf(client, source, filter))
+
+  static getMarket = maybeTransaction('browseTradeMarket', async (client, userId: number, page: Page): Promise<MarketCard[]> =>
+    withPreviews(client, userId, await TradeMarketDB.marketWithClient(client, userId, page)))
+
+  static getOthers = maybeTransaction('browseOtherTradeListings', async (client, userId: number, window: { before?: number; limit: number }) => {
+    const { rows, next } = await TradeMarketDB.otherListingsWithClient(client, userId, window);
+    return { rows: await withPreviews(client, userId, rows), next };
+  })
+
+  static whoHas = maybeTransaction('whoHasTradeItem', async (client, userId: number, item: Pick<TradeItem, 'cardId' | 'entryId'>, { limit, offset }: Page) => {
+    const { rows } = await client.execute<Holder>(holders(userId, item, limit, offset));
+    return { rows, total: rows[0]?.total ?? 0 };
+  })
+
+  static canTrade = maybeTransaction('canTradeWith', async (client, userId: number, partnerId: number): Promise<boolean> =>
+    (await partnerOf(client, userId, partnerId)) !== null)
+
+  // what the trade screen opens with: from a listing, from an offer i received, or only a player
+  static getTrade = maybeTransaction('getTradeWith', async (client, userId: number, about: { partnerId?: number; listingId?: number; offerId?: number }) => {
+    const offer = about.offerId === undefined ? null : (await client.select().from(tradeOffers).where(and(eq(tradeOffers.id, about.offerId), eq(tradeOffers.toUserId, userId), eq(tradeOffers.status, 'waiting'), gt(tradeOffers.expiresAt, new Date()))))[0];
+    if (offer === undefined) return null;
+    const listingId = offer?.listingId ?? about.listingId;
+    const listing = listingId == null ? null : (await TradeMarketDB.listingsWithClient(client, [listingId]))[0];
+    // the link of a listing that closed says so instead of opening something else
+    if (listing === undefined) return null;
+    // an offer about my own listing is still a trade with whoever sent it
+    const theirs = listing && listing.userId !== userId ? listing : null;
+    const partnerId = offer?.fromUserId ?? theirs?.userId ?? about.partnerId;
+    const other = partnerId === undefined ? null : await partnerOf(client, userId, partnerId);
+    if (!other) return null;
+
+    const sideOf = offer ? await TradeMarketDB.offerItemsWithClient(client, [offer.id]) : null;
+    const [from, to] = offer ? [sideOf!(offer.id, 'from'), sideOf!(offer.id, 'to')] : [[], []];
+    const items = [...(theirs ? [...theirs.give, ...theirs.options.flat()] : []), ...from, ...to];
+    const describe = await describer(client, items);
+    const owned = await ownedOf(client, userId, [...(theirs?.options.flat() ?? []), ...to]);
+    const mine = (some: TradeItem[]) => describe(some).map(i => ({ ...i, owned: owned(i) }));
+    return {
+      partner: other,
+      listing: theirs && { id: theirs.id, wantsWishlist: theirs.wantsWishlist, give: theirs.givesTroco ? null : describe(theirs.give), options: theirs.options.map(mine) },
+      offer: offer && { id: offer.id, kind: offer.kind, theirs: describe(from), mine: mine(to) },
+    };
+  })
+
+  static getListings = maybeTransaction('browseMyTradeListings', async (client, userId: number) =>
+    describeListings(client, await TradeMarketDB.myListingsWithClient(client, userId)))
+
+  // the rows for "my whole wishlist" and "my whole troco list"
+  static getShelf = maybeTransaction('getTradeShelf', async (client, userId: number) => ({
+    troco: once(await itemsOf(client, { troco: userId }, { limit: SHOWN, offset: 0 })),
+    wishlist: once(await itemsOf(client, { wishlist: userId }, { limit: SHOWN, offset: 0 })),
+  }))
+
+  static getOffers = maybeTransaction('browseTradeOffers', async (client, userId: number, box: 'received' | 'sent', page: Page) => {
+    const { rows, total } = await TradeMarketDB.offersWithClient(client, userId, box, page);
+    const describe = await describer(client, rows.flatMap(r => [...r.from, ...r.to]));
+    return { rows: rows.map(r => ({ ...r, from: describe(r.from), to: describe(r.to) })), total };
+  })
+}

@@ -17,11 +17,12 @@ const holds = (userId: SQL) => sql`(CASE WHEN i."cardId" IS NOT NULL
   ELSE EXISTS (SELECT 1 FROM user_discoteca h WHERE h."userId" = ${userId} AND h."entryId" = i."entryId" AND h.tradable AND h.count >= i.count) END)`;
 const weightOf = sql`(SELECT r.weight FROM rarities r WHERE r.id = COALESCE((SELECT "rarityId" FROM cards WHERE id = i."cardId"), (SELECT "rarityId" FROM discoteca_entries WHERE id = i."entryId")))`;
 
-// open listings this player may see: never their own, nor from their other accounts
+// players this one can find: never themselves, nor their other accounts
+const reachable = (userId: number) => sql`(NOT u."isBanned" AND NOT u."privacyMode" AND u.id <> ${userId}
+  AND (u."connectionId" IS NULL OR u."connectionId" IS DISTINCT FROM (SELECT "connectionId" FROM users WHERE id = ${userId})))`;
+const isOpen = () => sql`(l.status = 'open' AND l."expiresAt" > ${utc(new Date())})`;
 const visible = (userId: number) => sql`
-  SELECT l.* FROM trade_listings l JOIN users u ON u.id = l."userId"
-  WHERE l.status = 'open' AND l."expiresAt" > ${utc(new Date())} AND NOT u."isBanned" AND NOT u."privacyMode" AND u.id <> ${userId}
-    AND (u."connectionId" IS NULL OR u."connectionId" IS DISTINCT FROM (SELECT "connectionId" FROM users WHERE id = ${userId}))`;
+  SELECT l.* FROM trade_listings l JOIN users u ON u.id = l."userId" WHERE ${isOpen()} AND ${reachable(userId)}`;
 
 export type MarketRow = { listingId: number; userId: number; name: string; avatarUrl: string; receives: number; gives: number; atOnce: boolean };
 
@@ -99,3 +100,70 @@ export const matchCandidates = (terms: Terms, since: Date, today: Date, perDay: 
   has AS MATERIALIZED (SELECT "userId", MIN(weight) AS rarest FROM (${answersFrom(terms, sql`SELECT * FROM people`)}) a GROUP BY "userId"),
   wants AS MATERIALIZED (SELECT "userId", COUNT(*) AS n, MAX(weight) AS commonest FROM (${wantedBy(terms, sql`SELECT "userId" FROM has`)}) w GROUP BY "userId")
   SELECT "userId" FROM has JOIN wants USING ("userId") WHERE ${terms.givesTroco ? sql`commonest >= rarest` : sql`true`} ORDER BY n DESC, "userId" DESC LIMIT ${limit}`;
+
+export type ItemSource = { troco: number } | { wishlist: number } | 'everything';
+// wishedBy marks what that player wants and puts it first. with fits, what trades at once for that rarity comes first instead
+export type ItemFilter = { wishedBy?: number; onlyWished?: boolean; fits?: number; query?: string; limit: number; offset: number };
+export type TradeCard = {
+  cardId: number | null; entryId: number | null; name: string; imageUrl: string | null;
+  rarityEmoji: string; weight: number; type: 'album' | 'single' | null; artistName: string | null;
+};
+
+// names and images for rows that have a "cardId" or an "entryId"
+const described = (rows: SQL) => sql`
+  SELECT x.*, COALESCE(c.name, e.name) AS name, COALESCE(c."imageUrl", e."artworkUrl") AS "imageUrl", r.emoji AS "rarityEmoji", r.weight, e.type, a.name AS "artistName"
+  FROM (${rows}) x LEFT JOIN cards c ON c.id = x."cardId" LEFT JOIN discoteca_entries e ON e.id = x."entryId" LEFT JOIN discoteca_artists a ON a.id = e."artistId"
+  JOIN rarities r ON r.id = COALESCE(c."rarityId", e."rarityId")`;
+
+export const itemsByIds = (items: { cardId: number | null; entryId: number | null }[]) =>
+  described(sql`SELECT * FROM (VALUES ${sql.join(items.map(i => sql`(${i.cardId}::int, ${i.entryId}::int)`), sql`, `)}) v("cardId", "entryId")`);
+
+const nameMatches = (column: SQL, query: string) => sql`immutable_unaccent(${column}) ILIKE immutable_unaccent(${`%${query.replace(/[\\%_]/g, '\\$&')}%`})`;
+
+export function itemPage(source: ItemSource, { wishedBy, onlyWished, fits, query, limit, offset }: ItemFilter) {
+  const rows = eachKind(k => {
+    const wished = wishedBy === undefined ? sql`false` : sql`EXISTS (SELECT 1 FROM ${k.wish} m WHERE m."userId" = ${wishedBy} AND m.${k.id} = k.id)`;
+    const matches = nameMatches(sql`k.name`, query ?? '');
+    const where = [
+      source === 'everything' ? sql`true` : 'troco' in source ? sql`s."userId" = ${source.troco} AND s.tradable` : sql`s."userId" = ${source.wishlist}`,
+      ...(onlyWished ? [wished] : []),
+      ...(!query ? [] : k.item === KINDS[0].item ? [matches] : [sql`(${matches} OR k."artistId" IN (SELECT id FROM discoteca_artists WHERE ${nameMatches(sql`name`, query)}))`]),
+    ];
+    const [owned, position] = source === 'everything' ? [sql`0`, sql`0`] : 'troco' in source ? [sql`s.count`, sql`0`] : [sql`0`, sql`s.position`];
+    return sql`
+      SELECT ${k.ids}, ${owned} AS owned, ${wished} AS wished, ${position} AS position, k.name AS "sortName", r.weight AS "sortWeight"
+      FROM ${k.item} k JOIN rarities r ON r.id = k."rarityId" ${source === 'everything' ? sql`` : sql`JOIN ${'troco' in source ? k.own : k.wish} s ON s.${k.id} = k.id`}
+      WHERE ${sql.join(where, sql` AND `)}`;
+  });
+  const first = fits === undefined ? sql`wished DESC` : sql`("sortWeight" >= ${fits}) DESC`;
+  // names and images only for the rows of this page
+  return sql`${described(sql`
+    SELECT "cardId", "entryId", owned, wished, COUNT(*) OVER ()::int AS total, ROW_NUMBER() OVER (ORDER BY position, ${first}, "sortWeight", "sortName", "cardId", "entryId") AS at
+    FROM (${rows}) i ORDER BY at LIMIT ${limit} OFFSET ${offset}`)} ORDER BY x.at`;
+}
+
+// three things to show from each list and how big it is, without sorting thousands of rows. what userId wants, or else whatever is there
+export const trocoPreviews = (userId: number, owners: { userId: number; receives: number }[]) => described(sql`
+  SELECT o.id AS owner, p.*, (SELECT SUM(n)::int FROM (${eachKind(k => sql`SELECT COUNT(*) AS n FROM ${k.own} WHERE "userId" = o.id AND tradable`)}) t) AS total
+  FROM (VALUES ${sql.join(owners.map(o => sql`(${o.userId}::int, ${o.receives > 0}::boolean)`), sql`, `)}) o(id, wanted)
+  JOIN LATERAL (
+    (${eachKind(k => sql`(SELECT ${k.ids} FROM ${k.wish} k0 JOIN ${k.own} s ON s."userId" = o.id AND s.${k.id} = k0.${k.id} AND s.tradable JOIN ${k.item} k ON k.id = s.${k.id} WHERE o.wanted AND k0."userId" = ${userId} ORDER BY k0.position LIMIT 3)`)})
+    UNION ALL
+    (${eachKind(k => sql`(SELECT ${k.ids} FROM (SELECT ${k.id} AS id FROM ${k.own} WHERE NOT o.wanted AND "userId" = o.id AND tradable ORDER BY ${k.id} DESC LIMIT 3) k)`)})
+    LIMIT 3) p ON true`);
+
+export type Holder = { userId: number; name: string; avatarUrl: string; listingId: number | null; total: number };
+
+// players with this item up for trade, whoever has a listing that gives it first
+export function holders(userId: number, item: { cardId: number | null; entryId: number | null }, limit: number, offset: number) {
+  const [k, id] = item.cardId !== null ? [KINDS[0], item.cardId] : [KINDS[1], item.entryId!];
+  return sql`
+    SELECT u.id AS "userId", u."displayName" AS name, u."avatarUrl", l.id AS "listingId", COUNT(*) OVER ()::int AS total
+    FROM ${k.own} s JOIN users u ON u.id = s."userId"
+    LEFT JOIN LATERAL (SELECT MAX(l.id) AS id FROM trade_listings l WHERE l."userId" = u.id AND ${isOpen()}
+      AND (l."givesTroco" OR EXISTS (SELECT 1 FROM trade_listing_items i WHERE i."listingId" = l.id AND i.option = 0 AND i.${k.id} = ${id}))) l ON true
+    WHERE s.${k.id} = ${id} AND s.tradable AND ${reachable(userId)}
+    ORDER BY l.id DESC NULLS LAST, u.id DESC LIMIT ${limit} OFFSET ${offset}`;
+}
+
+export const partner = (userId: number, partnerId: number) => sql`SELECT u.id, u."displayName" AS name, u."avatarUrl", ${reachable(userId)} AS reachable FROM users u WHERE u.id = ${partnerId}`;
