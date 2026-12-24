@@ -16,16 +16,42 @@ import {
 } from "./schemas/discoteca";
 import { users, userProfiles } from "./schemas/users";
 import { cards, categories, subcategories, cardSubcategories, rarities } from "./schemas/cards";
-import { eq, and, or, sql, gt, gte, lt, isNull, inArray } from "drizzle-orm";
+import { eq, and, or, sql, gt, gte, lt, isNull, inArray, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { calculateCardDiscardReward } from "./constants";
 import { EconomyDB } from "./economy";
+import { saveOrder } from "./saveOrder";
 
 // the copies an entry needs before its owner can customize it
 const cativeiroThreshold = (entryId: number) =>
   sql`(SELECT ${rarities.cativeiroThreshold} FROM ${discotecaEntries} INNER JOIN ${rarities} ON ${rarities.id} = ${discotecaEntries.rarityId} WHERE ${discotecaEntries.id} = ${entryId})`;
 const keepIfEnough = (column: AnyPgColumn, entryId: number, lost: number) =>
   sql`CASE WHEN ${userDiscoteca.count} - ${lost} >= ${cativeiroThreshold(entryId)} THEN ${column} END`;
+
+// where the expression must match the trgm indexes on both names
+const nameMatches = (query: string) => or(
+  sql`immutable_unaccent(${discotecaEntries.name}) ilike immutable_unaccent(${'%' + query + '%'})`,
+  sql`immutable_unaccent(${discotecaArtists.name}) ilike immutable_unaccent(${'%' + query + '%'})`,
+);
+
+// needs the artist, the rarity and the player's user_discoteca joined
+const entryRow = {
+  id: discotecaEntries.id,
+  name: discotecaEntries.name,
+  type: discotecaEntries.type,
+  appleMusicId: discotecaEntries.appleMusicId,
+  artistName: discotecaArtists.name,
+  // a list shows still pictures, so a video keeps the original cover
+  imageUrl: sql<string | null>`CASE WHEN ${userDiscoteca.customMediaType} = 'photo' THEN ${userDiscoteca.customMediaUrl} ELSE ${discotecaEntries.artworkUrl} END`,
+  categoryEmoji: categories.emoji,
+  rarityName: rarities.name,
+  rarityEmoji: rarities.emoji,
+  ownedCount: sql<number>`coalesce(${userDiscoteca.count}, 0)::int`,
+  tradable: sql<boolean>`coalesce(${userDiscoteca.tradable}, false)`,
+  customEmoji: userDiscoteca.customEmoji,
+};
+
+export interface EntryFilters { ownedFilter?: 'owned' | 'missing'; rarityNames?: string[]; query?: string }
 
 export interface EntryGain { entryId: number; previousCount: number; newCount: number }
 
@@ -254,103 +280,112 @@ export class DiscotecaDB {
       .orderBy(rarities.weight, discotecaEntries.name);
   })
 
-  static getEntriesForGenre = maybeTransaction('getEntriesForGenre', async (client, subcategoryId: number, userId: number, limit: number, offset: number, filters: { ownedFilter?: 'owned' | 'missing'; rarityNames?: string[] } = {}) => {
-    const ownedCondition = filters.ownedFilter === 'owned' ? gt(userDiscoteca.count, 0)
-      : filters.ownedFilter === 'missing' ? isNull(userDiscoteca.count)
-      : undefined
-    const rarityCondition = filters.rarityNames && filters.rarityNames.length > 0 ? inArray(rarities.name, filters.rarityNames) : undefined
-    const filteredWhere = and(eq(discotecaEntrySubcategories.subcategoryId, subcategoryId), ownedCondition, rarityCondition)
+  // one page of what is in `scope`, rarest first. total and owned count the whole scope, filteredTotal what the filters leave
+  private static async entriesPage(client: DrizzleClient, scope: SQL | undefined, userId: number, limit: number, offset: number, { ownedFilter, rarityNames, query }: EntryFilters = {}) {
+    const isOwned = sql`coalesce(${userDiscoteca.count}, 0) > 0`;
+    const filters = and(
+      ownedFilter === 'owned' ? isOwned : ownedFilter === 'missing' ? sql`NOT ${isOwned}` : undefined,
+      rarityNames?.length ? inArray(rarities.name, rarityNames) : undefined,
+      query ? nameMatches(query) : undefined,
+    );
+    const mine = and(eq(userDiscoteca.entryId, discotecaEntries.id), eq(userDiscoteca.userId, userId));
 
-    const [rows, totalRow, ownedRow, filteredTotalRow] = await Promise.all([
+    const [rows, [counts]] = await Promise.all([
       client
-        .select({
-          id: discotecaEntries.id,
-          name: discotecaEntries.name,
-          type: discotecaEntries.type,
-          artistName: discotecaArtists.name,
-          categoryEmoji: categories.emoji,
-          rarityEmoji: rarities.emoji,
-          ownedCount: sql<number>`coalesce(${userDiscoteca.count}, 0)::int`,
-          customEmoji: userDiscoteca.customEmoji,
-        })
-        .from(discotecaEntrySubcategories)
-        .innerJoin(discotecaEntries, eq(discotecaEntries.id, discotecaEntrySubcategories.entryId))
+        .select(entryRow)
+        .from(discotecaEntries)
         .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))
         .innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId))
-        .leftJoin(userDiscoteca, and(eq(userDiscoteca.entryId, discotecaEntries.id), eq(userDiscoteca.userId, userId)))
+        .leftJoin(userDiscoteca, mine)
         .leftJoin(cards, eq(cards.id, discotecaArtists.cardId))
         .leftJoin(cardSubcategories, and(eq(cardSubcategories.cardId, cards.id), eq(cardSubcategories.isMain, true)))
         .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
         .leftJoin(categories, eq(categories.id, subcategories.categoryId))
-        .where(filteredWhere)
-        .orderBy(rarities.weight, discotecaEntries.name)
+        .where(and(scope, filters))
+        .orderBy(rarities.weight, discotecaEntries.name, discotecaEntries.id)
         .limit(limit)
         .offset(offset),
-      client.select({ total: sql<number>`count(*)::int` }).from(discotecaEntrySubcategories).where(eq(discotecaEntrySubcategories.subcategoryId, subcategoryId)).then(a => a?.[0]),
       client
-        .select({ owned: sql<number>`count(*)::int` })
-        .from(discotecaEntrySubcategories)
-        .innerJoin(userDiscoteca, and(eq(userDiscoteca.entryId, discotecaEntrySubcategories.entryId), eq(userDiscoteca.userId, userId), gt(userDiscoteca.count, 0)))
-        .where(eq(discotecaEntrySubcategories.subcategoryId, subcategoryId))
-        .then(a => a?.[0]),
-      client
-        .select({ total: sql<number>`count(*)::int` })
-        .from(discotecaEntrySubcategories)
-        .innerJoin(discotecaEntries, eq(discotecaEntries.id, discotecaEntrySubcategories.entryId))
+        .select({
+          total: sql<number>`count(*)::int`,
+          owned: sql<number>`(count(*) FILTER (WHERE ${isOwned}))::int`,
+          filteredTotal: sql<number>`(count(*) FILTER (WHERE ${filters ?? sql`true`}))::int`,
+        })
+        .from(discotecaEntries)
+        .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))
         .innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId))
-        .leftJoin(userDiscoteca, and(eq(userDiscoteca.entryId, discotecaEntries.id), eq(userDiscoteca.userId, userId)))
-        .where(filteredWhere)
-        .then(a => a?.[0]),
+        .leftJoin(userDiscoteca, mine)
+        .where(scope),
     ]);
-    return { rows, total: totalRow?.total ?? 0, owned: ownedRow?.owned ?? 0, filteredTotal: filteredTotalRow?.total ?? 0 };
+    return { rows, ...counts! };
+  }
+
+  static getEntriesForGenre = maybeTransaction('getEntriesForGenre', async (client, subcategoryId: number, userId: number, limit: number, offset: number, filters?: EntryFilters) => {
+    const inGenre = client.select({ id: discotecaEntrySubcategories.entryId }).from(discotecaEntrySubcategories).where(eq(discotecaEntrySubcategories.subcategoryId, subcategoryId));
+    return await DiscotecaDB.entriesPage(client, inArray(discotecaEntries.id, inGenre), userId, limit, offset, filters);
   })
 
-  static getEntriesByType = maybeTransaction('getEntriesByType', async (client, type: 'single' | 'album', userId: number, limit: number, offset: number, filters: { ownedFilter?: 'owned' | 'missing'; rarityNames?: string[] } = {}) => {
-    const ownedCondition = filters.ownedFilter === 'owned' ? gt(userDiscoteca.count, 0)
-      : filters.ownedFilter === 'missing' ? isNull(userDiscoteca.count)
-      : undefined
-    const rarityCondition = filters.rarityNames && filters.rarityNames.length > 0 ? inArray(rarities.name, filters.rarityNames) : undefined
-    const filteredWhere = and(eq(discotecaEntries.type, type), ownedCondition, rarityCondition)
+  static getEntriesByType = maybeTransaction('getEntriesByType', async (client, type: 'single' | 'album', userId: number, limit: number, offset: number, filters?: EntryFilters) => {
+    return await DiscotecaDB.entriesPage(client, eq(discotecaEntries.type, type), userId, limit, offset, filters);
+  })
 
-    const [rows, totalRow, ownedRow, filteredTotalRow] = await Promise.all([
-      client
-        .select({
-          id: discotecaEntries.id,
-          name: discotecaEntries.name,
-          artistName: discotecaArtists.name,
-          categoryEmoji: categories.emoji,
-          rarityEmoji: rarities.emoji,
-          ownedCount: sql<number>`coalesce(${userDiscoteca.count}, 0)::int`,
-          customEmoji: userDiscoteca.customEmoji,
-        })
-        .from(discotecaEntries)
-        .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))
-        .innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId))
-        .leftJoin(userDiscoteca, and(eq(userDiscoteca.entryId, discotecaEntries.id), eq(userDiscoteca.userId, userId)))
-        .leftJoin(cards, eq(cards.id, discotecaArtists.cardId))
-        .leftJoin(cardSubcategories, and(eq(cardSubcategories.cardId, cards.id), eq(cardSubcategories.isMain, true)))
-        .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
-        .leftJoin(categories, eq(categories.id, subcategories.categoryId))
-        .where(filteredWhere)
-        .orderBy(rarities.weight, discotecaEntries.name)
-        .limit(limit)
-        .offset(offset),
-      client.select({ total: sql<number>`count(*)::int` }).from(discotecaEntries).where(eq(discotecaEntries.type, type)).then(a => a?.[0]),
-      client
-        .select({ owned: sql<number>`count(*)::int` })
-        .from(userDiscoteca)
-        .innerJoin(discotecaEntries, eq(discotecaEntries.id, userDiscoteca.entryId))
-        .where(and(eq(discotecaEntries.type, type), eq(userDiscoteca.userId, userId), gt(userDiscoteca.count, 0)))
-        .then(a => a?.[0]),
-      client
-        .select({ total: sql<number>`count(*)::int` })
-        .from(discotecaEntries)
-        .innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId))
-        .leftJoin(userDiscoteca, and(eq(userDiscoteca.entryId, discotecaEntries.id), eq(userDiscoteca.userId, userId)))
-        .where(filteredWhere)
-        .then(a => a?.[0]),
-    ]);
-    return { rows, total: totalRow?.total ?? 0, owned: ownedRow?.owned ?? 0, filteredTotal: filteredTotalRow?.total ?? 0 };
+  static getArtistEntriesPage = maybeTransaction('getArtistEntriesPage', async (client, artistId: number, userId: number, limit: number, offset: number, filters?: EntryFilters) => {
+    return await DiscotecaDB.entriesPage(client, eq(discotecaEntries.artistId, artistId), userId, limit, offset, filters);
+  })
+
+  static searchEntriesPage = maybeTransaction('searchEntriesPage', async (client, userId: number, query: string, limit: number, offset: number) => {
+    return await DiscotecaDB.entriesPage(client, undefined, userId, limit, offset, { query });
+  })
+
+  // how much of each genre the player has, the fullest first
+  static getGenreProgress = maybeTransaction('getGenreProgress', async (client, userId: number, { query, limit = 20, offset = 0 }: { query?: string; limit?: number; offset?: number } = {}) => {
+    const where = query ? sql`immutable_unaccent(${discotecaSubcategories.name}) ilike immutable_unaccent(${'%' + query + '%'})` : undefined;
+    const total = sql<number>`count(*)::int`;
+    const owned = sql<number>`(count(*) FILTER (WHERE ${userDiscoteca.count} > 0))::int`;
+    const rows = await client
+      .select({
+        id: discotecaSubcategories.id,
+        name: sql<string>`${discotecaSubcategories.emoji} || ' ' || ${discotecaSubcategories.name}`,
+        imageUrl: discotecaSubcategories.imageUrl,
+        total,
+        owned,
+        isGoal: sql<boolean>`EXISTS (SELECT 1 FROM ${discotecaGenreGoals} WHERE ${discotecaGenreGoals.userId} = ${userId} AND ${discotecaGenreGoals.subcategoryId} = ${discotecaSubcategories.id})`,
+        found: sql<number>`(count(*) OVER ())::int`,
+      })
+      .from(discotecaSubcategories)
+      .innerJoin(discotecaEntrySubcategories, eq(discotecaEntrySubcategories.subcategoryId, discotecaSubcategories.id))
+      .leftJoin(userDiscoteca, and(eq(userDiscoteca.entryId, discotecaEntrySubcategories.entryId), eq(userDiscoteca.userId, userId)))
+      .where(where)
+      .groupBy(discotecaSubcategories.id)
+      .orderBy(sql`${owned} DESC`, discotecaSubcategories.name)
+      .limit(limit)
+      .offset(offset);
+    return { rows: rows.map(({ found: _, ...row }) => row), total: rows[0]?.found ?? 0 };
+  })
+
+  static getArtistProgress = maybeTransaction('getArtistProgress', async (client, userId: number, { query, limit = 20, offset = 0 }: { query?: string; limit?: number; offset?: number } = {}) => {
+    const where = query ? sql`immutable_unaccent(${discotecaArtists.name}) ilike immutable_unaccent(${'%' + query + '%'})` : undefined;
+    const total = sql<number>`count(*)::int`;
+    const owned = sql<number>`(count(*) FILTER (WHERE ${userDiscoteca.count} > 0))::int`;
+    const rows = await client
+      .select({
+        id: discotecaArtists.id,
+        name: discotecaArtists.name,
+        imageUrl: sql<string | null>`coalesce(${discotecaArtists.imageUrl}, ${cards.imageUrl})`,
+        total,
+        owned,
+        found: sql<number>`(count(*) OVER ())::int`,
+      })
+      .from(discotecaArtists)
+      .innerJoin(discotecaEntries, eq(discotecaEntries.artistId, discotecaArtists.id))
+      .leftJoin(userDiscoteca, and(eq(userDiscoteca.entryId, discotecaEntries.id), eq(userDiscoteca.userId, userId)))
+      .leftJoin(cards, eq(cards.id, discotecaArtists.cardId))
+      .where(where)
+      .groupBy(discotecaArtists.id, cards.id)
+      .orderBy(sql`${owned} DESC`, discotecaArtists.name, discotecaArtists.id)
+      .limit(limit)
+      .offset(offset);
+    return { rows: rows.map(({ found: _, ...row }) => row), total: rows[0]?.found ?? 0 };
   })
 
   static getOverallCounts = maybeTransaction('getOverallCounts', async (client, userId: number) => {
@@ -591,10 +626,7 @@ export class DiscotecaDB {
       eq(userDiscoteca.userId, userId),
       gt(userDiscoteca.count, 0),
       eq(discotecaEntries.type, type),
-      query ? or(
-        sql`immutable_unaccent(${discotecaEntries.name}) ilike immutable_unaccent(${'%' + query + '%'})`,
-        sql`immutable_unaccent(${discotecaArtists.name}) ilike immutable_unaccent(${'%' + query + '%'})`,
-      ) : undefined,
+      query ? nameMatches(query) : undefined,
     );
 
     const rows = await client
@@ -689,10 +721,7 @@ export class DiscotecaDB {
       .from(discotecaEntries)
       .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))
       .where(and(
-        or(
-          sql`immutable_unaccent(${discotecaEntries.name}) ilike immutable_unaccent(${'%' + query + '%'})`,
-          sql`immutable_unaccent(${discotecaArtists.name}) ilike immutable_unaccent(${'%' + query + '%'})`,
-        ),
+        nameMatches(query),
         type ? eq(discotecaEntries.type, type) : undefined,
       ))
       .limit(limit);
@@ -933,6 +962,14 @@ export class DiscotecaDB {
     await client.update(userProfiles).set({ favoriteDiscotecaSingleId: entryId }).where(eq(userProfiles.userId, userId));
   })
 
+  static isFavorite = maybeTransaction('isFavoriteEntry', async (client, userId: number, entryId: number) => {
+    const rows = await client
+      .select({ userId: userProfiles.userId })
+      .from(userProfiles)
+      .where(and(eq(userProfiles.userId, userId), or(eq(userProfiles.favoriteDiscotecaAlbumId, entryId), eq(userProfiles.favoriteDiscotecaSingleId, entryId))));
+    return rows.length > 0;
+  })
+
   static getPreviewCacheEntry = maybeTransaction('getPreviewCacheEntry', async (client, appleMusicTrackId: string) => {
     return await client
       .select()
@@ -985,6 +1022,10 @@ export class DiscotecaDB {
     return removed.map(r => r.entryId);
   })
 
+  static reorderWishlist = maybeTransaction('reorderDiscotecaWishlist', async (client, userId: number, entryIds: number[]) => {
+    await saveOrder(client, discotecaWishlist, discotecaWishlist.entryId, userId, entryIds);
+  })
+
   static isOnWishlist = maybeTransaction('isOnWishlist', async (client, userId: number, entryId: number) => {
     return !!(await client
       .select()
@@ -1001,15 +1042,7 @@ export class DiscotecaDB {
 
     const [rows, totalRow] = await Promise.all([
       client
-        .select({
-          id: discotecaEntries.id,
-          name: discotecaEntries.name,
-          type: discotecaEntries.type,
-          artistName: discotecaArtists.name,
-          categoryEmoji: categories.emoji,
-          rarityEmoji: rarities.emoji,
-          ownedCount: sql<number>`coalesce(${userDiscoteca.count}, 0)::int`,
-        })
+        .select(entryRow)
         .from(discotecaWishlist)
         .innerJoin(discotecaEntries, eq(discotecaEntries.id, discotecaWishlist.entryId))
         .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))

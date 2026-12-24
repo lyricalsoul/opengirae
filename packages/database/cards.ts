@@ -24,6 +24,7 @@ import { users } from "./schemas/users";
 import { eq, and, sql, ilike, desc, gte, gt, inArray, isNull, lt } from "drizzle-orm";
 import { CARD_DISCARD_REWARDS, SUBCATEGORY_COMPLETION_BONUS_MULTIPLIER, calculateCardDiscardReward } from "./constants";
 import { EconomyDB } from "./economy";
+import { saveOrder } from "./saveOrder";
 import { DiscotecaDB } from "./discoteca";
 import type { DrizzleClient } from "./decorators";
 import { isForeignKeyViolation, isUniqueViolation } from "./errors";
@@ -1580,9 +1581,7 @@ export class CardsDB {
   })
 
   static reorderWishlist = maybeTransaction('reorderWishlist', async (client, userId: number, orderedCardIds: number[]) => {
-    for (let index = 0; index < orderedCardIds.length; index++) {
-      await client.update(wishlist).set({ position: index }).where(and(eq(wishlist.userId, userId), eq(wishlist.cardId, orderedCardIds[index]!)))
-    }
+    await saveOrder(client, wishlist, wishlist.cardId, userId, orderedCardIds);
   })
 
   static removeFromWishlist = maybeTransaction('removeFromWishlist', async (client, userId: number, ids: number | number[]) => {
