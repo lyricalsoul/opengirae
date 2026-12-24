@@ -67,7 +67,7 @@
 	});
 
 	const filteredItems = $derived(
-		tradeFilter === 'all' ? cards.items
+		tab === 'missing' || tradeFilter === 'all' ? cards.items
 			: tradeFilter === 'tradable' ? cards.items.filter(c => c.tradable)
 			: cards.items.filter(c => !c.tradable)
 	);
@@ -88,13 +88,13 @@
 			<SegmentedButton active={tab === 'owned'} onClick={() => (tab = 'owned')}>{fill(t.collections.found, { count: ownedCount })}</SegmentedButton>
 			<SegmentedButton active={tab === 'missing'} onClick={() => (tab = 'missing')}>{fill(t.collections.missing, { count: missingCount })}</SegmentedButton>
 		</Segments>
-		<div class="mt-3">
+		{#if tab === 'owned'}<div class="mt-3">
 			<Segments>
 				<SegmentedButton active={tradeFilter === 'all'} onClick={() => (tradeFilter = 'all')}>{t.collections.anyTrade}</SegmentedButton>
 				<SegmentedButton active={tradeFilter === 'tradable'} onClick={() => (tradeFilter = 'tradable')}>{t.collections.tradable}</SegmentedButton>
 				<SegmentedButton active={tradeFilter === 'nonTradable'} onClick={() => (tradeFilter = 'nonTradable')}>{t.collections.notTradable}</SegmentedButton>
 			</Segments>
-		</div>
+		</div>{/if}
 	</div>
 
 	{#if cards.resetLoading}

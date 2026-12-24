@@ -2,7 +2,7 @@
 	import { Dialog, DialogButton, Preloader, Stepper } from 'konsta/svelte';
 	import { CARD_DISCARD_REWARDS } from '@girae/database/constants';
 	import { emojiOf, kindOf, wordsFor, type ShelfItem } from '$lib/app/shelf.svelte';
-	import { fill, pick, t } from '$lib/app/texts';
+	import { fill, num, pick, t } from '$lib/app/texts';
 
 	let {
 		opened,
@@ -60,7 +60,7 @@
 			</div>
 		{/each}
 	</div>
-	<p class="mt-3 text-black dark:text-white">{fill(t.cards.estimate, { coins: estimatedTotal })}</p>
+	<p class="mt-3 text-black dark:text-white">{fill(t.cards.estimate, { coins: num(estimatedTotal) })}</p>
 	{#snippet buttons()}
 		<DialogButton disabled={confirming} onClick={onCancel}>{t.common.cancel}</DialogButton>
 		<DialogButton strong disabled={confirming} onClick={confirm}>

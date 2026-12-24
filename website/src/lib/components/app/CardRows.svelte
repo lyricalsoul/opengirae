@@ -2,7 +2,7 @@
 	import { bgImage } from '$lib/css';
 	import { List, Checkbox, Stepper } from 'konsta/svelte';
 	import { scale, slide } from 'svelte/transition';
-	import { emojiOf, shapeOf, type ShelfItem } from '$lib/app/shelf.svelte';
+	import { emojiOf, isLocked, shapeOf, type ShelfItem } from '$lib/app/shelf.svelte';
 	import { t } from '$lib/app/texts';
 
 	let {
@@ -55,7 +55,7 @@
 					</div>
 				{/if}
 				{#if card.imageUrl}
-					<div class="{shapeOf(card)} w-12 shrink-0 rounded-lg bg-cover bg-center {readOnly && !card.tradable ? 'grayscale opacity-60' : ''}" style={bgImage(card.imageUrl)}></div>
+					<div class="{shapeOf(card)} w-12 shrink-0 rounded-lg bg-cover bg-center {readOnly && isLocked(card) ? 'grayscale opacity-60' : ''}" style={bgImage(card.imageUrl)}></div>
 				{:else}
 					<div class="{shapeOf(card)} w-12 shrink-0 rounded-lg bg-black/10 dark:bg-white/10"></div>
 				{/if}
@@ -66,7 +66,7 @@
 				{#if card.ownedCount > 1}
 					<div class="shrink-0 text-sm text-black/55 dark:text-white/55">x{card.ownedCount}</div>
 				{/if}
-				{#if card.tradable === false}
+				{#if isLocked(card)}
 					<div class="shrink-0 text-sm" title={t.cards.notTradable}>🚫</div>
 				{/if}
 			</button>

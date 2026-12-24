@@ -52,9 +52,7 @@
 			{#if card.imageUrl}
 				<div class="{shapeOf(card)} w-1/3 shrink-0 self-start rounded-lg bg-cover bg-center" style={bgImage(card.imageUrl)}></div>
 			{:else}
-				<div class="flex {shapeOf(card)} w-1/3 shrink-0 items-center justify-center rounded-lg bg-black/5 dark:bg-white/10">
-					<Preloader />
-				</div>
+				<div class="{shapeOf(card)} w-1/3 shrink-0 self-start rounded-lg bg-black/5 dark:bg-white/10"></div>
 			{/if}
 			<div class="flex flex-1 flex-col">
 				<p class="text-lg font-black text-black dark:text-white">{card.name} {card.rarityEmoji}</p>

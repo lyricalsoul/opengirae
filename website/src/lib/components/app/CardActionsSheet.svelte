@@ -3,7 +3,7 @@
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { toast } from '$lib/stores/toast.svelte';
 	import DiscardConfirmDialog from './DiscardConfirmDialog.svelte';
-	import { clipUrl, emojiOf, kindOf, shapeOf, wordsFor, type ShelfItem } from '$lib/app/shelf.svelte';
+	import { clipUrl, emojiOf, isLocked, kindOf, shapeOf, wordsFor, type ShelfItem } from '$lib/app/shelf.svelte';
 	import { fill, t } from '$lib/app/texts';
 
 	let {
@@ -129,8 +129,8 @@
 				<div class="flex flex-col items-center justify-center gap-2 h-full w-full">
 					{#if card.imageUrl}
 						<div class="relative">
-							<img src={card.imageUrl} alt={card.name} class="ios:rounded-lg material:rounded {shapeOf(card)} w-15 object-cover {readOnly && !card.tradable ? 'grayscale opacity-60' : ''}" />
-							{#if !card.tradable}
+							<img src={card.imageUrl} alt={card.name} class="ios:rounded-lg material:rounded {shapeOf(card)} w-15 object-cover {readOnly && isLocked(card) ? 'grayscale opacity-60' : ''}" />
+							{#if isLocked(card)}
 								<span class="absolute -top-1 -right-1 text-xs" title={t.cards.notTradable}>🚫</span>
 							{/if}
 						</div>

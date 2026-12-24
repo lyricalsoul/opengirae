@@ -18,10 +18,10 @@
 	{#snippet header()}
 		{#if collection.imageUrl}
 			<div
-				class="ios:-mx-4 ios:-mt-4 ios:-mb-4 material:rounded-xl flex h-48 items-end bg-cover bg-center p-4 font-bold text-white"
+				class="ios:-mx-4 ios:-mt-4 ios:-mb-4 material:rounded-xl flex h-48 items-end overflow-hidden bg-cover bg-center font-bold text-white"
 				style={bgImage(collection.imageUrl)}
 			>
-				<div class="flex items-center gap-2 text-2xl" style="text-shadow: 0 0 5px rgba(0,0,0,0.5)">
+				<div class="flex w-full items-center gap-2 bg-linear-to-t from-black/70 to-transparent p-4 pt-16 text-2xl">
 					{collection.name}
 					{#if complete}<Chip outline>{t.collections.complete}</Chip>{/if}
 					{@render goal()}

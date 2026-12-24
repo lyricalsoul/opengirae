@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { Toolbar, Button } from 'konsta/svelte';
+	import { Toolbar, ToolbarPane, Button } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { CARD_DISCARD_REWARDS } from '@girae/database/constants';
 	import DiscardConfirmDialog from './DiscardConfirmDialog.svelte';
 	import { kindOf, wordsFor, type ShelfItem } from '$lib/app/shelf.svelte';
-	import { fill, pick, t } from '$lib/app/texts';
+	import { fill, num, pick, t } from '$lib/app/texts';
 
 	let {
 		selectedCards,
@@ -41,9 +41,11 @@
 	}
 </script>
 
-<Toolbar class="left-0 bottom-safe-16 fixed z-20" innerClass="items-center">
-	<div class="left">{fill(pick(t.cards.selected, selectedCards.length), { count: selectedCards.length, coins: estimatedTotal })}</div>
-	<div class="right"><Button rounded onClick={() => (confirmOpen = true)}>{t.cards.discard}</Button></div>
+<Toolbar class="left-0 bottom-safe-16 fixed z-20" innerClass="w-full!">
+	<ToolbarPane class="w-full items-center justify-between gap-3 pr-1.5 pl-4">
+	<div class="min-w-0 truncate text-sm">{fill(pick(t.cards.selected, selectedCards.length), { count: selectedCards.length, coins: num(estimatedTotal) })}</div>
+	<div class="shrink-0"><Button rounded onClick={() => (confirmOpen = true)}>{t.cards.discard}</Button></div>
+	</ToolbarPane>
 </Toolbar>
 
 <DiscardConfirmDialog
