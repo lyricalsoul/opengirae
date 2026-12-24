@@ -37,7 +37,7 @@ describe("/upload's cativeiroApprove/cativeiroReject QuickViews", () => {
   afterAll(() => fx.cleanup());
 
   test("approve writes the customization onto userCards and is a no-op on a second click", async () => {
-    const submitResult = await CardsDB.createCativeiroSubmission(userId, cardId, 'https://example.com/approved.jpg', 'photo', submitter);
+    const submitResult = await CardsDB.createCativeiroSubmission(userId, { cardId }, 'https://example.com/approved.jpg', 'photo', submitter);
     const submissionId = submitResult.submission!.id;
 
     const firstClick = await UploadCommand.cativeiroApprove(String(submissionId), reviewerPlatformId, 'telegram');
@@ -54,7 +54,7 @@ describe("/upload's cativeiroApprove/cativeiroReject QuickViews", () => {
   });
 
   test("approving a video submission uses the 🎥 emoji, not the photo one", async () => {
-    const submitResult = await CardsDB.createCativeiroSubmission(userId, cardId, 'https://example.com/approved.mp4', 'video', submitter);
+    const submitResult = await CardsDB.createCativeiroSubmission(userId, { cardId }, 'https://example.com/approved.mp4', 'video', submitter);
     const submissionId = submitResult.submission!.id;
 
     const click = await UploadCommand.cativeiroApprove(String(submissionId), reviewerPlatformId, 'telegram');
@@ -66,7 +66,7 @@ describe("/upload's cativeiroApprove/cativeiroReject QuickViews", () => {
 
   test("reject doesn't touch userCards and is a no-op on a second click", async () => {
     const before = await CardsDB.getUserCard(userId, cardId);
-    const submitResult = await CardsDB.createCativeiroSubmission(userId, cardId, 'https://example.com/rejected.jpg', 'photo', submitter);
+    const submitResult = await CardsDB.createCativeiroSubmission(userId, { cardId }, 'https://example.com/rejected.jpg', 'photo', submitter);
     const submissionId = submitResult.submission!.id;
 
     const firstClick = await UploadCommand.cativeiroReject(String(submissionId), reviewerPlatformId, 'telegram');
@@ -87,7 +87,7 @@ describe("/upload's cativeiroApprove/cativeiroReject QuickViews", () => {
   test("approving a submission after the user dropped below threshold is refused, not silently applied", async () => {
     const { userCards } = await import("@girae/database/schemas/cards");
     const { and } = await import("drizzle-orm");
-    const submitResult = await CardsDB.createCativeiroSubmission(userId, cardId, 'https://example.com/stale.jpg', 'photo', submitter);
+    const submitResult = await CardsDB.createCativeiroSubmission(userId, { cardId }, 'https://example.com/stale.jpg', 'photo', submitter);
     const submissionId = submitResult.submission!.id;
 
     await db.update(userCards).set({ count: 1 }).where(and(eq(userCards.userId, userId), eq(userCards.cardId, cardId)));

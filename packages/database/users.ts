@@ -533,7 +533,10 @@ export class UsersDB {
 
     // user_discoteca is a counted pile like user_cards: sum into main's row, move the rest.
     await client.execute(sql`
-      UPDATE user_discoteca m SET count = m.count + s.count, "updatedAt" = now()
+      UPDATE user_discoteca m SET count = m.count + s.count, "updatedAt" = now(),
+        "customEmoji" = COALESCE(m."customEmoji", s."customEmoji"),
+        "customMediaUrl" = COALESCE(m."customMediaUrl", s."customMediaUrl"),
+        "customMediaType" = CASE WHEN m."customMediaUrl" IS NULL THEN s."customMediaType" ELSE m."customMediaType" END
       FROM user_discoteca s WHERE s."userId" = ${secondaryUserId} AND m."userId" = ${mainUserId} AND m."entryId" = s."entryId"
     `);
     await client.execute(sql`
@@ -553,10 +556,10 @@ export class UsersDB {
     }
     for (const { table, column } of MERGE_PLAIN_REFS) {
       if (table === 'card_customization_submissions') {
-        // at most one pending submission per (user, card): drop the secondary's pending duplicate instead of violating that index
+        // at most one pending submission per (user, card) or (user, entry): drop the secondary's pending duplicate instead of violating that index
         await client.execute(sql`
           DELETE FROM card_customization_submissions s WHERE s."userId" = ${secondaryUserId} AND s.status = 'pending'
-            AND EXISTS (SELECT 1 FROM card_customization_submissions m WHERE m."userId" = ${mainUserId} AND m.status = 'pending' AND m."cardId" = s."cardId")
+            AND EXISTS (SELECT 1 FROM card_customization_submissions m WHERE m."userId" = ${mainUserId} AND m.status = 'pending' AND (m."cardId" = s."cardId" OR m."entryId" = s."entryId"))
         `);
       }
       await client.execute(sql`UPDATE ${sql.identifier(table)} SET ${sql.identifier(column)} = ${mainUserId} WHERE ${sql.identifier(column)} = ${secondaryUserId}`);

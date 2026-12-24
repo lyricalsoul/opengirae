@@ -147,4 +147,37 @@ commands {
       en = "/venderdisco <ID> [ID2] [ID3] ... (ID:15 sells 15 copies)"
     }
   }
+  ["cativeirosdisco"] {
+    description {
+      pt = "Mostra os álbuns e singles que você já pode personalizar por ter cópias suficientes"
+      en = "Shows the albums and singles you have enough copies of to customize"
+    }
+    usage {
+      pt = "/cativeirosdisco"
+      en = "/cativeirosdisco"
+    }
+  }
+  ["uploaddisco"] {
+    description {
+      pt = "Troca a capa de um álbum do seu cativeiro por uma foto ou vídeo"
+      en = "Swaps the cover of an album in your cativeiro for a photo or video"
+    }
+    usage {
+      pt = "/uploaddisco <id do álbum> (respondendo a uma foto ou vídeo)"
+      en = "/uploaddisco <album ID> (as a reply to a video or photo)"
+    }
+  }
+  ["emojidisco"] {
+    description {
+      pt = "Põe um emoji em um álbum ou single do seu cativeiro"
+      en = "Puts an emoji on an album or single in your cativeiro"
+    }
+    usage {
+      pt = "/emojidisco <id do álbum ou single> <emoji>"
+      en = "/emojidisco <album or single ID> <emoji>"
+    }
+    subs {
+      ["remover"] { pt = "Remove o emoji personalizado de um álbum ou single"; en = "Removes the custom emoji from an album or single" }
+    }
+  }
 }

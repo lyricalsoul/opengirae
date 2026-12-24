@@ -18,8 +18,14 @@ export interface CardsNewEvent {
   completedSubcategories?: CompletedSubcategory[]
 }
 
+// the same for an album or single
+export interface DiscoNewEvent extends Omit<CardsNewEvent, 'cardId' | 'completedSubcategories'> {
+  entryId: number
+}
+
 export interface HookEventMap {
   'cards:new': CardsNewEvent
+  'disco:new': DiscoNewEvent
 }
 
 export type HookEventName = keyof HookEventMap

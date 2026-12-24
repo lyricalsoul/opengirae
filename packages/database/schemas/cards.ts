@@ -1,4 +1,6 @@
 import { users } from "./users";
+import { discotecaEntries } from "./discoteca";
+import { cativeiroMediaType } from "./enums";
 import { sql } from "drizzle-orm";
 import {
   integer,
@@ -9,6 +11,7 @@ import {
   primaryKey,
   index,
   pgEnum,
+  check,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
@@ -108,8 +111,6 @@ export const cardSubcategories = pgTable(
   ],
 );
 
-export const cativeiroMediaType = pgEnum("cativeiro_media_type", ["photo", "video"])
-
 export const userCards = pgTable(
   "user_cards",
   {
@@ -143,7 +144,9 @@ export const cardCustomizationSubmissions = pgTable(
   {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     userId: integer().notNull().references(() => users.id),
-    cardId: integer().notNull().references(() => cards.id),
+    // one of the two
+    cardId: integer().references(() => cards.id),
+    entryId: integer().references(() => discotecaEntries.id),
     mediaUrl: text().notNull(),
     mediaType: cativeiroMediaType().notNull(),
     status: cativeiroSubmissionStatus().notNull().default("pending"),
@@ -162,9 +165,13 @@ export const cardCustomizationSubmissions = pgTable(
     createdAt: timestamp().notNull().defaultNow(),
   },
   (table) => [
-    // at most one pending submission per (user, card) - the real TOCTOU-safe guard.
+    check("card_customization_submissions_one_target", sql`num_nonnulls(${table.cardId}, ${table.entryId}) = 1`),
+    // at most one pending submission per (user, card) and per (user, entry) - the real TOCTOU-safe guard.
     uniqueIndex("card_customization_submissions_pending_unique")
       .on(table.userId, table.cardId)
+      .where(sql`${table.status} = 'pending'`),
+    uniqueIndex("card_customization_submissions_pending_entry_unique")
+      .on(table.userId, table.entryId)
       .where(sql`${table.status} = 'pending'`),
   ],
 );

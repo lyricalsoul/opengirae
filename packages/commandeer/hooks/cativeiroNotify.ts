@@ -1,25 +1,30 @@
 import { Hook } from '@girae/common/hooks'
-import type { CardsNewEvent } from '@girae/common/hooks/types'
-import { CardsDB } from '@girae/database/cards'
+import type { CardsNewEvent, DiscoNewEvent } from '@girae/common/hooks/types'
 import { reply } from '@girae/common/dbos/messaging'
-import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { fill } from '@girae/i18n'
 import { repliesFor } from '@girae/common/replies'
+import { cardCativeiro, discoCativeiro, type CativeiroKind } from '../services/cards/cativeiro'
+import { cardLabel } from '../services/labels'
 import { buildCtx } from '../services/syntheticCtx'
 
 export default class CativeiroNotifyHook {
-  // best-effort private DM; fails silently if the user never opened a chat with the bot.
   @Hook('cards:new')
   static async onCardsNew(event: CardsNewEvent) {
-    const card = await CardsDB.getCardWithDetails(event.cardId)
-    if (!card) return
-    if (event.previousCount >= card.cativeiroThreshold || event.newCount < card.cativeiroThreshold) return
+    await CativeiroNotifyHook.notify(cardCativeiro, event.cardId, event)
+  }
+
+  @Hook('disco:new')
+  static async onDiscoNew(event: DiscoNewEvent) {
+    await CativeiroNotifyHook.notify(discoCativeiro, event.entryId, event)
+  }
+
+  // best-effort private DM; fails silently if the user never opened a chat with the bot.
+  private static async notify(kind: CativeiroKind, id: number, event: Omit<CardsNewEvent, 'cardId'>) {
+    const item = await kind.find(id)
+    if (!item || event.previousCount >= item.cativeiroThreshold || event.newCount < item.cativeiroThreshold) return
 
     const dm = buildCtx(event.platform, event.telegramId, event.displayName, event.telegramId)
     const { t } = await repliesFor(event.platform, event.telegramId)
-    await reply(dm, fill(t.notices.cativeiroReady, {
-      count: card.cativeiroThreshold,
-      card: `${card.rarityEmoji} \`${event.cardId}\`. **${escapeMarkdown(card.name)}**`,
-    }))
+    await reply(dm, fill(t.cativeiro[kind.what].ready, { count: item.cativeiroThreshold, item: cardLabel(item) }))
   }
 }

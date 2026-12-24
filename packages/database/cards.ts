@@ -29,7 +29,10 @@ import type { DrizzleClient } from "./decorators";
 import { isForeignKeyViolation, isUniqueViolation } from "./errors";
 import { storefront, storefrontPurchases } from "./schemas/storefront";
 import { wantedCards } from "./schemas/wanted";
-import { discotecaArtists } from "./schemas/discoteca";
+import { discotecaArtists, discotecaEntries, userDiscoteca } from "./schemas/discoteca";
+
+// what a customization is for
+export type CativeiroTarget = { cardId: number } | { entryId: number };
 
 export interface CativeiroSubmitter {
   platform: string;
@@ -1445,9 +1448,9 @@ export class CardsDB {
     return updated ? { ok: true as const, row: updated } : { ok: false as const };
   })
 
-  static createCativeiroSubmission = async (userId: number, cardId: number, mediaUrl: string, mediaType: 'photo' | 'video', submitter: CativeiroSubmitter) => {
+  static createCativeiroSubmission = async (userId: number, target: CativeiroTarget, mediaUrl: string, mediaType: 'photo' | 'video', submitter: CativeiroSubmitter) => {
     try {
-      return { ok: true as const, submission: await CardsDB.createCativeiroSubmissionTx(userId, cardId, mediaUrl, mediaType, submitter) };
+      return { ok: true as const, submission: await CardsDB.createCativeiroSubmissionTx(userId, target, mediaUrl, mediaType, submitter) };
     } catch (e) {
       if (isUniqueViolation(e)) return { ok: false as const, reason: 'already_pending' as const };
       throw e;
@@ -1455,12 +1458,12 @@ export class CardsDB {
   }
 
   private static createCativeiroSubmissionTx = maybeTransaction('createCativeiroSubmission', async (
-    client, userId: number, cardId: number, mediaUrl: string, mediaType: 'photo' | 'video', submitter: CativeiroSubmitter,
+    client, userId: number, target: CativeiroTarget, mediaUrl: string, mediaType: 'photo' | 'video', submitter: CativeiroSubmitter,
   ) => {
     return await client
       .insert(cardCustomizationSubmissions)
       .values({
-        userId, cardId, mediaUrl, mediaType,
+        userId, ...target, mediaUrl, mediaType,
         submitterPlatform: submitter.platform,
         submitterPlatformId: submitter.platformId,
         submitterName: submitter.name,
@@ -1479,14 +1482,21 @@ export class CardsDB {
   static approveCativeiroSubmission = maybeTransaction('approveCativeiroSubmission', async (client, submissionId: number) => {
     // re-checked here (not just at guard time) - the submission may have sat pending for
     // days while the user dropped below cativeiroThreshold. Folded into the WHERE for TOCTOU-safety.
-    const stillEligible = sql`EXISTS (
+    const stillEligible = sql`(EXISTS (
       SELECT 1 FROM ${userCards}
       INNER JOIN ${cards} ON ${cards.id} = ${userCards.cardId}
       INNER JOIN ${rarities} ON ${rarities.id} = ${cards.rarityId}
       WHERE ${userCards.userId} = ${cardCustomizationSubmissions.userId}
         AND ${userCards.cardId} = ${cardCustomizationSubmissions.cardId}
         AND ${userCards.count} >= ${rarities.cativeiroThreshold}
-    )`;
+    ) OR EXISTS (
+      SELECT 1 FROM ${userDiscoteca}
+      INNER JOIN ${discotecaEntries} ON ${discotecaEntries.id} = ${userDiscoteca.entryId}
+      INNER JOIN ${rarities} ON ${rarities.id} = ${discotecaEntries.rarityId}
+      WHERE ${userDiscoteca.userId} = ${cardCustomizationSubmissions.userId}
+        AND ${userDiscoteca.entryId} = ${cardCustomizationSubmissions.entryId}
+        AND ${userDiscoteca.count} >= ${rarities.cativeiroThreshold}
+    ))`;
 
     const [submission] = await client
       .update(cardCustomizationSubmissions)
@@ -1499,10 +1509,9 @@ export class CardsDB {
       .returning();
 
     if (submission) {
-      await client
-        .update(userCards)
-        .set({ customMediaUrl: submission.mediaUrl, customMediaType: submission.mediaType })
-        .where(and(eq(userCards.userId, submission.userId), eq(userCards.cardId, submission.cardId)));
+      const media = { customMediaUrl: submission.mediaUrl, customMediaType: submission.mediaType };
+      if (submission.cardId) await client.update(userCards).set(media).where(and(eq(userCards.userId, submission.userId), eq(userCards.cardId, submission.cardId)));
+      else await client.update(userDiscoteca).set(media).where(and(eq(userDiscoteca.userId, submission.userId), eq(userDiscoteca.entryId, submission.entryId!)));
 
       return { ok: true as const, submission };
     }

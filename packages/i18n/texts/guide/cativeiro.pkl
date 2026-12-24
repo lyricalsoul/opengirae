@@ -14,4 +14,8 @@ before {
     pt = "Foto precisa ser 3:4. Vídeo pode ser 3:4 ou 9:16, com até 20 MB. Se você ficar com menos cópias que o mínimo, o card perde a personalização."
     en = "Photos have to be 3:4. Videos can be 3:4 or 9:16, up to 20 MB. If you drop below the minimum number of copies, the card loses its customization."
   }
+  new {
+    pt = "Álbuns e singles da Discoteca têm cativeiro com os mesmos números, em /cativeirosdisco. /uploaddisco troca a capa de um álbum por uma foto ou vídeo quadrado, e /emojidisco põe um emoji em qualquer um dos dois."
+    en = "Albums and singles from the Discoteca have cativeiros too, with the same numbers, in /cativeirosdisco. /uploaddisco swaps an album's cover for a square photo or video, and /emojidisco puts an emoji on either one."
+  }
 }

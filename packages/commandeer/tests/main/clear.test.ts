@@ -25,7 +25,7 @@ describe("/clear cativeiro upload cancellation", () => {
   async function createPendingSubmission() {
     const cardId = (await fx.card({ name: `Test Clear Card ${Bun.randomUUIDv7()}`, rarityId })).id;
     fx.onCleanup(async () => { await db.delete(cardCustomizationSubmissions).where(eq(cardCustomizationSubmissions.cardId, cardId)); });
-    const result = await CardsDB.createCativeiroSubmission(userId, cardId, 'https://example.com/fake.jpg', 'photo', {
+    const result = await CardsDB.createCativeiroSubmission(userId, { cardId }, 'https://example.com/fake.jpg', 'photo', {
       platform: 'telegram', platformId: authorId, name: 'Test Clear Cativeiro', chatId: 'chat-1',
     });
     return result.submission!;

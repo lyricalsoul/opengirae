@@ -17,8 +17,15 @@ import {
 import { users, userProfiles } from "./schemas/users";
 import { cards, categories, subcategories, cardSubcategories, rarities } from "./schemas/cards";
 import { eq, and, or, sql, gt, gte, lt, isNull, inArray } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { calculateCardDiscardReward } from "./constants";
 import { EconomyDB } from "./economy";
+
+// the copies an entry needs before its owner can customize it
+const cativeiroThreshold = (entryId: number) =>
+  sql`(SELECT ${rarities.cativeiroThreshold} FROM ${discotecaEntries} INNER JOIN ${rarities} ON ${rarities.id} = ${discotecaEntries.rarityId} WHERE ${discotecaEntries.id} = ${entryId})`;
+const keepIfEnough = (column: AnyPgColumn, entryId: number, lost: number) =>
+  sql`CASE WHEN ${userDiscoteca.count} - ${lost} >= ${cativeiroThreshold(entryId)} THEN ${column} END`;
 
 export interface EntryGain { entryId: number; previousCount: number; newCount: number }
 
@@ -185,6 +192,7 @@ export class DiscotecaDB {
         artistId: discotecaArtists.id,
         artistName: discotecaArtists.name,
         rarityEmoji: rarities.emoji,
+        cativeiroThreshold: rarities.cativeiroThreshold,
       })
       .from(discotecaEntries)
       .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))
@@ -232,6 +240,7 @@ export class DiscotecaDB {
         categoryEmoji: categories.emoji,
         rarityEmoji: rarities.emoji,
         ownedCount: sql<number>`coalesce(${userDiscoteca.count}, 0)::int`,
+        customEmoji: userDiscoteca.customEmoji,
       })
       .from(discotecaEntries)
       .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))
@@ -262,6 +271,7 @@ export class DiscotecaDB {
           categoryEmoji: categories.emoji,
           rarityEmoji: rarities.emoji,
           ownedCount: sql<number>`coalesce(${userDiscoteca.count}, 0)::int`,
+          customEmoji: userDiscoteca.customEmoji,
         })
         .from(discotecaEntrySubcategories)
         .innerJoin(discotecaEntries, eq(discotecaEntries.id, discotecaEntrySubcategories.entryId))
@@ -311,6 +321,7 @@ export class DiscotecaDB {
           categoryEmoji: categories.emoji,
           rarityEmoji: rarities.emoji,
           ownedCount: sql<number>`coalesce(${userDiscoteca.count}, 0)::int`,
+          customEmoji: userDiscoteca.customEmoji,
         })
         .from(discotecaEntries)
         .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))
@@ -515,6 +526,59 @@ export class DiscotecaDB {
       .limit(limit);
   })
 
+  // eligibility is in the WHERE, so copies can't be lost between a check and the write
+  static setCustomEmoji = maybeTransaction('setEntryCustomEmoji', async (client, userId: number, entryId: number, emoji: string) => {
+    const [updated] = await client
+      .update(userDiscoteca)
+      .set({ customEmoji: emoji })
+      .where(and(eq(userDiscoteca.userId, userId), eq(userDiscoteca.entryId, entryId), sql`${userDiscoteca.count} >= ${cativeiroThreshold(entryId)}`))
+      .returning({ entryId: userDiscoteca.entryId });
+    return { ok: !!updated };
+  })
+
+  static clearCustomEmoji = maybeTransaction('clearEntryCustomEmoji', async (client, userId: number, entryId: number) => {
+    const [updated] = await client
+      .update(userDiscoteca)
+      .set({ customEmoji: null })
+      .where(and(eq(userDiscoteca.userId, userId), eq(userDiscoteca.entryId, entryId)))
+      .returning({ entryId: userDiscoteca.entryId });
+    return { ok: !!updated };
+  })
+
+  static getCativeiroEligibleEntries = maybeTransaction('getCativeiroEligibleEntries', async (client, userId: number, { limit = 20, offset = 0 }: { limit?: number; offset?: number } = {}) => {
+    const where = and(eq(userDiscoteca.userId, userId), gte(userDiscoteca.count, rarities.cativeiroThreshold));
+    const [rows, total] = await Promise.all([
+      client
+        .select({
+          id: discotecaEntries.id,
+          name: discotecaEntries.name,
+          type: discotecaEntries.type,
+          imageUrl: discotecaEntries.artworkUrl,
+          artistName: discotecaArtists.name,
+          rarityEmoji: rarities.emoji,
+          ownedCount: userDiscoteca.count,
+          customEmoji: userDiscoteca.customEmoji,
+          customMediaUrl: userDiscoteca.customMediaUrl,
+        })
+        .from(userDiscoteca)
+        .innerJoin(discotecaEntries, eq(discotecaEntries.id, userDiscoteca.entryId))
+        .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))
+        .innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId))
+        .where(where)
+        .orderBy(rarities.weight, discotecaEntries.id)
+        .limit(limit)
+        .offset(offset),
+      client
+        .select({ total: sql<number>`count(*)::int` })
+        .from(userDiscoteca)
+        .innerJoin(discotecaEntries, eq(discotecaEntries.id, userDiscoteca.entryId))
+        .innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId))
+        .where(where)
+        .then(r => r[0]?.total ?? 0),
+    ]);
+    return { rows, total };
+  })
+
   static getUserDiscoteca = maybeTransaction('getUserDiscoteca', async (client, userId: number, entryId: number) => {
     return await client.select().from(userDiscoteca).where(and(eq(userDiscoteca.userId, userId), eq(userDiscoteca.entryId, entryId))).limit(1).then(a => a?.[0]);
   })
@@ -580,6 +644,7 @@ export class DiscotecaDB {
         rarityEmoji: rarities.emoji,
         rarityName: rarities.name,
         ownedCount: sql<number>`coalesce(${userDiscoteca.count}, 0)::int`,
+        customEmoji: userDiscoteca.customEmoji,
       })
       .from(discotecaEntries)
       .innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId))
@@ -694,7 +759,12 @@ export class DiscotecaDB {
   private static async decrementEntry(client: DrizzleClient, userId: number, entryId: number, count: number, opts: { requireTradable?: boolean } = {}): Promise<number | null> {
     const [row] = await client
       .update(userDiscoteca)
-      .set({ count: sql`${userDiscoteca.count} - ${count}` })
+      .set({
+        count: sql`${userDiscoteca.count} - ${count}`,
+        customEmoji: keepIfEnough(userDiscoteca.customEmoji, entryId, count),
+        customMediaUrl: keepIfEnough(userDiscoteca.customMediaUrl, entryId, count),
+        customMediaType: keepIfEnough(userDiscoteca.customMediaType, entryId, count),
+      })
       .where(and(
         eq(userDiscoteca.userId, userId), eq(userDiscoteca.entryId, entryId), gte(userDiscoteca.count, count),
         ...(opts.requireTradable ? [eq(userDiscoteca.tradable, true)] : []),
@@ -705,7 +775,7 @@ export class DiscotecaDB {
     return row.count;
   }
 
-  // discoteca leg of CardsDB.executeMixedTrade - no cativeiro clearing (no customization columns here). tradable is in the WHERE itself, closing the gap vs a trade finalizing after the entry was marked non-tradable.
+  // discoteca leg of CardsDB.executeMixedTrade. tradable is in the WHERE itself, closing the gap vs a trade finalizing after the entry was marked non-tradable.
   static async decrementForTradeWithClient(client: DrizzleClient, userId: number, entryId: number, count: number): Promise<void> {
     if ((await DiscotecaDB.decrementEntry(client, userId, entryId, count, { requireTradable: true })) === null) throw new InsufficientDiscotecaEntryError(userId, entryId);
   }
@@ -766,7 +836,7 @@ export class DiscotecaDB {
     return await DiscotecaDB.grantWithClient(client, recipientId, offer);
   })
 
-  // mirrors CardsDB.tryDecrementOneWithClient, minus cativeiro clearing - used by AuditDB.revertDiscotecaDonation.
+  // mirrors CardsDB.tryDecrementOneWithClient - used by AuditDB.revertDiscotecaDonation.
   static async tryDecrementOneWithClient(client: DrizzleClient, userId: number, entryId: number): Promise<boolean> {
     return (await DiscotecaDB.decrementEntry(client, userId, entryId, 1)) !== null;
   }

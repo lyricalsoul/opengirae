@@ -1,5 +1,6 @@
 import { users } from "./users";
 import { rarities, cards } from "./cards";
+import { cativeiroMediaType } from "./enums";
 import { sql } from "drizzle-orm";
 import {
   integer,
@@ -153,6 +154,11 @@ export const userDiscoteca = pgTable(
     count: integer().notNull().default(1),
     tradable: boolean().notNull().default(false),
     updatedAt: timestamp().notNull().defaultNow(),
+
+    // same as user_cards: set once the owner has enough copies, cleared when they no longer do
+    customEmoji: text(),
+    customMediaUrl: text(),
+    customMediaType: cativeiroMediaType(),
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.entryId] }),

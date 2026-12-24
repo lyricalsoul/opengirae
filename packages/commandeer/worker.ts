@@ -1,3 +1,4 @@
+import { submissionItem } from './services/cards/cativeiro'
 import { Worker, MetricsTime } from 'bullmq'
 import { connection, responseQueue } from '@girae/common/queue'
 import { COMMAND_QUEUE_NAME, RESUME_QUEUE_NAME, QUICKVIEW_QUEUE_NAME, PAGE_QUEUE_NAME, UPLOAD_QUEUE_NAME } from '@girae/common/queue/constants'
@@ -11,7 +12,6 @@ import { repliesFor } from '@girae/common/replies'
 import { CardsDB } from '@girae/database/cards'
 import { uploadFromUrl } from '@girae/common/utilities/storage'
 import { buildCtx } from './services/syntheticCtx'
-import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { REVIEW_CHAT_ID, REVIEW_THREAD_ID } from './commands/cards/upload'
 
@@ -138,15 +138,16 @@ pageWorker.on('failed', (job, err) => {
 })
 
 export const uploadWorker = new Worker(UPLOAD_QUEUE_NAME, async (job) => {
-  const { userId, cardId, photoUrl, isVideo, ctx } = job.data as {
-    userId: number; cardId: number; photoUrl: string; isVideo: boolean
+  const { userId, cardId, entryId, photoUrl, isVideo, ctx } = job.data as {
+    userId: number; cardId?: number; entryId?: number; photoUrl: string; isVideo: boolean
     ctx: { platform: Platform; authorId: string; authorName: string; chatId: string; threadId?: string }
   }
 
+  const item = await submissionItem({ cardId, entryId })
   const cdnUrl = await uploadFromUrl(photoUrl, 'cativeiro', isVideo)
   const mediaType = isVideo ? 'video' as const : 'photo' as const
 
-  const result = await CardsDB.createCativeiroSubmission(userId, cardId, cdnUrl, mediaType, {
+  const result = await CardsDB.createCativeiroSubmission(userId, item.kind.target(item.id), cdnUrl, mediaType, {
     platform: ctx.platform,
     platformId: ctx.authorId,
     name: ctx.authorName,
@@ -155,10 +156,9 @@ export const uploadWorker = new Worker(UPLOAD_QUEUE_NAME, async (job) => {
   })
   if (!result.ok || !result.submission) return // a second concurrent /upload for the same card already has a pending submission - nothing to do
 
-  const card = await CardsDB.getCardWithDetails(cardId)
   const reviewCtx = buildCtx('telegram', ctx.authorId, ctx.authorName, REVIEW_CHAT_ID, REVIEW_THREAD_ID)
   const reviewMessageId = await reply(reviewCtx, {
-    content: `📸 \`${userId}\`. ${mention(ctx.platform, ctx.authorId, ctx.authorName)} enviou ${isVideo ? 'um vídeo personalizado' : 'uma imagem personalizada'} para o card ${card?.rarityEmoji ?? ''} \`${cardId}\`. **${escapeMarkdown(card?.name ?? '?')}**!\n\nAprove clicando em ✅ Aprovar, ou rejeite usando ❌ Rejeitar.`,
+    content: `📸 \`${userId}\`. ${mention(ctx.platform, ctx.authorId, ctx.authorName)} enviou ${isVideo ? 'um vídeo personalizado' : 'uma imagem personalizada'} para ${item.kind.staffName} ${item.label}!\n\nAprove clicando em ✅ Aprovar, ou rejeite usando ❌ Rejeitar.`,
     photoUrl: cdnUrl,
     isVideo,
     buttons: [
@@ -170,7 +170,7 @@ export const uploadWorker = new Worker(UPLOAD_QUEUE_NAME, async (job) => {
 }, { connection, metrics: { maxDataPoints: MetricsTime.ONE_WEEK * 2 } })
 
 uploadWorker.on('failed', (job, err) => {
-  error('commandeer', `Upload job ${job?.id} (card: ${job?.data?.cardId}) failed: ${err.message}`)
+  error('commandeer', `Upload job ${job?.id} (card: ${job?.data?.cardId}, entry: ${job?.data?.entryId}) failed: ${err.message}`)
 })
 
 const shutdown = async () => {

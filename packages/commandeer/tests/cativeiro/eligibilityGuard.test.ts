@@ -2,7 +2,7 @@ import { test, expect, describe, beforeAll, afterAll } from "bun:test";
 import { TestFixtures, fakeCtx } from "@girae/tests";
 import { CommandArgumentType, type CommandArgumentSpec } from "@girae/common/commands";
 import { parseCommandArguments } from "../../services/commandArguments";
-import { cativeiroEligibilityGuard } from "../../services/cards/cativeiro";
+import { cardCativeiro, cativeiroEligibilityGuard } from "../../services/cards/cativeiro";
 
 describe("cativeiroEligibilityGuard (via the CARD @CommandArgument spec)", () => {
   const fx = new TestFixtures();
@@ -12,7 +12,7 @@ describe("cativeiroEligibilityGuard (via the CARD @CommandArgument spec)", () =>
   let belowCardId: number;
   let atCardId: number;
 
-  const specs: CommandArgumentSpec[] = [{ name: 'card', type: CommandArgumentType.CARD, guard: cativeiroEligibilityGuard }];
+  const specs: CommandArgumentSpec[] = [{ name: 'card', type: CommandArgumentType.CARD, guard: cativeiroEligibilityGuard(cardCativeiro) }];
 
   beforeAll(async () => {
     authorId = `test-eligibility-${Bun.randomUUIDv7()}`;

@@ -34,7 +34,7 @@ async function resolveFavorites(telegramId: string, input: { favoriteAlbumId?: n
 		resolve(input.favoriteAlbumId, profile.favoriteDiscotecaAlbumId, 'album'),
 		resolve(input.favoriteSongId, profile.favoriteDiscotecaSingleId, 'single'),
 	]);
-	return { saved: profile, favorites: { favoriteDiscotecaAlbumId, favoriteDiscotecaSingleId, replaceStickerWithCover: profile.replaceStickerWithCover } };
+	return { saved: profile, favorites: { userId: profile.userId, favoriteDiscotecaAlbumId, favoriteDiscotecaSingleId, replaceStickerWithCover: profile.replaceStickerWithCover } };
 }
 
 async function favoriteEntry(id: number | null | undefined) {

@@ -4,6 +4,7 @@ import { DiscotecaDB } from '@girae/database/discoteca'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { resolveDisplayEmoji } from '@girae/common/utilities/customEmoji'
 import { mention } from '@girae/common/utilities/mention'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { EMOJI } from '../../constants'
@@ -19,19 +20,18 @@ import { commandText } from '../../services/commandText'
 const PAGE_SIZE = 20
 export type EntryDetails = NonNullable<Awaited<ReturnType<typeof DiscotecaDB.getEntryWithDetails>>>
 
-
 export function renderCollectionMarker(total: number, owned: number, what: 'album' | 'single' | 'both', { t }: Replies): string {
   const percent = total > 0 ? Math.round((owned / total) * 100) : 0
   return `${EMOJI.dice} ${fill(t.disco[what].total, { total, owned })}\n${EMOJI.progress} ${fill(t.collection.progress, { percent })}`
 }
 
-export function renderEntryLine(e: { id: number; name: string; artistName: string; categoryEmoji: string | null; rarityEmoji: string; ownedCount: number }): string {
+export const renderEntryLine = (platform: string) => (e: { id: number; name: string; artistName: string; categoryEmoji: string | null; rarityEmoji: string; customEmoji: string | null; ownedCount: number }): string => {
   const countSuffix = e.ownedCount > 0 ? ` \`${e.ownedCount}x\`` : ''
-  return `${e.rarityEmoji} \`${e.id}\`. **${escapeMarkdown(e.name)}** ${e.categoryEmoji ?? '🎧'} _${escapeMarkdown(e.artistName)}_${countSuffix}`
+  return `${resolveDisplayEmoji(e.customEmoji, e.rarityEmoji, platform === 'telegram')} \`${e.id}\`. **${escapeMarkdown(e.name)}** ${e.categoryEmoji ?? '🎧'} _${escapeMarkdown(e.artistName)}_${countSuffix}`
 }
 
 // the list of /albuns and /singles
-async function renderEntriesByTypePage(type: 'album' | 'single', userId: number, page: number, rawArg: string, say: Replies) {
+async function renderEntriesByTypePage(type: 'album' | 'single', userId: number, page: number, rawArg: string, platform: Platform, say: Replies) {
   const { t, pageOf } = say
   const { active, rest } = parseFilterArg(rawArg)
   const offset = page * PAGE_SIZE
@@ -42,7 +42,7 @@ async function renderEntriesByTypePage(type: 'album' | 'single', userId: number,
     content: `${t.disco[type].title}
 ${renderCollectionMarker(total, owned, type, say)}
 ${filterAdviceText(ENTRY_FILTERS, active, filteredTotal, t.disco[type].many, say)}
-${rows.map(renderEntryLine).join('\n') || t.disco.none}${pageOf(page, totalPages, '\n\n')}`,
+${rows.map(renderEntryLine(platform)).join('\n') || t.disco.none}${pageOf(page, totalPages, '\n\n')}`,
     hasNext: offset + rows.length < filteredTotal,
     totalPages,
     extraRows: [filterButtonsRow(ENTRY_FILTERS, active, rest)],
@@ -54,12 +54,12 @@ export async function showEntries(ctx: IncomingCommand, type: 'album' | 'single'
   if (entry) return showEntry(ctx, entry)
   const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
   const arg = buildFilterArg([], '')
-  await replyPage(ctx, handler, arg, await renderEntriesByTypePage(type, user?.id ?? 0, 0, arg, repliesIn(ctx.locale)))
+  await replyPage(ctx, handler, arg, await renderEntriesByTypePage(type, user?.id ?? 0, 0, arg, ctx.message.platform, repliesIn(ctx.locale)))
 }
 
 export async function entriesPage(type: 'album' | 'single', arg: string, page: number, authorId: string, platform: Platform) {
   const user = await UsersDB.getUserByPlatformAccount(platform, authorId)
-  return renderEntriesByTypePage(type, user?.id ?? 0, page, arg, await repliesFor(platform, authorId))
+  return renderEntriesByTypePage(type, user?.id ?? 0, page, arg, platform, await repliesFor(platform, authorId))
 }
 
 async function renderArtistsPage(userId: number, page: number, say: Replies) {
@@ -92,9 +92,11 @@ async function artistCardLine(artistId: number, artistName: string, userId: numb
   return `${card.categoryEmoji ?? '🎧'} \`${card.id}\`. **${escapeMarkdown(card.name)}**${countSuffix}`
 }
 
-export async function resolveEntryMedia(platform: string, entry: EntryDetails): Promise<
+type OwnedEntry = Awaited<ReturnType<typeof DiscotecaDB.getUserDiscoteca>>
+
+export async function resolveEntryMedia(platform: string, entry: EntryDetails, owned?: OwnedEntry): Promise<
   | { kind: 'audio'; audioFileId?: string; audioUrl?: string; thumbnailUrl?: string }
-  | { kind: 'photo'; photoUrl?: string }
+  | { kind: 'photo'; photoUrl?: string; isVideo?: boolean }
 > {
   const hasAudio = entry.type === 'single' && platform === 'telegram' && (entry.previewUrl || entry.telegramFileId)
   if (hasAudio) {
@@ -106,6 +108,7 @@ export async function resolveEntryMedia(platform: string, entry: EntryDetails): 
     }
   }
 
+  if (owned?.customMediaUrl) return { kind: 'photo', photoUrl: owned.customMediaUrl, isVideo: owned.customMediaType === 'video' }
   if (entry.type === 'album') return { kind: 'photo', photoUrl: entry.animatedArtworkUrl ?? entry.artworkUrl ?? undefined }
 
   if (entry.albumId) {
@@ -118,7 +121,7 @@ export async function resolveEntryMedia(platform: string, entry: EntryDetails): 
 export async function showEntry(ctx: IncomingCommand, entry: EntryDetails) {
   const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
   const [owned, genres, linkedSingles, cardLine] = await Promise.all([
-    user ? DiscotecaDB.getUserDiscoteca(user.id, entry.id) : null,
+    user ? DiscotecaDB.getUserDiscoteca(user.id, entry.id) : undefined,
     DiscotecaDB.getGenresForEntry(entry.id),
     entry.type === 'album' ? DiscotecaDB.getLinkedSingles(entry.id, user?.id ?? 0) : Promise.resolve([]),
     artistCardLine(entry.artistId, entry.artistName, user?.id),
@@ -131,10 +134,10 @@ export async function showEntry(ctx: IncomingCommand, entry: EntryDetails) {
     : `${TYPE_EMOJI[entry.type]} ${t.disco.noGenre}`
 
   const linkedSinglesBlock = entry.type === 'album' && linkedSingles.length > 0
-    ? '\n\n' + linkedSingles.map(renderEntryLine).join('\n')
+    ? '\n\n' + linkedSingles.map(renderEntryLine(ctx.message.platform)).join('\n')
     : ''
 
-  const text = `${entry.rarityEmoji} \`${entry.id}\`. **${escapeMarkdown(entry.name)}**${countSuffix}
+  const text = `${resolveDisplayEmoji(owned?.customEmoji, entry.rarityEmoji, ctx.message.platform === 'telegram')} \`${entry.id}\`. **${escapeMarkdown(entry.name)}**${countSuffix}
 ${cardLine}
 
 ${genresLines}${linkedSinglesBlock}
@@ -142,7 +145,7 @@ ${genresLines}${linkedSinglesBlock}
 👾 \`${user?.id ?? '?'}\`. ${mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name)}`
 
   const buttons = entry.appleMusicUrl ? [[{ text: t.disco.appleMusic, url: entry.appleMusicUrl }]] : undefined
-  const media = await resolveEntryMedia(ctx.message.platform, entry)
+  const media = await resolveEntryMedia(ctx.message.platform, entry, owned)
 
   if (media.kind === 'audio') {
     await reply(ctx, {
@@ -155,7 +158,7 @@ ${genresLines}${linkedSinglesBlock}
     return
   }
 
-  await reply(ctx, { content: text, photoUrl: media.photoUrl, buttonRows: buttons })
+  await reply(ctx, { content: text, photoUrl: media.photoUrl, isVideo: media.isVideo, buttonRows: buttons })
 }
 
 type Artist = NonNullable<Awaited<ReturnType<typeof DiscotecaDB.getArtist>>>
@@ -179,7 +182,7 @@ async function renderArtistCollectionPage(rawArg: string, page: number, viewerPl
   const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE))
   const slice = entries.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
 
-  const lines = slice.map(e => `${e.rarityEmoji} ${entryLabel(e)}${e.ownedCount > 0 ? ` \`${e.ownedCount}x\`` : ''}`).join('\n') || t.disco.none
+  const lines = slice.map(e => `${resolveDisplayEmoji(e.customEmoji, e.rarityEmoji, platform === 'telegram')} ${entryLabel(e)}${e.ownedCount > 0 ? ` \`${e.ownedCount}x\`` : ''}`).join('\n') || t.disco.none
   const advice = filterAdviceText(ARTIST_FILTERS, active, entries.length, t.disco.both.many, say)
 
   return {

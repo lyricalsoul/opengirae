@@ -4,7 +4,7 @@ import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
 import { DBOS } from '@dbos-inc/dbos-sdk'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
-import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { submissionItem } from '../../services/cards/cativeiro'
 import { mention } from '@girae/common/utilities/mention'
 import { buildCtx } from '../../services/syntheticCtx'
 import { REVIEW_CHAT_ID, REVIEW_THREAD_ID } from '../cards/upload'
@@ -66,9 +66,9 @@ export default class ClearCommand extends Command {
       return;
     }
 
-    const card = await CardsDB.getCardWithDetails(pendingSubmission.cardId);
+    const item = await submissionItem(pendingSubmission);
     const messageId = await reply(ctx, {
-      content: fill(t.clear.ask, { card: `${card?.rarityEmoji ?? ''} \`${pendingSubmission.cardId}\`. **${escapeMarkdown(card?.name ?? '?')}**` }),
+      content: fill(t.clear.ask, { item: item.label }),
       eventName: CATIVEIRO_CANCEL_EVENT,
       restricted: 'author',
       options: [{ title: t.clear.yes, data: true }, { title: t.clear.no, data: false }],
@@ -92,7 +92,7 @@ export default class ClearCommand extends Command {
     const reviewCtx = buildCtx('telegram', ctx.message.author.id, ctx.message.author.name, submission.reviewChatId ?? REVIEW_CHAT_ID, REVIEW_THREAD_ID);
     if (submission.reviewMessageId) await deleteMsg(reviewCtx, submission.reviewMessageId);
     await reply(reviewCtx, {
-      content: `🚫 CANCELADO_PELO_USUÁRIO\n\n${mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name)} cancelou a submissão para o card ${card?.rarityEmoji ?? ''} \`${submission.cardId}\`. **${escapeMarkdown(card?.name ?? '?')}**.`, // staff
+      content: `🚫 CANCELADO_PELO_USUÁRIO\n\n${mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name)} cancelou a submissão para ${item.kind.staffName} ${item.label}.`, // staff
       photoUrl: submission.mediaUrl,
       isVideo: submission.mediaType === 'video',
     });

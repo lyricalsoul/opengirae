@@ -5,10 +5,6 @@ collectionReward = new Text.Text {
   pt = "🎉 Parabéns! Você completou a coleção **{name}** e recebeu **{coins}** moedas."
   en = "🎉 Congratulations! You completed the **{name}** collection and got **{coins}** coins."
 }
-cativeiroReady = new Text.Text {
-  pt = "🎉 Parabéns! Você agora tem **{count}x** {card} e já pode personalizar esse card com uma foto ou vídeo e um emoji.\n\nVeja como em /upload ou /cativeiros."
-  en = "🎉 Congratulations! You now have **{count}x** {card} and can customize this card with a photo or video and an emoji.\n\nSee how in /upload or /cativeiros."
-}
 donationReverted = new Text.Text {
   pt = "A staff desfez a sua doação. Você recebeu de volta {list}."
   en = "The staff undid your donation. You got back {list}."

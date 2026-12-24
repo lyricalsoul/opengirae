@@ -9,6 +9,7 @@ import { mention } from '@girae/common/utilities/mention'
 import { repliesIn } from '@girae/common/replies'
 import { TYPE_EMOJI } from '../labels'
 import { updateGirarStep } from './girarClaim'
+import { emitDiscoNew } from '../../loaders/hooks'
 import { outOfDrawsMessage } from './outOfDraws'
 import type { IncomingCommand } from '@girae/common/commands/types'
 
@@ -114,4 +115,5 @@ ${typeEmoji} _${escapeMarkdown(details.artistName)}_ — ${escapeMarkdown(chosen
     photoUrl: photoUrl ?? undefined,
     editMessageId: resultMessageId,
   })
+  await emitDiscoNew(user.id, authorId, ctx.message.author.name, ctx.message.platform, [gain])
 }

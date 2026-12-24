@@ -1,7 +1,7 @@
 import type { BulkDrawResult, GachaLogic } from '@girae/database/gacha'
 import { reply, replyPage } from '@girae/common/dbos/messaging'
 import type { IncomingCommand } from '@girae/common/commands/types'
-import { emitCardsNew } from '../../loaders/hooks'
+import { emitCardsNew, emitDiscoNew } from '../../loaders/hooks'
 import { wantedLine } from '../cards/wanted'
 import { generateWishlistImage } from '@girae/common/ditto'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
@@ -74,7 +74,7 @@ async function loadBulkDrawSummary(runId: string): Promise<BulkDrawSummaryData |
 // what /girar all and /girarauto do once the cards are drawn: the summary, its pages and the hooks
 export async function sendBulkDraws(
   ctx: IncomingCommand, handler: string, userId: number,
-  { draws, countsByCard }: Awaited<ReturnType<typeof GachaLogic.runBulkDraws>>, opts: { splitFavorites: boolean },
+  { draws, countsByCard, countsByEntry }: Awaited<ReturnType<typeof GachaLogic.runBulkDraws>>, opts: { splitFavorites: boolean },
 ): Promise<void> {
   const say = repliesIn(ctx.locale)
   const summary = await buildBulkDrawSummary(draws, say, opts)
@@ -93,6 +93,7 @@ export async function sendBulkDraws(
 
   const { author, platform } = ctx.message
   await emitCardsNew(userId, author.id, author.name, platform, countsByCard)
+  await emitDiscoNew(userId, author.id, author.name, platform, countsByEntry)
 }
 
 export async function bulkDrawPage(runId: string, page: number) {

@@ -32,13 +32,13 @@ describe("CardsDB cativeiro submissions", () => {
   afterAll(() => fx.cleanup());
 
   test("creates a pending submission", async () => {
-    const result = await CardsDB.createCativeiroSubmission(userId, cardId, "https://example.com/a.jpg", "photo", submitter);
+    const result = await CardsDB.createCativeiroSubmission(userId, { cardId }, "https://example.com/a.jpg", "photo", submitter);
     expect(result.ok).toBe(true);
     expect(result.submission?.status).toBe("pending");
   });
 
   test("rejects a second concurrent pending submission for the same user+card", async () => {
-    const result = await CardsDB.createCativeiroSubmission(userId, cardId, "https://example.com/b.jpg", "photo", submitter);
+    const result = await CardsDB.createCativeiroSubmission(userId, { cardId }, "https://example.com/b.jpg", "photo", submitter);
     expect(result).toEqual({ ok: false, reason: "already_pending" });
   });
 
@@ -65,7 +65,7 @@ describe("CardsDB cativeiro submissions", () => {
   });
 
   test("reject flips status without touching userCards", async () => {
-    const submitResult = await CardsDB.createCativeiroSubmission(userId, cardId, "https://example.com/c.jpg", "video", submitter);
+    const submitResult = await CardsDB.createCativeiroSubmission(userId, { cardId }, "https://example.com/c.jpg", "video", submitter);
     expect(submitResult.ok).toBe(true);
 
     const beforeReject = await CardsDB.getUserCard(userId, cardId);
@@ -88,7 +88,7 @@ describe("CardsDB cativeiro submissions", () => {
   });
 
   test("approving a stale submission after the user dropped below threshold is rejected, not silently resurrected", async () => {
-    const submitResult = await CardsDB.createCativeiroSubmission(userId, cardId, "https://example.com/d.jpg", "photo", submitter);
+    const submitResult = await CardsDB.createCativeiroSubmission(userId, { cardId }, "https://example.com/d.jpg", "photo", submitter);
     expect(submitResult.ok).toBe(true);
 
     // simulate the user discarding/trading away copies while the submission sat pending -

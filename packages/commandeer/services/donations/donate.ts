@@ -10,7 +10,7 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 import { capLines } from '@girae/common/utilities/capLines'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
-import { emitCardsNew } from '../../loaders/hooks'
+import { emitCardsNew, emitDiscoNew } from '../../loaders/hooks'
 import { replyUsage } from '../commandText'
 import { resolveIdQuantities, splitByOwned } from '../commandArguments'
 import { cardItems, discotecaItems, type ItemKind } from '../items'
@@ -23,7 +23,7 @@ interface Giver { id: number; name: string }
 
 interface DonationKind extends ItemKind {
   // moves everything atomically, and returns what is left to do after both sides were told
-  give: (donor: Giver, offer: Offer, recipient: Giver & { platformId: string }, ctx: IncomingCommand) => Promise<(() => Promise<void>) | undefined>
+  give: (donor: Giver, offer: Offer, recipient: Giver & { platformId: string }, ctx: IncomingCommand) => Promise<() => Promise<void>>
   // /doacaocancelar reads these back, so their shape can't change
   log: (donorId: number, action: 'doar' | 'doarclc', details: { recipientUserId: number; collectionId?: number }, offer: Offer) => Promise<unknown>
 }
@@ -42,9 +42,9 @@ export const cardDonation: DonationKind = {
 
 export const discotecaDonation: DonationKind = {
   ...discotecaItems,
-  give: async (donor, offer, recipient) => {
-    await DiscotecaDB.executeDonation(donor.id, [...offer].map(([entryId, count]) => ({ entryId, count })), recipient.id)
-    return undefined
+  give: async (donor, offer, recipient, ctx) => {
+    const gains = await DiscotecaDB.executeDonation(donor.id, [...offer].map(([entryId, count]) => ({ entryId, count })), recipient.id)
+    return () => emitDiscoNew(recipient.id, recipient.platformId, recipient.name, ctx.message.platform, gains)
   },
   log: (donorId, action, { recipientUserId, collectionId }, offer) => AuditDB.log(donorId, `discoteca.${action}`, {
     recipientUserId, ...(collectionId && { artistId: collectionId }), entries: [...offer].map(([entryId, count]) => ({ entryId, count })),
@@ -109,7 +109,7 @@ async function finish(ctx: IncomingCommand, command: string, kind: DonationKind,
   await reply(ctx, collection
     ? fill(sourceTexts(say, kind, collection).doneFrom, { ...values, collection: escapeMarkdown(collection.name) })
     : fill(say.t.donate.done, values))
-  await announce?.()
+  await announce()
 }
 
 // the body of /doar and /doardisco

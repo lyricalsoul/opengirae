@@ -153,9 +153,9 @@ export default class MyHook {
 - **Events are defined in `packages/common/hooks/types.ts`** (`HookEventMap`,
   one entry per event name) — add a new event there before adding a listener
   for it. `cards:new` (userId, cardId, previousCount, newCount, telegramId,
-  displayName, platform, optional completedSubcategories) is the only one
-  today, fired once per distinct card whose owned count went up in one
-  action. Two listeners react to it, each a different shape:
+  displayName, platform, optional completedSubcategories) is fired once per
+  distinct card whose owned count went up in one action; `disco:new` is the
+  same with an entryId, for albums and singles. Two listeners react to them, each a different shape:
   - `cativeiroNotify.ts` — does its own check (`rarities.cativeiroThreshold`)
     and DMs the player on first crossing. Use this shape when the check only
     matters to the hook itself.

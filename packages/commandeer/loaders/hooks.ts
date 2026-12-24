@@ -2,6 +2,7 @@ import { join } from "path"
 import { error } from "@girae/common/logger"
 import type { HookEventMap, HookEventName, CompletedSubcategory } from "@girae/common/hooks/types"
 import type { Platform } from "@girae/common/commands/types"
+import type { EntryGain } from "@girae/database/discoteca"
 import { Loadable } from "./base"
 
 class HooksLoader extends Loadable {
@@ -47,4 +48,8 @@ export async function emitCardsNew(
   for (const c of crossings) {
     await emitHook('cards:new', { userId, cardId: c.cardId, previousCount: c.previousCount, newCount: c.newCount, telegramId, displayName, platform, completedSubcategories: c.completedSubcategories })
   }
+}
+
+export async function emitDiscoNew(userId: number, telegramId: string, displayName: string, platform: Platform, gains: EntryGain[]): Promise<void> {
+  for (const gain of gains) await emitHook('disco:new', { ...gain, userId, telegramId, displayName, platform })
 }

@@ -558,6 +558,23 @@
           "deldisco"
         ],
         "subs": []
+      },
+      {
+        "name": "cativeirosdisco",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "uploaddisco",
+        "aliases": [],
+        "subs": []
+      },
+      {
+        "name": "emojidisco",
+        "aliases": [],
+        "subs": [
+          "remover"
+        ]
       }
     ]
   },

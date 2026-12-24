@@ -1,23 +1,9 @@
-// /cativeiros, /upload and /emojicard
+// /cativeiros, /upload and /emojicard, and the same for the Discoteca. `cards` and `disco` have the same keys.
 import "../../types/Text.pkl"
 
-none = new Text.Text {
-  pt = "😊 Você ainda não tem cópias suficientes de nenhum card para um cativeiro. Use /girar ou troque cards no @grupogirae!"
-  en = "😊 You don't have enough copies of any card for a cativeiro yet. Use /girar or trade cards in @grupogirae!"
-}
-of = new Text.Text { pt = "Cativeiros de **{name}**"; en = "**{name}**'s cativeiros" }
 active = new Text.Plural {
   one { pt = "`{count}` cativeiro ativo."; en = "`{count}` active cativeiro." }
   other { pt = "`{count}` cativeiros ativos."; en = "`{count}` active cativeiros." }
-}
-useUpload = new Text.Text { pt = "Use `/upload id`."; en = "Use `/upload ID`." }
-notEligible = new Text.Text {
-  pt = "😅 Você ainda não tem cópias suficientes desse card para um cativeiro. Use /cativeiros para ver quais já estão prontos."
-  en = "😅 You don't have enough copies of that card for a cativeiro yet. Use /cativeiros to see which ones are ready."
-}
-howToUpload = new Text.Text {
-  pt = "📌 Use `/upload id` respondendo a uma foto ou vídeo de até 20 MB para personalizar seu card!\n\n🎥 Vídeos devem estar nos formatos 9:16 ou 3:4.\n🖼️ Fotos devem estar no formato 3:4.\n\n✨ Para personalizar seu card com um emoji, use `/emojicard id emoji`."
-  en = "📌 Reply to a photo or video of up to 20 MB with `/upload ID` to customize your card!\n\n🎥 Videos have to be 9:16 or 3:4.\n🖼️ Photos have to be 3:4.\n\n✨ To customize your card with an emoji, use `/emojicard ID emoji`."
 }
 tooBig = new Text.Text {
   pt = "😔 Esse arquivo passa de 20 MB e eu não consigo aceitar... Consegue comprimir ou mandar uma versão mais leve?"
@@ -27,34 +13,100 @@ noMedia = new Text.Text {
   pt = "😔 Não encontrei nenhum vídeo ou foto. Responda à mensagem que tem a mídia e tente de novo!"
   en = "😔 I couldn't find a video or photo. Reply to the message that has it and try again!"
 }
-received = new Text.Text {
-  pt = "📮 Recebi sua personalização do card {card}! A staff vai revisar e eu aviso o resultado."
-  en = "📮 I got your customization for the card {card}! The staff will review it, and I'll tell you the result."
+rarityEmoji = new Text.Text {
+  pt = "😅 Esse emoji já é usado pela bot para mostrar a raridade dos cards. Escolha outro!"
+  en = "😅 The bot already uses that emoji to show how rare a card is. Pick another one!"
 }
-approved = new Text.Text {
-  pt = "🎉 Parabéns! A staff aprovou a personalização do seu card {card}!"
-  en = "🎉 Congratulations! The staff approved your customization for the card {card}!"
+onlyAlbums = new Text.Text {
+  pt = "🎵 Dá para trocar só a capa dos álbuns, porque o single vem com a música. Personalize o seu com `/emojidisco id emoji`!"
+  en = "🎵 Only albums can get a new cover, because singles come with the song. Customize yours with `/emojidisco ID emoji`!"
 }
-rejected = new Text.Text {
-  pt = "😔 Hmm, a staff não aprovou a personalização do card {card}, porque ela não segue o formato pedido.\n\nConfira as dimensões em /upload e tente de novo!"
-  en = "😔 Hmm, the staff didn't approve your customization for the card {card}, because it's not in the right format.\n\nCheck the sizes in /upload and try again!"
-}
-emoji = new Dynamic {
-  rarity = new Text.Text {
-    pt = "😅 Esse emoji já é usado pela bot para mostrar a raridade dos cards. Escolha outro!"
-    en = "😅 The bot already uses that emoji to show how rare a card is. Pick another one!"
+
+cards = new Dynamic {
+  none = new Text.Text {
+    pt = "😊 Você ainda não tem cópias suficientes de nenhum card para um cativeiro. Use /girar ou troque cards no @grupogirae!"
+    en = "😊 You don't have enough copies of any card for a cativeiro yet. Use /girar or trade cards in @grupogirae!"
+  }
+  of = new Text.Text { pt = "Cativeiros de **{name}**"; en = "**{name}**'s cativeiros" }
+  useUpload = new Text.Text { pt = "Use `/upload id`."; en = "Use `/upload ID`." }
+  notEligible = new Text.Text {
+    pt = "😅 Você ainda não tem cópias suficientes desse card para um cativeiro. Use /cativeiros para ver quais já estão prontos."
+    en = "😅 You don't have enough copies of that card for a cativeiro yet. Use /cativeiros to see which ones are ready."
+  }
+  howToUpload = new Text.Text {
+    pt = "📌 Use `/upload id` respondendo a uma foto ou vídeo de até 20 MB para personalizar seu card!\n\n🎥 Vídeos devem estar nos formatos 9:16 ou 3:4.\n🖼️ Fotos devem estar no formato 3:4.\n\n✨ Para personalizar seu card com um emoji, use `/emojicard id emoji`."
+    en = "📌 Reply to a photo or video of up to 20 MB with `/upload ID` to customize your card!\n\n🎥 Videos have to be 9:16 or 3:4.\n🖼️ Photos have to be 3:4.\n\n✨ To customize your card with an emoji, use `/emojicard ID emoji`."
+  }
+  received = new Text.Text {
+    pt = "📮 Recebi sua personalização do card {item}! A staff vai revisar e eu aviso o resultado."
+    en = "📮 I got your customization for the card {item}! The staff will review it, and I'll tell you the result."
+  }
+  approved = new Text.Text {
+    pt = "🎉 Parabéns! A staff aprovou a personalização do seu card {item}!"
+    en = "🎉 Congratulations! The staff approved your customization for the card {item}!"
+  }
+  rejected = new Text.Text {
+    pt = "😔 Hmm, a staff não aprovou a personalização do card {item}, porque ela não segue o formato pedido.\n\nConfira as dimensões em /upload e tente de novo!"
+    en = "😔 Hmm, the staff didn't approve your customization for the card {item}, because it's not in the right format.\n\nCheck the sizes in /upload and try again!"
   }
   lostCopies = new Text.Text {
     pt = "😔 Você não tem mais cópias suficientes desse card para personalizá-lo. Confira com /cativeiros!"
     en = "😔 You no longer have enough copies of that card to customize it. Check with /cativeiros!"
   }
-  done = new Text.Text {
-    pt = "✨ Prontinho! Seu card agora aparece como {card}."
-    en = "✨ All done! Your card now shows up as {card}."
+  emojiDone = new Text.Text {
+    pt = "✨ Prontinho! Seu card agora aparece como {item}."
+    en = "✨ All done! Your card now shows up as {item}."
   }
   notOwned = new Text.Text { pt = "😅 Você não tem esse card."; en = "😅 You don't have that card." }
-  removed = new Text.Text {
-    pt = "🧹 Prontinho! Removi o emoji personalizado de {card}."
-    en = "🧹 All done! I removed the custom emoji from {card}."
+  ready = new Text.Text {
+    pt = "🎉 Parabéns! Você agora tem **{count}x** {item} e já pode personalizar esse card com uma foto ou vídeo e um emoji.\n\nVeja como em /upload ou /cativeiros."
+    en = "🎉 Congratulations! You now have **{count}x** {item} and can customize this card with a photo or video and an emoji.\n\nSee how in /upload or /cativeiros."
   }
+}
+
+disco = new Dynamic {
+  none = new Text.Text {
+    pt = "😊 Você ainda não tem cópias suficientes de nenhum álbum ou single para um cativeiro. Use `/girarauto * discoteca` ou troque no @grupogirae!"
+    en = "😊 You don't have enough copies of any album or single for a cativeiro yet. Use `/girarauto * discoteca` or trade in @grupogirae!"
+  }
+  of = new Text.Text { pt = "Cativeiros da Discoteca de **{name}**"; en = "**{name}**'s Discoteca cativeiros" }
+  useUpload = new Text.Text { pt = "Use `/uploaddisco id` ou `/emojidisco id emoji`."; en = "Use `/uploaddisco ID` or `/emojidisco ID emoji`." }
+  notEligible = new Text.Text {
+    pt = "😅 Você ainda não tem cópias suficientes para um cativeiro. Use /cativeirosdisco para ver o que já está pronto."
+    en = "😅 You don't have enough copies for a cativeiro yet. Use /cativeirosdisco to see what's ready."
+  }
+  howToUpload = new Text.Text {
+    pt = "📌 Use `/uploaddisco id` respondendo a uma foto ou vídeo de até 20 MB para trocar a capa do seu álbum!\n\n🖼️ Fotos e vídeos devem ser quadrados, como uma capa.\n\n✨ Para personalizar um álbum ou single com um emoji, use `/emojidisco id emoji`."
+    en = "📌 Reply to a photo or video of up to 20 MB with `/uploaddisco ID` to change your album's cover!\n\n🖼️ Photos and videos have to be square, like a cover.\n\n✨ To customize an album or single with an emoji, use `/emojidisco ID emoji`."
+  }
+  received = new Text.Text {
+    pt = "📮 Recebi sua personalização do álbum {item}! A staff vai revisar e eu aviso o resultado."
+    en = "📮 I got your customization for the album {item}! The staff will review it, and I'll tell you the result."
+  }
+  approved = new Text.Text {
+    pt = "🎉 Parabéns! A staff aprovou a personalização do seu álbum {item}!"
+    en = "🎉 Congratulations! The staff approved your customization for the album {item}!"
+  }
+  rejected = new Text.Text {
+    pt = "😔 Hmm, a staff não aprovou a personalização do álbum {item}, porque ela não segue o formato pedido.\n\nConfira o formato em /uploaddisco e tente de novo!"
+    en = "😔 Hmm, the staff didn't approve your customization for the album {item}, because it's not in the right format.\n\nCheck the format in /uploaddisco and try again!"
+  }
+  lostCopies = new Text.Text {
+    pt = "😔 Você não tem mais cópias suficientes para personalizar. Confira com /cativeirosdisco!"
+    en = "😔 You no longer have enough copies to customize it. Check with /cativeirosdisco!"
+  }
+  emojiDone = new Text.Text {
+    pt = "✨ Prontinho! Agora aparece assim na sua Discoteca: {item}"
+    en = "✨ All done! This is how it shows up in your Discoteca now: {item}"
+  }
+  notOwned = new Text.Text { pt = "😅 Você não tem esse álbum ou single."; en = "😅 You don't have that album or single." }
+  ready = new Text.Text {
+    pt = "🎉 Parabéns! Você agora tem **{count}x** {item} e já pode personalizar com `/emojidisco id emoji`. Se for um álbum, dá para trocar a capa também.\n\nVeja como em /uploaddisco ou /cativeirosdisco."
+    en = "🎉 Congratulations! You now have **{count}x** {item} and can customize it with `/emojidisco ID emoji`. If it's an album, you can change the cover too.\n\nSee how in /uploaddisco or /cativeirosdisco."
+  }
+}
+
+emojiRemoved = new Text.Text {
+  pt = "🧹 Prontinho! Removi o emoji personalizado de {item}."
+  en = "🧹 All done! I removed the custom emoji from {item}."
 }

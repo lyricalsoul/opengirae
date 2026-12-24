@@ -684,7 +684,8 @@ loud: if you wouldn't send it to a friend in the group, rewrite it.
    (`packages/commandeer/loaders/hooks.ts`) right after the `*DB` call that
    incremented `userCards.count`, the same way `/girar`/`/girarauto`/`/trade`
    do — see `02-architecture.md`'s "Hooks" section. Don't hand-roll the
-   cativeiro-threshold check inline; the existing hook already does it.
+   cativeiro-threshold check inline; the existing hook already does it. For an album or single it is
+   `emitDiscoNew`, with what `DiscotecaDB.grantWithClient` returned.
 10. Does your command take cards away (a new discard mode, an admin removal
    command, ...)? Decrement `userCards.count` inside the same DB transaction
    that reads/writes the row, and if the row survives (`count > 0`) but drops
@@ -695,7 +696,9 @@ loud: if you wouldn't send it to a friend in the group, rewrite it.
    system: it's an ownership invariant ("you can't keep a customization for
    a card you're no longer eligible for"), not a notification, so it belongs
    in the same atomic write as the decrement rather than a best-effort
-   post-commit listener.
+   post-commit listener. For the Discoteca, `DiscotecaDB.decrementEntry` does it in the one statement every loss uses.
+   Cards and entries share the rest: `services/cards/cativeiro.ts` takes a `CativeiroKind`, and a submission points to a
+   `cardId` or an `entryId`, never both.
 11. The same invariant cuts the other way too: any write that *grants* a
     customization (`setUserCardCustomEmoji`, `approveCativeiroSubmission`)
     must re-check `count >= cativeiroThreshold` at write time, inside the

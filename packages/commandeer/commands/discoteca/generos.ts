@@ -28,7 +28,7 @@ async function renderGenresPage(page: number, { t, pageOf }: Replies) {
   }
 }
 
-async function renderGenreEntriesPage(subcategoryId: number, userId: number, page: number, rawArg: string, say: Replies) {
+async function renderGenreEntriesPage(subcategoryId: number, userId: number, page: number, rawArg: string, platform: Platform, say: Replies) {
   const { t, pageOf } = say
   const subcategory = await DiscotecaDB.getSubcategory(subcategoryId)
   if (!subcategory) return null
@@ -40,7 +40,7 @@ async function renderGenreEntriesPage(subcategoryId: number, userId: number, pag
   const totalPages = Math.max(1, Math.ceil(filteredTotal / PAGE_SIZE))
 
   const type = subcategory.isAlbum ? 'album' : 'single'
-  const lines = rows.map(renderEntryLine).join('\n') || t.disco.none
+  const lines = rows.map(renderEntryLine(platform)).join('\n') || t.disco.none
   const advice = filterAdviceText(ENTRY_FILTERS, active, filteredTotal, t.disco[type].many, say)
 
   return {
@@ -67,7 +67,7 @@ export default class GenerosCommand extends Command {
 
     if (args.genre) {
       const arg = buildFilterArg([], String(args.genre.id))
-      const page = await renderGenreEntriesPage(args.genre.id, user?.id ?? 0, 0, arg, say)
+      const page = await renderGenreEntriesPage(args.genre.id, user?.id ?? 0, 0, arg, ctx.message.platform, say)
       if (page) await replyPage(ctx, 'generosEntries', arg, page)
       return
     }
@@ -83,6 +83,6 @@ export default class GenerosCommand extends Command {
   static async generosEntriesPage(arg: string, page: number, authorId: string, platform: Platform) {
     const { rest } = parseFilterArg(arg)
     const user = await UsersDB.getUserByPlatformAccount(platform, authorId)
-    return renderGenreEntriesPage(parseInt(rest, 10), user?.id ?? 0, page, arg, await repliesFor(platform, authorId))
+    return renderGenreEntriesPage(parseInt(rest, 10), user?.id ?? 0, page, arg, platform, await repliesFor(platform, authorId))
   }
 }
