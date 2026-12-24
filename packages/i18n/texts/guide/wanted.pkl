@@ -1,0 +1,31 @@
+amends "../../types/Guide.pkl"
+import "../../types/Text.pkl"
+
+title { pt = "Procura-se"; en = "Wanted cards" }
+before {
+  new {
+    pt = "Toda segunda, o xerife escolhe um card que tem no máximo {wantedCopies} cópias na bot inteira e paga {wantedReward} moedas por ele. Use /procurase para ver qual é."
+    en = "Every Monday the sheriff picks a card with at most {wantedCopies} copies in the whole bot and pays {wantedReward} coins for it. Send /procurase to see which one."
+  }
+  new {
+    pt = "Vale para quem já tinha o card e para quem girar durante a semana. Você entrega uma cópia, e cada conta só pode entregar uma vez por semana."
+    en = "It counts whether you already had the card or draw it during the week. You hand in one copy, once per account each week."
+  }
+}
+chat {
+  messages {
+    new { from = "player"; text = "/procurase" }
+    new {
+      from = "bot"
+      text = new Text.Text {
+        pt = "🤠 **PROCURA-SE!**\n\n🥇 `10876`. **Emily Dickinson**\n🧳 _Autores_\n\n💰 O xerife paga **100.000** moedas por este card.\n📆 Ele fica procurado por mais **4 dias**."
+        en = "🤠 **WANTED!**\n\n🥇 `10876`. **Emily Dickinson**\n🧳 _Autores_\n\n💰 The sheriff pays **100,000** coins for this card.\n📆 It stays wanted for another **4 days**."
+      }
+      buttons { new Text.Text { pt = "🤠 Entregar card"; en = "🤠 Hand it in" } }
+    }
+  }
+  meaning {
+    pt = "As recompensas saem do que os jogadores gastam na loja e nos leilões. Se esse dinheiro acabar, o xerife para de aceitar cards até juntar mais."
+    en = "Rewards come from what players spend in the store and at auction. If that money runs out, the sheriff stops taking cards until there's more."
+  }
+}

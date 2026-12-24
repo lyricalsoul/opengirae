@@ -1,4 +1,4 @@
-import { fill } from '@girae/i18n';
+import { fill, type Locale } from '@girae/i18n';
 import type * as en from '@girae/i18n/en/guide/index';
 import type * as pt from '@girae/i18n/pt/guide/index';
 import {
@@ -18,7 +18,9 @@ import {
 	MONTHLY_STREAK_DRAWS,
 	REFUND_WINDOW_MS,
 	STARTING_DRAWS,
-	TRADE_TIMEOUT_SECONDS
+	TRADE_TIMEOUT_SECONDS,
+	WANTED_MAX_COPIES,
+	WANTED_REWARD
 } from '@girae/database/constants';
 
 const MINUTE = 60_000;
@@ -39,7 +41,9 @@ const NUMBERS = {
 	relistMinutes: RELIST_COOLDOWN_MS / MINUTE,
 	auctionsPerDay: MAX_AUCTIONS_PER_DAY,
 	lastMinutes: ANTI_SNIPE_WINDOW_MS / MINUTE,
-	extraMinutes: ANTI_SNIPE_EXTENSION_MS / MINUTE
+	extraMinutes: ANTI_SNIPE_EXTENSION_MS / MINUTE,
+	wantedCopies: WANTED_MAX_COPIES,
+	wantedReward: WANTED_REWARD
 };
 
 export type SectionId = keyof typeof pt;
@@ -54,12 +58,12 @@ export type Section = {
 };
 
 // the order a new player meets things
-const ORDER: SectionId[] = ['start', 'draw', 'coins', 'collections', 'wish', 'trade', 'sell', 'bid', 'app', 'cativeiro', 'discoteca', 'profile', 'help'];
+const ORDER: SectionId[] = ['start', 'draw', 'coins', 'collections', 'wish', 'trade', 'sell', 'bid', 'wanted', 'app', 'cativeiro', 'discoteca', 'profile', 'help'];
 
-const withNumbers = (text: string) => (fill as (text: string, values: typeof NUMBERS) => string)(text, NUMBERS);
-
-export const guideSections = (texts: typeof pt | typeof en): (Section & { id: SectionId })[] =>
-	ORDER.map((id) => {
+export const guideSections = (texts: typeof pt | typeof en, locale: Locale): (Section & { id: SectionId })[] => {
+	const numbers = Object.fromEntries(Object.entries(NUMBERS).map(([name, n]) => [name, n.toLocaleString(locale)]));
+	const withNumbers = (text: string) => (fill as (text: string, values: typeof numbers) => string)(text, numbers);
+	return ORDER.map((id) => {
 		const section: Section = texts[id];
 		return {
 			...section,
@@ -70,6 +74,7 @@ export const guideSections = (texts: typeof pt | typeof en): (Section & { id: Se
 			chat: section.chat && { ...section.chat, meaning: withNumbers(section.chat.meaning) }
 		};
 	});
+};
 
 const KINDS = [
 	['bold', /^\*\*(.+)\*\*$/],

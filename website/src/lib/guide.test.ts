@@ -28,12 +28,13 @@ for (const [locale, guide, commands] of [
 	['en', enGuide, enCommands]
 ] as const) {
 	describe(`guide in ${locale}`, () => {
-		const sections = guideSections(guide);
+		const sections = guideSections(guide, locale);
 
 		test('shows every section, with the numbers filled in', () => {
 			expect(sections.map((s): string => s.id).sort()).toEqual(Object.keys(guide).sort());
 			expect(JSON.stringify(sections)).not.toMatch(/\{\w+\}/);
 			expect(sections.find((s) => s.id === 'draw')!.before[1]).toContain('24');
+			expect(sections.find((s) => s.id === 'wanted')!.before[0]).toContain(locale === 'pt' ? '100.000' : '100,000');
 		});
 
 		test('only mentions commands that exist', () => {
