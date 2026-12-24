@@ -27,10 +27,11 @@
 
 	const sideOf = (items: Offer['from']) => ({ items, label: namesOf(items) });
 
-	async function run(offer: Offer, work: () => Promise<string>) {
+	async function run(offer: Offer, work: () => Promise<{ ok: boolean; text: string }>) {
 		busy = offer.id;
 		try {
-			toast.success(await work());
+			const { ok, text } = await work();
+			(ok ? toast.success : toast.error)(text);
 		} catch {
 			toast.error(t.market.failed);
 		} finally {
@@ -40,9 +41,9 @@
 	}
 	const answer = (offer: Offer, accept: boolean) => run(offer, async () => {
 		const result = await telegramTrpc.telegram.trades.answer.mutate({ offerId: offer.id, accept });
-		if (!result.ok) return refusal(result.reason);
-		if (result.sent) return fill(t.market.sent, { name: offer.otherName });
-		return accept ? fill(t.market.traded, { items: namesOf(offer.from) }) : t.market.declinedToast;
+		if (!result.ok) return { ok: false, text: refusal(result.reason) };
+		if (result.sent) return { ok: true, text: fill(t.market.sent, { name: offer.otherName }) };
+		return { ok: true, text: accept ? fill(t.market.traded, { items: namesOf(offer.from) }) : t.market.declinedToast };
 	});
 	// only a real offer trades right away, saying yes to the bot's suggestion still waits for the other player
 	const accept = (offer: Offer) => (offer.kind === 'match' ? answer(offer, true) : (confirming = offer));
@@ -51,8 +52,10 @@
 		confirming = undefined;
 		answer(offer, true);
 	}
-	const cancel = (offer: Offer) => run(offer, async () =>
-		(await telegramTrpc.telegram.trades.cancel.mutate({ offerId: offer.id })) ? t.market.status.cancelled : refusal('gone'));
+	const cancel = (offer: Offer) => run(offer, async () => {
+		const ok = await telegramTrpc.telegram.trades.cancel.mutate({ offerId: offer.id });
+		return { ok, text: ok ? t.market.status.cancelled : refusal('gone') };
+	});
 </script>
 
 <Page class="pb-safe-24">
