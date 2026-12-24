@@ -113,7 +113,10 @@ export async function drainTradeOutboxes(limit = 50): Promise<void> {
 
 export async function matchListings(): Promise<void> {
   if (!await SettingsDB.isTradeMarketEnabled()) return
-  for (const id of await TradeMarketDB.openListingIds()) await TradeMarketDB.createMatches(id)
+  for (const id of await TradeMarketDB.openListingIds()) {
+    // one that fails is tried again tomorrow, and the rest still get theirs
+    await TradeMarketDB.createMatches(id).catch(e => console.error(`[trades] could not look for matches for listing ${id}`, e))
+  }
 }
 
 // what the message turns into after a click. userId is whoever clicked
