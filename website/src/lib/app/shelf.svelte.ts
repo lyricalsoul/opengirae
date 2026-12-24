@@ -21,7 +21,7 @@ export type StorefrontItem = WishItem & { subcategoryName?: string | null; subca
 export type Group = { id: number; name: string; subtitle?: string; imageUrl: string | null; owned: number; total: number; isGoal?: boolean };
 
 // one choice for the cards and collections tabs, kept while the app is open
-export const shelf = $state<{ kind: Kind; hasDiscoteca: boolean }>({ kind: 'cards', hasDiscoteca: false });
+export const shelf = $state<{ kind: Kind; hasDiscoteca: boolean; onFolders: boolean }>({ kind: 'cards', hasDiscoteca: false, onFolders: false });
 
 export async function loadShelf() {
 	shelf.hasDiscoteca = await telegramTrpc.telegram.discoteca.enabled.query().catch(() => false);

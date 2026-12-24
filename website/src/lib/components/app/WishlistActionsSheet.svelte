@@ -11,11 +11,14 @@
 		onClose,
 		onChanged,
 		onFailed,
+		onTakeOut,
 	}: {
 		card: WishItem | undefined;
 		onClose: () => void;
-		onChanged: (card: WishItem, onWishlist: boolean) => void;
-		onFailed: () => void;
+		onChanged?: (card: WishItem, onWishlist: boolean) => void;
+		onFailed?: () => void;
+		// from a pasta of theirs
+		onTakeOut?: (card: WishItem) => void;
 	} = $props();
 
 	let onWishlist = $state(false);
@@ -34,11 +37,11 @@
 		const targetCard = card;
 		const next = !onWishlist;
 		onClose();
-		onChanged(targetCard, next);
+		onChanged?.(targetCard, next);
 		const { wishlistAdd, wishlistRemove } = telegramTrpc.telegram[kindOf(targetCard)];
 		(next ? wishlistAdd : wishlistRemove).mutate({ id: targetCard.id }).catch(() => {
 			toast.error(t.cards.wishFailed);
-			onFailed();
+			onFailed?.();
 		});
 	}
 </script>
@@ -58,6 +61,7 @@
 		<ActionsButton onClick={toggle}>
 			{onWishlist ? t.cards.removeWish : t.cards.addWish}
 		</ActionsButton>
+		{#if onTakeOut}<ActionsButton colors={{ textIos: 'text-red-500', textMaterial: 'text-red-500' }} onClick={() => { const item = card!; onClose(); onTakeOut(item); }}>{t.folders.takeOut}</ActionsButton>{/if}
 		{#if market.enabled && card}<ActionsButton onClick={() => { const item = card!; onClose(); findTrade(item); }}>{t.market.find}</ActionsButton>{/if}
 	</ActionsGroup>
 	<ActionsGroup>

@@ -1,0 +1,80 @@
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Pastas"; en = "Folders" }
+create = new Text.Text { pt = "Nova"; en = "New" }
+createTitle = new Text.Text { pt = "Nova pasta"; en = "New folder" }
+createDone = new Text.Text { pt = "Criar"; en = "Create" }
+edit = new Text.Text { pt = "Editar"; en = "Edit" }
+editTitle = new Text.Text { pt = "Editar pasta"; en = "Edit folder" }
+save = new Text.Text { pt = "Salvar"; en = "Save" }
+name = new Text.Text { pt = "Nome"; en = "Name" }
+kind = new Text.Text { pt = "Tipo"; en = "Type" }
+kindHint = new Text.Text {
+  pt = "O tipo só pode mudar enquanto a pasta está vazia."
+  en = "The type can only change while the folder is empty."
+}
+kindLocked = new Text.Text { pt = "Para mudar o tipo, tire todos os itens antes."; en = "To change the type, take everything out first." }
+text = new Text.Text { pt = "Texto"; en = "Text" }
+textHint = new Text.Text {
+  pt = "Aparece embaixo do nome. Aceita **negrito** e _itálico_."
+  en = "Shows under the name. You can use **bold** and _italics_."
+}
+countOf = new Text.Text { pt = "{count} de {max} pastas"; en = "{count} of {max} folders" }
+cards = new Text.Plural { one { pt = "{count} card"; en = "{count} card" }; other { pt = "{count} cards"; en = "{count} cards" } }
+items = new Text.Plural { one { pt = "{count} item"; en = "{count} item" }; other { pt = "{count} itens"; en = "{count} items" } }
+none = new Text.Text {
+  pt = "Nenhuma pasta ainda. Junte em uma os cards que quiser, mesmo os que você não tem, e mostre no chat com /pasta."
+  en = "No folders yet. Put any cards you like in one, even ones you don't have, and show it in the chat with /pasta."
+}
+noneDisco = new Text.Text {
+  pt = "Nenhuma pasta da Discoteca ainda. Junte em uma os álbuns e singles que quiser e mostre no chat com /pasta."
+  en = "No Discoteca folders yet. Put any albums and singles you like in one and show it in the chat with /pasta."
+}
+noneTheirs = new Text.Text { pt = "Nenhuma pasta por aqui."; en = "No folders here." }
+empty = new Text.Text { pt = "A pasta está vazia."; en = "The folder is empty." }
+idIs = new Text.Text { pt = "ID {id} · {count}"; en = "ID {id} · {count}" }
+addCards = new Text.Text { pt = "Adicionar cards"; en = "Add cards" }
+addItems = new Text.Text { pt = "Adicionar itens"; en = "Add items" }
+addTitle = new Text.Text { pt = "Adicionar"; en = "Add" }
+addCount = new Text.Text { pt = "Pronto ({count})"; en = "Done ({count})" }
+inside = new Text.Text { pt = "Já está na pasta"; en = "Already in it" }
+takeOut = new Text.Text { pt = "Tirar da pasta"; en = "Take out of the folder" }
+drag = new Text.Text { pt = "Segure e arraste para mudar a ordem."; en = "Hold and drag to change the order." }
+picture = new Text.Text { pt = "Imagem"; en = "Picture" }
+pictureHint = new Text.Text {
+  pt = "É assim que a pasta aparece no chat, com os 10 primeiros itens."
+  en = "This is how the folder looks in the chat, with its first 10 items."
+}
+pictureEmpty = new Text.Text { pt = "Adicione algo à pasta para ver a imagem."; en = "Add something to the folder to see the picture." }
+colors = new Text.Text { pt = "Cores"; en = "Colors" }
+yourColors = new Text.Text { pt = "Suas cores"; en = "Your colors" }
+dark = new Text.Text { pt = "Partes escuras"; en = "Dark parts" }
+light = new Text.Text { pt = "Partes claras"; en = "Light parts" }
+palettes = new Dynamic {
+  original = new Text.Text { pt = "Original"; en = "Original" }
+  blue = new Text.Text { pt = "Azul"; en = "Blue" }
+  pink = new Text.Text { pt = "Rosa"; en = "Pink" }
+  lime = new Text.Text { pt = "Lima"; en = "Lime" }
+  orange = new Text.Text { pt = "Laranja"; en = "Orange" }
+  gray = new Text.Text { pt = "Cinza"; en = "Gray" }
+}
+remove = new Text.Text { pt = "Apagar pasta"; en = "Delete folder" }
+removeDone = new Text.Text { pt = "Apagar"; en = "Delete" }
+removeAsk = new Text.Text { pt = "Apagar {name}?"; en = "Delete {name}?" }
+removeNote = new Text.Text {
+  pt = "Você continua com tudo o que tem na sua coleção. Não será possível desfazer esta ação."
+  en = "You keep everything in your collection. This can't be undone."
+}
+refusals = new Dynamic {
+  length = new Text.Text { pt = "Escreva um nome de até 40 caracteres."; en = "Write a name of up to 40 characters." }
+  reserved = new Text.Text {
+    pt = "O nome não pode ser só números nem começar com um comando da pasta, como add ou apagar."
+    en = "The name can't be only numbers or start with a folder command, like add or delete."
+  }
+  name_taken = new Text.Text { pt = "Você já tem uma pasta com esse nome."; en = "You already have a folder with that name." }
+  limit = new Text.Text { pt = "Você já tem 20 pastas, que é o limite."; en = "You already have 20 folders, which is the limit." }
+  not_found = new Text.Text { pt = "Essa pasta não existe mais."; en = "That folder is gone." }
+  not_empty = new Text.Text { pt = "Tire todos os itens antes de mudar o tipo."; en = "Take everything out before changing the type." }
+  full = new Text.Text { pt = "Uma pasta tem até 100 itens."; en = "A folder holds up to 100 items." }
+  unknownItem = new Text.Text { pt = "Um desses itens não existe mais."; en = "One of those items is gone." }
+}

@@ -15,10 +15,12 @@
 	const TABS: Tab[] = ['cards', 'colecoes', 'loja', 'leilao', 'inventario'];
 
 	const requestedTab = page.url.searchParams.get('tab');
-	// links from the bot: startapp=trocas opens the market, startapp=troca_12 an offer
+	// links from the bot: startapp=trocas opens the market, startapp=troca_12 an offer, startapp=pastas the pastas
 	const [, tradeLink, offerId] = /^(trocas|troca_(\d{1,9}))$/.exec(page.url.searchParams.get('id') ?? '') ?? [];
 	const initialTab = tradeLink ? 'leilao' : TABS.includes(requestedTab as Tab) ? (requestedTab as Tab) : 'cards';
 	if (tradeLink) market.open = offerId ? { name: 'trade', offerId: Number(offerId) } : 'home';
+
+	if (page.url.searchParams.get('id') === 'pastas') shelf.onFolders = true;
 
 	loadShelf();
 	const marketLoaded = loadMarket();

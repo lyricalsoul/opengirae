@@ -14,13 +14,16 @@
 	import KindSwitch from './KindSwitch.svelte';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import LoadError from './LoadError.svelte';
+	import FolderList from './folders/FolderList.svelte';
+	import FolderForm from './folders/FolderForm.svelte';
+	import FolderView from './folders/FolderView.svelte';
 	import { debounced } from '$lib/debounced.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { shelf, wordsFor, type Kind, type ShelfItem, type WishItem } from '$lib/app/shelf.svelte';
 	import { fill, t } from '$lib/app/texts';
 
 	type Section = { subcategoryId: number; subcategoryName: string; categoryEmoji: string; categoryName: string; total: number; cards: ShelfItem[] };
-	type View = 'cards' | 'album' | 'single' | 'wishlist';
+	type View = 'cards' | 'album' | 'single' | 'wishlist' | 'folders';
 	type Result<T> = { rows: T[]; total: number };
 
 	const PAGE_SIZE = 10;
@@ -33,10 +36,22 @@
 	const words = $derived(wordsFor(kind));
 	const readOnly = $derived(viewingUserId !== undefined);
 
-	const views = $derived<{ view: View; label: string }[]>(kind === 'cards'
-		? [{ view: 'cards', label: t.cards.title }, { view: 'wishlist', label: t.cards.wishlist }]
-		: [{ view: 'album', label: t.discoteca.albums }, { view: 'single', label: t.discoteca.singles }, { view: 'wishlist', label: t.discoteca.wishes }]);
-	let view = $state<View>(untrack(() => views[0]!.view));
+	const views = $derived<{ view: View; label: string }[]>([
+		...(kind === 'cards' ? [{ view: 'cards' as const, label: t.cards.title }] : [{ view: 'album' as const, label: t.discoteca.albums }, { view: 'single' as const, label: t.discoteca.singles }]),
+		{ view: 'wishlist', label: t.discoteca.wishes },
+		{ view: 'folders', label: t.folders.title },
+	]);
+	// stays on the pastas when the kind changes, or when a link from the bot asked for them
+	let view = $state<View>(untrack(() => (shelf.onFolders ? 'folders' : views[0]!.view)));
+	const ofItems = $derived(view !== 'wishlist' && view !== 'folders');
+	let openFolder = $state<number>();
+	let creating = $state(false);
+
+	// back to the list it is in, which isn't this one when it was made with the other type
+	function closeFolder(of?: Kind) {
+		openFolder = undefined;
+		if (of) shelf.kind = of;
+	}
 	let type = $state<'album' | 'single'>('album');
 
 	let searchQuery = $state('');
@@ -92,7 +107,7 @@
 		if (view === 'wishlist') untrack(wishlist.reset);
 	});
 
-	const categoriesOf = $derived(view !== 'wishlist' ? 'owned' : browsingWishlist ? 'wishlist' : 'all');
+	const categoriesOf = $derived(ofItems ? 'owned' : browsingWishlist ? 'wishlist' : 'all');
 	let wishesChanged = $state(0);
 	$effect(() => {
 		if (kind !== 'cards') return;
@@ -167,6 +182,7 @@
 	function show(next: View) {
 		if (next === view) return;
 		view = next;
+		shelf.onFolders = next === 'folders';
 		// what was picked in one list can't be sold from another
 		if (kind === 'discoteca') setSelectionMode(false);
 		if (next === 'album' || next === 'single') type = next;
@@ -206,7 +222,17 @@
 
 {#snippet kindSwitch()}<KindSwitch />{/snippet}
 
-{#if detailSection}
+{#snippet searchbars()}
+	{#if ofItems}
+		<Searchbar value={searchQuery} onInput={(e: Event) => (searchQuery = (e.target as HTMLInputElement).value)} onClear={() => (searchQuery = '')} placeholder={t.common.search} />
+	{:else if view === 'wishlist' && !readOnly}
+		<Searchbar value={wishlistQuery} onInput={(e: Event) => (wishlistQuery = (e.target as HTMLInputElement).value)} onClear={() => (wishlistQuery = '')} placeholder={words.searchAny} />
+	{/if}
+{/snippet}
+
+{#if openFolder !== undefined}
+	<FolderView id={openFolder} onBack={closeFolder} />
+{:else if detailSection}
 	<GroupDetailView
 		group={{ id: detailSection.subcategoryId, name: detailSection.subcategoryName }}
 		{viewingUserId}
@@ -217,17 +243,12 @@
 	/>
 {:else}
 	<Page class="pb-safe-24">
-		<Navbar title={shelf.hasDiscoteca ? kindSwitch : ownerTitle} centerTitle={!shelf.hasDiscoteca} titleClass={shelf.hasDiscoteca ? 'mx-0!' : ''}>
+		<Navbar title={shelf.hasDiscoteca ? kindSwitch : ownerTitle} subnavbar={view === 'folders' ? undefined : searchbars} centerTitle={!shelf.hasDiscoteca} titleClass={shelf.hasDiscoteca ? 'mx-0!' : ''}>
 			{#snippet right()}
-				{#if view !== 'wishlist' && !readOnly}
+				{#if view === 'folders' && !readOnly}
+					<Link onClick={() => (creating = true)}>{t.folders.create}</Link>
+				{:else if ofItems && !readOnly}
 					<Link onClick={() => setSelectionMode(!selectionMode)}>{selectionMode ? t.common.cancel : t.cards.select}</Link>
-				{/if}
-			{/snippet}
-			{#snippet subnavbar()}
-				{#if view !== 'wishlist'}
-					<Searchbar value={searchQuery} onInput={(e: Event) => (searchQuery = (e.target as HTMLInputElement).value)} onClear={() => (searchQuery = '')} placeholder={t.common.search} />
-				{:else if !readOnly}
-					<Searchbar value={wishlistQuery} onInput={(e: Event) => (wishlistQuery = (e.target as HTMLInputElement).value)} onClear={() => (wishlistQuery = '')} placeholder={words.searchAny} />
 				{/if}
 			{/snippet}
 		</Navbar>
@@ -241,10 +262,12 @@
 			</Segments>
 		</div>
 		{#if kind === 'cards'}
-			{#if view === 'wishlist'}<CategoryFilter {categories} bind:value={wishCategory} />{:else}<CategoryFilter {categories} bind:value={ownedCategory} />{/if}
+			{#if view === 'wishlist'}<CategoryFilter {categories} bind:value={wishCategory} />{:else if ofItems}<CategoryFilter {categories} bind:value={ownedCategory} />{/if}
 		{/if}
 
-		{#if view !== 'wishlist'}
+		{#if view === 'folders'}
+			<FolderList {kind} {viewingUserId} onOpen={(id) => (openFolder = id)} />
+		{:else if view !== 'wishlist'}
 			{#if owned.resetLoading}
 				<div class="flex justify-center p-8"><Preloader /></div>
 			{:else if owned.error && owned.items.length === 0}
@@ -290,6 +313,9 @@
 	</Page>
 {/if}
 
+{#if !readOnly}
+	<FolderForm opened={creating} onClose={() => (creating = false)} onSaved={(id) => { creating = false; openFolder = id; }} />
+{/if}
 <CardActionsSheet card={actionsCard} {readOnly} onClose={() => (actionsCard = undefined)} onDiscarded={onSingleDiscarded} />
 {#if !readOnly}
 	<WishlistActionsSheet card={wishlistActionsCard} onClose={() => (wishlistActionsCard = undefined)} onChanged={onWishlistCardChanged} onFailed={wishlist.reset} />
