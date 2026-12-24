@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { bgImage } from '$lib/css';
-	import { Page, Navbar, Block, BlockFooter, Segmented, SegmentedButton, Preloader, Toolbar, Button, List, ListItem, ListInput, Toggle } from 'konsta/svelte';
+	import { Page, Navbar, Block, BlockFooter, SegmentedButton, Preloader, Toolbar, Button, List, ListItem, ListInput, Toggle } from 'konsta/svelte';
+	import Segments from './Segments.svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { MAX_BIO_LENGTH } from '@girae/database/constants';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
@@ -235,11 +236,11 @@
 	</Block>
 
 	<div class="p-4 pt-0">
-		<Segmented strong>
+		<Segments>
 			<SegmentedButton active={section === 'background'} onClick={() => (section = 'background')}>{t.store.backgrounds}</SegmentedButton>
 			<SegmentedButton active={section === 'sticker'} onClick={() => (section = 'sticker')}>{t.store.stickers}</SegmentedButton>
 			<SegmentedButton active={section === 'profile'} onClick={() => (section = 'profile')}>{t.inventory.profile}</SegmentedButton>
-		</Segmented>
+		</Segments>
 	</div>
 
 	{#snippet cardColorLabel()}

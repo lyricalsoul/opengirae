@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Page, Navbar, NavbarBackLink, Segmented, SegmentedButton, Preloader } from 'konsta/svelte';
+	import { Page, Navbar, NavbarBackLink, SegmentedButton, Preloader } from 'konsta/svelte';
+	import Segments from './Segments.svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
 	import CardRows from './CardRows.svelte';
@@ -83,16 +84,16 @@
 	</Navbar>
 
 	<div class="p-4">
-		<Segmented strong>
+		<Segments>
 			<SegmentedButton active={tab === 'owned'} onClick={() => (tab = 'owned')}>{fill(t.collections.found, { count: ownedCount })}</SegmentedButton>
 			<SegmentedButton active={tab === 'missing'} onClick={() => (tab = 'missing')}>{fill(t.collections.missing, { count: missingCount })}</SegmentedButton>
-		</Segmented>
+		</Segments>
 		<div class="mt-3">
-			<Segmented strong>
+			<Segments>
 				<SegmentedButton active={tradeFilter === 'all'} onClick={() => (tradeFilter = 'all')}>{t.collections.anyTrade}</SegmentedButton>
 				<SegmentedButton active={tradeFilter === 'tradable'} onClick={() => (tradeFilter = 'tradable')}>{t.collections.tradable}</SegmentedButton>
 				<SegmentedButton active={tradeFilter === 'nonTradable'} onClick={() => (tradeFilter = 'nonTradable')}>{t.collections.notTradable}</SegmentedButton>
-			</Segmented>
+			</Segments>
 		</div>
 	</div>
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { Page, Navbar, Searchbar, Preloader, Segmented, SegmentedButton, List, ListItem, Toggle } from 'konsta/svelte';
+	import { Page, Navbar, Searchbar, Preloader, SegmentedButton, List, ListItem, Toggle } from 'konsta/svelte';
+	import Segments from './Segments.svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
 	import CollectionCard from './CollectionCard.svelte';
@@ -86,7 +87,7 @@
 	/>
 {:else}
 	<Page class="pb-safe-24">
-		<Navbar title={shelf.hasDiscoteca ? kindSwitch : myName ? fill(t.collections.titleOf, { name: myName }) : t.collections.title} centerTitle={!shelf.hasDiscoteca}>
+		<Navbar title={shelf.hasDiscoteca ? kindSwitch : myName ? fill(t.collections.titleOf, { name: myName }) : t.collections.title} centerTitle={!shelf.hasDiscoteca} titleClass={shelf.hasDiscoteca ? 'mx-0!' : ''}>
 			{#snippet subnavbar()}
 				<Searchbar value={searchQuery} onInput={(e: Event) => (searchQuery = (e.target as HTMLInputElement).value)} onClear={() => (searchQuery = '')} placeholder={t.common.search} />
 			{/snippet}
@@ -102,7 +103,7 @@
 			</List>
 		{/if}
 		<div class={searchQuery && kind === 'cards' ? 'p-4 pt-0' : 'p-4'}>
-			<Segmented strong>
+			<Segments>
 				{#if kind === 'cards'}
 					{@render mode('default', t.collections.all, stats?.total)}
 					{@render mode('closest', t.collections.closest)}
@@ -111,7 +112,7 @@
 					{@render mode('genre', t.discoteca.genres)}
 					{@render mode('artist', t.discoteca.artists)}
 				{/if}
-			</Segmented>
+			</Segments>
 		</div>
 
 		{#if collections.resetLoading}

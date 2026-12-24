@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { Page, Navbar, Searchbar, Link, Preloader, BlockTitle, Segmented, SegmentedButton } from 'konsta/svelte';
+	import { Page, Navbar, Searchbar, Link, Preloader, BlockTitle, SegmentedButton } from 'konsta/svelte';
+	import Segments from './Segments.svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
 	import CardRows from './CardRows.svelte';
@@ -185,7 +186,7 @@
 	/>
 {:else}
 	<Page class="pb-safe-24">
-		<Navbar title={shelf.hasDiscoteca ? kindSwitch : ownerTitle} centerTitle={!shelf.hasDiscoteca}>
+		<Navbar title={shelf.hasDiscoteca ? kindSwitch : ownerTitle} centerTitle={!shelf.hasDiscoteca} titleClass={shelf.hasDiscoteca ? 'mx-0!' : ''}>
 			{#snippet right()}
 				{#if view !== 'wishlist' && !readOnly}
 					<Link onClick={() => setSelectionMode(!selectionMode)}>{selectionMode ? t.common.cancel : t.cards.select}</Link>
@@ -202,11 +203,11 @@
 
 		{#if readOnly && shelf.hasDiscoteca}<BlockTitle>{ownerTitle}</BlockTitle>{/if}
 		<div class="p-4 pb-0">
-			<Segmented strong>
+			<Segments>
 				{#each views as option (option.view)}
 					<SegmentedButton active={view === option.view} onClick={() => show(option.view)}>{option.label}</SegmentedButton>
 				{/each}
-			</Segmented>
+			</Segments>
 		</div>
 
 		{#if view !== 'wishlist'}

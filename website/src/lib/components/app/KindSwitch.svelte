@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { Segmented, SegmentedButton } from 'konsta/svelte';
+	import { SegmentedButton } from 'konsta/svelte';
+	import Segments from './Segments.svelte';
 	import { shelf } from '$lib/app/shelf.svelte';
 	import { t } from '$lib/app/texts';
 </script>
 
-<Segmented strong class="w-44!">
-	<SegmentedButton class="text-[13px]!" active={shelf.kind === 'cards'} onClick={() => (shelf.kind = 'cards')}>{t.cards.title}</SegmentedButton>
-	<SegmentedButton class="text-[13px]!" active={shelf.kind === 'discoteca'} onClick={() => (shelf.kind = 'discoteca')}>{t.discoteca.title}</SegmentedButton>
-</Segmented>
+<Segments class="w-48! h-11">
+	<SegmentedButton class="h-9!" active={shelf.kind === 'cards'} onClick={() => (shelf.kind = 'cards')}>{t.cards.title}</SegmentedButton>
+	<SegmentedButton class="h-9!" active={shelf.kind === 'discoteca'} onClick={() => (shelf.kind = 'discoteca')}>{t.discoteca.title}</SegmentedButton>
+</Segments>

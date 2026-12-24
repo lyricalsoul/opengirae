@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Page, Navbar, Searchbar, Segmented, SegmentedButton, BlockTitle, Link, Preloader, Card, Block, Button, Dialog, DialogButton } from 'konsta/svelte';
+	import { Page, Navbar, Searchbar, SegmentedButton, BlockTitle, Link, Preloader, Card, Block, Button, Dialog, DialogButton } from 'konsta/svelte';
+	import Segments from './Segments.svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import StoreItemCard from './StoreItemCard.svelte';
 	import StoreItemDetailView from './StoreItemDetailView.svelte';
@@ -229,11 +230,11 @@
 		{/snippet}
 	</Navbar>
 	<div class="p-4">
-		<Segmented strong>
+		<Segments>
 			<SegmentedButton active={mode === 'store' && type === 'background'} onClick={() => { mode = 'store'; type = 'background'; }}>{t.store.backgrounds}</SegmentedButton>
 			<SegmentedButton active={mode === 'store' && type === 'sticker'} onClick={() => { mode = 'store'; type = 'sticker'; }}>{t.store.stickers}</SegmentedButton>
 			<SegmentedButton active={mode === 'cards'} onClick={() => (mode = 'cards')}>{t.store.cards}</SegmentedButton>
-		</Segmented>
+		</Segments>
 	</div>
 
 	{#if mode === 'cards'}
