@@ -360,8 +360,9 @@ duplicating a workflow's logic behind a "button version."
   yours stays open, so on the website a burst of requests as big as the pool (15) waits on itself forever. Fetch the
   value before the transaction, as `discardUserCards` does with the income rate, or let the helper take the client:
   `EconomyDB.getAllocatedPortion(id, client)`.
-- **Lock the player's card row before the player's `users` row.** Selling and trading do it in that order; the other way around
-  deadlocks when both happen at once. See `WantedDB.handIn`.
+- **Deadlocks are retried by `maybeTransaction`.** Some paths lock the player's `users` row first (draws, the store, auctions) and
+  others a card row (selling, trading), so two at once can deadlock. Postgres undoes one and it runs again, which is why a
+  `maybeTransaction` body must only touch the database: anything else in it (a message, Redis) could happen twice.
 - The non-DBOS fallback is a real `db.transaction(...)`, not a bare client —
   a multi-statement method still rolls back atomically outside a workflow
   (e.g. in a test).

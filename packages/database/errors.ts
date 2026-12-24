@@ -5,4 +5,6 @@ const pgCode = (e: unknown): string | undefined => {
 };
 
 export const isUniqueViolation = (e: unknown) => pgCode(e) === '23505';
+// postgres cancelled this transaction because of another one, so running it again is safe
+export const isTransactionConflict = (e: unknown) => ['40001', '40P01'].includes(pgCode(e)!);
 export const isForeignKeyViolation = (e: unknown) => pgCode(e) === '23503';

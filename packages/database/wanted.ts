@@ -74,7 +74,7 @@ export class WantedDB {
     const [wanted] = await client.select().from(wantedCards).where(and(eq(wantedCards.id, wantedId), openAt(now)));
     if (!wanted) return { ok: false, reason: 'over' };
 
-    // the locks make one account's attempts take turns. card before user, the order selling and trading use, or they deadlock
+    // the locks make one account's attempts take turns
     const [held] = await client.select({ count: userCards.count }).from(userCards)
       .where(and(eq(userCards.userId, userId), eq(userCards.cardId, wanted.cardId), gte(userCards.count, 1))).for('update');
     const [user] = await client.select({ isBanned: users.isBanned }).from(users).where(eq(users.id, userId)).for('update');
