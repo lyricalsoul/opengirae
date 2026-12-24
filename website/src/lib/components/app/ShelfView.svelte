@@ -4,6 +4,7 @@
 	import Segments from './Segments.svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
+	import CategoryFilter from './CategoryFilter.svelte';
 	import CardRows from './CardRows.svelte';
 	import CardActionsSheet from './CardActionsSheet.svelte';
 	import WishlistGrid from './WishlistGrid.svelte';
@@ -40,8 +41,12 @@
 
 	let searchQuery = $state('');
 	const search = debounced(() => searchQuery);
+	let categories = $state<{ id: number; name: string; emoji: string }[]>([]);
+	// one choice for the cards and one for the wishlist, so going back and forth keeps both
+	let ownedCategory = $state<number>();
+	let wishCategory = $state<number>();
 	const sections = createPaginatedList<Section, Result<Section>>((offset) =>
-		telegramTrpc.telegram.cards.bySubcategory.query({ query: search.current || undefined, limit: PAGE_SIZE, offset, targetUserId: viewingUserId }),
+		telegramTrpc.telegram.cards.bySubcategory.query({ query: search.current || undefined, categoryId: ownedCategory, limit: PAGE_SIZE, offset, targetUserId: viewingUserId }),
 		(section) => section.subcategoryId,
 	);
 	const entries = createPaginatedList<ShelfItem, Result<ShelfItem>>((offset) =>
@@ -50,14 +55,18 @@
 	);
 	const owned = $derived(kind === 'cards' ? sections : entries);
 	const wishlist = createPaginatedList<WishItem, Result<WishItem>>((offset) =>
-		api.wishlist.query({ limit: ITEMS_PAGE_SIZE, offset, targetUserId: viewingUserId }),
+		kind === 'cards'
+			? telegramTrpc.telegram.cards.wishlist.query({ categoryId: wishCategory, limit: ITEMS_PAGE_SIZE, offset, targetUserId: viewingUserId })
+			: telegramTrpc.telegram.discoteca.wishlist.query({ limit: ITEMS_PAGE_SIZE, offset, targetUserId: viewingUserId }),
 		(card) => card.id,
 	);
 
 	let wishlistQuery = $state('');
 	const wishlistSearch = debounced(() => wishlistQuery.trim());
 	const catalogSearch = createPaginatedList<WishItem, Result<WishItem>>((offset) =>
-		api.search.query({ query: wishlistSearch.current, limit: ITEMS_PAGE_SIZE, offset }),
+		kind === 'cards'
+			? telegramTrpc.telegram.cards.search.query({ query: wishlistSearch.current, categoryId: wishCategory, limit: ITEMS_PAGE_SIZE, offset })
+			: telegramTrpc.telegram.discoteca.search.query({ query: wishlistSearch.current, limit: ITEMS_PAGE_SIZE, offset }),
 		(card) => card.id,
 	);
 	let browsingWishlist = $derived(!wishlistSearch.current);
@@ -74,11 +83,30 @@
 	$effect(() => {
 		search.current;
 		type;
+		ownedCategory;
 		owned.reset();
 	});
 
 	$effect(() => {
+		wishCategory;
 		if (view === 'wishlist') untrack(wishlist.reset);
+	});
+
+	const categoriesOf = $derived(view !== 'wishlist' ? 'owned' : browsingWishlist ? 'wishlist' : 'all');
+	let wishesChanged = $state(0);
+	$effect(() => {
+		if (kind !== 'cards') return;
+		wishesChanged;
+		const of = categoriesOf;
+		let stale = false;
+		telegramTrpc.telegram.cards.categories.query({ of, targetUserId: viewingUserId }).then((result) => {
+			if (stale) return;
+			categories = result;
+			const gone = (id?: number) => id !== undefined && !result.some((c) => c.id === id);
+			if (of === 'owned' && gone(ownedCategory)) ownedCategory = undefined;
+			if (of !== 'owned' && gone(wishCategory)) wishCategory = undefined;
+		}).catch(() => {});
+		return () => (stale = true);
 	});
 
 	$effect(() => {
@@ -93,6 +121,9 @@
 	}
 
 	function onWishlistCardChanged(card: WishItem, onWishlist: boolean) {
+		wishesChanged++;
+		// it may belong to another category than the one showing
+		if (wishCategory !== undefined) return void wishlist.reset();
 		if (onWishlist) {
 			if (!wishlist.items.some((c) => c.id === card.id)) {
 				// new ones go last, so with pages left to load it will come with them
@@ -209,6 +240,9 @@
 				{/each}
 			</Segments>
 		</div>
+		{#if kind === 'cards'}
+			{#if view === 'wishlist'}<CategoryFilter {categories} bind:value={wishCategory} />{:else}<CategoryFilter {categories} bind:value={ownedCategory} />{/if}
+		{/if}
 
 		{#if view !== 'wishlist'}
 			{#if owned.resetLoading}
@@ -241,7 +275,8 @@
 			{:else if wishlist.items.length === 0}
 				<div class="p-8 text-center text-black/55 dark:text-white/55">{words.wishlistEmpty}</div>
 			{:else}
-				<WishlistGrid bind:items={wishlist.items} reorderable={!readOnly} onOpen={(c) => (wishlistActionsCard = c)} onReorder={onWishlistReorder} />
+				<!-- the order that gets saved is of the whole list, so part of it can't be dragged -->
+				<WishlistGrid bind:items={wishlist.items} reorderable={!readOnly && wishCategory === undefined} onOpen={(c) => (wishlistActionsCard = c)} onReorder={onWishlistReorder} />
 				<InfiniteScrollSentinel list={wishlist} />
 			{/if}
 		{:else if catalogSearch.resetLoading}

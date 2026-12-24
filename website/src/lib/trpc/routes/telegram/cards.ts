@@ -6,6 +6,8 @@ import { CardsDB } from '@girae/database/cards';
 import { UsersDB } from '@girae/database/users';
 import { groupInput, idInput, listInput, me, resolveViewSubject, shelfProcedures, viewingInput } from './shelf';
 
+const category = z.object({ categoryId: z.number().int().positive().optional() });
+
 export const telegramCardsRouter = t.router({
 	...shelfProcedures({
 		sell: CardsDB.discardUserCards,
@@ -35,14 +37,14 @@ export const telegramCardsRouter = t.router({
 			};
 		}),
 
-	bySubcategory: telegramProcedure.input(viewingInput).query(async ({ ctx, input }) => {
+	bySubcategory: telegramProcedure.input(viewingInput.extend(category.shape)).query(async ({ ctx, input }) => {
 		const { targetUserId, ...opts } = input;
 		const subject = await resolveViewSubject(ctx, targetUserId);
 		return CardsDB.getUserOwnedCardsBySubcategory(subject.id, opts);
 	}),
 
 	overview: telegramProcedure
-		.input(listInput.extend({
+		.input(listInput.extend(category.shape).extend({
 			sortBy: z.enum(['default', 'closest']).optional(),
 			completionFilter: z.enum(['all', 'incomplete', 'completed']).optional(),
 		}))
@@ -51,9 +53,9 @@ export const telegramCardsRouter = t.router({
 			return CardsDB.getUserCollectionProgress(user.id, input);
 		}),
 
-	collectionStats: telegramProcedure.query(async ({ ctx }) => {
+	collectionStats: telegramProcedure.input(category).query(async ({ ctx, input }) => {
 		const user = await me(ctx);
-		return CardsDB.getUserCollectionStats(user.id);
+		return CardsDB.getUserCollectionStats(user.id, input.categoryId);
 	}),
 
 	// what they picked with /idioma, null when the app should follow telegram
@@ -90,13 +92,24 @@ export const telegramCardsRouter = t.router({
 			return { rows, total: stats.filteredTotal, ownedCount: stats.owned, missingCount: stats.total - stats.owned };
 		}),
 
-	wishlist: telegramProcedure.input(viewingInput).query(async ({ ctx, input }) => {
+	wishlist: telegramProcedure.input(viewingInput.extend(category.shape)).query(async ({ ctx, input }) => {
 		const { targetUserId, ...opts } = input;
 		const subject = await resolveViewSubject(ctx, targetUserId);
 		return CardsDB.getWishlist(subject.id, opts);
 	}),
 
-	search: telegramProcedure.input(listInput).query(async ({ input }) => {
+	// what each list can be narrowed to
+	categories: telegramProcedure
+		.input(z.object({ of: z.enum(['owned', 'wishlist', 'all']), targetUserId: z.number().int().positive().optional() }))
+		.query(async ({ ctx, input }) => {
+			if (input.of === 'all') return (await CardsDB.getCategories()).filter((c) => !c.isHidden).map(({ id, name, emoji }) => ({ id, name, emoji }));
+			const subject = await resolveViewSubject(ctx, input.targetUserId);
+			if (input.of === 'owned') return CardsDB.getOwnedCategories(subject.id);
+			const rows = await CardsDB.getWishlistCategories(subject.id);
+			return rows.flatMap((c) => (c.categoryId === null ? [] : { id: c.categoryId, name: c.categoryName!, emoji: c.categoryEmoji! })).sort((a, b) => a.id - b.id);
+		}),
+
+	search: telegramProcedure.input(listInput.extend(category.shape)).query(async ({ input }) => {
 		return CardsDB.searchAllCardsPaginated(input);
 	}),
 });

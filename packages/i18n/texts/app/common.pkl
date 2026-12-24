@@ -28,3 +28,4 @@ purchaseFailed = new Text.Text {
   pt = "Não foi possível concluir a compra. Confira o seu saldo antes de tentar de novo."
   en = "Couldn't finish the purchase. Check your balance before trying again."
 }
+everything = new Text.Text { pt = "Tudo"; en = "All" }

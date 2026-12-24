@@ -4,6 +4,7 @@
 	import Segments from './Segments.svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
+	import CategoryFilter from './CategoryFilter.svelte';
 	import CollectionCard from './CollectionCard.svelte';
 	import GroupDetailView from './GroupDetailView.svelte';
 	import KindSwitch from './KindSwitch.svelte';
@@ -25,6 +26,9 @@
 	const search = debounced(() => searchQuery);
 	let viewMode = $state<ViewMode>(untrack(() => (kind === 'cards' ? 'default' : 'genre')));
 
+	let categories = $state<{ id: number; name: string; emoji: string }[]>([]);
+	let category = $state<number>();
+
 	let hideCompletedInSearch = $state(false);
 	let sortBy = $derived<'default' | 'closest'>(viewMode === 'closest' ? 'closest' : 'default');
 	let completionFilter = $derived<'all' | 'incomplete' | 'completed'>(
@@ -38,7 +42,7 @@
 			const page = { query: search.current || undefined, limit: PAGE_SIZE, offset };
 			if (viewMode === 'genre') return telegramTrpc.telegram.discoteca.genres.query(page);
 			if (viewMode === 'artist') return telegramTrpc.telegram.discoteca.artists.query(page);
-			const { rows, total } = await telegramTrpc.telegram.cards.overview.query({ ...page, sortBy, completionFilter });
+			const { rows, total } = await telegramTrpc.telegram.cards.overview.query({ ...page, categoryId: category, sortBy, completionFilter });
 			return { total, rows: rows.map(({ subcategoryId, subcategoryName, categoryName, ...row }) => ({ ...row, id: subcategoryId, name: subcategoryName, subtitle: categoryName })) };
 		},
 		(collection) => collection.id,
@@ -55,10 +59,18 @@
 		viewMode;
 		sortBy;
 		completionFilter;
+		category;
 		collections.reset();
 	});
 
-	if (untrack(() => kind) === 'cards') telegramTrpc.telegram.cards.collectionStats.query().then((result) => (stats = result)).catch(() => {});
+	if (untrack(() => kind) === 'cards') {
+		telegramTrpc.telegram.cards.categories.query({ of: 'all' }).then((result) => (categories = result)).catch(() => {});
+		$effect(() => {
+			let stale = false;
+			telegramTrpc.telegram.cards.collectionStats.query({ categoryId: category }).then((result) => { if (!stale) stats = result; }).catch(() => {});
+			return () => (stale = true);
+		});
+	}
 
 	function onBack() {
 		detail = undefined;
@@ -114,6 +126,7 @@
 				{/if}
 			</Segments>
 		</div>
+		<CategoryFilter {categories} bind:value={category} />
 
 		{#if collections.resetLoading}
 			<div class="flex justify-center p-8"><Preloader /></div>

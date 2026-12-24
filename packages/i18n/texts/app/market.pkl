@@ -42,7 +42,6 @@ tradeWith = new Text.Text { pt = "Trocar com {name}"; en = "Trade with {name}" }
 theyWant = new Text.Text { pt = "{name} quer"; en = "{name} wants" }
 yourList = new Text.Text { pt = "Sua lista de troco"; en = "Your trade list" }
 inYourWishlist = new Text.Text { pt = "Na sua wishlist ({count})"; en = "On your wish list ({count})" }
-allItems = new Text.Text { pt = "Tudo"; en = "All" }
 all = new Text.Text { pt = "Todos ({count})"; en = "All ({count})" }
 theirWishlist = new Text.Text { pt = "Da wishlist de {name}"; en = "From {name}'s wish list" }
 together = new Text.Text { pt = "Os {count} juntos"; en = "All {count} together" }
