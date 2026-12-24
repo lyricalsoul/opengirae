@@ -61,8 +61,10 @@ export interface DittoProfileData {
 // without this, a hung Ditto leaves the whole command stuck forever with no reply and no error
 const GENERATE_TIMEOUT_MS = 15_000
 
+type Overlay = string | { name: 'duotone'; data: { colors: [dark: string, light: string] } }
+
 interface GenerateOptions {
-  overlays?: string[]
+  overlays?: Overlay[]
   // always a picture, even from a design that moves
   still?: boolean
 }
@@ -125,8 +127,8 @@ export interface DittoWishlistCard {
   square?: boolean
 }
 
-export async function generateWishlistImage(cards: DittoWishlistCard[]): Promise<{ url: string } | null> {
-  return generate('generateWishlistImage', 'wishlist_cards', cards)
+export async function generateWishlistImage(cards: DittoWishlistCard[], colors?: [dark: string, light: string]): Promise<{ url: string } | null> {
+  return generate('generateWishlistImage', 'wishlist_cards', cards, colors && { overlays: [{ name: 'duotone', data: { colors } }] })
 }
 
 export async function renderProfile(
