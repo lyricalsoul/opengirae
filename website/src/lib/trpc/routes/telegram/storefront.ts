@@ -1,60 +1,52 @@
 import { z } from 'zod';
-import { telegramProcedure, requireUser } from '$lib/trpc/middleware/telegramAuth';
+import { telegramProcedure } from '$lib/trpc/middleware/telegramAuth';
 import { t } from '$lib/trpc/t';
-import { StorefrontDB } from '@girae/database/storefront';
+import { StorefrontDB, StorefrontUnavailableError } from '@girae/database/storefront';
 import { CardsDB } from '@girae/database/cards';
+import { DiscotecaDB } from '@girae/database/discoteca';
+import { SettingsDB } from '@girae/database/settings';
 import { db } from '@girae/database/index';
 import { storefrontPurchases } from '@girae/database/schemas/storefront';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { EconomyDB } from '@girae/database/economy';
+import { me } from './shelf';
 import { nextRefreshUTC } from './storefrontReset';
 
 const STOREFRONT_BASE_PRICE = 30000;
-
-async function buildOfferedCards(userId: number) {
-	const state = await StorefrontDB.getState();
-	const rate = await EconomyDB.getInflationRate();
-	const details = await CardsDB.getCardsWithDetailsByIds(state.cardIds);
-
-	const boughtRows = await db
-		.select({ cardId: storefrontPurchases.cardId })
-		.from(storefrontPurchases)
-		.where(and(eq(storefrontPurchases.userId, userId), eq(storefrontPurchases.storefrontId, state.id), inArray(storefrontPurchases.cardId, state.cardIds)));
-	const boughtIds = new Set(boughtRows.map(r => r.cardId));
-
-	const cardsOut = details.map(card => ({
-		...card,
-		price: Math.round(STOREFRONT_BASE_PRICE * rate),
-		alreadyBought: boughtIds.has(card.id),
-	}));
-
-	return { state, cardsOut, resetsAt: nextRefreshUTC().toISOString() };
-}
+const currentPrice = async () => Math.round(STOREFRONT_BASE_PRICE * (await EconomyDB.getInflationRate()));
 
 export const telegramStorefrontRouter = t.router({
 	list: telegramProcedure.query(async ({ ctx }) => {
-		const user = await requireUser(ctx.tgUser.id.toString());
-		const { cardsOut, resetsAt } = await buildOfferedCards(user.id);
-		return { cards: cardsOut, resetsAt };
+		const [user, state, price, hasDiscoteca] = await Promise.all([me(ctx), StorefrontDB.getState(), currentPrice(), SettingsDB.isDiscotecaEnabled()]);
+		const [cards, entries, bought] = await Promise.all([
+			CardsDB.getCardsWithDetailsByIds(state.cardIds),
+			hasDiscoteca ? DiscotecaDB.getEntriesByIds(state.entryIds) : [],
+			db
+				.select({ cardId: storefrontPurchases.cardId, entryId: storefrontPurchases.entryId })
+				.from(storefrontPurchases)
+				.where(and(eq(storefrontPurchases.userId, user.id), eq(storefrontPurchases.storefrontId, state.id))),
+		]);
+
+		return {
+			cards: cards.map((card) => ({ ...card, price, alreadyBought: bought.some((b) => b.cardId === card.id) })),
+			entries: entries.map(({ artworkUrl, ...entry }) => ({ ...entry, imageUrl: artworkUrl, price, alreadyBought: bought.some((b) => b.entryId === entry.id) })),
+			resetsAt: nextRefreshUTC().toISOString(),
+		};
 	}),
 
 	buy: telegramProcedure
-		.input(z.object({ cardId: z.number().int().positive() }))
+		.input(z.union([z.object({ cardId: z.number().int().positive() }).strict(), z.object({ entryId: z.number().int().positive() }).strict()]))
 		.mutation(async ({ ctx, input }) => {
-			const user = await requireUser(ctx.tgUser.id.toString());
-			const state = await StorefrontDB.getState();
-			if (!state.cardIds.includes(input.cardId)) return { ok: false as const, reason: 'unavailable' as const };
+			const user = await me(ctx);
+			const unavailable = { ok: false as const, reason: 'unavailable' as const };
+			if ('entryId' in input && !(await SettingsDB.isDiscotecaEnabled())) return unavailable;
 
-			const rate = await EconomyDB.getInflationRate();
-			const price = Math.round(STOREFRONT_BASE_PRICE * rate);
-			const incomeRate = await EconomyDB.getIncomeInflationRate();
-
+			const [state, price, incomeRate] = await Promise.all([StorefrontDB.getState(), currentPrice(), EconomyDB.getIncomeInflationRate()]);
 			try {
-				const result = await StorefrontDB.buyCard(user.id, input.cardId, state.id, price, incomeRate);
-				if (!result.ok) return result;
-				return { ok: true as const };
-			} catch {
-				return { ok: false as const, reason: 'unavailable' as const };
+				return await StorefrontDB.buy(user.id, input, state.id, price, incomeRate);
+			} catch (e) {
+				if (e instanceof StorefrontUnavailableError) return unavailable;
+				throw e;
 			}
 		}),
 });

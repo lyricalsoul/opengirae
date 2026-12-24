@@ -10,6 +10,7 @@
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
 	import { HTML_LANG } from '$lib/i18n';
 	import { debounced } from '$lib/debounced.svelte';
+	import { shapeOf, type StorefrontItem } from '$lib/app/shelf.svelte';
 	import { coins, fill, locale, num, t } from '$lib/app/texts';
 
 	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' };
@@ -27,11 +28,11 @@
 	let giroError = $state<string | null>(null);
 	let giroConfirming = $state(false);
 
-	type StorefrontCard = { id: number; name: string; imageUrl: string | null; rarityName: string; rarityEmoji: string; subcategoryName: string | null; subcategoryEmoji: string | null; price: number; alreadyBought: boolean };
-	let storefrontCards = $state<StorefrontCard[]>([]);
+	let storefrontCards = $state<StorefrontItem[]>([]);
+	let storefrontEntries = $state<StorefrontItem[]>([]);
 	let storefrontResetsAt = $state<string | null>(null);
 	let storefrontLoading = $state(false);
-	let selectedStorefrontCard = $state<StorefrontCard | undefined>(undefined);
+	let selectedStorefrontCard = $state<StorefrontItem | undefined>(undefined);
 
 	let searchQuery = $state('');
 	const search = debounced(() => searchQuery.trim());
@@ -127,6 +128,7 @@
 		try {
 			const result = await telegramTrpc.telegram.storefront.list.query();
 			storefrontCards = result.cards;
+			storefrontEntries = result.entries;
 			storefrontResetsAt = result.resetsAt;
 			storefrontLoaded = true;
 		} catch {
@@ -185,6 +187,26 @@
 		return item.type === 'background' ? equippedIds.background === item.id : equippedIds.sticker === item.id;
 	}
 </script>
+
+{#snippet storefrontGrid(items: StorefrontItem[])}
+	<div class="grid grid-cols-3 gap-2 p-4">
+		{#each items as card (card.id)}
+			<button
+				type="button"
+				onclick={() => (selectedStorefrontCard = card)}
+				class="ios:rounded-2xl material:rounded-xl relative {shapeOf(card)} overflow-hidden border-2 border-transparent bg-black/5 dark:bg-white/5"
+				class:opacity-40={card.alreadyBought}
+			>
+				{#if card.imageUrl}
+					<img src={card.imageUrl} alt={card.name} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+				{/if}
+				{#if card.alreadyBought}
+					<div class="absolute inset-x-0 bottom-0 bg-black/60 p-1 text-center text-xs text-white">{t.store.owned}</div>
+				{/if}
+			</button>
+		{/each}
+	</div>
+{/snippet}
 
 {#if selectedItem}
 	<StoreItemDetailView
@@ -260,23 +282,11 @@
 		{:else if storefrontCards.length === 0}
 			<div class="p-8 text-center text-black/55 dark:text-white/55">{t.store.noLegendaries}</div>
 		{:else}
-			<div class="grid grid-cols-3 gap-2 p-4">
-				{#each storefrontCards as card (card.id)}
-					<button
-						type="button"
-						onclick={() => (selectedStorefrontCard = card)}
-						class="ios:rounded-2xl material:rounded-xl relative aspect-[3/4] overflow-hidden border-2 border-transparent bg-black/5 dark:bg-white/5"
-						class:opacity-40={card.alreadyBought}
-					>
-						{#if card.imageUrl}
-							<img src={card.imageUrl} alt={card.name} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
-						{/if}
-						{#if card.alreadyBought}
-							<div class="absolute inset-x-0 bottom-0 bg-black/60 p-1 text-center text-xs text-white">{t.store.owned}</div>
-						{/if}
-					</button>
-				{/each}
-			</div>
+			{@render storefrontGrid(storefrontCards)}
+		{/if}
+		{#if storefrontEntries.length > 0}
+			<BlockTitle>{t.store.legendaryRecords}</BlockTitle>
+			{@render storefrontGrid(storefrontEntries)}
 		{/if}
 	{:else if search.current}
 		{#if results.resetLoading}

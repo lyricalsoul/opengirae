@@ -25,6 +25,7 @@ drawsSoldOut = new Text.Text {
   en = "You've bought all of today's packs. Come back at {time}."
 }
 legendaries = new Text.Text { pt = "Lendárias"; en = "Legendary cards" }
+legendaryRecords = new Text.Text { pt = "Álbuns e singles lendários"; en = "Legendary albums and singles" }
 resetsIn = new Text.Text { pt = "Opções resetam em {time}"; en = "New ones in {time}" }
 noLegendaries = new Text.Text {
   pt = "Nenhuma lendária na vitrine agora."

@@ -13,6 +13,14 @@ play = new Text.Text { pt = "Ouvir um trecho"; en = "Play a clip" }
 stop = new Text.Text { pt = "Parar"; en = "Stop" }
 playFailed = new Text.Text { pt = "Não foi possível tocar essa música."; en = "Couldn't play this song." }
 
+// the ones below replace the text of the same name in store.pkl
+buyCard = new Text.Text { pt = "Comprar para a discoteca?"; en = "Buy this for your records?" }
+alreadyBought = new Text.Text {
+  pt = "Você já comprou este nesta rotação."
+  en = "You already bought this one. The selection changes soon."
+}
+cardUnavailable = new Text.Text { pt = "Não está mais disponível."; en = "This is no longer available." }
+
 // the ones below replace the text of the same name in cards.pkl
 titleOf = new Text.Text { pt = "Discoteca de {name}"; en = "{name}'s records" }
 searchAny = new Text.Text { pt = "Pesquisar álbum ou single..."; en = "Search albums and singles..." }

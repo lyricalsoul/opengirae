@@ -1,36 +1,45 @@
 import { maybeTransaction } from "./decorators";
 import { storefront, storefrontPurchases } from "./schemas/storefront";
 import { cards, rarities } from "./schemas/cards";
+import { discotecaEntries } from "./schemas/discoteca";
 import { db } from "./index";
 import { eq, sql } from "drizzle-orm";
 import { CardsDB, HIPOTECA_RARITY_NAME } from "./cards";
+import { DiscotecaDB } from "./discoteca";
 import { EconomyDB } from "./economy";
 
-export class StorefrontCardUnavailableError extends Error {
-  constructor(public userId: number, public cardId: number) {
-    super(`card ${cardId} is not currently available in the storefront for user ${userId} (rotation moved on, or already bought this rotation)`);
+const CARDS_ON_SALE = 6;
+const ENTRIES_ON_SALE = 3;
+
+export type StorefrontTarget = { cardId: number } | { entryId: number };
+
+export class StorefrontUnavailableError extends Error {
+  constructor(public userId: number, public target: StorefrontTarget) {
+    super(`${JSON.stringify(target)} is not currently available in the storefront for user ${userId} (rotation moved on, or already bought this rotation)`);
   }
 }
 
 export class StorefrontDB {
   static refresh = maybeTransaction('refresh', async (client) => {
-    const picked = await client
-      .select({ id: cards.id })
-      .from(cards)
-      .innerJoin(rarities, eq(rarities.id, cards.rarityId))
+    const legendaries = (table: typeof cards | typeof discotecaEntries, count: number) => client
+      .select({ id: table.id })
+      .from(table)
+      .innerJoin(rarities, eq(rarities.id, table.rarityId))
       .where(eq(rarities.name, HIPOTECA_RARITY_NAME))
       .orderBy(sql`random()`)
-      .limit(6);
-    const cardIds = picked.map(row => row.id);
+      .limit(count)
+      .then(rows => rows.map(row => row.id));
 
-    await client.update(storefront).set({ cardIds, refreshedAt: new Date() });
+    const cardIds = await legendaries(cards, CARDS_ON_SALE);
+    const entryIds = await legendaries(discotecaEntries, ENTRIES_ON_SALE);
+    await client.update(storefront).set({ cardIds, entryIds, refreshedAt: new Date() });
     await client.delete(storefrontPurchases);
   })
 
-  // storefront is seeded once by its migration (INSERT ... SELECT 6 random legendary cards),
+  // storefront is seeded once by its migration (6 random legendary cards, and in a later one 3 albums or singles),
   // same pattern EconomyDB's singleton row uses - not lazily created here. A lazy
   // check-then-insert on first read would race two concurrent callers into inserting two rows.
-  static getState = async (): Promise<{ id: number; cardIds: number[]; refreshedAt: Date }> => {
+  static getState = async (): Promise<typeof storefront.$inferSelect> => {
     const [row] = await db.select().from(storefront).limit(1);
     return row!;
   }
@@ -38,24 +47,28 @@ export class StorefrontDB {
   // spend-then-guard ordering: insufficient funds is the common path (clean early return, nothing
   // to roll back); the guarded insert failing (stale rotation or already bought) is the rare path,
   // worth paying for a transaction rollback via throw.
-  static buyCard = maybeTransaction('buyCard', async (
-    client, userId: number, cardId: number, expectedStorefrontId: number, price: number, incomeInflationRate: number
+  static buy = maybeTransaction('buyFromStorefront', async (
+    client, userId: number, target: StorefrontTarget, expectedStorefrontId: number, price: number, incomeInflationRate: number
   ): Promise<{ ok: true } | { ok: false; reason: 'insufficient_funds' }> => {
     const paid = await EconomyDB.deductCoinsToTreasury(client, userId, price);
     if (!paid) return { ok: false, reason: 'insufficient_funds' };
 
+    const [column, onSale, id] = 'cardId' in target
+      ? [storefrontPurchases.cardId, storefront.cardIds, target.cardId] as const
+      : [storefrontPurchases.entryId, storefront.entryIds, target.entryId] as const;
     const result = await client.execute<{ id: number }>(sql`
       INSERT INTO ${storefrontPurchases}
-        (${sql.identifier(storefrontPurchases.userId.name)}, ${sql.identifier(storefrontPurchases.cardId.name)}, ${sql.identifier(storefrontPurchases.storefrontId.name)})
-      SELECT ${userId}, ${cardId}, s.id
+        (${sql.identifier(storefrontPurchases.userId.name)}, ${sql.identifier(column.name)}, ${sql.identifier(storefrontPurchases.storefrontId.name)})
+      SELECT ${userId}, ${id}, s.id
       FROM ${storefront} s
-      WHERE s.id = ${expectedStorefrontId} AND ${cardId} = ANY(s.${sql.identifier(storefront.cardIds.name)})
-      ON CONFLICT (${sql.identifier(storefrontPurchases.userId.name)}, ${sql.identifier(storefrontPurchases.cardId.name)}, ${sql.identifier(storefrontPurchases.storefrontId.name)}) DO NOTHING
+      WHERE s.id = ${expectedStorefrontId} AND ${id} = ANY(s.${sql.identifier(onSale.name)})
+      ON CONFLICT DO NOTHING
       RETURNING ${sql.identifier(storefrontPurchases.id.name)}
     `);
-    if (!result.rows[0]) throw new StorefrontCardUnavailableError(userId, cardId);
+    if (!result.rows[0]) throw new StorefrontUnavailableError(userId, target);
 
-    await CardsDB.addUserCardWithClient(client, userId, cardId, incomeInflationRate);
+    if ('cardId' in target) await CardsDB.addUserCardWithClient(client, userId, target.cardId, incomeInflationRate);
+    else await DiscotecaDB.grantWithClient(client, userId, [{ entryId: target.entryId, count: 1 }]);
     return { ok: true };
   })
 }

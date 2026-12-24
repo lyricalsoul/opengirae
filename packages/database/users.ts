@@ -55,7 +55,7 @@ export const MERGE_KEYED_TABLES: ReadonlyArray<{ table: string; keys: readonly s
   { table: 'subcategory_goals', keys: ['subcategoryId'] },
   { table: 'subcategory_completion_rewards', keys: ['subcategoryId'] },
   { table: 'promo_code_redemptions', keys: ['promoCodeId'] },
-  { table: 'storefront_purchases', keys: ['cardId', 'storefrontId'] },
+  { table: 'storefront_purchases', keys: ['cardId', 'entryId', 'storefrontId'] },
   { table: 'discoteca_wishlist', keys: ['entryId'] },
   { table: 'discoteca_genre_goals', keys: ['subcategoryId'] },
   { table: 'auction_watches', keys: ['cardId'] },
@@ -547,7 +547,7 @@ export class UsersDB {
 
     for (const { table, keys } of MERGE_KEYED_TABLES) {
       const t = sql.identifier(table);
-      const sameKey = keys.length ? sql.join(keys.map(k => sql` AND m.${sql.identifier(k)} = s.${sql.identifier(k)}`), sql``) : sql``;
+      const sameKey = keys.length ? sql.join(keys.map(k => sql` AND m.${sql.identifier(k)} IS NOT DISTINCT FROM s.${sql.identifier(k)}`), sql``) : sql``;
       await client.execute(sql`
         UPDATE ${t} s SET "userId" = ${mainUserId}
         WHERE s."userId" = ${secondaryUserId} AND NOT EXISTS (SELECT 1 FROM ${t} m WHERE m."userId" = ${mainUserId}${sameKey})

@@ -17,6 +17,7 @@ export type WishItem = {
 	customEmoji?: string | null;
 };
 export type ShelfItem = WishItem & { ownedCount: number; tradable: boolean; inAuction?: boolean };
+export type StorefrontItem = WishItem & { subcategoryName?: string | null; subcategoryEmoji?: string | null; price: number; alreadyBought: boolean };
 export type Group = { id: number; name: string; subtitle?: string; imageUrl: string | null; owned: number; total: number; isGoal?: boolean };
 
 // one choice for the cards and collections tabs, kept while the app is open

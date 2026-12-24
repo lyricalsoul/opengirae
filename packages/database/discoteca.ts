@@ -835,10 +835,12 @@ export class DiscotecaDB {
   static getEntriesByIds = maybeTransaction('getEntriesByIds', async (client, ids: number[]) => {
     if (ids.length === 0) return [];
     return await client
-      .select({ id: discotecaEntries.id, name: discotecaEntries.name, type: discotecaEntries.type, artworkUrl: discotecaEntries.artworkUrl, rarityEmoji: rarities.emoji, rarityName: rarities.name })
+      .select({ id: discotecaEntries.id, name: discotecaEntries.name, type: discotecaEntries.type, artistName: discotecaArtists.name, artworkUrl: discotecaEntries.artworkUrl, rarityEmoji: rarities.emoji, rarityName: rarities.name })
       .from(discotecaEntries)
+      .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))
       .innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId))
-      .where(inArray(discotecaEntries.id, ids));
+      .where(inArray(discotecaEntries.id, ids))
+      .orderBy(discotecaEntries.id);
   })
 
   // /doardisco's `*` case - mirrors CardsDB.getAllOwnedCardIds.
