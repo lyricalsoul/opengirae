@@ -56,7 +56,7 @@ export const telegramInventoryRouter = t.router({
 	myDiscoteca: telegramProcedure
 		.input(z.object({
 			type: z.enum(['album', 'single']),
-			query: z.string().optional(),
+			query: z.string().max(100).optional(),
 			limit: z.number().int().positive().max(100).optional(),
 			offset: z.number().int().nonnegative().optional(),
 		}))

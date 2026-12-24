@@ -6,7 +6,7 @@ import { UsersDB } from '@girae/database/users';
 export const idInput = z.object({ id: z.number().int().positive() });
 
 export const listInput = z.object({
-	query: z.string().optional(),
+	query: z.string().max(100).optional(),
 	limit: z.number().int().positive().max(100).optional(),
 	offset: z.number().int().nonnegative().optional(),
 });

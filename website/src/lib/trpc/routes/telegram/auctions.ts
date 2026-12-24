@@ -5,11 +5,11 @@ import { AuctionsDB } from '@girae/database/auctions';
 
 export const telegramAuctionsRouter = t.router({
 	list: telegramProcedure
-		.input(z.object({ query: z.string().optional(), categoryId: z.number().int().positive().optional(), sortBy: z.enum(['recent', 'urgency']).optional(), limit: z.number().int().positive().max(100).optional(), offset: z.number().int().nonnegative().optional() }).optional())
+		.input(z.object({ query: z.string().max(100).optional(), categoryId: z.number().int().positive().optional(), sortBy: z.enum(['recent', 'urgency']).optional(), limit: z.number().int().positive().max(100).optional(), offset: z.number().int().nonnegative().optional() }).optional())
 		.query(({ input }) => AuctionsDB.listActiveAuctions(input ?? {})),
 
 	byCategory: telegramProcedure
-		.input(z.object({ query: z.string().optional(), limit: z.number().int().positive().max(50).optional(), offset: z.number().int().nonnegative().optional() }).optional())
+		.input(z.object({ query: z.string().max(100).optional(), limit: z.number().int().positive().max(50).optional(), offset: z.number().int().nonnegative().optional() }).optional())
 		.query(({ input }) => AuctionsDB.listActiveAuctionsByCategory(input ?? {})),
 
 	// "Meus leilões" - the caller's own listings across every status, not just active.

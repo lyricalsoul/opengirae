@@ -10,7 +10,7 @@ import { previewItem } from '@girae/common/ditto';
 const typeInput = z.enum(['background', 'sticker']);
 const pageInput = z.object({
 	type: typeInput,
-	query: z.string().optional(),
+	query: z.string().max(100).optional(),
 	limit: z.number().int().positive().max(100).optional(),
 	offset: z.number().int().nonnegative().optional(),
 });
