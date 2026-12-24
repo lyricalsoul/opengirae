@@ -1,6 +1,10 @@
 import { Command, Page } from '@girae/common/commands'
 import { reply } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
+import { DISCOTECA_CATEGORY_ID } from '@girae/database/constants'
+import { DiscotecaDB } from '@girae/database/discoteca'
+import { SettingsDB } from '@girae/database/settings'
+import { normalizeText } from '@girae/common/utilities/normalizeText'
 import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
 import { GachaLogic } from '@girae/database/gacha'
@@ -20,6 +24,15 @@ export function parseQuantity(raw: string | undefined, remaining: number): numbe
   const n = parseInt(raw, 10)
   return (isNaN(n) || n <= 0) ? null : n
 }
+
+const DISCOTECA_WORDS: [RegExp, ('album' | 'single')[]][] = [
+  [/^disco(teca)?$/, ['album', 'single']],
+  [/^(album|albuns|albums)$/, ['album']],
+  [/^singles?$/, ['single']],
+]
+
+// '/girarauto 10 albuns': the discoteca isn't in the categories table, so its names are here
+export const discotecaTypes = (filter: string) => DISCOTECA_WORDS.find(([word]) => word.test(normalizeText(filter)))?.[1]
 
 export default class GirarAutoCommand extends Command {
   static override info = {
@@ -48,15 +61,24 @@ export default class GirarAutoCommand extends Command {
     }
     const drawCount = Math.min(requested, remaining);
 
-    const goals = await CardsDB.getGoalSubcategoryIdsForUser(user.id);
+    const [goals, favoriteGenres, discotecaEnabled] = await Promise.all([
+      CardsDB.getGoalSubcategoryIdsForUser(user.id),
+      DiscotecaDB.getGoalIds(user.id),
+      SettingsDB.isDiscotecaEnabled(),
+    ]);
 
-    let goalCategoryIds: number[];
-    let favoriteSubcategoryIds: Set<number>;
-
-    const categoryFilterArg = ctx.args.slice(1).join(' ').trim();
-    if (categoryFilterArg) {
+    const filter = ctx.args.slice(1).join(' ').trim();
+    const onlyTypes = discotecaTypes(filter);
+    let categoryIds: number[];
+    if (onlyTypes) {
+      if (!discotecaEnabled) {
+        await reply(ctx, t.girar.categoryUnavailable);
+        return;
+      }
+      categoryIds = [DISCOTECA_CATEGORY_ID];
+    } else if (filter) {
       // Focus mode: draw only within this category; no favorites needed, but still prioritized if present.
-      const outcome = await resolveCategoryByIdOrName(categoryFilterArg, ctx.locale);
+      const outcome = await resolveCategoryByIdOrName(filter, ctx.locale);
       if (!outcome.ok) {
         await (outcome.message ? reply(ctx, outcome.message) : replyUsage(ctx, GirarAutoCommand.info));
         return;
@@ -66,25 +88,18 @@ export default class GirarAutoCommand extends Command {
         await reply(ctx, t.girar.categoryUnavailable);
         return;
       }
-      goalCategoryIds = [category.id];
-      favoriteSubcategoryIds = new Set(goals.filter(g => g.categoryId === category.id).map(g => g.subcategoryId));
+      categoryIds = [category.id];
     } else {
-      if (goals.length === 0) {
-        await reply(ctx, `${t.girar.noFavorites} ${EMOJI.goal}`);
+      const hidden = new Set((await CardsDB.getCategories()).filter(c => c.isHidden).map(c => c.id));
+      categoryIds = [...new Set(goals.map(g => g.categoryId))].filter(id => !hidden.has(id));
+      if (discotecaEnabled && favoriteGenres.length > 0) categoryIds.push(DISCOTECA_CATEGORY_ID);
+      if (categoryIds.length === 0) {
+        await reply(ctx, `${goals.length + favoriteGenres.length > 0 ? t.girar.favoritesUnavailable : t.girar.noFavorites} ${EMOJI.goal}`);
         return;
       }
-
-      const categories = await CardsDB.getCategories();
-      const categoriesById = new Map(categories.map(c => [c.id, c]));
-      goalCategoryIds = [...new Set(goals.map(g => g.categoryId))].filter(id => !categoriesById.get(id)?.isHidden);
-      if (goalCategoryIds.length === 0) {
-        await reply(ctx, `${t.girar.favoritesUnavailable} ${EMOJI.goal}`);
-        return;
-      }
-      favoriteSubcategoryIds = new Set(goals.map(g => g.subcategoryId));
     }
 
-    const categoryOrder = Array.from({ length: drawCount }, (_, i) => goalCategoryIds[i % goalCategoryIds.length]!);
+    const categoryOrder = Array.from({ length: drawCount }, (_, i) => categoryIds[i % categoryIds.length]!);
 
     const claimed = await claimGirar(authorId, chatId, { workflowID: ctx.workflowIDToBeAssigned, kind: 'batch' });
     if (!claimed) {
@@ -94,7 +109,10 @@ export default class GirarAutoCommand extends Command {
 
     try {
       const incomeInflationRate = await EconomyDB.getIncomeInflationRate();
-      const result = await GachaLogic.runBulkDraws(user.id, categoryOrder, user.luckModifier, incomeInflationRate, favoriteSubcategoryIds);
+      const result = await GachaLogic.runBulkDraws(user.id, categoryOrder, user.luckModifier, incomeInflationRate, new Set(goals.map(g => g.subcategoryId)), {
+        types: onlyTypes ?? ['album', 'single'],
+        favoriteIds: new Set(favoriteGenres),
+      });
       await sendBulkDraws(ctx, 'girarauto', user.id, result, { splitFavorites: true });
     } finally {
       await releaseGirar(authorId, chatId, ctx.workflowIDToBeAssigned);

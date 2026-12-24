@@ -182,6 +182,8 @@ fill(pick(t.daily.days, count), { count })                            // pick: o
   arrow buttons) and `pageOf` (the "page 1 of 3" line), `confirmByAuthor` and `askAuthor` in `services/prompts.ts` (a
   yes/no question that is deleted, or edited into the result), `cardLabel`, `entryLabel` and `copies` in `services/labels.ts` (how a card, an album or "3x" is written), and `dmUser` in
   `services/users/dm.ts` (a DM in the reader's language).
+- Card ids and Discoteca entry ids overlap. A batch from `GachaLogic.runBulkDraws` can hold both: `entryType` is set on the entries,
+  and only the rest may go to card hooks, `wantedLine` or anything else that takes a card id.
 - A command that exists for cards and for the Discoteca has one body that takes an `ItemKind` (`cardItems` or
   `discotecaItems`), as in `services/sell.ts`. Give both the same text keys.
 - `services/` never imports from `commands/`: the loader is still importing those, and the cycle breaks at startup.
@@ -394,7 +396,8 @@ duplicating a workflow's logic behind a "button version."
 - **Trades have one implementation**: `CardsDB.executeMixedTradeWithClient` (plain, takes
   the caller's transaction). `executeTrade` and `executeMixedTrade` are thin
   `maybeTransaction` wrappers over it - change trade behaviour there, once. Same idea in
-  `DiscotecaDB`: every "take N copies" path goes through the private `decrementEntry`.
+  `DiscotecaDB`: every "take N copies" path goes through the private `decrementEntry`,
+  and every gain through `grantWithClient`, which returns the count before and after.
 - **Any reply rendering a user-sized list needs a page or a cap**: Telegram rejects text over 4096
   chars and the user gets no answer at all (`/compare` and `/help` did this in prod). A list people
   browse gets a `@Page` (`cards/compare.ts` pages two lists at once); a confirmation or the result of

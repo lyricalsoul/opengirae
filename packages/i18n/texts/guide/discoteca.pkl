@@ -28,4 +28,8 @@ after {
     pt = "/disco mostra o que você já tirou. A Discoteca é separada dos cards e tem os próprios comandos: /tradedisco para trocar, /wishdisco para a lista de desejos e /venderdisco para vender por moedas."
     en = "/disco shows what you've drawn. The Discoteca is separate from your cards and has its own commands: /tradedisco to trade, /wishdisco for the wish list and /venderdisco to sell for coins."
   }
+  new {
+    pt = "Para girar vários de uma vez, use `/girarauto 10 discoteca`, ou troque a última palavra por `álbuns` ou `singles`. Com /favgenero você marca os gêneros preferidos, que são escolhidos sempre que saem no sorteio."
+    en = "To draw several at once, use `/girarauto 10 discoteca`, or end it with `albums` or `singles`. With /favgenero you mark your favorite genres, which are picked whenever they come up."
+  }
 }

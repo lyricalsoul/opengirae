@@ -1,9 +1,11 @@
-import { maybeTransaction } from "./decorators";
+import { maybeTransaction, type DrizzleClient } from "./decorators";
 import { cards, categories, subcategories, rarities, cardSubcategories, userCards, cardDrawHistory } from "./schemas/cards";
-import { discotecaSubcategories, discotecaEntries, discotecaEntrySubcategories } from "./schemas/discoteca";
+import { discotecaArtists, discotecaSubcategories, discotecaEntries, discotecaEntrySubcategories } from "./schemas/discoteca";
 import { users } from "./schemas/users";
 import { eq, and, sql, inArray } from "drizzle-orm";
 import { CardsDB, type CompletedSubcategory } from "./cards";
+import { DISCOTECA_CATEGORY_ID, DISCOTECA_GENRES_ON_DRAW } from "./constants";
+import { DiscotecaDB, type EntryGain } from "./discoteca";
 
 export interface SubcategoryForDraw {
   id: number;
@@ -27,8 +29,54 @@ export interface BulkDrawResult {
   categoryName: string;
   categoryEmoji: string;
   subcategoryId: number;
+  // what is shown next to the name: the main collection of a card, the artist of an album or single
   subcategoryName: string;
   isFromFavorite: boolean;
+  // set when it came from the discoteca, whose ids are not card ids
+  entryType?: EntryType;
+}
+
+type EntryType = 'album' | 'single';
+
+const countById = (results: BulkDrawResult[]) => {
+  const counts = new Map<number, number>();
+  for (const r of results) counts.set(r.card.id, (counts.get(r.card.id) ?? 0) + 1);
+  return counts;
+};
+
+// every genre and entry of these types, for the draws of one batch
+async function loadDiscotecaPools(client: DrizzleClient, types: EntryType[]) {
+  const rows = await client
+    .select({
+      genreId: discotecaSubcategories.id,
+      genreName: discotecaSubcategories.name,
+      genreModifier: discotecaSubcategories.rarityModifier,
+      isAlbum: discotecaSubcategories.isAlbum,
+      artistName: discotecaArtists.name,
+      id: discotecaEntries.id,
+      name: discotecaEntries.name,
+      rarityModifier: discotecaEntries.rarityModifier,
+      rarityWeight: rarities.weight,
+      rarityEmoji: rarities.emoji,
+      imageUrl: discotecaEntries.artworkUrl,
+      rank: RARITY_RANK_SQL,
+    })
+    .from(discotecaEntrySubcategories)
+    .innerJoin(discotecaSubcategories, eq(discotecaSubcategories.id, discotecaEntrySubcategories.subcategoryId))
+    .innerJoin(discotecaEntries, eq(discotecaEntries.id, discotecaEntrySubcategories.entryId))
+    .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))
+    .innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId))
+    .where(inArray(discotecaSubcategories.isAlbum, types.map(type => type === 'album')));
+
+  const genres = new Map<number, SubcategoryForDraw & { type: EntryType }>();
+  const entries = new Map<number, (CardForDraw & { artistName: string })[]>();
+  for (const { genreId, genreName, genreModifier, isAlbum, ...entry } of rows) {
+    genres.set(genreId, { id: genreId, name: genreName, rarityModifier: genreModifier, type: isAlbum ? 'album' : 'single' });
+    const list = entries.get(genreId);
+    if (list) list.push(entry);
+    else entries.set(genreId, [entry]);
+  }
+  return { genres: [...genres.values()], entries };
 }
 
 export interface CardCountCrossing {
@@ -48,12 +96,8 @@ function pickWeighted(weights: number[], totalWeight: number): number {
 }
 
 export class GachaLogic {
-  static selectSubcategories(
-    subs: SubcategoryForDraw[],
-    count: number,
-    luckModifier: number
-  ): SubcategoryForDraw[] {
-    const selected: SubcategoryForDraw[] = [];
+  static selectSubcategories<T extends SubcategoryForDraw>(subs: T[], count: number, luckModifier: number): T[] {
+    const selected: T[] = [];
     const pool = [...subs];
 
     while (selected.length < count && pool.length > 0) {
@@ -73,7 +117,7 @@ export class GachaLogic {
     return selected;
   }
 
-  static selectCard(pool: CardForDraw[], luckModifier: number): CardForDraw | undefined {
+  static selectCard<T extends CardForDraw>(pool: T[], luckModifier: number): T | undefined {
     if (pool.length === 0) return undefined;
 
     // dividing by tier size keeps a rarity's total pull-weight fixed regardless of how many cards are catalogued at it.
@@ -160,18 +204,22 @@ export class GachaLogic {
     luckModifier: number,
     incomeInflationRate: number,
     favoriteSubcategoryIds?: Set<number>,
-  ): Promise<{ draws: BulkDrawResult[]; countsByCard: CardCountCrossing[] }> => {
+    // what DISCOTECA_CATEGORY_ID in categoryOrder draws from
+    discoteca?: { types: EntryType[]; favoriteIds: Set<number> },
+  ): Promise<{ draws: BulkDrawResult[]; countsByCard: CardCountCrossing[]; countsByEntry: EntryGain[] }> => {
+    const nothing = { draws: [], countsByCard: [], countsByEntry: [] };
     // locked for the whole draw: the girar claim is per chat, so the same user can be drawing in several at once.
     const [drawingUser] = await client
       .select({ usedDraws: users.usedDraws, maxDraws: users.maxDraws, makeCardsTradeableByDefault: users.makeCardsTradeableByDefault })
       .from(users)
       .where(eq(users.id, userId))
       .for('update');
-    if (!drawingUser) return { draws: [], countsByCard: [] };
+    if (!drawingUser) return nothing;
     categoryOrder = categoryOrder.slice(0, Math.max(0, drawingUser.maxDraws - drawingUser.usedDraws));
 
     const distinctCategoryIds = [...new Set(categoryOrder)];
-    if (distinctCategoryIds.length === 0) return { draws: [], countsByCard: [] };
+    if (distinctCategoryIds.length === 0) return nothing;
+    const discotecaPools = discoteca && distinctCategoryIds.includes(DISCOTECA_CATEGORY_ID) ? await loadDiscotecaPools(client, discoteca.types) : undefined;
 
     const categoryRows = await client
       .select({ id: categories.id, name: categories.name, emoji: categories.emoji, subcategoriesOnDraw: categories.subcategoriesOnDraw })
@@ -216,7 +264,29 @@ export class GachaLogic {
 
     const results: BulkDrawResult[] = [];
 
+    // one of the rolled ones, and a favorite whenever there is one among them
+    const choose = <T extends SubcategoryForDraw>(rolled: T[], favorites?: Set<number>) => {
+      const favoritesRolled = rolled.filter(s => favorites?.has(s.id));
+      const chosen = GachaLogic.selectSubcategories(favoritesRolled.length > 0 ? favoritesRolled : rolled, 1, luckModifier)[0];
+      return { chosen, isFromFavorite: favoritesRolled.length > 0 };
+    };
+
     for (const categoryId of categoryOrder) {
+      if (categoryId === DISCOTECA_CATEGORY_ID) {
+        if (!discoteca || !discotecaPools) continue;
+        const rolled = discoteca.types.flatMap(type =>
+          GachaLogic.selectSubcategories(discotecaPools.genres.filter(g => g.type === type), DISCOTECA_GENRES_ON_DRAW, luckModifier));
+        const { chosen, isFromFavorite } = choose(rolled, discoteca.favoriteIds);
+        const entry = chosen && GachaLogic.selectCard(discotecaPools.entries.get(chosen.id)!, luckModifier);
+        if (!entry) continue;
+        const { artistName, ...card } = entry;
+        results.push({
+          card, categoryId, categoryName: 'Discoteca', categoryEmoji: chosen.type === 'album' ? '💽' : '🎵',
+          subcategoryId: chosen.id, subcategoryName: artistName, isFromFavorite, entryType: chosen.type,
+        });
+        continue;
+      }
+
       const category = categoriesById.get(categoryId);
       if (!category) continue;
 
@@ -226,11 +296,7 @@ export class GachaLogic {
       const rolled = GachaLogic.selectSubcategories(subcategoriesForDraw, category.subcategoriesOnDraw, luckModifier);
       if (rolled.length === 0) continue;
 
-      const favoritesRolled = favoriteSubcategoryIds
-        ? rolled.filter(s => favoriteSubcategoryIds.has(s.id))
-        : [];
-      const candidatePool = favoritesRolled.length > 0 ? favoritesRolled : rolled;
-      const chosenSubcategory = GachaLogic.selectSubcategories(candidatePool, 1, luckModifier)[0];
+      const { chosen: chosenSubcategory, isFromFavorite } = choose(rolled, favoriteSubcategoryIds);
       if (!chosenSubcategory) continue;
 
       const cardPool = cardPoolBySubcategory.get(chosenSubcategory.id) ?? [];
@@ -244,14 +310,19 @@ export class GachaLogic {
         categoryEmoji: category.emoji,
         subcategoryId: chosenSubcategory.id,
         subcategoryName: chosenSubcategory.name,
-        isFromFavorite: favoritesRolled.length > 0,
+        isFromFavorite,
       });
     }
 
-    if (results.length === 0) return { draws: results, countsByCard: [] };
+    if (results.length === 0) return nothing;
+    await client.update(users).set({ usedDraws: sql`${users.usedDraws} + ${results.length}` }).where(eq(users.id, userId));
 
-    const countByCard = new Map<number, number>();
-    for (const r of results) countByCard.set(r.card.id, (countByCard.get(r.card.id) ?? 0) + 1);
+    const entryCounts = countById(results.filter(r => r.entryType));
+    const countsByEntry = await DiscotecaDB.grantWithClient(client, userId, [...entryCounts].map(([entryId, count]) => ({ entryId, count })));
+
+    const cardResults = results.filter(r => !r.entryType);
+    if (cardResults.length === 0) return { draws: results, countsByCard: [], countsByEntry };
+    const countByCard = countById(cardResults);
     const drawnCardIds = [...countByCard.keys()];
 
     // real main subcategory for display
@@ -261,7 +332,7 @@ export class GachaLogic {
       .innerJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
       .where(and(inArray(cardSubcategories.cardId, drawnCardIds), eq(cardSubcategories.isMain, true)));
     const mainSubcategoryNameByCard = new Map(mainSubcategoryRows.map(r => [r.cardId, r.name]));
-    for (const r of results) r.subcategoryName = mainSubcategoryNameByCard.get(r.card.id) ?? r.subcategoryName;
+    for (const r of cardResults) r.subcategoryName = mainSubcategoryNameByCard.get(r.card.id) ?? r.subcategoryName;
 
     // only applies on insert - onConflictDoUpdate's set doesn't touch tradable, so existing cards keep their flag.
     const defaultTradable = drawingUser.makeCardsTradeableByDefault;
@@ -277,10 +348,8 @@ export class GachaLogic {
     const newCountByCard = new Map(updatedCards.map(r => [r.cardId, r.count]));
 
     await client.insert(cardDrawHistory).values(
-      results.map(r => ({ userId, cardId: r.card.id, categoryId: r.categoryId, subcategoryId: r.subcategoryId }))
+      cardResults.map(r => ({ userId, cardId: r.card.id, categoryId: r.categoryId, subcategoryId: r.subcategoryId }))
     );
-
-    await client.update(users).set({ usedDraws: sql`${users.usedDraws} + ${results.length}` }).where(eq(users.id, userId));
 
     const completionsByCard = await CardsDB.claimCompletionsForCardsGainBatch(client, userId, drawnCardIds, incomeInflationRate);
     const countsByCard: CardCountCrossing[] = [...countByCard.entries()].map(([cardId, drawnCount]) => ({
@@ -290,6 +359,6 @@ export class GachaLogic {
       completedSubcategories: completionsByCard.get(cardId) ?? [],
     }))
 
-    return { draws: results, countsByCard };
+    return { draws: results, countsByCard, countsByEntry };
   })
 }

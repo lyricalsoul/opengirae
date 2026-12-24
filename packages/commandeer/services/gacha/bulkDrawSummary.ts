@@ -87,7 +87,7 @@ export async function sendBulkDraws(
   await cacheBulkDrawSummary(runId, summary)
 
   const completed = completionLines(say, countsByCard.flatMap(c => c.completedSubcategories ?? []))
-  const wanted = await wantedLine(say, userId, draws.map(d => d.card))
+  const wanted = await wantedLine(say, userId, draws.filter(d => !d.entryType).map(d => d.card))
   const page = renderBulkDrawSummaryPage(summary, 0)
   await replyPage(ctx, handler, runId, { ...page, content: [page.content, completed, wanted].filter(Boolean).join('\n\n') })
 

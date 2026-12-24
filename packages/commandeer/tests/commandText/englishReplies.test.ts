@@ -49,9 +49,10 @@ describe("the replies of the translated commands, in english", () => {
 
   test("the draw commands", async () => {
     await send("quero", [], "Favorite collections");
+    await send("favgenero", [], "Favorite genres");
     await send("quero", ["zzzznothing"], "I couldn't find a collection with that name");
-    await send("girarauto", [], "/girarauto <amount|*|all> [category]");
-    await send("girarauto", ["5"], "You haven't picked a favorite collection yet");
+    await send("girarauto", [], "/girarauto <amount|*|all> [category|discoteca|albums|singles]");
+    await send("girarauto", ["5"], "You don't have any favorites yet");
     await send("clear", [], "You don't have a pending draw, trade or upload");
     await db.update(users).set({ usedDraws: 24, maxDraws: 24 }).where(eq(users.id, userId));
     await send("girar", [], "You'll get more");

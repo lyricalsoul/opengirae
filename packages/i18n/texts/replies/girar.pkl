@@ -51,12 +51,12 @@ categoryUnavailable = new Text.Text {
   en = "You can't draw from that category right now."
 }
 noFavorites = new Text.Text {
-  pt = "Você ainda não marcou nenhuma coleção como favorita. Use `/quero id ou nome` ou marque pelo site (`/cols`) antes de usar `/girarauto`."
-  en = "You haven't picked a favorite collection yet. Use `/quero ID or name` or pick one in the web app (`/cols`) before using `/girarauto`."
+  pt = "Você ainda não tem favoritos. Marque uma coleção com `/quero id ou nome` ou um gênero da Discoteca com `/favgenero id ou nome`, e use `/girarauto` de novo."
+  en = "You don't have any favorites yet. Pick a collection with `/quero ID or name` or a Discoteca genre with `/favgenero ID or name`, then use `/girarauto` again."
 }
 favoritesUnavailable = new Text.Text {
-  pt = "Suas coleções favoritas estão em categorias que não dá para girar agora. Marque outras com `/quero` antes de usar `/girarauto`."
-  en = "Your favorite collections are in categories that aren't available right now. Pick others with `/quero` before using `/girarauto`."
+  pt = "Seus favoritos são de categorias em que não dá para girar agora. Marque outros com `/quero` ou `/favgenero` antes de usar `/girarauto`."
+  en = "Your favorites are from categories that aren't available right now. Pick others with `/quero` or `/favgenero` before using `/girarauto`."
 }
 discoteca = new Dynamic {
   empty = new Text.Text {
