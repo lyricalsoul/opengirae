@@ -25,15 +25,19 @@ interface WishKind {
   remove: (userId: number, ids: number[]) => Promise<number[]>
 }
 
+async function pictureOf(rows: { id: number; name: string; imageUrl: string | null }[], square: boolean) {
+  const pictures = rows.flatMap(({ id, name, imageUrl }) => imageUrl ? [{ id, name, imageUrl, square }] : [])
+  return pictures.length > 0 ? (await generateWishlistImage(pictures))?.url : undefined
+}
+
 export const cardWishes: WishKind = {
   items: cardItems,
   list: async (userId, viewerId, page, categoryId) => {
     const { rows, total } = await CardsDB.getWishlist(userId, { categoryId, limit: PAGE_SIZE, offset: page * PAGE_SIZE, viewerId })
-    const pictures = rows.flatMap(c => c.imageUrl ? [{ id: c.id, name: c.name, imageUrl: c.imageUrl }] : [])
     return {
       lines: rows.map(c => `${cardLabel(c)} — _${escapeMarkdown(c.subcategoryName ?? '?')}_${c.viewerOwnedCount > 0 ? ` \`${c.viewerOwnedCount}x\` ${cativeiroEmoji(c.viewerOwnedCount)}` : ''}`),
       total,
-      photoUrl: pictures.length > 0 ? (await generateWishlistImage(pictures))?.url : undefined,
+      photoUrl: await pictureOf(rows, false),
     }
   },
   categories: CardsDB.getWishlistCategories,
@@ -45,7 +49,7 @@ export const discotecaWishes: WishKind = {
   items: discotecaItems,
   list: async (userId, viewerId, page) => {
     const { rows, total } = await DiscotecaDB.getWishlist(userId, { limit: PAGE_SIZE, offset: page * PAGE_SIZE, viewerId })
-    return { lines: rows.map(e => `${entryLabel(e)} — _${escapeMarkdown(e.artistName)}_${e.ownedCount > 0 ? ` \`${e.ownedCount}x\`` : ''}`), total }
+    return { lines: rows.map(e => `${entryLabel(e)} — _${escapeMarkdown(e.artistName)}_${e.ownedCount > 0 ? ` \`${e.ownedCount}x\`` : ''}`), total, photoUrl: await pictureOf(rows, true) }
   },
   add: DiscotecaDB.addToWishlist,
   remove: DiscotecaDB.removeFromWishlist,

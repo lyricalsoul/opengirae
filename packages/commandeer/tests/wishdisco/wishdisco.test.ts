@@ -3,8 +3,8 @@ import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests"
 import { DiscotecaDB } from "@girae/database/discoteca";
 import { UsersDB } from "@girae/database/users";
 import { db } from "@girae/database/index";
-import { discotecaWishlist } from "@girae/database/schemas/discoteca";
-import { eq } from "drizzle-orm";
+import { discotecaEntries, discotecaWishlist } from "@girae/database/schemas/discoteca";
+import { eq, inArray } from "drizzle-orm";
 import WishDiscoCommand from "../../commands/discoteca/wishdisco";
 
 describe("/wishdisco toggles discoteca entries on the caller's wishlist and browses it", () => {
@@ -57,5 +57,26 @@ describe("/wishdisco toggles discoteca entries on the caller's wishlist and brow
   test("an unresolvable entry name replies with a not-found message and doesn't touch the wishlist", async () => {
     await WishDiscoCommand.execute(ctx(viewerPlatformId, ['this entry definitely does not exist 12345']));
     expect(await DiscotecaDB.isOnWishlist(viewerId, entryId)).toBe(false);
+  });
+
+  test("shows whole covers on every page", async () => {
+    const previous = { url: process.env.DITTO_URL, key: process.env.DITTO_API_KEY };
+    const asked: any[] = [];
+    const generator = Bun.serve({ port: 0, fetch: async req => { asked.push(await req.json()); return Response.json({ url: 'https://example.com/wishes.jpg' }); } });
+    Object.assign(process.env, { DITTO_URL: `http://localhost:${generator.port}`, DITTO_API_KEY: 'test' });
+    try {
+      const ids: number[] = [];
+      for (let i = 0; i < 11; i++) ids.push((await fx.discotecaEntry({ name: `Test Wishdisco Cover ${i} ${Date.now()}` })).id);
+      await db.update(discotecaEntries).set({ artworkUrl: 'https://example.com/cover.jpg' }).where(inArray(discotecaEntries.id, ids));
+      await DiscotecaDB.addToWishlist(viewerId, ids);
+      for (const page of [0, 1]) {
+        expect((await WishDiscoCommand.wishdiscoPage(String(viewerId), page, viewerPlatformId, 'telegram'))!.photoUrl).toBe('https://example.com/wishes.jpg');
+      }
+      expect(asked.map(a => a.data.length)).toEqual([10, 1]);
+      expect(asked.flatMap(a => a.data).every((c: any) => c.square)).toBe(true);
+    } finally {
+      Object.assign(process.env, { DITTO_URL: previous.url ?? '', DITTO_API_KEY: previous.key ?? '' });
+      generator.stop(true);
+    }
   });
 });
