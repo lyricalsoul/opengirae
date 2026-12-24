@@ -21,7 +21,7 @@
 
 	let { data } = $props();
 	const t = $derived(data.site.guidePage);
-	const sections = $derived(guideSections(data.guide, data.locale));
+	const sections = $derived(guideSections(data.guide, data.locale, data.marketOpen));
 	const commands = $derived(localized('/commands', data.locale));
 	const links = $derived([
 		{ href: 'https://t.me/giraebot', label: data.site.header.openBot },

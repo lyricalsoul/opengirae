@@ -12,8 +12,8 @@ tabs {
     command = "cards"
     name { pt = "Cards"; en = "Cards" }
     text {
-      pt = "Sua coleção e sua lista de desejos. Toque em um card para favoritar, marcar como trocável ou descartar. Em Selecionar, você descarta vários de uma vez. Em Discoteca, no topo, ficam seus álbuns e singles, e dá para ouvir um trecho dos singles."
-      en = "Your collection and your wish list. Tap a card to make it your favorite, mark it as tradeable or discard it. Select lets you discard several at once. Discoteca, at the top, has your albums and singles, and you can play a clip of each single."
+      pt = "Sua coleção e sua lista de desejos. Toque em um card para favoritar, marcar como trocável ou descartar. Em Selecionar, você descarta vários de uma vez. Os botões de categoria mostram só Música, TV e assim por diante. Em Discoteca, no topo, ficam seus álbuns e singles, e dá para ouvir um trecho dos singles."
+      en = "Your collection and your wish list. Tap a card to make it your favorite, mark it as tradeable or discard it. Select lets you discard several at once. The category buttons show only Música, TV and so on. Discoteca, at the top, has your albums and singles, and you can play a clip of each single."
     }
   }
   new {
@@ -38,6 +38,14 @@ tabs {
     text {
       pt = "Os leilões abertos e quanto tempo falta para cada um acabar. Dê lances e acompanhe os seus leilões por ali."
       en = "The open auctions and how long each one has left. You can bid and follow your own auctions there."
+    }
+  }
+  new {
+    command = "trocas"
+    name { pt = "Mercado"; en = "Market" }
+    text {
+      pt = "As trocas com qualquer jogador e os leilões. Em Leilões, você dá lances e acompanha os seus."
+      en = "Trades with any player, and the auctions. Under Auctions you can bid and follow your own."
     }
   }
   new {

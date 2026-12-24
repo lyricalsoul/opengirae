@@ -1,0 +1,58 @@
+amends "../../types/Guide.pkl"
+import "../../types/Text.pkl"
+
+title { pt = "Troca universal"; en = "Universal trades" }
+before {
+  new {
+    pt = "No Mercado, você troca com qualquer jogador, mesmo sem um grupo em comum. Mande /trocas para abrir ele no mini app."
+    en = "In the Market you can trade with any player, even without a group in common. Send /trocas to open it in the web app."
+  }
+  new {
+    pt = "Antes, faça sua lista de desejos com /wish e marque com /troco o que você aceita dar. Os outros jogadores só podem pedir o que está marcado."
+    en = "First, make your wish list with /wish and use /troco to mark what you'd give away. Other players can only ask for what you marked."
+  }
+}
+steps {
+  new {
+    pt = "Primeiro aparece quem tem algo da sua lista de desejos. Toque em um anúncio, ou busque um card, álbum ou single para ver quem tem."
+    en = "Players who have something from your wish list come first. Tap a listing, or search for a card, album or single to see who has it."
+  }
+  new {
+    pt = "Escolha o que você dá e o que recebe, até {tradeLimit} itens de cada lado, e toque em Enviar proposta."
+    en = "Pick what you give and what you get, up to {tradeLimit} items on each side, and tap Send offer."
+  }
+  new {
+    pt = "A pessoa aceita, recusa ou faz uma contraproposta. Nada muda de dono antes de ela aceitar."
+    en = "The other person accepts, declines or makes a counteroffer. Nothing changes hands until they accept."
+  }
+}
+chat {
+  messages {
+    new {
+      from = "bot"
+      text = new Text.Text {
+        pt = "🔄 O anúncio de **Bia** combina com você!\n\n**Você dá:**\n🥇 `13675`. **Louro José**\n\n**Você recebe:**\n🥇 `13568`. **Pato**"
+        en = "🔄 **Bia**'s listing is a match for you!\n\n**You give:**\n🥇 `13675`. **Louro José**\n\n**You get:**\n🥇 `13568`. **Pato**"
+      }
+      buttons {
+        new Text.Text { pt = "✅ Quero trocar"; en = "✅ I want this trade" }
+        new Text.Text { pt = "❌ Recusar"; en = "❌ Decline" }
+        new Text.Text { pt = "🔎 Escolher outro item"; en = "🔎 Pick something else" }
+      }
+    }
+  }
+  meaning {
+    pt = "Para a Giraê procurar por você, toque em Anunciar e diga o que quer. Quando ela achar alguém, Quero trocar manda a proposta, e Bia ainda precisa aceitar."
+    en = "To have Giraê look for you, tap List and say what you want. When she finds someone, I want this trade sends the offer, and Bia still has to accept."
+  }
+}
+after {
+  new {
+    pt = "Um anúncio pode pedir a lista de desejos inteira ou até {listingOptions} opções. Se você escolher 2 itens de uma vez, eles valem juntos: quem quiser trocar precisa ter os 2. Dá para ter {maxListings} anúncios abertos, e cada um fecha em {listingDays} dias."
+    en = "A listing can ask for your whole wish list or up to {listingOptions} options. If you pick 2 items at once, they go together: whoever wants to trade needs both. You can have {maxListings} open listings, and each one closes after {listingDays} days."
+  }
+  new {
+    pt = "Uma proposta espera {offerDays} dias pela resposta. A Giraê só manda mensagem sobre trocas para quem tem um anúncio aberto ou uma proposta esperando."
+    en = "An offer waits {offerDays} days for an answer. Giraê only messages people about trades if they have an open listing or an offer waiting."
+  }
+}

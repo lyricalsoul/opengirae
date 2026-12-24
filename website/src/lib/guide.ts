@@ -9,6 +9,7 @@ import {
 	MAX_AUCTIONS_PER_DAY,
 	RELIST_COOLDOWN_MS
 } from '@girae/database/auctionRules';
+import { LISTING_DAYS, MAX_LISTING_OPTIONS, MAX_OPEN_LISTINGS, OFFER_DAYS } from '@girae/database/tradeRules';
 import {
 	DRAW_TIMEOUT_SECONDS,
 	DRAWS_PER_HOUR,
@@ -45,7 +46,11 @@ const NUMBERS = {
 	lastMinutes: ANTI_SNIPE_WINDOW_MS / MINUTE,
 	extraMinutes: ANTI_SNIPE_EXTENSION_MS / MINUTE,
 	wantedCopies: WANTED_MAX_COPIES,
-	wantedReward: WANTED_REWARD
+	wantedReward: WANTED_REWARD,
+	listingDays: LISTING_DAYS,
+	listingOptions: MAX_LISTING_OPTIONS,
+	maxListings: MAX_OPEN_LISTINGS,
+	offerDays: OFFER_DAYS
 };
 
 export type SectionId = keyof typeof pt;
@@ -60,18 +65,21 @@ export type Section = {
 };
 
 // the order a new player meets things
-const ORDER: SectionId[] = ['start', 'draw', 'accounts', 'coins', 'collections', 'wish', 'trade', 'sell', 'bid', 'wanted', 'app', 'cativeiro', 'discoteca', 'profile', 'help'];
+const ORDER: SectionId[] = ['start', 'draw', 'accounts', 'coins', 'collections', 'wish', 'trade', 'market', 'sell', 'bid', 'wanted', 'app', 'cativeiro', 'discoteca', 'profile', 'help'];
 
-export const guideSections = (texts: typeof pt | typeof en, locale: Locale): (Section & { id: SectionId })[] => {
+// while the trade market is closed, the guide shows the app as it is without it
+export const guideSections = (texts: typeof pt | typeof en, locale: Locale, marketOpen: boolean): (Section & { id: SectionId })[] => {
 	const numbers = Object.fromEntries(Object.entries(NUMBERS).map(([name, n]) => [name, n.toLocaleString(locale)]));
 	const withNumbers = (text: string) => (fill as (text: string, values: typeof numbers) => string)(text, numbers);
-	return ORDER.map((id) => {
+	const hiddenTab = marketOpen ? 'leilao' : 'trocas';
+	return ORDER.filter((id) => marketOpen || id !== 'market').map((id) => {
 		const section: Section = texts[id];
 		return {
 			...section,
 			id,
 			before: section.before.map(withNumbers),
 			steps: section.steps.map(withNumbers),
+			tabs: section.tabs.filter((tab) => tab.command !== hiddenTab),
 			after: section.after.map(withNumbers),
 			chat: section.chat && {
 				messages: section.chat.messages.map((message) => ({ ...message, text: withNumbers(message.text) })),

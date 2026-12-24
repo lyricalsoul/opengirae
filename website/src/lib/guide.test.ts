@@ -28,13 +28,24 @@ for (const [locale, guide, commands] of [
 	['en', enGuide, enCommands]
 ] as const) {
 	describe(`guide in ${locale}`, () => {
-		const sections = guideSections(guide, locale);
+		const sections = guideSections(guide, locale, true);
 
 		test('shows every section, with the numbers filled in', () => {
 			expect(sections.map((s): string => s.id).sort()).toEqual(Object.keys(guide).sort());
 			expect(JSON.stringify(sections)).not.toMatch(/\{\w+\}/);
 			expect(sections.find((s) => s.id === 'draw')!.before[1]).toContain('24');
 			expect(sections.find((s) => s.id === 'wanted')!.before[0]).toContain(locale === 'pt' ? '100.000' : '100,000');
+		});
+
+		test('leaves the trade market out while it is closed', () => {
+			const closed = guideSections(guide, locale, false);
+			const tabs = (all: typeof closed) => all.find((s) => s.id === 'app')!.tabs.map((t) => t.command);
+			expect(closed.some((s) => s.id === 'market')).toBe(false);
+			expect(JSON.stringify(closed)).not.toContain('/trocas');
+			expect(tabs(closed)).toContain('leilao');
+			expect(tabs(closed)).not.toContain('trocas');
+			expect(tabs(sections)).toContain('trocas');
+			expect(tabs(sections)).not.toContain('leilao');
 		});
 
 		test('only mentions commands that exist', () => {
