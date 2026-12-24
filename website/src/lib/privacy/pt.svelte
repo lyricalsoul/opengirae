@@ -30,6 +30,7 @@
 	<li><strong>Serviços internos continuam internos.</strong> As partes que geram o conteúdo do jogo (como nosso serviço de criação de imagens) rodam na nossa própria rede privada, junto com o resto da nossa infraestrutura. Elas não ficam expostas à internet pública e não enviam seus dados para outras empresas.</li>
 	<li><strong>Armazenamento.</strong> As imagens geradas (como fotos de perfil e cards) ficam no nosso armazenamento em nuvem e são exibidas para você e para outras pessoas como parte normal do jogo.</li>
 	<li><strong>Telegram / Discord.</strong> Como acontece com qualquer bot nessas plataformas, o Telegram ou o Discord consegue ver os comandos e as mensagens que você manda para a Giraê. Esses dados seguem as políticas de privacidade deles.</li>
+	<li><strong>Apple.</strong> As capas de álbuns e singles e os trechos de música do mini app vêm da Apple. Seu aparelho busca esses arquivos direto nos servidores dela, então a Apple recebe seu endereço IP e sabe qual capa ou música foi pedida. Não enviamos a ela seu nome, seu ID nem sua coleção. Esses dados seguem a <a href="https://www.apple.com/br/legal/privacy/br/">política de privacidade da Apple</a>.</li>
 	<li><strong>Práticas de segurança.</strong> Aplicamos medidas de segurança em toda a nossa infraestrutura, incluindo isolamento de rede entre serviços internos, controles de acesso e registro das ações administrativas, para proteger seus dados contra acesso não autorizado.</li>
 </ul>
 <h2>4. Seu Modo Privado</h2>

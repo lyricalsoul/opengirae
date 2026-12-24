@@ -29,6 +29,7 @@
 	<li><strong>Internal services stay internal.</strong> Components involved in generating in-game content (such as our image-rendering service) run on our own private network alongside the rest of our infrastructure. They are not exposed to the public internet and do not send your data to outside companies.</li>
 	<li><strong>Storage.</strong> Generated images (such as avatars and card renders) are hosted on our cloud storage and served back to you and other users as part of normal gameplay.</li>
 	<li><strong>Telegram / Discord.</strong> As with any bot on these platforms, Telegram or Discord can see the commands and messages you send to interact with Giraê. Their own privacy policies govern that data.</li>
+	<li><strong>Apple.</strong> Album and single covers and the song clips in the web app come from Apple. Your device gets these files straight from Apple's servers, so Apple receives your IP address and knows which cover or song was requested. We don't send Apple your name, your ID or your collection. <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a> governs that data.</li>
 	<li><strong>Security practices.</strong> We apply security measures throughout our infrastructure — including network isolation between internal services, access controls, and audit logging of administrative actions — to protect your data from unauthorized access.</li>
 </ul>
 <h2>4. Your Privacy Mode</h2>

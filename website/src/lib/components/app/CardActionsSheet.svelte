@@ -124,7 +124,7 @@
 
 <Actions opened={!!card} onBackdropClick={onClose}>
 	<ActionsGroup>
-		<ActionsLabel class="h-30 w-full">
+		<ActionsLabel class="{clip ? 'h-34' : 'h-30'} w-full">
 			{#if card}
 				<div class="flex flex-col items-center justify-center gap-2 h-full w-full">
 					{#if card.imageUrl}
@@ -136,6 +136,7 @@
 						</div>
 					{/if}
 					<span>{emojiOf(card)} {card.name}{card.artistName ? ` · ${card.artistName}` : ''}</span>
+					{#if clip}<span class="text-xs">{t.discoteca.clipCredit}</span>{/if}
 				</div>
 			{/if}
 		</ActionsLabel>

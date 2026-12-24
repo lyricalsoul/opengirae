@@ -10,6 +10,7 @@ progress = new Text.Text { pt = "{owned} / {total}"; en = "{owned} / {total}" }
 noAlbums = new Text.Text { pt = "Nenhum álbum na coleção."; en = "No albums in the collection." }
 noSingles = new Text.Text { pt = "Nenhum single na coleção."; en = "No singles in the collection." }
 play = new Text.Text { pt = "Ouvir um trecho"; en = "Play a clip" }
+clipCredit = new Text.Text { pt = "Trecho cedido pelo iTunes"; en = "Clip provided courtesy of iTunes" }
 stop = new Text.Text { pt = "Parar"; en = "Stop" }
 playFailed = new Text.Text { pt = "Não foi possível tocar essa música."; en = "Couldn't play this song." }
 
