@@ -58,44 +58,33 @@ export interface DittoProfileData {
 // without this, a hung Ditto leaves the whole command stuck forever with no reply and no error
 const GENERATE_TIMEOUT_MS = 15_000
 
-export async function generateProfileImage(data: DittoProfileData, overlays?: string[]): Promise<{ url: string } | null> {
+async function generate(caller: string, theme: string, data: unknown, overlays?: string[]): Promise<{ url: string } | null> {
   if (!process.env.DITTO_URL) return null
 
-  return fetch(`${process.env.DITTO_URL}/generate`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Api-Key": process.env.DITTO_API_KEY!,
-    },
-    body: JSON.stringify({
-      theme: "default_profile",
-      ...(overlays?.length ? { overlays } : {}),
-      data: {
-        ...data,
-        position: 1
+  try {
+    const r = await fetch(`${process.env.DITTO_URL}/generate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Api-Key": process.env.DITTO_API_KEY!,
       },
-      image_pack: "girae",
-    }),
-    signal: AbortSignal.timeout(GENERATE_TIMEOUT_MS),
-  })
-    .then(async (r) => {
-      if (!r.ok) {
-        const body = await r.text().catch(() => '<unreadable>')
-        error("ditto", `generateProfileImage HTTP ${r.status}: ${body}`)
-        return null
-      }
-      const text = await r.text()
-      try {
-        return JSON.parse(text) as { url: string } | null
-      } catch (e) {
-        error("ditto", `generateProfileImage invalid JSON: ${text}`)
-        return null
-      }
+      body: JSON.stringify({ theme, ...(overlays?.length ? { overlays } : {}), data, image_pack: "girae" }),
+      signal: AbortSignal.timeout(GENERATE_TIMEOUT_MS),
     })
-    .catch((e) => {
-      error("ditto", `generateProfileImage failed: ${e}`)
+    const text = await r.text()
+    if (!r.ok) {
+      error("ditto", `${caller} HTTP ${r.status}: ${text}`)
       return null
-    })
+    }
+    return JSON.parse(text)
+  } catch (e) {
+    error("ditto", `${caller} failed: ${e}`)
+    return null
+  }
+}
+
+export async function generateProfileImage(data: DittoProfileData, overlays?: string[]): Promise<{ url: string } | null> {
+  return generate('generateProfileImage', 'default_profile', { ...data, position: 1 }, overlays)
 }
 
 export interface DittoTradeSide {
@@ -112,39 +101,7 @@ export interface DittoTradeData {
 }
 
 export async function generateTradeImage(data: DittoTradeData): Promise<{ url: string } | null> {
-  if (!process.env.DITTO_URL) return null
-
-  return fetch(`${process.env.DITTO_URL}/generate`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Api-Key": process.env.DITTO_API_KEY!,
-    },
-    body: JSON.stringify({
-      theme: "default_trade",
-      data,
-      image_pack: "girae",
-    }),
-    signal: AbortSignal.timeout(GENERATE_TIMEOUT_MS),
-  })
-    .then(async (r) => {
-      if (!r.ok) {
-        const body = await r.text().catch(() => '<unreadable>')
-        error("ditto", `generateTradeImage HTTP ${r.status}: ${body}`)
-        return null
-      }
-      const text = await r.text()
-      try {
-        return JSON.parse(text) as { url: string } | null
-      } catch (e) {
-        error("ditto", `generateTradeImage invalid JSON: ${text}`)
-        return null
-      }
-    })
-    .catch((e) => {
-      error("ditto", `generateTradeImage failed: ${e}`)
-      return null
-    })
+  return generate('generateTradeImage', 'default_trade', data)
 }
 
 export interface DittoWishlistCard {
@@ -156,39 +113,7 @@ export interface DittoWishlistCard {
 }
 
 export async function generateWishlistImage(cards: DittoWishlistCard[]): Promise<{ url: string } | null> {
-  if (!process.env.DITTO_URL) return null
-
-  return fetch(`${process.env.DITTO_URL}/generate`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Api-Key": process.env.DITTO_API_KEY!,
-    },
-    body: JSON.stringify({
-      theme: "wishlist_cards",
-      data: cards,
-      image_pack: "girae",
-    }),
-    signal: AbortSignal.timeout(GENERATE_TIMEOUT_MS),
-  })
-    .then(async (r) => {
-      if (!r.ok) {
-        const body = await r.text().catch(() => '<unreadable>')
-        error("ditto", `generateWishlistImage HTTP ${r.status}: ${body}`)
-        return null
-      }
-      const text = await r.text()
-      try {
-        return JSON.parse(text) as { url: string } | null
-      } catch (e) {
-        error("ditto", `generateWishlistImage invalid JSON: ${text}`)
-        return null
-      }
-    })
-    .catch((e) => {
-      error("ditto", `generateWishlistImage failed: ${e}`)
-      return null
-    })
+  return generate('generateWishlistImage', 'wishlist_cards', cards)
 }
 
 export async function renderProfile(

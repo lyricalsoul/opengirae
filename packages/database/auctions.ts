@@ -57,6 +57,22 @@ export class AuctionForceCloseError extends Error {
 
 export { computeMinimumBid };
 
+// gives the card back with the customization it had when it went on sale
+async function returnToSeller(client: DrizzleClient, auction: typeof auctions.$inferSelect) {
+  await client.insert(userCards).values({
+    userId: auction.sellerId, cardId: auction.cardId, count: 1,
+    tradable: auction.tradable, customEmoji: auction.customEmoji, customMediaUrl: auction.customMediaUrl, customMediaType: auction.customMediaType,
+  }).onConflictDoUpdate({
+    target: [userCards.userId, userCards.cardId],
+    set: {
+      count: sql`${userCards.count} + 1`,
+      customEmoji: sql`coalesce(${userCards.customEmoji}, excluded."customEmoji")`,
+      customMediaUrl: sql`coalesce(${userCards.customMediaUrl}, excluded."customMediaUrl")`,
+      customMediaType: sql`coalesce(${userCards.customMediaType}, excluded."customMediaType")`,
+    },
+  });
+}
+
 export class AuctionsDB {
   static getAuction = maybeTransaction('getAuction', async (client, id: number) => {
     return await client
@@ -474,18 +490,7 @@ export class AuctionsDB {
     }
 
     // expired (no bids): return the card to the seller, restoring their original customization
-    await client.insert(userCards).values({
-      userId: auction.sellerId, cardId: auction.cardId, count: 1,
-      tradable: auction.tradable, customEmoji: auction.customEmoji, customMediaUrl: auction.customMediaUrl, customMediaType: auction.customMediaType,
-    }).onConflictDoUpdate({
-      target: [userCards.userId, userCards.cardId],
-      set: {
-        count: sql`${userCards.count} + 1`,
-        customEmoji: sql`coalesce(${userCards.customEmoji}, excluded."customEmoji")`,
-        customMediaUrl: sql`coalesce(${userCards.customMediaUrl}, excluded."customMediaUrl")`,
-        customMediaType: sql`coalesce(${userCards.customMediaType}, excluded."customMediaType")`,
-      },
-    });
+    await returnToSeller(client, auction);
 
     const [updated] = await client.update(auctions).set({ status: 'expired', resolvedAt: new Date() }).where(eq(auctions.id, auction.id)).returning();
     return updated!;
@@ -526,18 +531,7 @@ export class AuctionsDB {
     if (!auction || auction.status !== 'active') throw new AuctionCancelError('not_found');
     if (!asAdmin && auction.sellerId !== requestedBy) throw new AuctionCancelError('not_owner');
 
-    await client.insert(userCards).values({
-      userId: auction.sellerId, cardId: auction.cardId, count: 1,
-      tradable: auction.tradable, customEmoji: auction.customEmoji, customMediaUrl: auction.customMediaUrl, customMediaType: auction.customMediaType,
-    }).onConflictDoUpdate({
-      target: [userCards.userId, userCards.cardId],
-      set: {
-        count: sql`${userCards.count} + 1`,
-        customEmoji: sql`coalesce(${userCards.customEmoji}, excluded."customEmoji")`,
-        customMediaUrl: sql`coalesce(${userCards.customMediaUrl}, excluded."customMediaUrl")`,
-        customMediaType: sql`coalesce(${userCards.customMediaType}, excluded."customMediaType")`,
-      },
-    });
+    await returnToSeller(client, auction);
 
     // cancelling voids the sale outright, even with a live bid - refund that bidder in full, seller or admin cancel alike.
     if (auction.currentBidderId !== null && auction.currentBid !== null) {
