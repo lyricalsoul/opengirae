@@ -141,6 +141,14 @@ large for real concurrent traffic to hit it, and this codebase has already
 shipped and then fixed more than one bug that came from exactly that
 assumption.
 
+## Show it before you build it
+
+A new feature, or a change to what players see, starts with pictures of the
+result: every Mini App screen it adds or changes, and every command with its
+reply in each scenario. Read `07-proposals.md` for the layout and the kit
+that draws it, and wait for the maintainer's approval before writing code.
+A bug fix doesn't need this.
+
 ## What "safe to ship" means for a new feature here
 
 Beyond "it works when I tried it once":

@@ -667,6 +667,9 @@ loud: if you wouldn't send it to a friend in the group, rewrite it.
 
 ## Checklist for a new command
 
+Before the first step, the command's replies were approved as pictures, see
+`07-proposals.md`.
+
 1. Pick the cheapest tier that fits: plain / DBOS workflow / `@Page`
    pagination — see `04-dbos.md`.
 2. Check what already exists on the relevant `*DB` class before adding a
