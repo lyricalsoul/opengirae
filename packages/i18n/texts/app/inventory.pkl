@@ -13,6 +13,16 @@ colorTip = new Text.Text {
   pt = "Dica: toque no quadrado colorido pra mais opções de cor"
   en = "Tip: tap the colored square for more colors"
 }
+noSticker = new Text.Text { pt = "Sem sticker"; en = "No sticker" }
+coverForSticker = new Text.Text { pt = "Mostrar a capa do álbum favorito"; en = "Show my favorite album's cover" }
+coverHint = new Text.Text {
+  pt = "Ela aparece no lugar do sticker."
+  en = "It takes the sticker's place."
+}
+coverNeedsAlbum = new Text.Text {
+  pt = "Escolha um álbum favorito na aba Perfil para usar esta opção."
+  en = "Pick a favorite album in the Profile tab to use this."
+}
 showEmojis = new Text.Text { pt = "Mostrar emojis no perfil"; en = "Show emojis on profile" }
 album = new Text.Text { pt = "Álbum favorito"; en = "Favorite album" }
 song = new Text.Text { pt = "Música favorita"; en = "Favorite song" }

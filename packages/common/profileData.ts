@@ -9,7 +9,7 @@ import { resolveDisplayEmoji } from './utilities/customEmoji'
 export async function buildProfileData(
   platform: Platform,
   telegramId: string,
-  overrides?: Partial<Pick<DittoProfileData, 'avatarURL' | 'backgroundURL' | 'stickerURL' | 'bio' | 'favoriteColor' | 'hideEmojis'>> & { favoriteCardColor?: string | null }
+  overrides?: Partial<Pick<DittoProfileData, 'avatarURL' | 'backgroundURL' | 'bio' | 'favoriteColor' | 'hideEmojis'>> & { favoriteCardColor?: string | null; stickerURL?: string | null }
 ): Promise<DittoProfileData | null> {
   const profileRow = await UsersDB.getUserProfileByPlatformAccount(platform, telegramId)
   const user = profileRow?.users
@@ -40,7 +40,7 @@ export async function buildProfileData(
     reputation: profile.reputation,
     coins: user.coins,
     backgroundURL: overrides?.backgroundURL ?? background?.itemURL ?? DEFAULT_BACKGROUND_URL,
-    stickerURL: overrides?.stickerURL ?? sticker?.itemURL,
+    stickerURL: (overrides?.stickerURL !== undefined ? overrides.stickerURL : sticker?.itemURL) ?? undefined,
     profileFrameURL: profileFrame?.itemURL,
     favoriteCardName: favoriteCard?.name,
     favoriteCardImageURL: favoriteUserCard?.customMediaUrl ?? favoriteCard?.imageUrl ?? undefined,

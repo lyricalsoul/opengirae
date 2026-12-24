@@ -94,6 +94,35 @@ describe("favorite album and song on the mini app", () => {
 		expect((await caller.myDiscoteca({ type: "album" })).rows.map((r) => r.id)).toEqual([album]);
 	});
 
+	test("takes the sticker off, in the preview too, and leaves it alone unless asked", async () => {
+		const sticker = (await fx.storeItem({ title: `Test Sticker ${Date.now()}`, type: "sticker", price: 0 })).id;
+		await UsersDB.updateUserProfile(userId, { equipedStickerId: sticker });
+		const equipped = async () => UsersDB.getEquippedItemIds((await UsersDB.getUserProfileByPlatformAccount("telegram", String(telegramId)))!.user_profiles).sticker;
+
+		await caller.render({});
+		expect(requests.at(-1).data.stickerURL).toBeTruthy();
+		await caller.render({ stickerId: null });
+		expect(requests.at(-1).data.stickerURL).toBeUndefined();
+
+		await caller.save({});
+		expect(await equipped()).toBe(sticker);
+		await caller.save({ stickerId: null });
+		expect(await equipped()).toBeNull();
+	});
+
+	test("the album cover can take the sticker's place", async () => {
+		expect((await caller.myProfile()).replaceStickerWithCover).toBe(false);
+		await caller.render({ favoriteAlbumId: album, favoriteSongId: null, replaceStickerWithCover: true });
+		expect(requests.at(-1).data.music).toMatchObject({ replaceStickerWithCover: true });
+
+		await caller.saveProfile({ favoriteAlbumId: album, replaceStickerWithCover: true });
+		expect((await caller.myProfile()).replaceStickerWithCover).toBe(true);
+		await caller.saveProfile({ bio: "oi" });
+		expect((await caller.myProfile()).replaceStickerWithCover).toBe(true);
+		await caller.saveProfile({ replaceStickerWithCover: false });
+		expect((await caller.myProfile()).replaceStickerWithCover).toBe(false);
+	});
+
 	test("refuses to equip an item the user doesn't own", async () => {
 		const itemId = (await fx.storeItem({ title: `Test Not Owned ${Date.now()}`, type: "background", price: 0 })).id;
 		await expect(caller.save({ backgroundId: itemId })).rejects.toThrow("not_owned");

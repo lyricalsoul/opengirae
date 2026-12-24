@@ -29,10 +29,12 @@
 	let savedFavoriteColor = $state('#000000');
 	let savedFavoriteCardColor = $state<string | null>(null);
 	let savedShowEmojis = $state(true);
+	let savedCoverForSticker = $state(false);
 	let bio = $state('');
 	let favoriteColor = $state('#000000');
 	let favoriteCardColor = $state<string | null>(null);
 	let showEmojis = $state(true);
+	let coverForSticker = $state(false);
 	let hexDraft = $state('#000000');
 	let cardHexDraft = $state('#000000');
 
@@ -54,12 +56,13 @@
 		|| favoriteColor !== savedFavoriteColor
 		|| favoriteCardColor !== savedFavoriteCardColor
 		|| showEmojis !== savedShowEmojis
+		|| coverForSticker !== savedCoverForSticker
 		|| favoriteAlbum?.id !== savedAlbum?.id
 		|| favoriteSong?.id !== savedSong?.id,
 	);
 	let dirty = $derived(itemsDirty || profileDirty);
-	// left out on the other sections, where the cover could hide the sticker being picked
-	let previewMusic = $derived(section === 'profile' && !!(favoriteAlbum || favoriteSong));
+	// left out on the other sections, where the cover could hide the sticker being picked, unless it takes the sticker's place
+	let previewMusic = $derived((section === 'profile' || coverForSticker) && !!(favoriteAlbum || favoriteSong));
 
 	async function init() {
 		const [equipped, profile] = await Promise.all([
@@ -74,6 +77,8 @@
 		savedFavoriteColor = profile.favoriteColor;
 		savedFavoriteCardColor = profile.favoriteCardColor;
 		savedShowEmojis = !profile.hideEmojis;
+		savedCoverForSticker = profile.replaceStickerWithCover;
+		coverForSticker = profile.replaceStickerWithCover;
 		savedAlbum = profile.favoriteAlbum;
 		savedSong = profile.favoriteSong;
 		favoriteAlbum = profile.favoriteAlbum;
@@ -104,12 +109,12 @@
 		try {
 			const result = await telegramTrpc.telegram.inventory.render.query({
 				backgroundId: selectedBackgroundId ?? undefined,
-				stickerId: selectedStickerId ?? undefined,
+				stickerId: selectedStickerId,
 				bio,
 				favoriteColor,
 				favoriteCardColor,
 				hideEmojis: !showEmojis,
-				...(previewMusic ? { favoriteAlbumId: favoriteAlbum?.id ?? null, favoriteSongId: favoriteSong?.id ?? null } : {}),
+				...(previewMusic ? { favoriteAlbumId: favoriteAlbum?.id ?? null, favoriteSongId: favoriteSong?.id ?? null, replaceStickerWithCover: coverForSticker } : {}),
 			});
 			// covers make some previews slower, so an older one can arrive last
 			if (!result) throw new Error('no preview');
@@ -134,6 +139,7 @@
 		favoriteColor;
 		favoriteCardColor;
 		showEmojis;
+		coverForSticker;
 		previewMusic;
 		favoriteAlbum;
 		favoriteSong;
@@ -144,13 +150,10 @@
 
 	start();
 
-	function selectItem(item: Item) {
-		if (section === 'background') selectedBackgroundId = item.id;
-		else if (section === 'sticker') selectedStickerId = item.id;
-	}
-
-	function isSelected(item: Item) {
-		return section === 'background' ? selectedBackgroundId === item.id : selectedStickerId === item.id;
+	// null is no sticker. picking one gives it back the place the album's cover had taken
+	function pickSticker(id: number | null) {
+		selectedStickerId = id;
+		coverForSticker = false;
 	}
 
 	function onHexInput(e: Event) {
@@ -184,18 +187,19 @@
 		saving = true;
 		const album = favoriteAlbum;
 		const song = favoriteSong;
+		const cover = coverForSticker;
 		try {
 			await Promise.all([
 				itemsDirty
 					? telegramTrpc.telegram.inventory.save.mutate({
 						backgroundId: selectedBackgroundId ?? undefined,
-						stickerId: selectedStickerId ?? undefined,
+						stickerId: selectedStickerId,
 					})
 					: null,
 				profileDirty
 					? telegramTrpc.telegram.inventory.saveProfile.mutate({
 						bio, favoriteColor, favoriteCardColor, hideEmojis: !showEmojis,
-						favoriteAlbumId: album?.id ?? null, favoriteSongId: song?.id ?? null,
+						favoriteAlbumId: album?.id ?? null, favoriteSongId: song?.id ?? null, replaceStickerWithCover: cover,
 					})
 					: null,
 			]);
@@ -205,6 +209,7 @@
 			savedFavoriteColor = favoriteColor;
 			savedFavoriteCardColor = favoriteCardColor;
 			savedShowEmojis = showEmojis;
+			savedCoverForSticker = cover;
 			savedAlbum = album;
 			savedSong = song;
 		} catch {
@@ -265,6 +270,33 @@
 		</ListItem>
 	{/snippet}
 
+	{#snippet tile(title: string, imageUrl: string | undefined, selected: boolean, equipped: boolean, onclick: () => void)}
+		<button
+			type="button"
+			{onclick}
+			class="ios:rounded-2xl material:rounded-xl relative overflow-hidden border-2 bg-black/5 text-left transition-colors dark:bg-white/5 {selected ? 'border-primary' : 'border-transparent'}"
+		>
+			<div class="aspect-3/1 bg-cover bg-center" style={imageUrl ? bgImage(imageUrl) : ''}></div>
+			<div class="p-2">
+				<div class="truncate text-sm font-bold text-black dark:text-white">{title}</div>
+				{#if equipped}
+					<div class="text-xs text-black/55 dark:text-white/55">{t.store.equipped}</div>
+				{/if}
+			</div>
+		</button>
+	{/snippet}
+
+	{#if section === 'sticker'}
+		<List strong outline class="my-0!">
+			<ListItem title={t.inventory.coverForSticker}>
+				{#snippet after()}
+					<Toggle bind:checked={coverForSticker} disabled={!favoriteAlbum && !coverForSticker} />
+				{/snippet}
+			</ListItem>
+		</List>
+		<BlockFooter class="mt-2! mb-0!">{favoriteAlbum ? t.inventory.coverHint : t.inventory.coverNeedsAlbum}</BlockFooter>
+	{/if}
+
 	{#if section === 'profile'}
 		<Block strong outline>
 			<ListInput
@@ -305,20 +337,15 @@
 		<LoadError onRetry={items.reset} />
 	{:else}
 		<div class="grid grid-cols-2 gap-4 p-4">
+			{#if section === 'sticker'}
+				{@render tile(t.inventory.noSticker, undefined, selectedStickerId === null, equippedStickerId === null, () => pickSticker(null))}
+			{/if}
 			{#each items.items as item (item.id)}
-				<button
-					type="button"
-					onclick={() => selectItem(item)}
-					class="ios:rounded-2xl material:rounded-xl relative overflow-hidden border-2 bg-black/5 text-left transition-colors dark:bg-white/5 {isSelected(item) ? 'border-primary' : 'border-transparent'}"
-				>
-					<div class="aspect-3/1 bg-cover bg-center" style={bgImage(item.itemURL)}></div>
-					<div class="p-2">
-						<div class="truncate text-sm font-bold text-black dark:text-white">{item.title}</div>
-						{#if item.id === (section === 'background' ? equippedBackgroundId : equippedStickerId)}
-							<div class="text-xs text-black/55 dark:text-white/55">{t.store.equipped}</div>
-						{/if}
-					</div>
-				</button>
+				{#if item.type === 'background'}
+					{@render tile(item.title, item.itemURL, selectedBackgroundId === item.id, equippedBackgroundId === item.id, () => (selectedBackgroundId = item.id))}
+				{:else}
+					{@render tile(item.title, item.itemURL, selectedStickerId === item.id, equippedStickerId === item.id, () => pickSticker(item.id))}
+				{/if}
 			{/each}
 		</div>
 		<InfiniteScrollSentinel list={items} />
