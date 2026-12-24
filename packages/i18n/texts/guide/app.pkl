@@ -12,8 +12,8 @@ tabs {
     command = "cards"
     name { pt = "Cards"; en = "Cards" }
     text {
-      pt = "Sua coleção e sua lista de desejos. Toque em um card para favoritar, marcar como trocável ou descartar. Em Selecionar, você descarta vários de uma vez. Os botões de categoria mostram só Música, TV e assim por diante. Em Discoteca, no topo, ficam seus álbuns e singles, e dá para ouvir um trecho dos singles."
-      en = "Your collection and your wish list. Tap a card to make it your favorite, mark it as tradeable or discard it. Select lets you discard several at once. The category buttons show only Música, TV and so on. Discoteca, at the top, has your albums and singles, and you can play a clip of each single."
+      pt = "Sua coleção, sua lista de desejos e suas pastas. Toque em um card para favoritar, marcar como trocável ou descartar. Em Selecionar, você descarta vários de uma vez. Os botões de categoria mostram só Música, TV e assim por diante. Em Discoteca, no topo, ficam seus álbuns e singles, e dá para ouvir um trecho dos singles."
+      en = "Your collection, your wish list and your folders. Tap a card to make it your favorite, mark it as tradeable or discard it. Select lets you discard several at once. The category buttons show only Música, TV and so on. Discoteca, at the top, has your albums and singles, and you can play a clip of each single."
     }
   }
   new {

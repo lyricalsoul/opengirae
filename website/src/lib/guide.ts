@@ -9,6 +9,7 @@ import {
 	MAX_AUCTIONS_PER_DAY,
 	RELIST_COOLDOWN_MS
 } from '@girae/database/auctionRules';
+import { MAX_FOLDER_ITEMS, MAX_FOLDERS } from '@girae/database/folderRules';
 import { LISTING_DAYS, MAX_LISTING_OPTIONS, MAX_OPEN_LISTINGS, OFFER_DAYS } from '@girae/database/tradeRules';
 import {
 	DRAW_TIMEOUT_SECONDS,
@@ -50,7 +51,9 @@ const NUMBERS = {
 	listingDays: LISTING_DAYS,
 	listingOptions: MAX_LISTING_OPTIONS,
 	maxListings: MAX_OPEN_LISTINGS,
-	offerDays: OFFER_DAYS
+	offerDays: OFFER_DAYS,
+	maxFolders: MAX_FOLDERS,
+	folderItems: MAX_FOLDER_ITEMS
 };
 
 export type SectionId = keyof typeof pt;
@@ -65,7 +68,7 @@ export type Section = {
 };
 
 // the order a new player meets things
-const ORDER: SectionId[] = ['start', 'draw', 'accounts', 'coins', 'collections', 'wish', 'trade', 'market', 'sell', 'bid', 'wanted', 'app', 'cativeiro', 'discoteca', 'profile', 'help'];
+const ORDER: SectionId[] = ['start', 'draw', 'accounts', 'coins', 'collections', 'wish', 'folder', 'trade', 'market', 'sell', 'bid', 'wanted', 'app', 'cativeiro', 'discoteca', 'profile', 'help'];
 
 // while the trade market is closed, the guide shows the app as it is without it
 export const guideSections = (texts: typeof pt | typeof en, locale: Locale, marketOpen: boolean): (Section & { id: SectionId })[] => {

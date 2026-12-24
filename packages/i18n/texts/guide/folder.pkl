@@ -1,0 +1,54 @@
+amends "../../types/Guide.pkl"
+import "../../types/Text.pkl"
+
+title { pt = "Montar uma pasta"; en = "Making a folder" }
+before {
+  new {
+    pt = "Uma pasta é uma lista sua, com o nome que você quiser. Nela cabem até {folderItems} cards, mesmo os que você não tem. Você pode ter {maxFolders} pastas."
+    en = "A folder is a list of yours, with any name you like. It holds up to {folderItems} cards, even ones you don't have. You can have {maxFolders} folders."
+  }
+}
+steps {
+  new {
+    pt = "Mande /pasta criar e o nome. Ela responde com o ID da pasta."
+    en = "Send /pasta create and a name. She replies with the folder's ID."
+  }
+  new {
+    pt = "Mande /pasta add, o ID da pasta e o nome do card. Com IDs, você adiciona vários de uma vez."
+    en = "Send /pasta add, the folder's ID and the name of a card. With card IDs, you can add several at once."
+  }
+  new {
+    pt = "Mande /pasta e o nome ou o ID dela para mostrar no chat."
+    en = "Send /pasta and its name or ID to show it in the chat."
+  }
+}
+chat {
+  messages {
+    new { from = "player"; text = "/pasta favoritos" }
+    new {
+      from = "bot"
+      text = new Text.Text {
+        pt = "📁 `12`. **favoritos**\n👤 Bia\n\nos melhores, _nessa ordem_\n\n🎲 `2` cards na pasta.\n\n🥇 `6785`. **Cooky** — _BT21_ `2x`\n🥇 `6784`. **Tata** — _BT21_"
+        en = "📁 `12`. **favoritos**\n👤 Bia\n\nthe best, _in this order_\n\n🎲 `2` cards in the folder.\n\n🥇 `6785`. **Cooky** — _BT21_ `2x`\n🥇 `6784`. **Tata** — _BT21_"
+      }
+    }
+  }
+  meaning {
+    pt = "Quem abre a pasta vê quantas cópias tem de cada card. Aqui são duas do Cooky e nenhuma do Tata."
+    en = "Whoever opens the folder sees how many copies they have of each card. Here it's two of Cooky and none of Tata."
+  }
+}
+after {
+  new {
+    pt = "Para escrever um texto embaixo do nome, use /pasta texto. Ele aceita negrito com `**` e itálico com `_`."
+    en = "To write something under the name, use /pasta text. It takes bold with `**` and italics with `_`."
+  }
+  new {
+    pt = "No mini app, em Cards e depois Pastas, você muda a ordem dos cards e as cores da imagem. Lá você também cria pastas de álbuns e singles."
+    en = "In the web app, under Cards and then Folders, you can change the order of the cards and the colors of the picture. You can also make folders of albums and singles there."
+  }
+  new {
+    pt = "Para ver as pastas de alguém, responda a uma mensagem da pessoa com /pasta. No modo privado, só você vê as suas."
+    en = "To see someone's folders, reply to one of their messages with /pasta. In private mode, only you can see yours."
+  }
+}
