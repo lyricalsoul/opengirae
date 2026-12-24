@@ -9,4 +9,8 @@ export const settingsRouter = t.router({
 	setDiscotecaEnabled: adminProcedure
 		.input(z.object({ enabled: z.boolean() }))
 		.mutation(({ input }) => SettingsDB.setDiscotecaEnabled(input.enabled)),
+
+	setTradeMarketEnabled: adminProcedure
+		.input(z.object({ enabled: z.boolean() }))
+		.mutation(({ input }) => SettingsDB.setTradeMarketEnabled(input.enabled)),
 });

@@ -4,29 +4,41 @@
 
 	let { data } = $props();
 
-	let enableDiscoteca = $state(data.state.enableDiscoteca);
-	let auctionsEnabled = $state(data.economyState.auctionsEnabled);
-
-	async function toggleDiscoteca() {
-		const next = !enableDiscoteca;
-		enableDiscoteca = next;
-		try {
-			await trpc().settings.setDiscotecaEnabled.mutate({ enabled: next });
-			toast.success(next ? 'Discoteca ativada' : 'Discoteca desativada');
-		} catch {
-			enableDiscoteca = !next;
-			toast.error('Falha ao atualizar a configuração');
+	const switches = $state([
+		{
+			title: 'Ativar Discoteca',
+			help: 'Quando desativado, não é possível girar álbuns ou singles.',
+			enabled: data.state.enableDiscoteca,
+			save: (enabled: boolean) => trpc().settings.setDiscotecaEnabled.mutate({ enabled }),
+			on: 'Discoteca ativada',
+			off: 'Discoteca desativada'
+		},
+		{
+			title: 'Ativar Leilões',
+			help: 'Interruptor de emergência - desativar bloqueia leilões e lances novos na hora, sem precisar de deploy. Leilões já a decorrer continuam a fechar normalmente. A taxa de venda fica na página Economia.',
+			enabled: data.economyState.auctionsEnabled,
+			save: (enabled: boolean) => trpc().economy.setAuctionsEnabled.mutate({ enabled }),
+			on: 'Leilões ativados',
+			off: 'Leilões desativados'
+		},
+		{
+			title: 'Ativar Troca universal',
+			help: 'Abre o Mercado de trocas no app e em /trocas. Quando desativado, a bot não procura trocas nem envia mensagens sobre elas.',
+			enabled: data.state.enableTradeMarket,
+			save: (enabled: boolean) => trpc().settings.setTradeMarketEnabled.mutate({ enabled }),
+			on: 'Troca universal ativada',
+			off: 'Troca universal desativada'
 		}
-	}
+	]);
 
-	async function toggleAuctions() {
-		const next = !auctionsEnabled;
-		auctionsEnabled = next;
+	async function toggle(option: (typeof switches)[number]) {
+		const next = !option.enabled;
+		option.enabled = next;
 		try {
-			await trpc().economy.setAuctionsEnabled.mutate({ enabled: next });
-			toast.success(next ? 'Leilões ativados' : 'Leilões desativados');
+			await option.save(next);
+			toast.success(next ? option.on : option.off);
 		} catch {
-			auctionsEnabled = !next;
+			option.enabled = !next;
 			toast.error('Falha ao atualizar a configuração');
 		}
 	}
@@ -35,25 +47,13 @@
 <h1 class="text-ink mb-6 text-2xl font-bold">Configurações</h1>
 
 <div class="grid max-w-md grid-cols-1 gap-6">
-	<div class="border-line bg-panel rounded-xl border p-5">
-		<label class="text-ink flex items-center justify-between gap-4 text-sm font-medium">
-			Ativar Discoteca
-			<input type="checkbox" checked={enableDiscoteca} onchange={toggleDiscoteca} />
-		</label>
-		<p class="text-ink-dim mt-2 text-xs">
-			Quando desativado, não é possível girar álbuns ou singles.
-		</p>
-	</div>
-
-	<div class="border-line bg-panel rounded-xl border p-5">
-		<label class="text-ink flex items-center justify-between gap-4 text-sm font-medium">
-			Ativar Leilões
-			<input type="checkbox" checked={auctionsEnabled} onchange={toggleAuctions} />
-		</label>
-		<p class="text-ink-dim mt-2 text-xs">
-			Interruptor de emergência - desativar bloqueia leilões e lances novos na hora, sem precisar
-			de deploy. Leilões já a decorrer continuam a fechar normalmente. A taxa de venda fica na
-			página Economia.
-		</p>
-	</div>
+	{#each switches as option (option.title)}
+		<div class="border-line bg-panel rounded-xl border p-5">
+			<label class="text-ink flex items-center justify-between gap-4 text-sm font-medium">
+				{option.title}
+				<input type="checkbox" checked={option.enabled} onchange={() => toggle(option)} />
+			</label>
+			<p class="text-ink-dim mt-2 text-xs">{option.help}</p>
+		</div>
+	{/each}
 </div>
