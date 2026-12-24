@@ -1,0 +1,28 @@
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Procura-se"; en = "Wanted" }
+reward = new Text.Text { pt = "Recompensa de {price} moedas"; en = "{price} coin reward" }
+days = new Text.Plural {
+  one { pt = "Procurado por mais {count} dia"; en = "Wanted for {count} more day" }
+  other { pt = "Procurado por mais {count} dias"; en = "Wanted for {count} more days" }
+}
+lastDay = new Text.Text { pt = "Procurado só até meia-noite"; en = "Last day" }
+handIn = new Text.Text { pt = "Entregar card"; en = "Hand it in" }
+notOwned = new Text.Text { pt = "Você não tem esse card."; en = "You don't have this card." }
+already = new Text.Text { pt = "Você já entregou o seu."; en = "You already handed yours in." }
+broke = new Text.Text {
+  pt = "O xerife ficou sem moedas e não está aceitando cards por enquanto."
+  en = "The sheriff ran out of coins and isn't taking cards for now."
+}
+over = new Text.Text { pt = "Esse card não está mais sendo procurado."; en = "This card isn't wanted anymore." }
+banned = new Text.Text { pt = "Você está banido de usar a Giraê."; en = "You're banned from using Giraê." }
+confirmTitle = new Text.Text { pt = "Entregar ao xerife?"; en = "Hand it to the sheriff?" }
+confirm = new Text.Text {
+  pt = "Você perde uma cópia de {name} e recebe {price} moedas. Não dá para desfazer."
+  en = "You lose one copy of {name} and get {price} coins. This can't be undone."
+}
+done = new Text.Text { pt = "Card entregue! Você recebeu {price} moedas."; en = "Card handed in! You got {price} coins." }
+failed = new Text.Text {
+  pt = "Não deu para entregar. Confira seu saldo antes de tentar de novo."
+  en = "Couldn't hand it in. Check your balance before trying again."
+}

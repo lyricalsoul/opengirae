@@ -4,6 +4,7 @@
 	import StoreItemCard from './StoreItemCard.svelte';
 	import StoreItemDetailView from './StoreItemDetailView.svelte';
 	import StorefrontCardDetailView from './StorefrontCardDetailView.svelte';
+	import WantedCard from './WantedCard.svelte';
 	import LoadError from './LoadError.svelte';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
@@ -214,6 +215,8 @@
 	</div>
 
 	{#if mode === 'cards'}
+		<WantedCard onHandedIn={loadHome} />
+
 		<BlockTitle>{t.store.buyDraws}</BlockTitle>
 		{#if giroLoading && !giroTier}
 			<div class="flex justify-center p-8"><Preloader /></div>
