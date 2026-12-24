@@ -199,6 +199,11 @@ Messages, `cards:new` and `disco:new` go out from commandeer's sweep (`services/
 the offer was accepted. Anything that deletes or merges a card, an entry or a user has to go through
 `tradeCleanup.ts`, or open offers keep pointing at it.
 
+In the app it is the Mercado tab (`MarketTab.svelte`, screens in `components/app/market/`), which also holds the
+auctions. With the setting off the same tab is Leilão, as before. To open one of its screens from anywhere else,
+set `market.open` (`$lib/app/market.svelte.ts`). The bot links to it with `startapp=trocas` and
+`startapp=troca_<offer id>`. Every route in `telegram.trades` except `enabled` refuses while the setting is off.
+
 ## `services/` layout
 
 `packages/commandeer/services/` is split by domain: `cards/`, `vanity/`,
