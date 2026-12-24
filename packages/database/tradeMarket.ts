@@ -10,7 +10,7 @@ import { users } from "./schemas/users";
 import { cancelOffers } from "./tradeCleanup";
 import { answersFrom, listingWindow, marketPage, matchCandidates, otherListings, wantedBy, type MarketRow } from "./tradeQueries";
 import {
-  itemKey, LISTING_DAYS, MAX_LISTING_OPTIONS, MAX_OPEN_LISTINGS, MAX_WAITING_OFFERS, MAX_WAITING_OFFERS_TO_ONE, MATCHES_PER_CHECK, MATCH_MESSAGES_PER_DAY, OFFER_DAYS,
+  itemKey, LISTING_DAYS, MAX_LISTING_OPTIONS, MAX_OPEN_LISTINGS, MAX_OFFERS_TO_ONE_PER_DAY, MAX_WAITING_OFFERS, MAX_WAITING_OFFERS_TO_ONE, MATCHES_PER_CHECK, MATCH_MESSAGES_PER_DAY, OFFER_DAYS,
   pairUp, sideProblem,
   type RankedItem, type SideProblem, type TradeItem,
 } from "./tradeRules";
@@ -29,26 +29,33 @@ export type Listing = typeof tradeListings.$inferSelect & { give: TradeItem[]; o
 // given is always what the player acting gives, picked what they receive
 export type NewOffer = { toUserId: number; listingId?: number; previousOfferId?: number; given: TradeItem[]; picked: TradeItem[] };
 export type TradeRefusal = SideProblem | 'both_sides' | 'own' | 'gone' | 'banned' | 'not_owned' | 'unavailable';
-export type OfferRefusal = TradeRefusal | 'too_many_offers' | 'too_many_to_player';
+export type OfferRefusal = TradeRefusal | 'too_many_offers' | 'too_many_to_player' | 'too_many_today';
 export type Offer = NonNullable<Awaited<ReturnType<typeof TradeMarketDB.getOffer>>>;
 export type TradeGains = Omit<Awaited<ReturnType<typeof CardsDB.executeMixedTradeWithClient>>, 'trade' | 'crossings'> & { cards: Awaited<ReturnType<typeof CardsDB.executeMixedTradeWithClient>>['crossings'] };
 
 const openListing = () => and(eq(tradeListings.status, 'open'), gt(tradeListings.expiresAt, new Date()));
 
+// how many copies of each of these the player has
+export async function copiesOf(client: DrizzleClient, userId: number, items: Pick<TradeItem, 'cardId' | 'entryId'>[], { lock = false, onlyTradable = false } = {}) {
+  const [cardIds, entryIds] = [items.flatMap(i => i.cardId ?? []), items.flatMap(i => i.entryId ?? [])];
+  const owned = new Map<string, number>();
+  if (cardIds.length) {
+    const query = client.select({ id: userCards.cardId, count: userCards.count }).from(userCards)
+      .where(and(eq(userCards.userId, userId), inArray(userCards.cardId, cardIds), onlyTradable ? userCards.tradable : undefined)).orderBy(userCards.cardId);
+    for (const { id, count } of await (lock ? query.for('update') : query)) owned.set(itemKey({ cardId: id, entryId: null }), count);
+  }
+  if (entryIds.length) {
+    const query = client.select({ id: userDiscoteca.entryId, count: userDiscoteca.count }).from(userDiscoteca)
+      .where(and(eq(userDiscoteca.userId, userId), inArray(userDiscoteca.entryId, entryIds), onlyTradable ? userDiscoteca.tradable : undefined)).orderBy(userDiscoteca.entryId);
+    for (const { id, count } of await (lock ? query.for('update') : query)) owned.set(itemKey({ cardId: null, entryId: id }), count);
+  }
+  return (item: Pick<TradeItem, 'cardId' | 'entryId'>) => owned.get(itemKey(item)) ?? 0;
+}
+
 // locks the rows, so nobody can sell them between this and the write
 async function hasAll(client: DrizzleClient, userId: number, items: TradeItem[], onlyTradable = false): Promise<boolean> {
-  const owned = new Map<string, number>();
-  if (cardIds(items).length) {
-    const rows = await client.select({ id: userCards.cardId, count: userCards.count }).from(userCards)
-      .where(and(eq(userCards.userId, userId), inArray(userCards.cardId, cardIds(items)), onlyTradable ? userCards.tradable : undefined)).orderBy(userCards.cardId).for('update');
-    for (const { id, count } of rows) owned.set(itemKey({ cardId: id, entryId: null }), count);
-  }
-  if (entryIds(items).length) {
-    const rows = await client.select({ id: userDiscoteca.entryId, count: userDiscoteca.count }).from(userDiscoteca)
-      .where(and(eq(userDiscoteca.userId, userId), inArray(userDiscoteca.entryId, entryIds(items)), onlyTradable ? userDiscoteca.tradable : undefined)).orderBy(userDiscoteca.entryId).for('update');
-    for (const { id, count } of rows) owned.set(itemKey({ cardId: null, entryId: id }), count);
-  }
-  return items.every(i => (owned.get(itemKey(i)) ?? 0) >= i.count);
+  const owned = await copiesOf(client, userId, items, { lock: true, onlyTradable });
+  return items.every(i => owned(i) >= i.count);
 }
 
 async function markTradable(client: DrizzleClient, userId: number, items: TradeItem[]) {
@@ -82,7 +89,7 @@ async function lockListing(client: DrizzleClient, listingId: number): Promise<Li
   return (await withItems(client, await client.select().from(tradeListings).where(and(eq(tradeListings.id, listingId), openListing())).for('update')))[0] ?? null;
 }
 
-const waitingOffer = () => and(eq(tradeOffers.status, 'waiting'), gt(tradeOffers.expiresAt, new Date()));
+export const waitingOffer = () => and(eq(tradeOffers.status, 'waiting'), gt(tradeOffers.expiresAt, new Date()));
 
 // only someone who started trading gets messages nobody asked for
 const isTrading = async (client: DrizzleClient, userId: number): Promise<boolean> =>
@@ -144,6 +151,9 @@ async function sendOffer(client: DrizzleClient, userId: number, { toUserId, give
     const waiting = await client.select({ toUserId: tradeOffers.toUserId }).from(tradeOffers).where(and(eq(tradeOffers.fromUserId, userId), ne(tradeOffers.kind, 'match'), waitingOffer()));
     if (waiting.length >= MAX_WAITING_OFFERS) return refuse('too_many_offers');
     if (waiting.filter(o => o.toUserId === toUserId).length >= MAX_WAITING_OFFERS_TO_ONE) return refuse('too_many_to_player');
+    const today = await client.$count(tradeOffers, and(eq(tradeOffers.fromUserId, userId), eq(tradeOffers.toUserId, toUserId), ne(tradeOffers.kind, 'match'),
+      isNull(tradeOffers.previousOfferId), gt(tradeOffers.createdAt, new Date(Date.now() - DAY_MS))));
+    if (today >= MAX_OFFERS_TO_ONE_PER_DAY) return refuse('too_many_today');
   }
   if (!(await hasAll(client, userId, given))) return refuse('not_owned');
   if (!(await hasAll(client, toUserId, picked, true))) return refuse('unavailable');
@@ -219,9 +229,6 @@ export class TradeMarketDB {
   })
 
   static getListings = maybeTransaction('getTradeListings', (client, userId: number): Promise<Listing[]> => TradeMarketDB.myListingsWithClient(client, userId))
-
-  static getListing = maybeTransaction('getTradeListing', async (client, listingId: number): Promise<Listing | null> =>
-    (await TradeMarketDB.listingsWithClient(client, [listingId]))[0] ?? null)
 
   static closeListing = maybeTransaction('closeTradeListing', async (client, userId: number, listingId: number): Promise<boolean> => {
     const closed = await client.update(tradeListings).set({ status: 'cancelled' })

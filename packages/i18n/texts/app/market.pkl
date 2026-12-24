@@ -165,6 +165,7 @@ refusals = new Dynamic {
   unavailable = new Text.Text { pt = "Um dos itens não está mais disponível para troca."; en = "One of the items isn't up for trade anymore." }
   too_many_offers = new Text.Text { pt = "Você já tem 20 propostas esperando resposta. Cancele uma para enviar outra."; en = "You already have 20 offers waiting. Cancel one to send another." }
   too_many_to_player = new Text.Text { pt = "Você já tem 3 propostas esperando resposta dessa pessoa."; en = "You already have 3 offers waiting for this person." }
+  too_many_today = new Text.Text { pt = "Você já enviou 10 propostas a essa pessoa nas últimas 24 horas. Tente de novo amanhã."; en = "You already sent this person 10 offers in the last 24 hours. Try again tomorrow." }
   not_found = new Text.Text { pt = "Um dos itens não existe mais."; en = "One of the items no longer exists." }
   empty_wishlist = new Text.Text { pt = "Sua wishlist está vazia."; en = "Your wish list is empty." }
   already_wants_wishlist = new Text.Text { pt = "Você já tem um anúncio aberto com a wishlist inteira."; en = "You already have an open listing for your whole wish list." }

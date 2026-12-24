@@ -1,9 +1,7 @@
-import { and, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { maybeTransaction, type DrizzleClient } from "./decorators";
-import { userCards } from "./schemas/cards";
-import { userDiscoteca } from "./schemas/discoteca";
 import { tradeOffers } from "./schemas/tradeMarket";
-import { TradeMarketDB, type Listing } from "./tradeMarket";
+import { copiesOf, TradeMarketDB, waitingOffer, type Listing } from "./tradeMarket";
 import { answersFrom, holders, itemCategories, itemPage, itemsByIds, partner, trocoPreviews, type Holder, type ItemCategory, type ItemFilter, type ItemSource, type ItemWhere, type MarketRow, type TradeCard } from "./tradeQueries";
 import { itemKey, type TradeItem } from "./tradeRules";
 
@@ -61,16 +59,7 @@ async function describeListings(client: DrizzleClient, listings: Listing[]) {
   return listings.map(l => ({ ...l, give: describe(l.give), options: l.options.map(describe) }));
 }
 
-async function ownedOf(client: DrizzleClient, userId: number, items: TradeItem[]) {
-  const [cardIds, entryIds] = [items.flatMap(i => i.cardId ?? []), items.flatMap(i => i.entryId ?? [])];
-  const cards = cardIds.length ? await client.select({ id: userCards.cardId, count: userCards.count }).from(userCards).where(and(eq(userCards.userId, userId), inArray(userCards.cardId, cardIds))) : [];
-  const entries = entryIds.length ? await client.select({ id: userDiscoteca.entryId, count: userDiscoteca.count }).from(userDiscoteca).where(and(eq(userDiscoteca.userId, userId), inArray(userDiscoteca.entryId, entryIds))) : [];
-  const owned = new Map<string, number>([...cards.map(c => [`c${c.id}`, c.count] as const), ...entries.map(e => [`e${e.id}`, e.count] as const)]);
-  return (item: Pick<TradeItem, 'cardId' | 'entryId'>) => owned.get(itemKey(item)) ?? 0;
-}
-
-const waitingFrom = (userId: number, partnerId: number) =>
-  and(eq(tradeOffers.fromUserId, partnerId), eq(tradeOffers.toUserId, userId), eq(tradeOffers.status, 'waiting'), gt(tradeOffers.expiresAt, new Date()));
+const waitingFrom = (userId: number, partnerId: number) => and(eq(tradeOffers.fromUserId, partnerId), eq(tradeOffers.toUserId, userId), waitingOffer());
 
 // whoever hides from everyone can still be answered while an offer of theirs waits
 async function partnerOf(client: DrizzleClient, userId: number, partnerId: number) {
@@ -105,7 +94,7 @@ export class TradeBrowseDB {
 
   // what the trade screen opens with: from a listing, from an offer i received, or only a player
   static getTrade = maybeTransaction('getTradeWith', async (client, userId: number, about: { partnerId?: number; listingId?: number; offerId?: number }) => {
-    const offer = about.offerId === undefined ? null : (await client.select().from(tradeOffers).where(and(eq(tradeOffers.id, about.offerId), eq(tradeOffers.toUserId, userId), eq(tradeOffers.status, 'waiting'), gt(tradeOffers.expiresAt, new Date()))))[0];
+    const offer = about.offerId === undefined ? null : (await client.select().from(tradeOffers).where(and(eq(tradeOffers.id, about.offerId), eq(tradeOffers.toUserId, userId), waitingOffer())))[0];
     if (offer === undefined) return null;
     const listingId = offer?.listingId ?? about.listingId;
     const listing = listingId == null ? null : (await TradeMarketDB.listingsWithClient(client, [listingId]))[0];
@@ -121,7 +110,7 @@ export class TradeBrowseDB {
     const [from, to] = offer ? [sideOf!(offer.id, 'from'), sideOf!(offer.id, 'to')] : [[], []];
     const items = [...(theirs ? [...theirs.give, ...theirs.options.flat()] : []), ...from, ...to];
     const describe = await describer(client, items);
-    const owned = await ownedOf(client, userId, [...(theirs?.options.flat() ?? []), ...to]);
+    const owned = await copiesOf(client, userId, [...(theirs?.options.flat() ?? []), ...to]);
     const mine = (some: TradeItem[]) => describe(some).map(i => ({ ...i, owned: owned(i) }));
     return {
       partner: other,

@@ -8,6 +8,8 @@ export const MAX_COPIES_PER_ITEM = 10;
 export const OFFER_DAYS = 3;
 export const MAX_WAITING_OFFERS = 20;
 export const MAX_WAITING_OFFERS_TO_ONE = 3;
+// counts the ones taken back too, since each one can send a message
+export const MAX_OFFERS_TO_ONE_PER_DAY = 10;
 export const MATCHES_PER_CHECK = 3;
 export const MATCH_MESSAGES_PER_DAY = 5;
 

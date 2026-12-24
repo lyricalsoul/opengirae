@@ -7,7 +7,7 @@ import { userDiscoteca } from "../../schemas/discoteca";
 import { tradeListings, tradeOffers } from "../../schemas/tradeMarket";
 import { users } from "../../schemas/users";
 import { TradeMarketDB, type NewListing } from "../../tradeMarket";
-import type { TradeItem } from "../../tradeRules";
+import { MAX_OFFERS_TO_ONE_PER_DAY, type TradeItem } from "../../tradeRules";
 
 const c = (cardId: number, count = 1): TradeItem => ({ cardId, entryId: null, count });
 const e = (entryId: number, count = 1): TradeItem => ({ cardId: null, entryId, count });
@@ -190,6 +190,20 @@ describe("trade market offers", () => {
       const results = await Promise.all(Array.from({ length: 5 }, () => send(bia, ana, [c(bias)], [c(anas)])));
       expect(results.filter(r => r.ok)).toHaveLength(3);
       expect(results.find(r => !r.ok)).toEqual({ ok: false, reason: 'too_many_to_player' });
+    });
+
+    test("10 a day to the same player, even when the others were taken back", async () => {
+      const offers: number[] = [];
+      for (let i = 0; i < MAX_OFFERS_TO_ONE_PER_DAY; i++) {
+        offers.push(await sent(ana, bia, [c(anas)], [c(bias)]));
+        expect(await TradeMarketDB.cancelOffer(ana, offers[i]!)).toBe(true);
+      }
+      expect(await send(ana, bia, [c(anas)], [c(bias)])).toEqual({ ok: false, reason: 'too_many_today' });
+      // an answer to them still goes through, and so does tomorrow's offer
+      const theirs = await sent(bia, ana, [c(bias)], [c(anas)]);
+      await sent(ana, bia, [c(anas)], [c(bias)], { previousOfferId: theirs });
+      await db.update(tradeOffers).set({ createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) }).where(inArray(tradeOffers.id, offers));
+      expect((await send(ana, bia, [c(anas)], [c(bias)])).ok).toBe(true);
     });
 
     test("20 waiting in all", async () => {
