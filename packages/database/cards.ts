@@ -96,6 +96,10 @@ const ownedOrAuctionedCardIds = (userId: number) => sql`(SELECT ${userCards.card
 const inAuctionBy = (userId: number, cardId: typeof cards.id | typeof cardSubcategories.cardId = cards.id) =>
   sql`EXISTS (SELECT 1 FROM ${auctions} WHERE ${auctions.sellerId} = ${userId} AND ${auctions.cardId} = ${cardId} AND ${auctions.status} = 'active')`;
 
+const cardsInCategory = (client: DrizzleClient, categoryId: number) => client.select({ id: cardSubcategories.cardId }).from(cardSubcategories)
+  .innerJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
+  .where(and(eq(cardSubcategories.isMain, true), eq(subcategories.categoryId, categoryId)));
+
 export class CardsDB {
   static getCategory = maybeTransaction('getCategory', async (client, id: number) => {
     return await client
@@ -1643,9 +1647,7 @@ export class CardsDB {
     const where = and(
       eq(wishlist.userId, userId),
       query ? ilike(cards.name, `%${query}%`) : undefined,
-      categoryId === undefined ? undefined : inArray(wishlist.cardId, client.select({ id: cardSubcategories.cardId }).from(cardSubcategories)
-        .innerJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
-        .where(and(eq(cardSubcategories.isMain, true), eq(subcategories.categoryId, categoryId)))),
+      categoryId === undefined ? undefined : inArray(wishlist.cardId, cardsInCategory(client, categoryId)),
     );
 
     const [rows, total] = await Promise.all([
@@ -1749,10 +1751,10 @@ export class CardsDB {
   })
 
   static searchAllCardsPaginated = maybeTransaction('searchAllCardsPaginated', async (
-    client, opts: { query?: string; limit?: number; offset?: number } = {},
+    client, opts: { query?: string; categoryId?: number; limit?: number; offset?: number } = {},
   ) => {
-    const { query, limit = 20, offset = 0 } = opts;
-    const where = query ? ilike(cards.name, `%${query}%`) : undefined;
+    const { query, categoryId, limit = 20, offset = 0 } = opts;
+    const where = and(query ? ilike(cards.name, `%${query}%`) : undefined, categoryId === undefined ? undefined : inArray(cards.id, cardsInCategory(client, categoryId)));
 
     const [rows, total] = await Promise.all([
       client
@@ -1874,16 +1876,25 @@ export class CardsDB {
     return { iHaveTheyWant, theyHaveIWant };
   })
 
+  static getOwnedCategories = maybeTransaction('getOwnedCategories', async (client, userId: number) =>
+    client.selectDistinct({ id: categories.id, name: categories.name, emoji: categories.emoji })
+      .from(cardSubcategories)
+      .innerJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
+      .innerJoin(categories, eq(categories.id, subcategories.categoryId))
+      .where(and(eq(cardSubcategories.isMain, true), sql`${cardSubcategories.cardId} IN ${ownedOrAuctionedCardIds(userId)}`))
+      .orderBy(categories.id))
+
   static getUserOwnedCardsBySubcategory = maybeTransaction('getUserOwnedCardsBySubcategory', async (
-    client, userId: number, opts: { query?: string; limit?: number; offset?: number } = {},
+    client, userId: number, opts: { query?: string; categoryId?: number; limit?: number; offset?: number } = {},
   ) => {
     const PREVIEW_CAP = 10;
-    const { query, limit = 10, offset = 0 } = opts;
+    const { query, categoryId, limit = 10, offset = 0 } = opts;
     const cardMatch = query ? ilike(cards.name, `%${query}%`) : undefined;
     // ownership is "physically owned OR currently auctioned by this user", so a card doesn't vanish while its /leiloar is live - requires starting FROM cards (left-joined to userCards) so a zero-userCards row still appears.
     const inAuctionExpr = inAuctionBy(userId);
     const ownedCondition = sql`(COALESCE(${userCards.count}, 0) > 0 OR ${inAuctionExpr})`;
-    const where = cardMatch ? and(ownedCondition, cardMatch) : ownedCondition;
+    const inCategory = categoryId === undefined ? undefined : eq(subcategories.categoryId, categoryId);
+    const where = and(ownedCondition, cardMatch, inCategory);
 
     const [subcategoryRows, totalSubcategories] = await Promise.all([
       client
@@ -1910,7 +1921,7 @@ export class CardsDB {
         .innerJoin(cardSubcategories, and(eq(cardSubcategories.cardId, cards.id), eq(cardSubcategories.isMain, true)))
         .innerJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
         // faster than ownedCondition here, but slower in the paginated queries for large collections.
-        .where(and(sql`${cards.id} IN ${ownedOrAuctionedCardIds(userId)}`, cardMatch))
+        .where(and(sql`${cards.id} IN ${ownedOrAuctionedCardIds(userId)}`, cardMatch, inCategory))
         .then(r => r[0]?.total ?? 0),
     ]);
 
@@ -1964,12 +1975,12 @@ export class CardsDB {
   static getUserCollectionProgress = maybeTransaction('getUserCollectionProgress', async (
     client, userId: number,
     opts: {
-      query?: string; limit?: number; offset?: number; sortBy?: 'default' | 'closest';
+      query?: string; categoryId?: number; limit?: number; offset?: number; sortBy?: 'default' | 'closest';
       completionFilter?: 'all' | 'incomplete' | 'completed';
     } = {},
   ) => {
-    const { query, limit = 20, offset = 0, sortBy = 'default', completionFilter = 'all' } = opts;
-    const where = query ? ilike(subcategories.name, `%${query}%`) : undefined;
+    const { query, categoryId, limit = 20, offset = 0, sortBy = 'default', completionFilter = 'all' } = opts;
+    const where = and(query ? ilike(subcategories.name, `%${query}%`) : undefined, categoryId === undefined ? undefined : eq(subcategories.categoryId, categoryId));
     // same reasoning as getUserOwnedCardsBySubcategory - a card still counts as "owned" while auctioned, so a collection doesn't visibly regress just from listing one of its cards.
     const inAuctionExpr = inAuctionBy(userId, cardSubcategories.cardId);
     const ownedExpr = sql`COUNT(DISTINCT CASE WHEN (${userCards.count} > 0 OR ${inAuctionExpr}) THEN ${cardSubcategories.cardId} END)`;
@@ -2016,7 +2027,7 @@ export class CardsDB {
     return { rows, total };
   })
 
-  static getUserCollectionStats = maybeTransaction('getUserCollectionStats', async (client, userId: number) => {
+  static getUserCollectionStats = maybeTransaction('getUserCollectionStats', async (client, userId: number, categoryId?: number) => {
     const perSubcategory = await client
       .select({
         total: sql<number>`CAST(COUNT(DISTINCT ${cardSubcategories.cardId}) AS INTEGER)`,
@@ -2025,6 +2036,7 @@ export class CardsDB {
       .from(subcategories)
       .innerJoin(cardSubcategories, eq(cardSubcategories.subcategoryId, subcategories.id))
       .leftJoin(userCards, and(eq(userCards.cardId, cardSubcategories.cardId), eq(userCards.userId, userId)))
+      .where(categoryId === undefined ? undefined : eq(subcategories.categoryId, categoryId))
       .groupBy(subcategories.id);
 
     return {
