@@ -2,6 +2,7 @@
 import "../../types/Text.pkl"
 
 usage = new Text.Text { pt = "Uso: `{usage}`"; en = "Usage: `{usage}`" }
+howToUse = new Text.Text { pt = "📖 Como usar /{name}"; en = "📖 How to use /{name}" }
 page = new Text.Text { pt = "Página `{page}` de **{total}**"; en = "Page `{page}` of **{total}**" }
 collectionCompleted = new Text.Text {
   pt = "🎉 Você completou a coleção **{name}**!"

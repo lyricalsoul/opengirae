@@ -102,7 +102,8 @@ separate from the folders in `packages/commandeer/commands/`.
 
 - `usage` is `/command <needed> [optional] (note)`. The website colors each part by those signs. Translate what
   is inside them, never the command or subcommand names. Leave `usage` out when the command takes nothing.
-- `usage` is also the automatic "Uso: ..." ("Usage: ...") reply when an argument can't be read.
+- `usage` is also the automatic "Uso: ..." ("Usage: ...") reply when an argument can't be read, with a button to the
+  command on girae.io/commands. To send it yourself, call `replyUsage(ctx, info)`, never build that text by hand.
 - A subcommand's aliases don't get entries, only its `name`.
 - Descriptions have at most 100 characters, because Discord refuses longer ones.
 - Write the English as a person would say it, not word for word. Game words already chosen: giro = draw,

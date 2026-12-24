@@ -10,7 +10,6 @@ import { hasJoinedSupportChannel } from "./supportChannel";
 import { reply } from "@girae/common/dbos/messaging";
 import { repliesIn } from "@girae/common/replies";
 import { toLocale } from "@girae/i18n";
-import { usageIn } from "./commandText";
 
 async function reportFailure(cmd: IncomingCommand, err: any) {
   error('commandeer', `Error executing command ${cmd.name}: ` + err.stack);
@@ -28,7 +27,7 @@ async function runCommand(
   const invokeArgs: unknown[] = [cmdCtx];
 
   if (specs) {
-    const resolved = await resolveCommandArguments(specs, cmdCtx, usageIn(targetClass.info, cmdCtx.locale));
+    const resolved = await resolveCommandArguments(specs, cmdCtx, targetClass.info);
     if (!resolved) return; // resolveCommandArguments already replied with the usage/error message
     invokeArgs.push(resolved);
   }

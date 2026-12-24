@@ -43,7 +43,7 @@ test("a long search has no page buttons: their data would go over telegram's 64 
     for (let i = 0; i < 12; i++) await fx.card({ name: `${name} ${i}` });
     const authorId = `test-long-search-${Date.now()}`;
     const ctx = fakeCtx({ name: "card", args: name.split(" "), authorId, platform: "telegram", chatId: authorId });
-    expect(await resolveCommandArguments([{ name: "card", type: CommandArgumentType.CARD, paginatedAmbiguous: true }], ctx, "/card")).toBeNull();
+    expect(await resolveCommandArguments([{ name: "card", type: CommandArgumentType.CARD, paginatedAmbiguous: true }], ctx, { name: "card" })).toBeNull();
     const sent = await waitFor(() => sentMessages.find(m => m.chatId === authorId), { timeoutMs: 3000 });
     const buttons = (sent.replyMarkup?.inline_keyboard ?? []).flat() as { callback_data?: string }[];
     expect(buttons.every(b => Buffer.byteLength(b.callback_data ?? "") <= 64)).toBe(true);

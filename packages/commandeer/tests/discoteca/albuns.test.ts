@@ -51,7 +51,7 @@ describe("/albuns", () => {
     sentMessages.length = 0;
     const ctx = fakeCtx({ name: 'albuns', authorId: userPlatformId, args: ['Test Albuns SingleOnly'], platform: 'telegram' });
     const specs: CommandArgumentSpec[] = [{ name: 'query', type: CommandArgumentType.DISCOTECA_ENTRY, entryType: 'album', nullable: true }];
-    const result = await resolveCommandArguments(specs, ctx, '/albuns [busca]');
+    const result = await resolveCommandArguments(specs, ctx, { name: 'albuns' });
     expect(result).toBeNull();
 
     const last = sentMessages[sentMessages.length - 1]!;

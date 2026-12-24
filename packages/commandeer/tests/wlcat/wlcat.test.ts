@@ -61,7 +61,7 @@ describe("/wlcat toggles a whole subcategory on the wishlist", () => {
     await CardsDB.removeFromWishlist(userId, notOnListCardId);
 
     const specs = (WlcatCommand as any).commandArguments['execute'] as CommandArgumentSpec[];
-    const resolved = await resolveCommandArguments(specs, ctx(['wlcattestalias']), WlcatCommand.info.usage);
+    const resolved = await resolveCommandArguments(specs, ctx(['wlcattestalias']), WlcatCommand.info);
     expect(resolved).not.toBeNull();
 
     await WlcatCommand.execute(ctx(['wlcattestalias']), resolved as any);

@@ -49,8 +49,15 @@ export function helpIn({ info, subcommands = {} }: HelpModule, locale: Locale = 
 export const usageIn = (info: { name: string; usage?: string }, locale: Locale = 'pt'): string =>
   texts[locale][info.name]?.usage ?? info.usage ?? `/${info.name}`
 
-export const replyUsage = (ctx: IncomingCommand, info: { name: string; usage?: string }) =>
-  reply(ctx, fill(repliesIn(ctx.locale).t.common.usage, { usage: usageIn(info, ctx.locale) }))
+// `usage` is for a subcommand with its own. only public commands are on the site. a button, because a link in the text gets a preview
+export function replyUsage(ctx: IncomingCommand, info: { name: string; usage?: string }, usage = usageIn(info, ctx.locale)) {
+  const { t } = repliesIn(ctx.locale)
+  const page = `https://girae.io${ctx.locale === 'en' ? '/en' : ''}/commands#${info.name}`
+  return reply(ctx, {
+    content: fill(t.common.usage, { usage }),
+    buttons: texts.pt[info.name] ? [{ text: fill(t.common.howToUse, { name: info.name }), url: page }] : undefined,
+  })
+}
 
 // runs for every command on boot, so a public one can't ship with its text only in the code
 export function assertHasText({ info, subcommands }: typeof Command & { subcommands?: Record<string, { name: string }> }): void {

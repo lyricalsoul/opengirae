@@ -11,6 +11,7 @@ import { DiscotecaDB } from '@girae/database/discoteca'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { normalizeText } from '@girae/common/utilities/normalizeText'
 import { isEmojiOnly } from './cards/cativeiro'
+import { replyUsage } from './commandText'
 import { cardLabel, entryLabel } from './labels'
 import { renderCardSearchResults } from './cards/search'
 
@@ -397,11 +398,11 @@ export async function parseCommandArguments(
 export async function resolveCommandArguments(
   specs: CommandArgumentSpec[],
   ctx: IncomingCommand,
-  usage: string,
+  info: { name: string; usage?: string },
 ): Promise<Record<string, unknown> | null> {
   const result = await parseCommandArguments(specs, ctx.args, ctx)
   if (result.ok) return result.values
 
-  if (!result.handled) await reply(ctx, result.message ?? fill(repliesIn(ctx.locale).t.common.usage, { usage }))
+  if (!result.handled) await (result.message ? reply(ctx, result.message) : replyUsage(ctx, info))
   return null
 }

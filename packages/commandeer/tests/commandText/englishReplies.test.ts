@@ -194,7 +194,7 @@ describe("the replies of the translated commands, in english", () => {
 
   test("the errors of arguments", async () => {
     const ctx = fakeCtx({ name: "card", args: ["-1"], authorId, platform: "telegram", locale: "en", chatId: authorId });
-    expect(await resolveCommandArguments([{ name: "card", type: CommandArgumentType.CARD }], ctx, "/card")).toBeNull();
+    expect(await resolveCommandArguments([{ name: "card", type: CommandArgumentType.CARD }], ctx, { name: "card" })).toBeNull();
     await waitFor(() => sentMessages.some(m => plain(m).includes("I couldn't find a card with that ID")), { timeoutMs: 3000, label: "the card error" });
   });
 });

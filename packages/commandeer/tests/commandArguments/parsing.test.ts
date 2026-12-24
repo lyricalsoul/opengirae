@@ -525,7 +525,7 @@ describe("parseCommandArguments - EMOJI", () => {
 describe("resolveCommandArguments (shell)", () => {
   test("success returns the resolved values without sending any reply", async () => {
     const specs: CommandArgumentSpec[] = [{ name: 'id', type: CommandArgumentType.NUMBER }];
-    const result = await resolveCommandArguments(specs, fakeCtx(['42']), '/test <id>');
+    const result = await resolveCommandArguments(specs, fakeCtx(['42']), { name: 'test', usage: '/test <id>' });
     expect(result).toEqual({ id: 42 });
   });
 });

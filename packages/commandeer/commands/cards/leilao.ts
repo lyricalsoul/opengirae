@@ -91,16 +91,14 @@ type PickedCard = { id: number; name: string; rarityEmoji: string; imageUrl: str
 async function pickCard(ctx: IncomingCommand, tokens: string[], action: 'create' | 'wish'): Promise<PickedCard | null> {
   const outcome = tokens.length > 0 ? await resolveCardByIdOrName(tokens.join(' '), ctx.locale) : { ok: false as const, message: undefined }
   if (outcome.ok) return outcome.value as PickedCard
-  await reply(ctx, outcome.message ?? usageOf(ctx, action))
+  await (outcome.message ? reply(ctx, outcome.message) : replyActionUsage(ctx, action))
   return null
 }
 
 const auctionsUrl = async () => `https://t.me/${await getBotUsername()}/leilao`
 
-function usageOf(ctx: IncomingCommand, action: 'create' | 'cancel' | 'bid' | 'wish'): string {
-  const { t } = repliesIn(ctx.locale)
-  return fill(t.common.usage, { usage: t.auction.usage[action] })
-}
+const replyActionUsage = (ctx: IncomingCommand, action: 'create' | 'cancel' | 'bid' | 'wish') =>
+  replyUsage(ctx, LeilaoCommand.info, repliesIn(ctx.locale).t.auction.usage[action])
 
 export default class LeilaoCommand extends Command {
   static override info = {
@@ -164,7 +162,7 @@ export default class LeilaoCommand extends Command {
     const { t, num } = repliesIn(ctx.locale)
     const texts = t.auction.cancel
 
-    if (idRaw && !/^\d+$/.test(idRaw)) { await reply(ctx, usageOf(ctx, 'cancel')); return }
+    if (idRaw && !/^\d+$/.test(idRaw)) { await replyActionUsage(ctx, 'cancel'); return }
     let id = toId(idRaw ?? '')
     if (!idRaw) {
       const active = await AuctionsDB.listActiveAuctions({ sellerId: user.id, status: 'active' })
@@ -197,7 +195,7 @@ export default class LeilaoCommand extends Command {
   }
 
   private static async handleBid(ctx: IncomingCommand, auctionIdRaw?: string, amountRaw?: string) {
-    if (!/^\d+$/.test(auctionIdRaw ?? '')) { await reply(ctx, usageOf(ctx, 'bid')); return }
+    if (!/^\d+$/.test(auctionIdRaw ?? '')) { await replyActionUsage(ctx, 'bid'); return }
     const id = toId(auctionIdRaw!)
     const say = repliesIn(ctx.locale)
     const { t, num } = say

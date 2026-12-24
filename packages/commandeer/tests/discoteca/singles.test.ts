@@ -57,7 +57,7 @@ describe("/singles", () => {
     sentMessages.length = 0;
     const ctx = fakeCtx({ name: 'singles', authorId: userPlatformId, args: ['Test Singles AlbumOnly'], platform: 'telegram' });
     const specs: CommandArgumentSpec[] = [{ name: 'query', type: CommandArgumentType.DISCOTECA_ENTRY, entryType: 'single', nullable: true }];
-    const result = await resolveCommandArguments(specs, ctx, '/singles [busca]');
+    const result = await resolveCommandArguments(specs, ctx, { name: 'singles' });
     expect(result).toBeNull();
 
     const last = sentMessages[sentMessages.length - 1]!;

@@ -11,6 +11,7 @@ import { users } from "@girae/database/schemas/users";
 import PastaCommand from "../../commands/cards/pasta";
 import { splitFolder } from "../../services/folders";
 import { executeCommand } from "../../services/commands";
+import { replyUsage } from "../../services/commandText";
 
 describe("/pasta", () => {
   const fx = new TestFixtures();
@@ -178,6 +179,20 @@ describe("/pasta", () => {
     await run(true);
     expect(await FoldersDB.get(id)).toBeUndefined();
     expect(last()).toContain('foi apagada');
+  });
+
+  test("used the wrong way, it links to its place on the commands page", async () => {
+    const button = () => JSON.stringify(sentMessages.at(-1));
+    await send('criar');
+    expect(last()).toContain('Uso: `/pasta [id ou nome da pasta]`');
+    expect(button()).toContain('Como usar /pasta');
+    expect(button()).toContain('"https://girae.io/commands#pasta"');
+    await replyUsage(fakeCtx({ name: 'folder', authorId: ana, locale: 'en', platform: 'telegram', args: [] }), PastaCommand.info);
+    expect(button()).toContain('"https://girae.io/en/commands#pasta"');
+    // staff commands aren't on that page
+    await replyUsage(fakeCtx({ name: 'delbg', authorId: ana, locale: 'pt', platform: 'telegram', args: [] }), { name: 'delbg', usage: '/delbg <ID do item>' });
+    expect(last()).toContain('/delbg');
+    expect(button()).not.toContain('girae.io');
   });
 
   test("the limit is explained", async () => {
