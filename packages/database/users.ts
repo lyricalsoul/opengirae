@@ -575,9 +575,12 @@ export class UsersDB {
 
     // sql.identifier() avoids hand-typed column names, which INSERT/ON CONFLICT require unqualified.
     await client.execute(sql`
-      INSERT INTO ${userCards} (${sql.identifier(userCards.userId.name)}, ${sql.identifier(userCards.cardId.name)}, ${sql.identifier(userCards.count.name)}, ${sql.identifier(userCards.tradable.name)}, ${sql.identifier(userCards.updatedAt.name)})
-      SELECT ${mainUserId}, ${userCards.cardId}, ${userCards.count}, ${userCards.tradable}, now() FROM ${userCards} WHERE ${userCards.userId} = ${secondaryUserId}
-      ON CONFLICT (${sql.identifier(userCards.userId.name)}, ${sql.identifier(userCards.cardId.name)}) DO UPDATE SET ${sql.identifier(userCards.count.name)} = ${userCards}.${sql.identifier(userCards.count.name)} + excluded.${sql.identifier(userCards.count.name)}
+      INSERT INTO user_cards AS m ("userId", "cardId", count, tradable, "customEmoji", "customMediaUrl", "customMediaType", "updatedAt")
+      SELECT ${mainUserId}, "cardId", count, tradable, "customEmoji", "customMediaUrl", "customMediaType", now() FROM user_cards WHERE "userId" = ${secondaryUserId}
+      ON CONFLICT ("userId", "cardId") DO UPDATE SET count = m.count + excluded.count,
+        "customEmoji" = COALESCE(m."customEmoji", excluded."customEmoji"),
+        "customMediaUrl" = COALESCE(m."customMediaUrl", excluded."customMediaUrl"),
+        "customMediaType" = CASE WHEN m."customMediaUrl" IS NULL THEN excluded."customMediaType" ELSE m."customMediaType" END
     `);
     await client.delete(userCards).where(eq(userCards.userId, secondaryUserId));
 

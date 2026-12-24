@@ -65,6 +65,19 @@ describe("UsersDB.mergeUsers", () => {
     expect(secondaryRow).toHaveLength(0);
   });
 
+  test("keeps the customizations of both accounts, and main's when both have one", async () => {
+    await db.insert(userCards).values([
+      { userId: mainId, cardId: cardAId, count: 5, customEmoji: '🌸' },
+      { userId: secondaryId, cardId: cardAId, count: 5, customEmoji: '🔥', customMediaUrl: 'https://example.com/a.mp4', customMediaType: 'video' },
+      { userId: secondaryId, cardId: cardBId, count: 5, customEmoji: '🍀', customMediaUrl: 'https://example.com/b.jpg', customMediaType: 'photo' },
+    ]);
+    await UsersDB.mergeUsers(mainId, secondaryId);
+    const cards = await db.select().from(userCards).where(eq(userCards.userId, mainId));
+    const custom = (cardId: number) => { const c = cards.find(c => c.cardId === cardId)!; return [c.customEmoji, c.customMediaUrl, c.customMediaType]; };
+    expect(custom(cardAId)).toEqual(['🌸', 'https://example.com/a.mp4', 'video']);
+    expect(custom(cardBId)).toEqual(['🍀', 'https://example.com/b.jpg', 'photo']);
+  });
+
   test("sums user_cards counts on conflict, moves non-conflicting cards", async () => {
     await db.insert(userCards).values([
       { userId: mainId, cardId: cardAId, count: 2 },
