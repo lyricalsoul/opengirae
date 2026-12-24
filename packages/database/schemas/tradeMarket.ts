@@ -7,7 +7,7 @@ import { users } from "./users";
 export const tradeListingStatus = pgEnum("trade_listing_status", ["open", "traded", "cancelled", "expired"]);
 export const tradeOfferStatus = pgEnum("trade_offer_status", ["waiting", "accepted", "declined", "countered", "cancelled", "expired"]);
 // match: suggested by the bot. direct: a listing accepted at once, already settled when the row is created
-export const tradeOfferKind = pgEnum("trade_offer_kind", ["offer", "match", "direct"]);
+export const tradeOfferKind = pgEnum("trade_offer_kind", ["offer", "match"]);
 export const tradeSide = pgEnum("trade_side", ["from", "to"]);
 
 export const tradeListings = pgTable("trade_listings", {

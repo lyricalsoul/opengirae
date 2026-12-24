@@ -1,5 +1,5 @@
 CREATE TYPE "public"."trade_listing_status" AS ENUM('open', 'traded', 'cancelled', 'expired');--> statement-breakpoint
-CREATE TYPE "public"."trade_offer_kind" AS ENUM('offer', 'match', 'direct');--> statement-breakpoint
+CREATE TYPE "public"."trade_offer_kind" AS ENUM('offer', 'match');--> statement-breakpoint
 CREATE TYPE "public"."trade_offer_status" AS ENUM('waiting', 'accepted', 'declined', 'countered', 'cancelled', 'expired');--> statement-breakpoint
 CREATE TYPE "public"."trade_side" AS ENUM('from', 'to');--> statement-breakpoint
 CREATE TABLE "trade_listing_items" (

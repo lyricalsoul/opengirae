@@ -6064,8 +6064,7 @@
       "schema": "public",
       "values": [
         "offer",
-        "match",
-        "direct"
+        "match"
       ]
     },
     "public.trade_offer_status": {
