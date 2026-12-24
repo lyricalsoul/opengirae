@@ -205,6 +205,17 @@ auctions. With the setting off the same tab is Leilão, as before. To open one o
 set `market.open` (`$lib/app/market.svelte.ts`). The bot links to it with `startapp=trocas` and
 `startapp=troca_<offer id>`. Every route in `telegram.trades` except `enabled` refuses while the setting is off.
 
+## Pastas
+
+`FoldersDB` (`packages/database/folders.ts`) keeps players' own lists of cards or discoteca entries. The limits and
+the name rules are in `folderRules.ts`, pure like `tradeRules.ts`, because the bot and the mini app both check them.
+Every change takes the owner's id in the query itself, so a folder id from a request is never enough to edit one.
+Merging a card has to go through `replaceCardInFolders`, and merging users through `renameClashingFolders`.
+A folder's text is written by a player: send it through `playerMarkdown` in a reply and `playerHtml` on a page
+(`packages/common/utilities/markdown.ts`), never as it is.
+
+In the app they are a view of `ShelfView.svelte`, with the screens in `components/app/folders/`. `startapp=pastas` opens it.
+
 ## `services/` layout
 
 `packages/commandeer/services/` is split by domain: `cards/`, `vanity/`,
