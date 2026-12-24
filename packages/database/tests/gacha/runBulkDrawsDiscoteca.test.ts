@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../../index";
 import { users } from "../../schemas/users";
 import { userCards, cardDrawHistory } from "../../schemas/cards";
-import { userDiscoteca } from "../../schemas/discoteca";
+import { userDiscoteca, discotecaSubcategories } from "../../schemas/discoteca";
 import { DISCOTECA_CATEGORY_ID } from "../../constants";
 import { DiscotecaDB } from "../../discoteca";
 import { GachaLogic } from "../../gacha";
@@ -59,6 +59,8 @@ describe("GachaLogic.runBulkDraws with the discoteca", () => {
   });
 
   test("a favorite genre is picked whenever it's rolled", async () => {
+    // heavy, so it comes up however many genres the database has
+    await db.update(discotecaSubcategories).set({ rarityModifier: 5000 }).where(eq(discotecaSubcategories.id, albumsId));
     const { draws } = await GachaLogic.runBulkDraws(userId, Array(100).fill(DISCOTECA_CATEGORY_ID), 100, 1, undefined, { types: ['album'], favoriteIds: new Set([albumsId]) });
     for (const d of draws) expect(d.isFromFavorite).toBe(d.subcategoryId === albumsId);
     expect(draws.some(d => d.isFromFavorite)).toBe(true);
