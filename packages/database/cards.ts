@@ -1534,14 +1534,23 @@ export class CardsDB {
     return submission ? { ok: true as const, submission } : { ok: false as const, reason: 'not_pending' as const };
   })
 
-  static getPendingCativeiroSubmissionForUser = maybeTransaction('getPendingCativeiroSubmissionForUser', async (client, userId: number, target?: CativeiroTarget) => {
-    const about = target && ('cardId' in target ? eq(cardCustomizationSubmissions.cardId, target.cardId) : eq(cardCustomizationSubmissions.entryId, target.entryId));
+  static getPendingCativeiroSubmissionForUser = maybeTransaction('getPendingCativeiroSubmissionForUser', async (client, userId: number, target: CativeiroTarget) => {
+    const about = ('cardId' in target ? eq(cardCustomizationSubmissions.cardId, target.cardId) : eq(cardCustomizationSubmissions.entryId, target.entryId));
     return await client
       .select()
       .from(cardCustomizationSubmissions)
       .where(and(eq(cardCustomizationSubmissions.userId, userId), eq(cardCustomizationSubmissions.status, 'pending'), about))
       .limit(1)
       .then(a => a?.[0]);
+  })
+
+  static getPendingCativeiroSubmissions = maybeTransaction('getPendingCativeiroSubmissions', async (client, userId: number) => {
+    return await client
+      .select()
+      .from(cardCustomizationSubmissions)
+      .where(and(eq(cardCustomizationSubmissions.userId, userId), eq(cardCustomizationSubmissions.status, 'pending')))
+      .orderBy(desc(cardCustomizationSubmissions.id))
+      .limit(20);
   })
 
   static cancelCativeiroSubmission = maybeTransaction('cancelCativeiroSubmission', async (client, submissionId: number, userId: number) => {

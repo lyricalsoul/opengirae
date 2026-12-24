@@ -73,7 +73,7 @@ export async function submissionItem({ cardId, entryId }: { cardId?: number | nu
   const kind = cardId ? cardCativeiro : discoCativeiro
   const id = (cardId ?? entryId)!
   const item = await kind.find(id)
-  return { kind, id, label: item ? cardLabel(item) : `\`${id}\`` }
+  return { kind, id, name: item ? `${item.rarityEmoji} ${item.name}` : String(id), label: item ? cardLabel(item) : `\`${id}\`` }
 }
 
 export const cativeiroEligibilityGuard = (kind: CativeiroKind) => async (item: Customizable, ctx: IncomingCommand): Promise<boolean | string> => {

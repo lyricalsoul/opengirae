@@ -59,36 +59,41 @@ export default class ClearCommand extends Command {
     }
 
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id);
-    const pendingSubmission = user ? await CardsDB.getPendingCativeiroSubmissionForUser(user.id) : undefined;
+    const pending = user ? await CardsDB.getPendingCativeiroSubmissions(user.id) : [];
 
-    if (!pendingSubmission) {
+    if (pending.length === 0) {
       await reply(ctx, t.clear.nothingPending);
       return;
     }
 
-    const item = await submissionItem(pendingSubmission);
+    const items: Awaited<ReturnType<typeof submissionItem>>[] = [];
+    for (const submission of pending) items.push(await submissionItem(submission));
+    const only = items.length === 1 ? items[0] : undefined;
     const messageId = await reply(ctx, {
-      content: fill(t.clear.ask, { item: item.label }),
+      content: only ? fill(t.clear.ask, { item: only.label }) : t.clear.askWhich,
       eventName: CATIVEIRO_CANCEL_EVENT,
       restricted: 'author',
-      options: [{ title: t.clear.yes, data: true }, { title: t.clear.no, data: false }],
+      options: [...pending.map((submission, i) => ({ title: only ? t.clear.yes : items[i]!.name, data: submission.id as number | null })), { title: t.clear.no, data: null }],
+      ...(only ? {} : { rows: Array(items.length + 1).fill(1) }),
     });
 
-    const selection = await recvPrompt<{ value: boolean, messageId?: string }>(CATIVEIRO_CANCEL_EVENT);
+    const selection = await recvPrompt<{ value: number | null, messageId?: string }>(CATIVEIRO_CANCEL_EVENT);
     const confirmedMessageId = selection?.messageId ?? messageId;
 
-    if (!selection?.value) {
+    const picked = pending.findIndex(submission => submission.id === selection?.value);
+    if (picked === -1) {
       if (confirmedMessageId) await reply(ctx, { content: t.clear.kept, editMessageId: confirmedMessageId });
       return;
     }
 
-    const result = await CardsDB.cancelCativeiroSubmission(pendingSubmission.id, user!.id);
+    const result = await CardsDB.cancelCativeiroSubmission(pending[picked]!.id, user!.id);
     if (!result.ok) {
       await reply(ctx, { content: t.clear.alreadyReviewed, editMessageId: confirmedMessageId });
       return;
     }
 
     const { submission } = result;
+    const item = items[picked]!;
     const reviewCtx = buildCtx('telegram', ctx.message.author.id, ctx.message.author.name, submission.reviewChatId ?? REVIEW_CHAT_ID, REVIEW_THREAD_ID);
     if (submission.reviewMessageId) await deleteMsg(reviewCtx, submission.reviewMessageId);
     await reply(reviewCtx, {

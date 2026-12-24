@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { CardsDB } from "@girae/database/cards";
 import { db } from "@girae/database/index";
@@ -48,7 +48,7 @@ describe("/clear cativeiro upload cancellation", () => {
     const ctx = fakeCtx({ name: 'clear', authorId, platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(ClearCommand, { workflowID }).execute(ctx);
 
-    await DBOS.send(workflowID, { value: false }, 'clear:cativeiroCancel');
+    await DBOS.send(workflowID, { value: null }, 'clear:cativeiroCancel');
     await handle.getResult();
 
     const row = await db.select().from(cardCustomizationSubmissions).where(eq(cardCustomizationSubmissions.id, submission.id)).then(r => r[0]);
@@ -65,7 +65,7 @@ describe("/clear cativeiro upload cancellation", () => {
     const ctx = fakeCtx({ name: 'clear', authorId, platform: 'telegram', workflowID });
     const handle = await DBOS.startWorkflow(ClearCommand, { workflowID }).execute(ctx);
 
-    await DBOS.send(workflowID, { value: true }, 'clear:cativeiroCancel');
+    await DBOS.send(workflowID, { value: submission.id }, 'clear:cativeiroCancel');
     await handle.getResult();
 
     const row = await db.select().from(cardCustomizationSubmissions).where(eq(cardCustomizationSubmissions.id, submission.id)).then(r => r[0]);
@@ -73,5 +73,22 @@ describe("/clear cativeiro upload cancellation", () => {
 
     const cancelNotice = sentMessages.find(m => (typeof m.text === 'string' && m.text.includes('CANCELADO_PELO_USUÁRIO')) || (typeof m.caption === 'string' && m.caption.includes('CANCELADO_PELO_USUÁRIO')));
     expect(cancelNotice).toBeDefined();
+  });
+
+  test("with two waiting, the player picks which one to cancel", async () => {
+    const [older, newer] = [await createPendingSubmission(), await createPendingSubmission()];
+    const workflowID = Bun.randomUUIDv7();
+    const ctx = fakeCtx({ name: 'clear', authorId, platform: 'telegram', workflowID });
+    const handle = await DBOS.startWorkflow(ClearCommand, { workflowID }).execute(ctx);
+
+    await DBOS.send(workflowID, { value: older.id }, 'clear:cativeiroCancel');
+    await handle.getResult();
+
+    const status = (id: number) => db.select().from(cardCustomizationSubmissions).where(eq(cardCustomizationSubmissions.id, id)).then(r => r[0]?.status);
+    expect(await status(older.id)).toBe('cancelled');
+    expect(await status(newer.id)).toBe('pending');
+    const question = await waitFor(() => sentMessages.findLast(m => String(m.text).includes('Qual você quer cancelar')));
+    expect(JSON.stringify(question.replyMarkup).match(/Test Clear Card/g)).toHaveLength(2);
+    await CardsDB.rejectCativeiroSubmission(newer.id);
   });
 });
