@@ -13,6 +13,10 @@ noMedia = new Text.Text {
   pt = "😔 Não encontrei nenhum vídeo ou foto. Responda à mensagem que tem a mídia e tente de novo!"
   en = "😔 I couldn't find a video or photo. Reply to the message that has it and try again!"
 }
+alreadyWaiting = new Text.Text {
+  pt = "⏳ A staff ainda vai revisar a personalização que você mandou de {item}. Para trocar por outra, cancele com /clear e envie de novo."
+  en = "⏳ The staff still has to review the customization you sent for {item}. To send another one, cancel it with /clear and try again."
+}
 rarityEmoji = new Text.Text {
   pt = "😅 Esse emoji já é usado pela bot para mostrar a raridade dos cards. Escolha outro!"
   en = "😅 The bot already uses that emoji to show how rare a card is. Pick another one!"
@@ -101,8 +105,12 @@ disco = new Dynamic {
   }
   notOwned = new Text.Text { pt = "😅 Você não tem esse álbum ou single."; en = "😅 You don't have that album or single." }
   ready = new Text.Text {
-    pt = "🎉 Parabéns! Você agora tem **{count}x** {item} e já pode personalizar com `/emojidisco id emoji`. Se for um álbum, dá para trocar a capa também.\n\nVeja como em /uploaddisco ou /cativeirosdisco."
-    en = "🎉 Congratulations! You now have **{count}x** {item} and can customize it with `/emojidisco ID emoji`. If it's an album, you can change the cover too.\n\nSee how in /uploaddisco or /cativeirosdisco."
+    pt = "🎉 Parabéns! Você agora tem **{count}x** {item} e já pode personalizar com `/emojidisco id emoji`.\n\nVeja os outros em /cativeirosdisco."
+    en = "🎉 Congratulations! You now have **{count}x** {item} and can customize it with `/emojidisco ID emoji`.\n\nSee the others in /cativeirosdisco."
+  }
+  readyAlbum = new Text.Text {
+    pt = "🎉 Parabéns! Você agora tem **{count}x** {item} e já pode personalizar esse álbum com uma capa nova e um emoji.\n\nVeja como em /uploaddisco ou /cativeirosdisco."
+    en = "🎉 Congratulations! You now have **{count}x** {item} and can customize this album with a new cover and an emoji.\n\nSee how in /uploaddisco or /cativeirosdisco."
   }
 }
 

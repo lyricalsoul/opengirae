@@ -25,6 +25,7 @@ export default class CativeiroNotifyHook {
 
     const dm = buildCtx(event.platform, event.telegramId, event.displayName, event.telegramId)
     const { t } = await repliesFor(event.platform, event.telegramId)
-    await reply(dm, fill(t.cativeiro[kind.what].ready, { count: item.cativeiroThreshold, item: cardLabel(item) }))
+    const text = item.type === 'album' ? t.cativeiro.disco.readyAlbum : t.cativeiro[kind.what].ready
+    await reply(dm, fill(text, { count: item.cativeiroThreshold, item: cardLabel(item) }))
   }
 }

@@ -213,7 +213,7 @@ export class DiscotecaDB {
 
   static getGenresForEntry = maybeTransaction('getGenresForEntry', async (client, entryId: number) => {
     return await client
-      .select({ id: discotecaGenres.id, name: discotecaGenres.name })
+      .selectDistinct({ id: discotecaGenres.id, name: discotecaGenres.name })
       .from(discotecaEntrySubcategories)
       .innerJoin(discotecaSubcategories, eq(discotecaSubcategories.id, discotecaEntrySubcategories.subcategoryId))
       .innerJoin(discotecaGenres, eq(discotecaGenres.id, discotecaSubcategories.genreId))

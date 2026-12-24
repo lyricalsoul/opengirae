@@ -19,7 +19,7 @@ const PAGE_SIZE = 10
 // CDN/S3 blip shouldn't silently drop a submission.
 const UPLOAD_JOB_OPTIONS = { attempts: 3, backoff: { type: 'exponential', delay: 1000 } } as const
 
-export interface Customizable { id: number; name: string; rarityEmoji: string; cativeiroThreshold: number }
+export interface Customizable { id: number; name: string; rarityEmoji: string; cativeiroThreshold: number; type?: 'album' | 'single' }
 
 interface EligibleRow {
   id: number; name: string; rarityEmoji: string; ownedCount: number
@@ -131,6 +131,10 @@ export async function uploadMedia(ctx: IncomingCommand, kind: CativeiroKind, ite
   const { platform, author, chat } = ctx.message
   const user = await UsersDB.getUserByPlatformAccount(platform, author.id)
   if (!user) return
+  if (await CardsDB.getPendingCativeiroSubmissionForUser(user.id, kind.target(item.id))) {
+    await reply(ctx, fill(t.cativeiro.alreadyWaiting, { item: cardLabel(item) }))
+    return
+  }
 
   await uploadQueue.add('processUpload', {
     userId: user.id,

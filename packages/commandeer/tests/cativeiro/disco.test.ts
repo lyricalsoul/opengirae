@@ -72,6 +72,12 @@ describe("cativeiro commands of the discoteca", () => {
     expect(await run('uploaddisco', [String(albumId)])).toContain('Não encontrei nenhum vídeo ou foto');
   });
 
+  test("while a photo waits for review, another upload says so instead of being dropped", async () => {
+    const submitter = { platform: 'telegram', platformId: authorId, name: 'Test', chatId: authorId };
+    await CardsDB.createCativeiroSubmission(userId, { entryId: albumId }, 'https://example.com/ok.jpg', 'photo', submitter);
+    expect(await run('uploaddisco', [String(albumId)], { photoUrl: 'https://example.com/x.jpg' })).toContain('/clear');
+  });
+
   test("an album shows the approved picture instead of its cover", async () => {
     await db.update(userDiscoteca).set({ customMediaUrl: 'https://example.com/custom.jpg', customMediaType: 'photo' }).where(eq(userDiscoteca.userId, userId));
     await run('albuns', [String(albumId)]);
@@ -100,11 +106,14 @@ describe("cativeiro commands of the discoteca", () => {
 
   test("reaching the limit sends one private message", async () => {
     const event = [userId, authorId, 'Test', 'telegram'] as const;
-    const notices = () => sentMessages.filter(m => String(m.text).includes('/emojidisco') && String(m.text).includes('Parabéns')).length;
+    const notices = () => sentMessages.filter(m => /já pode personalizar esse álbum/.test(String(m.text))).length;
     const before = notices();
     await emitDiscoNew(...event, [{ entryId: albumId, previousCount: 3, newCount: 4 }, { entryId: albumId, previousCount: 5, newCount: 6 }]);
     expect(notices()).toBe(before);
     await emitDiscoNew(...event, [{ entryId: albumId, previousCount: 4, newCount: 5 }]);
     await waitFor(() => notices() === before + 1);
+    await emitDiscoNew(...event, [{ entryId: singleId, previousCount: 4, newCount: 5 }]);
+    await waitFor(() => sentMessages.some(m => /já pode personalizar com/.test(String(m.text))));
+    expect(notices()).toBe(before + 1);
   });
 });

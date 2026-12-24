@@ -128,7 +128,7 @@ export async function showEntry(ctx: IncomingCommand, entry: EntryDetails) {
   ])
   const count = owned?.count ?? 0
   const { t, locale } = repliesIn(ctx.locale)
-  const countSuffix = entry.type === 'single' && count > 0 ? ` \`x${count}\`` : ''
+  const countSuffix = count > 0 ? ` \`x${count}\`` : ''
   const genresLines = genres.length > 0
     ? fill(t.disco[entry.type].genres, { genres: new Intl.ListFormat(locale).format(genres.map(g => escapeMarkdown(g.name))) })
     : `${TYPE_EMOJI[entry.type]} ${t.disco.noGenre}`
