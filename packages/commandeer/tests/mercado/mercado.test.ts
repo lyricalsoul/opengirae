@@ -122,12 +122,22 @@ describe("the trade market in the chat", () => {
     await messageTo(bia, 'fez uma contraproposta');
   });
 
-  test("a listing accepted in the app tells its owner, and about a finished collection", async () => {
+  test("a match asks both players, and tells about a finished collection", async () => {
     const listing = await publish(ana.id, bias);
     // ana gets the last card of the collection
-    await TradeMarketDB.acceptListing(bia.id, listing, [c(bias)], [c(anas)]);
+    // ana's listing fits, so the bot tells bia. saying yes asks ana, and only she can close the trade
+    const match = await offer(ana, bia, [c(anas)], [c(bias)]);
+    await db.update(tradeOffers).set({ kind: 'match', listingId: listing, notifiedAt: null }).where(eq(tradeOffers.id, match));
     await drainTradeOutboxes();
-    await messageTo(ana, 'aceitou seu anúncio');
+    expect(JSON.stringify(await messageTo(bia, 'combina com você'))).toContain('Quero trocar');
+    expect((await TrocasCommand.answer(`a${match}`, 0, bia.platformId, 'telegram')).content).toContain('Proposta enviada');
+    expect(await countOf(ana.id, bias)).toBe(0);
+    await drainTradeOutboxes();
+    await messageTo(ana, 'quer trocar com você');
+    const [asked] = await db.select().from(tradeOffers).where(eq(tradeOffers.previousOfferId, match));
+    await TrocasCommand.answer(`a${asked!.id}`, 0, ana.platformId, 'telegram');
+    await drainTradeOutboxes();
+    await messageTo(bia, 'aceitou sua proposta');
     await messageTo(ana, 'completou');
   });
 

@@ -55,23 +55,15 @@ emptyTroco = new Text.Text {
   pt = "Sua lista de troco está vazia. Marque cards como trocáveis para oferecer."
   en = "Your trade list is empty. Mark cards as tradeable to offer them."
 }
-atOnce = new Text.Text { pt = "Troca na hora"; en = "Trades right away" }
 needsYes = new Text.Text { pt = "{name} precisa aceitar"; en = "{name} has to accept" }
+youHave = new Text.Text { pt = "Você tem {count}"; en = "You have {count}" }
+wantIt = new Text.Text { pt = "Quero trocar"; en = "I want this" }
 copies = new Text.Text { pt = "Cópias"; en = "Copies" }
 maxPerSide = new Text.Text { pt = "Cada lado pode ter até {max} itens."; en = "Each side can have up to {max} items." }
 chooseReceive = new Text.Text { pt = "Escolher o que recebo"; en = "Pick what I get" }
 chooseGive = new Text.Text { pt = "Escolher o que dou"; en = "Pick what I give" }
-tradeNow = new Text.Text { pt = "Trocar agora"; en = "Trade now" }
 sendOffer = new Text.Text { pt = "Enviar proposta"; en = "Send offer" }
 sendCounter = new Text.Text { pt = "Enviar contraproposta"; en = "Send counteroffer" }
-whyMore = new Text.Text {
-  pt = "São {picked} por {given}, então {name} precisa aceitar."
-  en = "That's {picked} for {given}, so {name} has to accept."
-}
-whyRarer = new Text.Text {
-  pt = "Você pediu algo mais raro do que está dando, então {name} precisa aceitar."
-  en = "You asked for something rarer than what you give, so {name} has to accept."
-}
 confirmTitle = new Text.Text { pt = "Trocar agora?"; en = "Trade now?" }
 confirmText = new Text.Text { pt = "Você dá {given} e recebe {picked}. Não dá para desfazer."; en = "You give {given} and get {picked}. This can't be undone." }
 traded = new Text.Text { pt = "Troca feita! Você recebeu {items}."; en = "Traded! You got {items}." }
@@ -110,12 +102,12 @@ itemCount = new Text.Plural {
   other { pt = "{count} itens"; en = "{count} items" }
 }
 trocoNote = new Text.Text {
-  pt = "Para cada item que você receber, a outra pessoa escolhe 1 da sua lista. Se ela quiser mais itens, ou um mais raro que o dela, você decide."
-  en = "For each item you get, the other person picks 1 from your list. If they want more items, or a rarer one, it's up to you."
+  pt = "A outra pessoa escolhe o que quer da sua lista e manda uma proposta. A troca só acontece se você aceitar."
+  en = "The other person picks what they want from your list and sends an offer. Nothing is traded unless you accept."
 }
 fixedNote = new Text.Text {
-  pt = "Quem tiver o que você quer troca na hora por estes itens."
-  en = "Whoever has what you want trades for these items right away."
+  pt = "Quem tiver o que você quer manda uma proposta por estes itens. A troca só acontece se você aceitar."
+  en = "Whoever has what you want sends an offer for these items. Nothing is traded unless you accept."
 }
 useTroco = new Text.Text { pt = "Usar a lista de troco"; en = "Use my trade list" }
 giveOnly = new Text.Text { pt = "Dar só alguns itens"; en = "Give specific items" }
@@ -171,7 +163,6 @@ refusals = new Dynamic {
   banned = new Text.Text { pt = "Você está banido de usar a Giraê."; en = "You're banned from using Giraê." }
   not_owned = new Text.Text { pt = "Você não tem mais um desses itens."; en = "You no longer have one of these items." }
   unavailable = new Text.Text { pt = "Um dos itens não está mais disponível para troca."; en = "One of the items isn't up for trade anymore." }
-  needs_approval = new Text.Text { pt = "O anúncio mudou. Confira a troca de novo."; en = "The listing changed. Check the trade again." }
   too_many_offers = new Text.Text { pt = "Você já tem 20 propostas esperando resposta. Cancele uma para enviar outra."; en = "You already have 20 offers waiting. Cancel one to send another." }
   too_many_to_player = new Text.Text { pt = "Você já tem 3 propostas esperando resposta dessa pessoa."; en = "You already have 3 offers waiting for this person." }
   not_found = new Text.Text { pt = "Um dos itens não existe mais."; en = "One of the items no longer exists." }

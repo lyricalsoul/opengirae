@@ -59,7 +59,7 @@ describe("the market", () => {
   describe("who has something from my wishlist", () => {
     test("shows both sides of what we could trade", async () => {
       const listing = await list(ana);
-      expect(await market()).toEqual([expect.objectContaining({ listingId: listing, userId: ana, receives: 1, gives: 1, atOnce: true })]);
+      expect(await market()).toEqual([expect.objectContaining({ listingId: listing, userId: ana, receives: 1, gives: 1, even: true })]);
     });
 
     test("whoever has the most comes first, but only when it can be traded at once", async () => {
@@ -71,7 +71,7 @@ describe("the market", () => {
       await own(caio, rareOne, rareTwo, rareThree);
       await want(caio, theirWish);
       for (const id of [ana, bia, caio]) await list(id);
-      expect((await market()).map(r => [r.userId, r.atOnce])).toEqual([[bia, true], [ana, true], [caio, false]]);
+      expect((await market()).map(r => [r.userId, r.even])).toEqual([[bia, true], [ana, true], [caio, false]]);
     });
 
     test("albums count too, and never as the card with the same id", async () => {

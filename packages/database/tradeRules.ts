@@ -31,21 +31,6 @@ export const sameItems = (a: TradeItem[], b: TradeItem[]) => signature(a) === si
 
 const weights = (items: RankedItem[]) => items.flatMap(i => Array<number>(i.count).fill(i.weight)).sort((a, b) => a - b);
 
-// one copy for each copy given, paired from the rarest down, none rarer than its pair
-export function fitsRarity(given: RankedItem[], picked: RankedItem[]): boolean {
-  const [has, wants] = [weights(given), weights(picked)];
-  return has.length === wants.length && has.every((weight, i) => weight <= wants[i]!);
-}
-
-// gives: null when it's the whole troco list. wishlist: empty when the listing doesn't want it
-export type ListingTerms = { gives: TradeItem[] | null; options: TradeItem[][]; wishlist: Pick<TradeItem, 'cardId' | 'entryId'>[] };
-
-export function settlesAtOnce(terms: ListingTerms, given: RankedItem[], picked: RankedItem[]): boolean {
-  const asked = terms.options.some(option => sameItems(option, given))
-    || (given.length === 1 && given[0]!.count === 1 && terms.wishlist.some(w => itemKey(w) === itemKey(given[0]!)));
-  return asked && (terms.gives ? sameItems(terms.gives, picked) : fitsRarity(given, picked));
-}
-
 // the answer and the items for it that are closest in rarity, null when nothing fits. one wanted item for each copy given
 export function pairUp(answers: RankedItem[][], wanted: RankedItem[]): { given: RankedItem[]; picked: RankedItem[] } | null {
   const byRarity = [...wanted].sort((a, b) => a.weight - b.weight);

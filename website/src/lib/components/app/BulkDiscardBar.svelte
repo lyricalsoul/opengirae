@@ -41,7 +41,7 @@
 	}
 </script>
 
-<Toolbar class="left-0 bottom-safe-16 fixed z-20" innerClass="w-full!">
+<Toolbar class="left-0 bottom-safe-19 fixed z-20" innerClass="w-full!">
 	<ToolbarPane class="w-full items-center justify-between gap-3 pr-1.5 pl-4">
 	<div class="min-w-0 truncate text-sm">{fill(pick(t.cards.selected, selectedCards.length), { count: selectedCards.length, coins: num(estimatedTotal) })}</div>
 	<div class="shrink-0"><Button rounded onClick={() => (confirmOpen = true)}>{t.cards.discard}</Button></div>

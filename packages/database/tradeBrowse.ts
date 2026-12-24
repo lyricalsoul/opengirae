@@ -3,7 +3,7 @@ import { maybeTransaction, type DrizzleClient } from "./decorators";
 import { userCards } from "./schemas/cards";
 import { userDiscoteca } from "./schemas/discoteca";
 import { tradeOffers } from "./schemas/tradeMarket";
-import { TradeMarketDB, wishedAmong, type Listing } from "./tradeMarket";
+import { TradeMarketDB, type Listing } from "./tradeMarket";
 import { answersFrom, holders, itemPage, itemsByIds, partner, trocoPreviews, type Holder, type ItemFilter, type ItemSource, type MarketRow, type TradeCard } from "./tradeQueries";
 import { itemKey, type TradeItem } from "./tradeRules";
 
@@ -119,9 +119,7 @@ export class TradeBrowseDB {
     const items = [...(theirs ? [...theirs.give, ...theirs.options.flat()] : []), ...from, ...to];
     const describe = await describer(client, items);
     const owned = await ownedOf(client, userId, [...(theirs?.options.flat() ?? []), ...to]);
-    // the app needs it to know what settles at once
-    const wished = new Set((await wishedAmong(client, other.id, to)).map(itemKey));
-    const mine = (some: TradeItem[]) => describe(some).map(i => ({ ...i, owned: owned(i), wished: wished.has(itemKey(i)) }));
+    const mine = (some: TradeItem[]) => describe(some).map(i => ({ ...i, owned: owned(i) }));
     return {
       partner: other,
       listing: theirs && { id: theirs.id, wantsWishlist: theirs.wantsWishlist, give: theirs.givesTroco ? null : describe(theirs.give), options: theirs.options.map(mine) },

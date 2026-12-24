@@ -11,7 +11,7 @@ import { cancelOffers } from "./tradeCleanup";
 import { answersFrom, listingWindow, marketPage, matchCandidates, otherListings, wantedBy, type MarketRow } from "./tradeQueries";
 import {
   itemKey, LISTING_DAYS, MAX_LISTING_OPTIONS, MAX_OPEN_LISTINGS, MAX_WAITING_OFFERS, MAX_WAITING_OFFERS_TO_ONE, MATCHES_PER_CHECK, MATCH_MESSAGES_PER_DAY, OFFER_DAYS,
-  pairUp, settlesAtOnce, sideProblem,
+  pairUp, sideProblem,
   type RankedItem, type SideProblem, type TradeItem,
 } from "./tradeRules";
 
@@ -69,35 +69,6 @@ const hasWishlist = async (client: DrizzleClient, userId: number): Promise<boole
 
 const toItem = ({ cardId, entryId, count }: TradeItem): TradeItem => ({ cardId, entryId, count });
 
-async function ranked(client: DrizzleClient, items: TradeItem[]): Promise<RankedItem[]> {
-  const weights = new Map<string, number>();
-  if (cardIds(items).length) {
-    const rows = await client.select({ id: cards.id, weight: rarities.weight }).from(cards).innerJoin(rarities, eq(rarities.id, cards.rarityId)).where(inArray(cards.id, cardIds(items)));
-    for (const { id, weight } of rows) weights.set(itemKey({ cardId: id, entryId: null }), weight);
-  }
-  if (entryIds(items).length) {
-    const rows = await client.select({ id: discotecaEntries.id, weight: rarities.weight }).from(discotecaEntries).innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId)).where(inArray(discotecaEntries.id, entryIds(items)));
-    for (const { id, weight } of rows) weights.set(itemKey({ cardId: null, entryId: id }), weight);
-  }
-  // an item that doesn't exist can't fit anything, and settling refuses it anyway
-  return items.map(i => ({ ...i, weight: weights.get(itemKey(i)) ?? -1 }));
-}
-
-// which of these are on the player's wishlist right now
-export async function wishedAmong(client: DrizzleClient, userId: number, items: TradeItem[]) {
-  const wishedCards = cardIds(items).length ? await client.select({ id: wishlist.cardId }).from(wishlist).where(and(eq(wishlist.userId, userId), inArray(wishlist.cardId, cardIds(items)))) : [];
-  const wishedEntries = entryIds(items).length ? await client.select({ id: discotecaWishlist.entryId }).from(discotecaWishlist).where(and(eq(discotecaWishlist.userId, userId), inArray(discotecaWishlist.entryId, entryIds(items)))) : [];
-  return [...wishedCards.map(w => ({ cardId: w.id, entryId: null })), ...wishedEntries.map(w => ({ cardId: null, entryId: w.id }))];
-}
-
-async function allowsAtOnce(client: DrizzleClient, listing: Listing, given: TradeItem[], picked: TradeItem[]): Promise<boolean> {
-  return settlesAtOnce({
-    gives: listing.givesTroco ? null : listing.give,
-    options: listing.options,
-    wishlist: listing.wantsWishlist ? await wishedAmong(client, listing.userId, given) : [],
-  }, await ranked(client, given), await ranked(client, picked));
-}
-
 function tradeProblem(given: TradeItem[], picked: TradeItem[]) {
   const givenKeys = new Set(given.map(itemKey));
   return sideProblem(given) ?? sideProblem(picked) ?? (picked.some(i => givenKeys.has(itemKey(i))) ? 'both_sides' as const : null);
@@ -139,6 +110,49 @@ async function settle(client: DrizzleClient, userAId: number, given: TradeItem[]
     await cancelOffers(client, eq(tradeOffers.listingId, listingId));
   }
   return { cards: crossings, entryGains };
+}
+
+async function sendOffer(client: DrizzleClient, userId: number, { toUserId, given, picked, ...about }: NewOffer): Promise<{ ok: true; offerId: number } | { ok: false; reason: OfferRefusal }> {
+  const refuse = (reason: OfferRefusal) => ({ ok: false as const, reason });
+  const problem = tradeProblem(given, picked);
+  if (problem) return refuse(problem);
+  if (toUserId === userId) return refuse('own');
+
+  const { previousOfferId } = about;
+  // a counteroffer is about the same listing, whoever it belongs to
+  const listingId = previousOfferId === undefined ? about.listingId
+    : (await client.select({ listingId: tradeOffers.listingId }).from(tradeOffers).where(eq(tradeOffers.id, previousOfferId)))[0]?.listingId;
+  if (listingId != null) {
+    const listing = await lockListing(client, listingId);
+    if (!listing || (previousOfferId === undefined && listing.userId !== toUserId)) return refuse('gone');
+  }
+  if (previousOfferId !== undefined) {
+    const [previous] = await client.select({ id: tradeOffers.id }).from(tradeOffers)
+      .where(and(eq(tradeOffers.id, previousOfferId), eq(tradeOffers.toUserId, userId), eq(tradeOffers.fromUserId, toUserId), waitingOffer())).for('update');
+    if (!previous) return refuse('gone');
+  }
+
+  // the lock makes one player's offers take turns, which the limits below count on
+  const [me] = await client.select({ isBanned: users.isBanned }).from(users).where(eq(users.id, userId)).for('update');
+  if (!me || me.isBanned) return refuse('banned');
+  const other = await playerState(client, toUserId);
+  // someone private who sent an offer can still get the answer to it
+  if (other.isBanned || (other.privacyMode && previousOfferId === undefined)) return refuse('gone');
+
+  // an answer always goes through: it takes the place of the offer it closes
+  if (previousOfferId === undefined) {
+    const waiting = await client.select({ toUserId: tradeOffers.toUserId }).from(tradeOffers).where(and(eq(tradeOffers.fromUserId, userId), ne(tradeOffers.kind, 'match'), waitingOffer()));
+    if (waiting.length >= MAX_WAITING_OFFERS) return refuse('too_many_offers');
+    if (waiting.filter(o => o.toUserId === toUserId).length >= MAX_WAITING_OFFERS_TO_ONE) return refuse('too_many_to_player');
+  }
+  if (!(await hasAll(client, userId, given))) return refuse('not_owned');
+  if (!(await hasAll(client, toUserId, picked, true))) return refuse('unavailable');
+
+  await markTradable(client, userId, given);
+  const now = new Date();
+  if (previousOfferId !== undefined) await client.update(tradeOffers).set({ status: 'countered', answeredAt: now }).where(eq(tradeOffers.id, previousOfferId));
+  const tell = previousOfferId !== undefined || await isTrading(client, toUserId);
+  return { ok: true, offerId: await insertOffer(client, { fromUserId: userId, toUserId, listingId, previousOfferId, expiresAt: new Date(now.getTime() + OFFER_DAYS * DAY_MS), notifiedAt: tell ? null : now }, given, picked) };
 }
 
 async function offerItems(client: DrizzleClient, offerIds: number[]) {
@@ -216,83 +230,24 @@ export class TradeMarketDB {
     return closed.length > 0;
   })
 
-  // the income rate is read before the transaction, so it doesn't take a second connection
-  static acceptListing = async (userId: number, listingId: number, given: TradeItem[], picked: TradeItem[]) =>
-    TradeMarketDB.acceptListingTx(userId, listingId, given, picked, await EconomyDB.getIncomeInflationRate())
+  static sendOffer = maybeTransaction('sendTradeOffer', sendOffer)
 
-  private static acceptListingTx = maybeTransaction('acceptTradeListing', async (client, userId: number, listingId: number, given: TradeItem[], picked: TradeItem[], incomeRate: number): Promise<{ ok: true; offerId: number } | { ok: false; reason: TradeRefusal | 'needs_approval' }> => {
-    const refuse = (reason: TradeRefusal | 'needs_approval') => ({ ok: false as const, reason });
-    const problem = tradeProblem(given, picked);
-    if (problem) return refuse(problem);
-
-    const listing = await lockListing(client, listingId);
-    if (!listing) return refuse('gone');
-    if (listing.userId === userId) return refuse('own');
-    const owner = await playerState(client, listing.userId);
-    if (owner.isBanned || owner.privacyMode) return refuse('gone');
-    if ((await playerState(client, userId)).isBanned) return refuse('banned');
-    if (!(await allowsAtOnce(client, listing, given, picked))) return refuse('needs_approval');
-    if (!(await hasAll(client, userId, given))) return refuse('not_owned');
-    if (!(await hasAll(client, listing.userId, picked, true))) return refuse('unavailable');
-
-    await markTradable(client, userId, given);
-    const gains = await settle(client, userId, given, listing.userId, picked, listingId, incomeRate);
-    const now = new Date();
-    // no message about the offer itself, only about the trade
-    return { ok: true, offerId: await insertOffer(client, { fromUserId: userId, toUserId: listing.userId, listingId, kind: 'direct', status: 'accepted', expiresAt: now, answeredAt: now, notifiedAt: now, gains }, given, picked) };
-  })
-
-  static sendOffer = maybeTransaction('sendTradeOffer', async (client, userId: number, { toUserId, given, picked, ...about }: NewOffer): Promise<{ ok: true; offerId: number } | { ok: false; reason: OfferRefusal }> => {
-    const refuse = (reason: OfferRefusal) => ({ ok: false as const, reason });
-    const problem = tradeProblem(given, picked);
-    if (problem) return refuse(problem);
-    if (toUserId === userId) return refuse('own');
-
-    const { previousOfferId } = about;
-    // a counteroffer is about the same listing, whoever it belongs to
-    const listingId = previousOfferId === undefined ? about.listingId
-      : (await client.select({ listingId: tradeOffers.listingId }).from(tradeOffers).where(eq(tradeOffers.id, previousOfferId)))[0]?.listingId;
-    if (listingId != null) {
-      const listing = await lockListing(client, listingId);
-      if (!listing || (previousOfferId === undefined && listing.userId !== toUserId)) return refuse('gone');
-    }
-    if (previousOfferId !== undefined) {
-      const [previous] = await client.select({ id: tradeOffers.id }).from(tradeOffers)
-        .where(and(eq(tradeOffers.id, previousOfferId), eq(tradeOffers.toUserId, userId), eq(tradeOffers.fromUserId, toUserId), waitingOffer())).for('update');
-      if (!previous) return refuse('gone');
-    }
-
-    // the lock makes one player's offers take turns, which the limits below count on
-    const [me] = await client.select({ isBanned: users.isBanned }).from(users).where(eq(users.id, userId)).for('update');
-    if (!me || me.isBanned) return refuse('banned');
-    const other = await playerState(client, toUserId);
-    // someone private who sent an offer can still get the answer to it
-    if (other.isBanned || (other.privacyMode && previousOfferId === undefined)) return refuse('gone');
-
-    // an answer always goes through: it takes the place of the offer it closes
-    if (previousOfferId === undefined) {
-      const waiting = await client.select({ toUserId: tradeOffers.toUserId }).from(tradeOffers).where(and(eq(tradeOffers.fromUserId, userId), ne(tradeOffers.kind, 'match'), waitingOffer()));
-      if (waiting.length >= MAX_WAITING_OFFERS) return refuse('too_many_offers');
-      if (waiting.filter(o => o.toUserId === toUserId).length >= MAX_WAITING_OFFERS_TO_ONE) return refuse('too_many_to_player');
-    }
-    if (!(await hasAll(client, userId, given))) return refuse('not_owned');
-    if (!(await hasAll(client, toUserId, picked, true))) return refuse('unavailable');
-
-    await markTradable(client, userId, given);
-    const now = new Date();
-    if (previousOfferId !== undefined) await client.update(tradeOffers).set({ status: 'countered', answeredAt: now }).where(eq(tradeOffers.id, previousOfferId));
-    const tell = previousOfferId !== undefined || await isTrading(client, toUserId);
-    return { ok: true, offerId: await insertOffer(client, { fromUserId: userId, toUserId, listingId, previousOfferId, expiresAt: new Date(now.getTime() + OFFER_DAYS * DAY_MS), notifiedAt: tell ? null : now }, given, picked) };
-  })
-
+  // the income rate is read before the transaction, so it doesn't take a second connection.
+  // sent: it was a match, so the owner of the listing got an offer and still has to say yes
   static acceptOffer = async (userId: number, offerId: number) =>
     TradeMarketDB.acceptOfferTx(userId, offerId, await EconomyDB.getIncomeInflationRate())
 
-  private static acceptOfferTx = maybeTransaction('acceptTradeOffer', async (client, userId: number, offerId: number, incomeRate: number): Promise<{ ok: true } | { ok: false; reason: 'gone' | 'banned' | 'unavailable' }> => {
+  private static acceptOfferTx = maybeTransaction('acceptTradeOffer', async (client, userId: number, offerId: number, incomeRate: number): Promise<{ ok: true; sent: boolean } | { ok: false; reason: 'gone' | 'banned' | 'unavailable' }> => {
     const refuse = (reason: 'gone' | 'banned' | 'unavailable') => ({ ok: false as const, reason });
     const mine = and(eq(tradeOffers.id, offerId), eq(tradeOffers.toUserId, userId), waitingOffer());
-    const [found] = await client.select({ listingId: tradeOffers.listingId }).from(tradeOffers).where(mine);
+    const [found] = await client.select({ listingId: tradeOffers.listingId, kind: tradeOffers.kind, fromUserId: tradeOffers.fromUserId }).from(tradeOffers).where(mine);
     if (!found) return refuse('gone');
+    if (found.kind === 'match') {
+      const sideOf = await offerItems(client, [offerId]);
+      const result = await sendOffer(client, userId, { toUserId: found.fromUserId, previousOfferId: offerId, given: sideOf(offerId, 'to'), picked: sideOf(offerId, 'from') });
+      if (result.ok) return { ok: true, sent: true };
+      return refuse(result.reason === 'banned' ? 'banned' : result.reason === 'not_owned' || result.reason === 'unavailable' ? 'unavailable' : 'gone');
+    }
     const listing = found.listingId === null ? null : await lockListing(client, found.listingId);
     if (found.listingId !== null && !listing) return refuse('gone');
     const [offer] = await client.select().from(tradeOffers).where(mine).for('update');
@@ -303,14 +258,12 @@ export class TradeMarketDB {
 
     const items = await client.select().from(tradeOfferItems).where(eq(tradeOfferItems.offerId, offerId)).orderBy(asc(tradeOfferItems.id));
     const [theirs, ours] = [items.filter(i => i.side === 'from'), items.filter(i => i.side === 'to')];
-    // nobody wrote a match, so it only stands while the listing still asks for it
-    if (offer.kind === 'match' && !(listing && await allowsAtOnce(client, listing, ours, theirs))) return refuse('gone');
     if (!(await hasAll(client, offer.fromUserId, theirs, true)) || !(await hasAll(client, userId, ours, true))) return refuse('unavailable');
 
     await client.update(tradeOffers).set({ status: 'accepted', answeredAt: new Date() }).where(eq(tradeOffers.id, offerId));
     const gains = await settle(client, offer.fromUserId, theirs, userId, ours, offer.listingId, incomeRate);
     await client.update(tradeOffers).set({ gains }).where(eq(tradeOffers.id, offerId));
-    return { ok: true };
+    return { ok: true, sent: false };
   })
 
   static declineOffer = maybeTransaction('declineTradeOffer', async (client, userId: number, offerId: number): Promise<boolean> => {
@@ -327,8 +280,8 @@ export class TradeMarketDB {
 
   static offersWithClient = async (client: DrizzleClient, userId: number, box: 'received' | 'sent', { limit, offset }: { limit: number; offset: number }) => {
     const [mine, other] = box === 'received' ? [tradeOffers.toUserId, tradeOffers.fromUserId] : [tradeOffers.fromUserId, tradeOffers.toUserId];
-    // what the bot suggested in someone's name only shows once it became a trade
-    const where = and(eq(mine, userId), box === 'sent' ? or(ne(tradeOffers.kind, 'match'), eq(tradeOffers.status, 'accepted')) : undefined);
+    // what the bot suggested shows only to who can still say yes to it. after that there is an offer
+    const where = and(eq(mine, userId), or(ne(tradeOffers.kind, 'match'), box === 'received' ? eq(tradeOffers.status, 'waiting') : undefined));
     const rows = await client.select({
       id: tradeOffers.id, listingId: tradeOffers.listingId, previousOfferId: tradeOffers.previousOfferId, kind: tradeOffers.kind, status: tradeOffers.status,
       expiresAt: tradeOffers.expiresAt, createdAt: tradeOffers.createdAt, otherUserId: other, otherName: users.displayName, otherAvatar: users.avatarUrl,
@@ -342,16 +295,18 @@ export class TradeMarketDB {
 
   // whoever shows it to a player checks that it's theirs
   static getOffer = maybeTransaction('getTradeOffer', async (client, offerId: number) => {
-    const [from, to] = [alias(users, 'fromUser'), alias(users, 'toUser')];
+    const [from, to, previous] = [alias(users, 'fromUser'), alias(users, 'toUser'), alias(tradeOffers, 'previousOffer')];
     const [row] = await client.select({
-      offer: tradeOffers, givesTroco: tradeListings.givesTroco,
+      offer: tradeOffers, givesTroco: tradeListings.givesTroco, previousKind: previous.kind,
       from: { id: from.id, name: from.displayName, avatarUrl: from.avatarUrl }, to: { id: to.id, name: to.displayName, avatarUrl: to.avatarUrl },
     }).from(tradeOffers).innerJoin(from, eq(from.id, tradeOffers.fromUserId)).innerJoin(to, eq(to.id, tradeOffers.toUserId))
-      .leftJoin(tradeListings, eq(tradeListings.id, tradeOffers.listingId)).where(eq(tradeOffers.id, offerId));
+      .leftJoin(tradeListings, eq(tradeListings.id, tradeOffers.listingId)).leftJoin(previous, eq(previous.id, tradeOffers.previousOfferId)).where(eq(tradeOffers.id, offerId));
     if (!row) return null;
     const sideOf = await offerItems(client, [offerId]);
     return {
       ...row.offer, gains: row.offer.gains as TradeGains | null, givesTroco: !!row.givesTroco,
+      // the owner of a listing never saw the match someone said yes to
+      isCounter: row.previousKind !== null && row.previousKind !== 'match',
       from: { ...row.from, items: sideOf(offerId, 'from') }, to: { ...row.to, items: sideOf(offerId, 'to') },
     };
   })

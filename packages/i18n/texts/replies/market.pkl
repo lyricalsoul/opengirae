@@ -28,7 +28,8 @@ received = new Text.Text { pt = "**Você recebeu:**"; en = "**You got:**" }
 counterButton = new Text.Text { pt = "💬 Fazer contraproposta"; en = "💬 Make a counteroffer" }
 pickAnother = new Text.Text { pt = "🔎 Escolher outro item"; en = "🔎 Pick something else" }
 accepted = new Text.Text { pt = "🎉 **{name}** aceitou sua proposta!"; en = "🎉 **{name}** accepted your offer!" }
-listingAccepted = new Text.Text { pt = "🎉 **{name}** aceitou seu anúncio!"; en = "🎉 **{name}** accepted your listing!" }
+wantIt = new Text.Text { pt = "✅ Quero trocar"; en = "✅ I want this trade" }
+sent = new Text.Text { pt = "📨 Proposta enviada para **{name}**. A bot avisa quando houver resposta."; en = "📨 Offer sent to **{name}**. The bot lets you know when there's an answer." }
 declined = new Text.Text {
   pt = "❌ **{name}** recusou sua proposta de trocar {given} por {picked}."
   en = "❌ **{name}** declined your offer to trade {given} for {picked}."

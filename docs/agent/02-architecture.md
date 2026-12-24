@@ -193,8 +193,8 @@ export default class MyHook {
 ## Trade market (Troca universal)
 
 Behind `settings.enableTradeMarket`, off by default. `TradeMarketDB` (`packages/database/tradeMarket.ts`)
-owns listings, offers and matches; the limits and the rule for "accepted at once" are in `tradeRules.ts`,
-which is pure so the mini app can use it; the queries are in `tradeQueries.ts`. The app only writes rows.
+owns listings, offers and matches. Nothing is traded until the other player accepts an offer: saying yes to a
+match only sends the owner of the listing one. The limits are in `tradeRules.ts`, which is pure so the mini app can use it; the queries are in `tradeQueries.ts`. The app only writes rows.
 Messages, `cards:new` and `disco:new` go out from commandeer's sweep (`services/trade/market.ts`), wherever
 the offer was accepted. Anything that deletes or merges a card, an entry or a user has to go through
 `tradeCleanup.ts`, or open offers keep pointing at it.

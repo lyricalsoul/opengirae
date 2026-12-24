@@ -2,7 +2,7 @@
 	import { Page, Navbar, NavbarBackLink, Searchbar, SegmentedButton, BlockTitle, Block, List, ListItem, Preloader, Dialog, DialogButton } from 'konsta/svelte';
 	import { CheckmarkCircleFill } from 'framework7-icons/svelte';
 	import { MAX_ITEMS_PER_TRADE_SIDE } from '@girae/database/constants';
-	import { sameItems, settlesAtOnce } from '@girae/database/tradeRules';
+	import { sameItems } from '@girae/database/tradeRules';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { debounced } from '$lib/debounced.svelte';
@@ -58,25 +58,14 @@
 	const listing = $derived(trade?.listing);
 	const offer = $derived(trade?.offer);
 
-	const wishes = $derived(listing?.wantsWishlist ? given.filter((i) => i.wished) : []);
-	const asked = $derived(!!listing && (listing.options.some((o) => sameItems(o, given)) || (given.length === 1 && given[0]!.count === 1 && wishes.length === 1)));
 	const complete = $derived(given.length > 0 && picked.length > 0);
-	const atOnce = $derived(!!listing && complete && settlesAtOnce({ gives: listing.give, options: listing.options, wishlist: wishes }, given, picked));
-	const isTheirOffer = $derived(!!offer && sameItems(offer.mine, given) && sameItems(offer.theirs, picked));
-	const rarest = $derived(Math.min(...given.map((i) => i.weight)));
-	const copiesIn = (items: Chosen[]) => items.reduce((sum, i) => sum + i.count, 0);
-
-	const note = $derived.by(() => {
-		if (!partner || !complete || atOnce || isTheirOffer) return '';
-		const { name } = partner;
-		if (copiesIn(picked) > copiesIn(given)) return fill(t.market.whyMore, { picked: copiesIn(picked), given: copiesIn(given), name });
-		if (asked && picked.some((i) => i.weight < rarest)) return fill(t.market.whyRarer, { name });
-		return fill(t.market.needsYes, { name });
-	});
+	// what the bot suggested was never offered by anyone, so saying yes to it sends an offer
+	const canAccept = $derived(!!offer && offer.kind !== 'match' && sameItems(offer.mine, given) && sameItems(offer.theirs, picked));
+	const note = $derived(partner && complete && !canAccept ? fill(t.market.needsYes, { name: partner.name }) : '');
 
 	const action = $derived(!complete
 		? side === 'give' ? t.market.chooseReceive : t.market.chooseGive
-		: isTheirOffer ? t.market.accept : atOnce ? t.market.tradeNow : offer ? t.market.sendCounter : t.market.sendOffer);
+		: canAccept ? t.market.accept : offer && offer.kind !== 'match' ? t.market.sendCounter : t.market.sendOffer);
 
 	const listOf = (which: 'give' | 'receive') => (which === 'give' ? given : picked);
 	function set(which: 'give' | 'receive', items: Chosen[]) {
@@ -98,7 +87,7 @@
 
 	function press() {
 		if (!complete) show(side === 'give' ? 'receive' : 'give');
-		else if (atOnce || isTheirOffer) confirming = true;
+		else if (canAccept) confirming = true;
 		else send();
 	}
 
@@ -114,7 +103,6 @@
 			}
 			toast.error(refusal(result.reason));
 			if (result.reason === 'gone') onDone();
-			else if (result.reason === 'needs_approval') load();
 		} catch {
 			toast.error(t.market.failed);
 		} finally {
@@ -123,8 +111,8 @@
 	}
 
 	const sides = () => ({ given: given.map(toItem), picked: picked.map(toItem) });
-	const settle = () => run(
-		() => (isTheirOffer ? telegramTrpc.telegram.trades.answer.mutate({ offerId: offer!.id, accept: true }) : telegramTrpc.telegram.trades.accept.mutate({ listingId: listing!.id, ...sides() })),
+	const accept = () => run(
+		() => telegramTrpc.telegram.trades.answer.mutate({ offerId: offer!.id, accept: true }),
 		fill(t.market.traded, { items: namesOf(picked) }),
 	);
 	const send = () => run(
@@ -200,7 +188,7 @@
 			</div>
 			<div hidden={onlyWanted.receive}>
 				{@render searchbar()}
-				<ItemGrid list="theirs" {partner} fits={asked && !listing?.give ? rarest : undefined} query={search.current} chosen={picked} onPick={toggle} onTotal={(n) => (totals.receiveAll = n)} />
+				<ItemGrid list="theirs" {partner} query={search.current} chosen={picked} onPick={toggle} onTotal={(n) => (totals.receiveAll = n)} />
 			</div>
 		{/if}
 	{/if}
@@ -213,7 +201,7 @@
 		{fill(t.market.confirmText, { given: namesOf(given), picked: namesOf(picked) })}
 		{#snippet buttons()}
 			<DialogButton onClick={() => (confirming = false)}>{t.common.cancel}</DialogButton>
-			<DialogButton strong onClick={settle}>{t.common.confirm}</DialogButton>
+			<DialogButton strong onClick={accept}>{t.common.confirm}</DialogButton>
 		{/snippet}
 	</Dialog>
 {/if}

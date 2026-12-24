@@ -64,72 +64,31 @@ describe("trade market offers", () => {
   afterEach(() => fx.cleanup());
   afterAll(() => base.cleanup());
 
-  describe("accepting a listing", () => {
+  describe("a trade on a listing", () => {
     test("moves both sides, closes the listing and cancels what waited on it", async () => {
       const listing = await list(ana, { options: [[c(bias, 2)]] });
       const waiting = await sent(bia, ana, [c(biasRare)], [c(anasRare)], { listingId: listing });
+      const offer = await sent(bia, ana, [c(bias, 2)], [c(anas, 2)], { listingId: listing });
+      // exactly what the listing asks for, and still nothing moves before the owner says yes
+      expect([await countOf(ana, bias), await listingStatus(listing)]).toEqual([0, 'open']);
 
-      const result = await TradeMarketDB.acceptListing(bia, listing, [c(bias, 2)], [c(anas, 2)]);
+      expect(await TradeMarketDB.acceptOffer(ana, offer)).toEqual({ ok: true, sent: false });
 
-      expect(result.ok).toBe(true);
       expect([await countOf(ana, bias), await countOf(bia, bias), await countOf(ana, anas), await countOf(bia, anas)]).toEqual([2, 1, 1, 2]);
       expect(await listingStatus(listing)).toBe('traded');
       expect((await offerRow(waiting)).status).toBe('cancelled');
-      const row = await offerRow(result.ok ? result.offerId : 0);
-      expect(row).toMatchObject({ kind: 'direct', status: 'accepted', fromUserId: bia, toUserId: ana, answerNotifiedAt: null });
-      expect((row.gains as any).cards).toHaveLength(2);
+      expect(((await offerRow(offer)).gains as any).cards).toHaveLength(2);
     });
 
-    test("more items, or a rarer pick, needs the owner", async () => {
-      const listing = await list(ana, { options: [[c(bias)]] });
-      const needs = { ok: false, reason: 'needs_approval' } as const;
-      expect(await TradeMarketDB.acceptListing(bia, listing, [c(bias, 2)], [c(anas, 2)])).toEqual(needs);
-      expect(await TradeMarketDB.acceptListing(bia, listing, [c(bias)], [c(anas, 2)])).toEqual(needs);
-      expect(await TradeMarketDB.acceptListing(bia, listing, [c(bias)], [c(anasRare)])).toEqual(needs);
-      expect(await countOf(bia, anas)).toBe(0);
-    });
-
-    test("one wishlist item, as long as it's still there", async () => {
-      await db.insert(wishlist).values({ userId: ana, cardId: bias, position: 0 });
-      const listing = await list(ana, { wantsWishlist: true });
-      await db.delete(wishlist).where(eq(wishlist.userId, ana));
-      expect(await TradeMarketDB.acceptListing(bia, listing, [c(bias)], [c(anas)])).toEqual({ ok: false, reason: 'needs_approval' });
-      await db.insert(wishlist).values({ userId: ana, cardId: bias, position: 0 });
-      expect((await TradeMarketDB.acceptListing(bia, listing, [c(bias)], [c(anas)])).ok).toBe(true);
-    });
-
-    test("a pick that left the troco list, or that they don't have, moves nothing", async () => {
-      const listing = await list(ana, { options: [[c(bias)]] });
-      await db.update(userCards).set({ tradable: false }).where(and(eq(userCards.userId, ana), eq(userCards.cardId, anas)));
-      expect(await TradeMarketDB.acceptListing(bia, listing, [c(bias)], [c(anas)])).toEqual({ ok: false, reason: 'unavailable' });
-      expect(await TradeMarketDB.acceptListing(bia, listing, [c(bias)], [c(await card())])).toEqual({ ok: false, reason: 'unavailable' });
-      await db.delete(userCards).where(eq(userCards.userId, bia));
-      expect(await TradeMarketDB.acceptListing(bia, listing, [c(bias)], [c(anas)])).toEqual({ ok: false, reason: 'not_owned' });
-      expect(await countOf(ana, anas)).toBe(3);
-      expect(await listingStatus(listing)).toBe('open');
-    });
-
-    test("two players at once: one trade, the other hears it's gone", async () => {
+    test("two accepted at once: one trade, the other is gone", async () => {
       const caio = await player("Test Caio");
       await own(caio, bias);
       const listing = await list(ana, { givesTroco: false, give: [c(anasRare)], options: [[c(bias)]] });
-      const results = await Promise.all([bia, caio].map(id => TradeMarketDB.acceptListing(id, listing, [c(bias)], [c(anasRare)])));
+      const offers = [await sent(bia, ana, [c(bias)], [c(anasRare)], { listingId: listing }), await sent(caio, ana, [c(bias)], [c(anasRare)], { listingId: listing })];
+      const results = await Promise.all(offers.map(id => TradeMarketDB.acceptOffer(ana, id)));
       expect(results.filter(r => r.ok)).toHaveLength(1);
       expect(results.find(r => !r.ok)).toEqual({ ok: false, reason: 'gone' });
       expect(await countOf(bia, anasRare) + await countOf(caio, anasRare)).toBe(1);
-    });
-
-    test("not your own, and not from someone private, banned or closed", async () => {
-      const listing = await list(ana, { options: [[c(bias)]] });
-      expect(await TradeMarketDB.acceptListing(ana, listing, [c(anas)], [c(anasRare)])).toEqual({ ok: false, reason: 'own' });
-      await db.update(users).set({ privacyMode: true }).where(eq(users.id, ana));
-      expect(await TradeMarketDB.acceptListing(bia, listing, [c(bias)], [c(anas)])).toEqual({ ok: false, reason: 'gone' });
-      await db.update(users).set({ privacyMode: false }).where(eq(users.id, ana));
-      await db.update(users).set({ isBanned: true }).where(eq(users.id, bia));
-      expect(await TradeMarketDB.acceptListing(bia, listing, [c(bias)], [c(anas)])).toEqual({ ok: false, reason: 'banned' });
-      await db.update(users).set({ isBanned: false }).where(eq(users.id, bia));
-      await TradeMarketDB.closeListing(ana, listing);
-      expect(await TradeMarketDB.acceptListing(bia, listing, [c(bias)], [c(anas)])).toEqual({ ok: false, reason: 'gone' });
     });
 
     test("an id that is a card and an album at once moves only the one asked for", async () => {
@@ -142,10 +101,8 @@ describe("trade market offers", () => {
       });
       await own(bia, album);
       await db.insert(userDiscoteca).values({ userId: bia, entryId: album, count: 1, tradable: true });
-      const listing = await list(ana, { options: [[e(album)]] });
-
-      expect(await TradeMarketDB.acceptListing(bia, listing, [c(album)], [c(anas)])).toEqual({ ok: false, reason: 'needs_approval' });
-      expect((await TradeMarketDB.acceptListing(bia, listing, [e(album)], [c(anas)])).ok).toBe(true);
+      const offer = await sent(bia, ana, [e(album)], [c(anas)]);
+      expect((await TradeMarketDB.acceptOffer(ana, offer)).ok).toBe(true);
       expect(await countOf(bia, album)).toBe(1);
       expect(await db.$count(userDiscoteca, and(eq(userDiscoteca.userId, ana), eq(userDiscoteca.entryId, album)))).toBe(1);
     });
@@ -250,15 +207,32 @@ describe("trade market offers", () => {
       expect(await send(bia, ana, [c(bias)], [c(bias)])).toEqual({ ok: false, reason: 'both_sides' });
     });
 
-    test("a match is refused once the listing doesn't want the item anymore", async () => {
-      await db.insert(wishlist).values({ userId: ana, cardId: bias, position: 0 });
-      const listing = await list(ana, { wantsWishlist: true });
-      const match = await sent(ana, bia, [c(anas)], [c(bias)], { listingId: undefined });
+    test("saying yes to a match sends the owner of the listing an offer", async () => {
+      const listing = await list(ana, { options: [[c(bias)]] });
+      const match = await sent(ana, bia, [c(anas)], [c(bias)]);
       await db.update(tradeOffers).set({ kind: 'match', listingId: listing }).where(eq(tradeOffers.id, match));
-      await db.delete(wishlist).where(eq(wishlist.userId, ana));
-      expect(await TradeMarketDB.acceptOffer(bia, match)).toEqual({ ok: false, reason: 'gone' });
-      await db.insert(wishlist).values({ userId: ana, cardId: bias, position: 0 });
-      expect((await TradeMarketDB.acceptOffer(bia, match)).ok).toBe(true);
+      expect(await TradeMarketDB.acceptOffer(ana, match)).toEqual({ ok: false, reason: 'gone' });
+
+      const answers = await Promise.all([1, 2].map(() => TradeMarketDB.acceptOffer(bia, match)));
+      expect(answers.filter(r => r.ok)).toEqual([{ ok: true, sent: true }]);
+      expect([await countOf(bia, anas), await countOf(ana, bias)]).toEqual([0, 0]);
+      expect((await TradeMarketDB.getOffers(bia, 'received', { limit: 10, offset: 0 })).rows).toEqual([]);
+      const { rows: [offer] } = await TradeMarketDB.getOffers(ana, 'received', { limit: 10, offset: 0 });
+      expect(offer).toMatchObject({ kind: 'offer', status: 'waiting', listingId: listing, from: [c(bias)], to: [c(anas)] });
+      expect(await TradeMarketDB.getOffer(offer!.id)).toMatchObject({ isCounter: false, notifiedAt: null });
+
+      expect(await TradeMarketDB.acceptOffer(ana, offer!.id)).toEqual({ ok: true, sent: false });
+      expect([await countOf(bia, anas), await countOf(ana, bias)]).toEqual([1, 1]);
+      expect(await listingStatus(listing)).toBe('traded');
+    });
+
+    test("a match for an item one of them no longer has goes nowhere", async () => {
+      const listing = await list(ana, { options: [[c(bias)]] });
+      const match = await sent(ana, bia, [c(anas)], [c(bias)]);
+      await db.update(tradeOffers).set({ kind: 'match', listingId: listing }).where(eq(tradeOffers.id, match));
+      await db.delete(userCards).where(eq(userCards.userId, bia));
+      expect(await TradeMarketDB.acceptOffer(bia, match)).toEqual({ ok: false, reason: 'unavailable' });
+      expect((await offerRow(match)).status).toBe('waiting');
     });
 
     test("old offers and listings expire, and can't be accepted a moment before", async () => {

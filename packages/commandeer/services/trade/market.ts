@@ -62,7 +62,7 @@ async function sendOffer(offer: Offer): Promise<void> {
   const viewed = await viewedBy(offer.to.id, offer)
   await message(offer.to.id, async (say, platform, platformId) => {
     const { t } = say
-    const title = offer.kind === 'match' ? t.market.matched : offer.previousOfferId !== null ? t.market.counter : t.market.offer
+    const title = offer.kind === 'match' ? t.market.matched : offer.isCounter ? t.market.counter : t.market.offer
     const answer = (text: string, action: 'a' | 'd', color: ButtonSpec['color']): ButtonSpec =>
       ({ text, color, page: { handler: OFFER_PAGE, arg: `${action}${offer.id}`, page: 0 } })
     const more: ButtonSpec[] = platform !== 'telegram' ? []
@@ -70,19 +70,19 @@ async function sendOffer(offer: Offer): Promise<void> {
     return {
       content: `${fill(title, inBold(viewed.other))}\n\n${bothSides(say, viewed)}`,
       photoUrl: await tradeImage(viewed),
-      buttonRows: [[answer(t.trade.accept, 'a', 'success'), answer(t.trade.decline, 'd', 'danger')], more].filter(row => row.length > 0),
+      buttonRows: [[answer(offer.kind === 'match' ? t.market.wantIt : t.trade.accept, 'a', 'success'), answer(t.trade.decline, 'd', 'danger')], more].filter(row => row.length > 0),
     }
   })
 }
 
 // whoever pressed the button already saw the answer, so this goes to the other one
 async function sendAnswer(offer: Offer): Promise<void> {
-  const viewed = await viewedBy(offer.kind === 'direct' ? offer.to.id : offer.from.id, offer)
+  const viewed = await viewedBy(offer.from.id, offer)
   await message(viewed.me.id, async say => {
     const { t } = say
     const { name } = inBold(viewed.other)
     if (offer.status === 'declined') return { content: fill(t.market.declined, { name, given: list(viewed.give, ', '), picked: list(viewed.receive, ', ') }) }
-    return { content: `${fill(offer.kind === 'offer' ? t.market.accepted : t.market.listingAccepted, { name })}\n\n${bothSides(say, viewed, true)}` }
+    return { content: `${fill(t.market.accepted, { name })}\n\n${bothSides(say, viewed, true)}` }
   })
   if (offer.gains) await announceGains(offer, offer.gains)
 }
@@ -127,5 +127,6 @@ export async function answerOffer(say: Replies, userId: number, action: string, 
   const result = await TradeMarketDB.acceptOffer(userId, offerId)
   if (!result.ok) return { gone: t.market.gone, banned: t.common.banned, unavailable: t.market.unavailable }[result.reason]
   const viewed = await viewedBy(userId, (await TradeMarketDB.getOffer(offerId))!)
+  if (result.sent) return `${fill(t.market.sent, inBold(viewed.other))}\n\n${bothSides(say, viewed)}`
   return `${fill(t.market.done, inBold(viewed.other))}\n\n${bothSides(say, viewed, true)}`
 }

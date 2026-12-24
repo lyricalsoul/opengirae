@@ -42,7 +42,7 @@ export const telegramTradesRouter = t.router({
 	others: tradeProcedure.input(z.object({ before: id.optional() })).query(({ ctx, input }) => TradeBrowseDB.getOthers(ctx.user.id, { before: input.before, limit: OTHERS_WINDOW })),
 
 	items: tradeProcedure
-		.input(z.object({ list: z.enum(['mine', 'theirs', 'wishlist', 'everything']), partnerId: id.optional(), onlyWished: z.boolean().optional(), fits: z.number().optional(), query: z.string().trim().max(100).optional(), offset }))
+		.input(z.object({ list: z.enum(['mine', 'theirs', 'wishlist', 'everything']), partnerId: id.optional(), onlyWished: z.boolean().optional(), query: z.string().trim().max(100).optional(), offset }))
 		.query(async ({ ctx, input: { list, partnerId, ...filter } }) => {
 			const mine = ctx.user.id;
 			if (partnerId !== undefined && !(await TradeBrowseDB.canTrade(mine, partnerId))) throw forbidden();
@@ -81,17 +81,13 @@ export const telegramTradesRouter = t.router({
 
 	close: tradeProcedure.input(z.object({ listingId: id })).mutation(({ ctx, input }) => TradeMarketDB.closeListing(ctx.user.id, input.listingId)),
 
-	accept: tradeProcedure
-		.input(z.object({ listingId: id, given: side, picked: side }))
-		.mutation(({ ctx, input }) => TradeMarketDB.acceptListing(ctx.user.id, input.listingId, input.given, input.picked)),
-
 	send: tradeProcedure
 		.input(z.object({ toUserId: id, listingId: id.optional(), previousOfferId: id.optional(), given: side, picked: side }))
 		.mutation(({ ctx, input }) => TradeMarketDB.sendOffer(ctx.user.id, input)),
 
 	answer: tradeProcedure.input(z.object({ offerId: id, accept: z.boolean() })).mutation(async ({ ctx, input }) => {
 		if (input.accept) return TradeMarketDB.acceptOffer(ctx.user.id, input.offerId);
-		return (await TradeMarketDB.declineOffer(ctx.user.id, input.offerId)) ? { ok: true as const } : { ok: false as const, reason: 'gone' as const };
+		return (await TradeMarketDB.declineOffer(ctx.user.id, input.offerId)) ? { ok: true as const, sent: false } : { ok: false as const, reason: 'gone' as const };
 	}),
 
 	cancel: tradeProcedure.input(z.object({ offerId: id })).mutation(({ ctx, input }) => TradeMarketDB.cancelOffer(ctx.user.id, input.offerId)),

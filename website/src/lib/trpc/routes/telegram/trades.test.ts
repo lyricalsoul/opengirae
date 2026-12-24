@@ -44,17 +44,21 @@ describe("the trade market on the mini app", () => {
 		await fx.cleanup();
 	});
 
-	test("publishing finds matches, and the listing can be traded at once", async () => {
+	test("publishing finds matches, and a trade needs both players", async () => {
 		// only someone who also has a listing gets a match
 		expect(await bia.caller.publish({ givesTroco: true, wantsWishlist: true, give: [], options: [] })).toMatchObject({ ok: true, matches: 0 });
 		const published = await ana.caller.publish({ givesTroco: true, wantsWishlist: true, give: [], options: [] });
 		expect(published).toMatchObject({ ok: true, matches: 1 });
 		const market = await bia.caller.market({});
-		expect(market).toEqual([expect.objectContaining({ name: "Test App Ana", atOnce: true })]);
+		expect(market).toEqual([expect.objectContaining({ name: "Test App Ana", even: true })]);
 		expect(await bia.caller.home()).toEqual({ waiting: 1, listings: 1 });
 		expect((await bia.caller.items({ list: 'theirs', partnerId: ana.id })).rows).toMatchObject([{ cardId: anas, wished: true }]);
 		expect((await bia.caller.items({ list: 'mine', partnerId: ana.id })).rows).toMatchObject([{ cardId: bias, wished: true }]);
-		expect(await bia.caller.accept({ listingId: market[0]!.listingId, given: [c(bias)], picked: [c(anas)] })).toMatchObject({ ok: true });
+		expect((await bia.caller.items({ list: 'mine', partnerId: ana.id })).rows).toMatchObject([{ owned: 3 }]);
+		const [match] = (await bia.caller.offers({ box: 'received' })).rows;
+		expect(await bia.caller.answer({ offerId: match!.id, accept: true })).toEqual({ ok: true, sent: true });
+		const [offer] = (await ana.caller.offers({ box: 'received' })).rows;
+		expect(await ana.caller.answer({ offerId: offer!.id, accept: true })).toEqual({ ok: true, sent: false });
 		expect(await bia.caller.market({})).toEqual([]);
 	});
 
@@ -65,7 +69,7 @@ describe("the trade market on the mini app", () => {
 		expect(await caio.caller.answer({ offerId: sent.offerId, accept: true })).toEqual({ ok: false, reason: 'gone' });
 		expect(await caio.caller.cancel({ offerId: sent.offerId })).toBe(false);
 		expect((await ana.caller.offers({ box: 'received' })).rows[0]).toMatchObject({ id: sent.offerId, from: [{ cardId: bias }] });
-		expect(await ana.caller.answer({ offerId: sent.offerId, accept: false })).toEqual({ ok: true });
+		expect(await ana.caller.answer({ offerId: sent.offerId, accept: false })).toEqual({ ok: true, sent: false });
 	});
 
 	test("a private player's list can't be opened by id", async () => {

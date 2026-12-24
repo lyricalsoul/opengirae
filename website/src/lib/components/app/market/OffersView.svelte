@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { Page, Navbar, NavbarBackLink, SegmentedButton, Button, Block, Preloader } from 'konsta/svelte';
+	import { Page, Navbar, NavbarBackLink, SegmentedButton, Button, Block, Preloader, Dialog, DialogButton } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
@@ -17,6 +17,7 @@
 
 	let box = $state<'received' | 'sent'>('received');
 	let busy = $state<number>();
+	let confirming = $state<Offer>();
 
 	const offers = createPaginatedList<Offer, { rows: Offer[]; total: number }>((offset) => telegramTrpc.telegram.trades.offers.query({ box, offset }), (row) => row.id);
 	$effect(() => {
@@ -40,8 +41,16 @@
 	const answer = (offer: Offer, accept: boolean) => run(offer, async () => {
 		const result = await telegramTrpc.telegram.trades.answer.mutate({ offerId: offer.id, accept });
 		if (!result.ok) return refusal(result.reason);
+		if (result.sent) return fill(t.market.sent, { name: offer.otherName });
 		return accept ? fill(t.market.traded, { items: namesOf(offer.from) }) : t.market.declinedToast;
 	});
+	// only a real offer trades right away, saying yes to the bot's suggestion still waits for the other player
+	const accept = (offer: Offer) => (offer.kind === 'match' ? answer(offer, true) : (confirming = offer));
+	function confirm() {
+		const offer = confirming!;
+		confirming = undefined;
+		answer(offer, true);
+	}
 	const cancel = (offer: Offer) => run(offer, async () =>
 		(await telegramTrpc.telegram.trades.cancel.mutate({ offerId: offer.id })) ? t.market.status.cancelled : refusal('gone'));
 </script>
@@ -75,7 +84,7 @@
 				{#if offer.status === 'waiting'}
 					<div class="flex gap-2 pt-2">
 						{#if box === 'received'}
-							<Button rounded class="w-auto! flex-auto px-3!" disabled={busy !== undefined} onClick={() => answer(offer, true)}>{t.market.accept}</Button>
+							<Button rounded class="w-auto! flex-auto px-3!" disabled={busy !== undefined} onClick={() => accept(offer)}>{offer.kind === 'match' ? t.market.wantIt : t.market.accept}</Button>
 							<Button rounded class="w-auto! flex-auto px-3!" tonal disabled={busy !== undefined} onClick={() => answer(offer, false)}>{t.market.decline}</Button>
 							<Button rounded class="w-auto! flex-auto px-3!" tonal disabled={busy !== undefined} onClick={() => onOpen({ name: 'trade', offerId: offer.id })}>{t.market.counter}</Button>
 						{:else}
@@ -88,3 +97,12 @@
 		<InfiniteScrollSentinel list={offers} />
 	{/if}
 </Page>
+
+<Dialog opened={!!confirming} onBackdropClick={() => (confirming = undefined)}>
+	{#snippet title()}{t.market.confirmTitle}{/snippet}
+	{#if confirming}{fill(t.market.confirmText, { given: namesOf(confirming.to), picked: namesOf(confirming.from) })}{/if}
+	{#snippet buttons()}
+		<DialogButton onClick={() => (confirming = undefined)}>{t.common.cancel}</DialogButton>
+		<DialogButton strong onClick={confirm}>{t.common.confirm}</DialogButton>
+	{/snippet}
+</Dialog>

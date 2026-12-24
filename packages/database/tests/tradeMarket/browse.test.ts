@@ -72,9 +72,8 @@ describe("what the market screens show", () => {
       expect((await TradeBrowseDB.getItems({ troco: ana }, page)).total).toBe(2);
     });
 
-    test("can show only what i want, or put what trades at once first", async () => {
+    test("can show only what i want", async () => {
       expect(names((await TradeBrowseDB.getItems({ troco: ana }, { ...page, wishedBy: me, onlyWished: true })).rows)).toEqual(["Browse Água"]);
-      expect(names((await TradeBrowseDB.getItems({ troco: ana }, { ...page, wishedBy: me, fits: 70 })).rows).at(-1)).toBe("Browse Rara");
     });
 
     test("the search ignores accents, and finds an album by its artist", async () => {
@@ -98,7 +97,7 @@ describe("what the market screens show", () => {
   test("the market shows a few items of each side and how many there are", async () => {
     const listing = await list(ana);
     const [row] = await TradeBrowseDB.getMarket(me, page);
-    expect(row).toMatchObject({ listingId: listing, name: "Test Browse Ana", receives: 1, atOnce: true, give: { total: 1 }, receive: { total: 3 } });
+    expect(row).toMatchObject({ listingId: listing, name: "Test Browse Ana", receives: 1, even: true, give: { total: 1 }, receive: { total: 3 } });
     expect(names(row!.give.items)).toEqual(["Browse Minha"]);
     expect(row!.receive.items[0]).toMatchObject({ name: "Browse Água" });
   });
@@ -129,7 +128,7 @@ describe("what the market screens show", () => {
       const sent = await TradeMarketDB.sendOffer(ana, { toUserId: me, given: [c(wish)], picked: [c(theirWish)] });
       if (!sent.ok) throw new Error(sent.reason);
       await db.update(users).set({ privacyMode: true }).where(eq(users.id, ana));
-      expect(await TradeBrowseDB.getTrade(me, { offerId: sent.offerId })).toMatchObject({ partner: { id: ana }, offer: { id: sent.offerId, theirs: [{ cardId: wish }], mine: [{ cardId: theirWish, wished: true, owned: 3 }] } });
+      expect(await TradeBrowseDB.getTrade(me, { offerId: sent.offerId })).toMatchObject({ partner: { id: ana }, offer: { id: sent.offerId, theirs: [{ cardId: wish }], mine: [{ cardId: theirWish, owned: 3 }] } });
       expect(await TradeBrowseDB.canTrade(me, ana)).toBe(true);
       const other = await player("Test Browse Other");
       expect(await TradeBrowseDB.getTrade(other, { offerId: sent.offerId })).toBeNull();
