@@ -35,3 +35,7 @@ export function calculateCardDiscardReward(rarityName: string, quantity: number,
 
 // bonus over what the same cards would earn discarded individually - rewards finishing the set.
 export const SUBCATEGORY_COMPLETION_BONUS_MULTIPLIER = 1.5;
+
+// the weekly wanted card, /procurase
+export const WANTED_REWARD = 100_000;
+export const WANTED_MAX_COPIES = 5;

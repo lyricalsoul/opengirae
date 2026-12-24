@@ -470,6 +470,13 @@
       "when": 1798065547728,
       "tag": "0066_chosen_language",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798079742246,
+      "tag": "0067_wanted_card",
+      "breakpoints": true
     }
   ]
 }

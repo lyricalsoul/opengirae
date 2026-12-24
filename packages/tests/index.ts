@@ -11,3 +11,4 @@ export type { AppleMusicMockState } from "./appleMusicMock"
 export { waitFor, caught, futureCutoff, lastReply, awaitRecv } from "./waitFor"
 export { deleteById, deleteCascade } from "./cascadeDelete"
 export { seedStorefront } from "./storefront"
+export * from "./wanted";

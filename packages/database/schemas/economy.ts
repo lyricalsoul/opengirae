@@ -18,10 +18,11 @@ export const economy = pgTable("economy", {
 });
 
 // extend this array (+ migration) per new allocation feature - 'rifa' is a placeholder for now
-export const allocationIds = pgEnum("allocation_ids", ["rifa"])
+export const allocationIds = pgEnum("allocation_ids", ["rifa", "procurase"])
 
 export enum AllocationId {
   RIFA = "rifa",
+  PROCURASE = "procurase",
 }
 
 export const treasuryAllocations = pgTable("treasury_allocations", {

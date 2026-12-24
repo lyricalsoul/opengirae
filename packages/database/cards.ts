@@ -28,6 +28,7 @@ import { DiscotecaDB } from "./discoteca";
 import type { DrizzleClient } from "./decorators";
 import { isForeignKeyViolation, isUniqueViolation } from "./errors";
 import { storefront, storefrontPurchases } from "./schemas/storefront";
+import { wantedCards } from "./schemas/wanted";
 import { discotecaArtists } from "./schemas/discoteca";
 
 export interface CativeiroSubmitter {
@@ -696,7 +697,7 @@ export class CardsDB {
   })
 
   // unlike discardUserCards, awards no coins - this is a confiscation, not a voluntary discard.
-  static removeUserCards = maybeTransaction('removeUserCards', async (client, userId: number, cardId: number, count: number): Promise<
+  static removeUserCardsWithClient = async (client: DrizzleClient, userId: number, cardId: number, count: number): Promise<
     { ok: true; remainingCount: number } | { ok: false }
   > => {
     const [cardRow] = await client
@@ -724,7 +725,9 @@ export class CardsDB {
     }
 
     return { ok: true, remainingCount: updated.count };
-  })
+  }
+
+  static removeUserCards = maybeTransaction('removeUserCards', CardsDB.removeUserCardsWithClient)
 
   // the one trade implementation: plain (not maybeTransaction-wrapped) so executeTrade and executeMixedTrade can both call it inside their own transaction without nesting one.
   static async executeMixedTradeWithClient(
@@ -957,6 +960,7 @@ export class CardsDB {
     // purchases only stop a second purchase in the same rotation
     await client.delete(storefrontPurchases).where(eq(storefrontPurchases.cardId, sourceId));
     await client.update(storefront).set({ cardIds: sql`array_replace(${storefront.cardIds}, ${sourceId}, ${targetId})` }).where(sql`${sourceId} = ANY(${storefront.cardIds})`);
+    await client.update(wantedCards).set({ cardId: targetId }).where(eq(wantedCards.cardId, sourceId));
     await client.update(discotecaArtists).set({ cardId: targetId }).where(eq(discotecaArtists.cardId, sourceId));
 
     // sum-on-conflict, same shape as UsersDB.mergeUsers - sql.identifier() avoids hand-typed column names, which INSERT/ON CONFLICT require unqualified.
