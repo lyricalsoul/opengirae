@@ -11,10 +11,19 @@ import { fileIdKey } from '../platforms/generatedMedia'
 const names: string[] = []
 let dir: string
 
-async function generated(ext = 'jpg') {
+// the start of an mp4 with a 1200x800 track
+function mp4() {
+  const head = Buffer.alloc(300)
+  head.write('tkhd', 160)
+  head.writeUInt16BE(1200, 240)
+  head.writeUInt16BE(800, 244)
+  return head
+}
+
+async function generated(ext = 'jpg', bytes: Uint8Array = new Uint8Array([1, 2, 3])) {
   const name = `${Bun.randomUUIDv7()}.${ext}`
   names.push(name)
-  await Bun.write(join(dir, name), new Uint8Array([1, 2, 3]))
+  await Bun.write(join(dir, name), bytes)
   return `https://generator.example.com/results/${name}`
 }
 const answer = (more: Partial<PendingResponse>) =>
@@ -70,6 +79,15 @@ describe('images made by the generator', () => {
     await answer({ method: 'sendVideo', isVideo: true, photoUrl: await generated('mp4') })
     expect(last().method).toBe('sendVideo')
     expect(last().video).toBeInstanceOf(Blob)
+  })
+
+  test('that are videos carry their size, or telegram shows the big ones as a square', async () => {
+    const { messageId } = (await answer({ method: 'sendVideo', isVideo: true, photoUrl: await generated('mp4', mp4()) }))!
+    expect({ ...last() }).toMatchObject({ width: '1200', height: '800' })
+    await answer({ method: 'editMessageMedia', isVideo: true, messageId, photoUrl: await generated('mp4', mp4()), content: 'outro' })
+    expect(last().media).toMatchObject({ type: 'video', width: 1200, height: 800 })
+    await answer({ method: 'sendAnimation', photoUrl: await generated('mp4', mp4()) })
+    expect({ ...last() }).toMatchObject({ width: '1200', height: '800' })
   })
 
   test('are sent by url when the file is not on this server', async () => {

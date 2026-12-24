@@ -4,7 +4,7 @@ import { error, warn } from '@girae/common/logger'
 import { parseMediaRef, resolveFilePath } from '@girae/common/media/mediaRef'
 import { marked } from 'marked'
 import type { SendResult } from '../handler'
-import { findGeneratedMedia, forgetFileId, rememberFileId } from './generatedMedia'
+import { findGeneratedMedia, forgetFileId, rememberFileId, videoSize } from './generatedMedia'
 
 const tg = new TelegramClient(process.env.TELEGRAM_TOKEN!)
 
@@ -88,16 +88,18 @@ async function sendMedia(response: PendingResponse, type: keyof typeof SEND_METH
   const upload = generated?.source instanceof Blob ? generated.source : undefined
   const media = upload ? 'attach://file' : generated?.source ?? response.photoUrl!
   const captionFields = { caption, parse_mode: 'HTML' }
+  const size = upload && type !== 'photo' ? await videoSize(upload) : undefined
 
   const params: Record<string, unknown> = {
     chat_id: response.chatId,
     reply_markup: buildReplyMarkup(response.buttons).replyMarkup,
     ...(isEdit
-      ? { message_id: Number(response.messageId), media: { type, media, ...captionFields } }
+      ? { message_id: Number(response.messageId), media: { type, media, ...size, ...captionFields } }
       : {
         message_thread_id: response.threadId,
         reply_parameters: buildReplyParameters(response.replyToMessageId).replyParameters,
         [type]: media,
+        ...size,
         ...captionFields,
       }),
   }
