@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { DBOS } from "@dbos-inc/dbos-sdk";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { bootstrapCommandeerWorkers, fakeCtx, sentMessages, TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { FoldersDB } from "@girae/database/folders";
@@ -131,14 +131,38 @@ describe("/pasta", () => {
     expect(await send('personagens de')).toContain(`\`${anime}\`. **Personagens de anime**`);
     expect(await send('triste')).toContain('**Meus personagens tristes**');
     const both = await send('personagens');
-    expect(both).toContain('Mais de uma pasta');
+    expect(both).toContain('**2** resultados');
+    expect(both).not.toContain('📃');
     expect(both).toContain('**Personagens de anime**');
     expect(both).toContain('**Meus personagens tristes**');
     expect(await send('sonagens')).toContain('Não encontrei');
 
     expect(await send(`add personagens de ${cardIds[0]}`)).toContain('na pasta **Personagens de anime**');
-    expect(await send(`add personagens ${cardIds[1]}`)).toContain('Mais de uma pasta');
+    expect(await send(`add personagens ${cardIds[1]}`)).toContain('**2** resultados');
     expect(await ids(anime)).toEqual([cardIds[0]!]);
+  });
+
+  test("many matches come in pages, like the ones of /card", async () => {
+    const made = await db.insert(folders).values(Array.from({ length: 12 }, (_, i) => ({ userId: anaId, name: `Vila ${i}x` }))).returning();
+    const first = await send('vila');
+    expect(first).toContain('**12** resultados');
+    expect(first.match(/\*\*Vila/g)).toHaveLength(10);
+    expect(first).toMatch(/📃 \D*1\D*2/);
+    expect(JSON.stringify(sentMessages.at(-1))).toContain('➡️');
+    const second = await PastaCommand.matchesPage(`${anaId}:vila`, 1, ana, 'telegram');
+    expect(second!.content.match(/\*\*Vila/g)).toHaveLength(2);
+    expect(second!.hasNext).toBe(false);
+    expect(await send(`add vila ${cardIds[0]}`)).toContain('**12** resultados');
+
+    await db.update(users).set({ privacyMode: true }).where(eq(users.id, anaId));
+    expect(await PastaCommand.matchesPage(`${anaId}:vila`, 1, bia, 'telegram')).toBeNull();
+    await db.update(users).set({ privacyMode: false }).where(eq(users.id, anaId));
+
+    // what was typed goes in the arrows, where telegram has little room. without arrows, all of them show
+    const long = 'uma vila bem longe daqui';
+    await db.update(folders).set({ name: sql`${long} || ' ' || ${folders.id}` }).where(inArray(folders.id, made.map(f => f.id)));
+    expect((await send(long)).match(/\*\*uma vila/g)).toHaveLength(12);
+    await db.delete(folders).where(inArray(folders.id, made.map(f => f.id)));
   });
 
   test("deletes only after a yes", async () => {

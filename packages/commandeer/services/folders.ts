@@ -1,8 +1,9 @@
-import { reply } from '@girae/common/dbos/messaging'
+import { reply, replyPage } from '@girae/common/dbos/messaging'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
 import { escapeMarkdown, playerMarkdown } from '@girae/common/utilities/markdown'
 import { normalizeText } from '@girae/common/utilities/normalizeText'
+import { MAX_FOLDERS } from '@girae/database/folderRules'
 import { FoldersDB, type Folder } from '@girae/database/folders'
 import { UsersDB } from '@girae/database/users'
 import { fill } from '@girae/i18n'
@@ -20,9 +21,12 @@ export const folderName = (folder: { name: string }) => escapeMarkdown(folder.na
 
 type Named = { id: number; name: string }
 
-type Split<T> = { folder?: T; id?: number; rest: string; several?: T[] }
+// `several` is the text that fits more than one
+type Split<T> = { folder?: T; id?: number; rest: string; several?: string }
 
 const plain = (text: string) => normalizeText(text.trim().replace(/\s+/g, ' '))
+
+const fitting = <T extends Named>(text: string, list: T[]) => list.filter(f => ` ${normalizeText(f.name)}`.includes(` ${plain(text)}`))
 
 // a pasta's name can have spaces, so the longest one that starts the text wins and the rest is for the command.
 // then comes an id, then part of a name, from the start of any of its words. `whole` is for a command with nothing after the name
@@ -37,8 +41,9 @@ export function splitFolder<T extends Named>(raw: string, list: T[], whole = fal
   const id = typed.match(whole ? /^(\d+)$/ : /^(\d+)(?:\s+|$)/)
   if (id) return { folder: list.find(f => f.id === toId(id[1]!)), id: toId(id[1]!), rest: typed.slice(id[0].length) }
   for (const start of starts) {
-    const several = list.filter(f => ` ${normalizeText(f.name)}`.includes(` ${plain(start)}`))
-    if (several.length) return { folder: several.length === 1 ? several[0] : undefined, several, rest: typed.slice(start.length) }
+    const found = fitting(start, list)
+    if (found.length === 1) return { folder: found[0], rest: typed.slice(start.length) }
+    if (found.length) return { several: plain(start), rest: typed.slice(start.length) }
   }
   return { rest: typed }
 }
@@ -48,17 +53,41 @@ type Listed = Named & { kind: Folder['kind']; count: number }
 export const folderLines = (list: Listed[], { t, pick }: Pick<Replies, 't' | 'pick'>) =>
   list.map(f => `\`${f.id}\`. **${folderName(f)}** — ${fill(pick(t.folder[itemsOf(f).what].listed, f.count), { count: f.count })}`).join('\n')
 
+const renderMatches = (text: string, list: Listed[], page: number, size: number, say: Replies) => {
+  const found = fitting(text, list)
+  const totalPages = Math.max(1, Math.ceil(found.length / size))
+  return {
+    content: `${fill(say.t.arguments.results, { count: found.length })}\n\n${folderLines(found.slice(page * size, (page + 1) * size), say)}${say.pageOf(page, totalPages, '\n\n')}\n\n${say.t.arguments.useId}`,
+    hasNext: page < totalPages - 1,
+    totalPages,
+  }
+}
+
+// the text goes in the buttons' data, where telegram allows 64 bytes with everything else. one too long for that has no pages
+export function replyMatches(ctx: IncomingCommand, ownerId: number, text: string, list: Listed[]) {
+  const arg = `${ownerId}:${text}`
+  const size = Buffer.byteLength(arg) <= 24 ? PAGE_SIZE : MAX_FOLDERS
+  return replyPage(ctx, 'pastas', arg, renderMatches(text, list, 0, size, repliesIn(ctx.locale)))
+}
+
+export async function matchesPage(arg: string, page: number, authorId: string, platform: Platform) {
+  const [ownerId] = arg.split(':', 1)
+  const [owner, viewer] = await Promise.all([UsersDB.getUserById(toId(ownerId!)), UsersDB.getUserByPlatformAccount(platform, authorId)])
+  if (!owner || !viewer || !UsersDB.isViewable(viewer.id, owner)) return null
+  return renderMatches(arg.slice(ownerId!.length + 1), await FoldersDB.list(owner.id), page, PAGE_SIZE, await repliesFor(platform, authorId))
+}
+
 // the author's pasta named at the start of what they typed, or by all of it. answers when it isn't clear which
 export async function ownFolder(ctx: IncomingCommand, whole = false) {
   const { platform, author } = ctx.message
-  const say = repliesIn(ctx.locale)
-  const { t } = say
+  const { t } = repliesIn(ctx.locale)
   const user = await UsersDB.getUserByPlatformAccount(platform, author.id)
   if (!user) return
-  const { folder, id, rest, several } = splitFolder(ctx.args.join(' '), await FoldersDB.list(user.id), whole)
+  const list = await FoldersDB.list(user.id)
+  const { folder, id, rest, several } = splitFolder(ctx.args.join(' '), list, whole)
   if (folder) return { user, folder, rest }
-  await reply(ctx, several ? fill(t.folder.several, { list: folderLines(several, say) })
-    : id !== undefined && await FoldersDB.get(id) ? t.folder.notYours : t.folder.notFound)
+  if (several) await replyMatches(ctx, user.id, several, list)
+  else await reply(ctx, id !== undefined && await FoldersDB.get(id) ? t.folder.notYours : t.folder.notFound)
 }
 
 type Owner = NonNullable<Awaited<ReturnType<typeof UsersDB.getUserById>>>

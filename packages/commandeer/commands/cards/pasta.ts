@@ -12,7 +12,7 @@ import { EMOJI } from '../../constants'
 import { appLink } from '../../services/botInfo'
 import { resolveIdQuantities, toId } from '../../services/commandArguments'
 import { commandText, subText } from '../../services/commandText'
-import { folderLines, folderName, folderPage, itemsOf, ownFolder, renderFolder, splitFolder } from '../../services/folders'
+import { folderLines, folderName, folderPage, itemsOf, matchesPage, ownFolder, renderFolder, replyMatches, splitFolder } from '../../services/folders'
 import { confirmByAuthor } from '../../services/prompts'
 
 const [CREATE, ...createAliases] = FOLDER_ACTIONS.create
@@ -53,8 +53,8 @@ export default class PastaCommand extends Command {
     const raw = ctx.args.join(' ').trim()
     if (raw) {
       const { folder: named, id, several } = splitFolder(raw, list, true)
-      if (several && !named) {
-        await reply(ctx, fill(t.folder.several, { list: folderLines(several, say) }))
+      if (several) {
+        await replyMatches(ctx, target.id, several, list)
         return
       }
       const folder = await FoldersDB.get(named?.id ?? id ?? 0)
@@ -184,5 +184,10 @@ export default class PastaCommand extends Command {
   @Page({ name: 'pasta' })
   static async pastaPage(arg: string, page: number, authorId: string, platform: Platform) {
     return folderPage(toId(arg), page, authorId, platform)
+  }
+
+  @Page({ name: 'pastas', restricted: true })
+  static async matchesPage(arg: string, page: number, authorId: string, platform: Platform) {
+    return matchesPage(arg, page, authorId, platform)
   }
 }
