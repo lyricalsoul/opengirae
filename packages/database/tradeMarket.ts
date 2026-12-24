@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, gt, inArray, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { CardsDB } from "./cards";
 import { maybeTransaction, type DrizzleClient } from "./decorators";
 import { EconomyDB } from "./economy";
@@ -29,6 +30,7 @@ export type Listing = typeof tradeListings.$inferSelect & { give: TradeItem[]; o
 export type NewOffer = { toUserId: number; listingId?: number; previousOfferId?: number; given: TradeItem[]; picked: TradeItem[] };
 export type TradeRefusal = SideProblem | 'both_sides' | 'own' | 'gone' | 'banned' | 'not_owned' | 'unavailable';
 export type OfferRefusal = TradeRefusal | 'too_many_offers' | 'too_many_to_player';
+export type Offer = NonNullable<Awaited<ReturnType<typeof TradeMarketDB.getOffer>>>;
 export type TradeGains = Omit<Awaited<ReturnType<typeof CardsDB.executeMixedTradeWithClient>>, 'trade' | 'crossings'> & { cards: Awaited<ReturnType<typeof CardsDB.executeMixedTradeWithClient>>['crossings'] };
 
 const openListing = () => and(eq(tradeListings.status, 'open'), gt(tradeListings.expiresAt, new Date()));
@@ -138,6 +140,14 @@ async function settle(client: DrizzleClient, userAId: number, given: TradeItem[]
   }
   return { cards: crossings, entryGains };
 }
+
+async function offerItems(client: DrizzleClient, offerIds: number[]) {
+  const items = offerIds.length ? await client.select().from(tradeOfferItems).where(inArray(tradeOfferItems.offerId, offerIds)).orderBy(asc(tradeOfferItems.id)) : [];
+  return (id: number, side: 'from' | 'to') => items.filter(i => i.offerId === id && i.side === side).map(toItem);
+}
+
+const unsentOffer = () => isNull(tradeOffers.notifiedAt);
+const unsentAnswer = () => and(inArray(tradeOffers.status, ['accepted', 'declined']), isNull(tradeOffers.answerNotifiedAt));
 
 async function withItems(client: DrizzleClient, rows: Array<typeof tradeListings.$inferSelect>): Promise<Listing[]> {
   if (rows.length === 0) return [];
@@ -316,9 +326,39 @@ export class TradeMarketDB {
       expiresAt: tradeOffers.expiresAt, createdAt: tradeOffers.createdAt, otherUserId: other, otherName: users.displayName, otherAvatar: users.avatarUrl,
     }).from(tradeOffers).innerJoin(users, eq(users.id, other)).where(where)
       .orderBy(desc(eq(tradeOffers.status, 'waiting')), desc(tradeOffers.id)).limit(limit).offset(offset);
-    const items = rows.length ? await client.select().from(tradeOfferItems).where(inArray(tradeOfferItems.offerId, rows.map(r => r.id))).orderBy(asc(tradeOfferItems.id)) : [];
-    const sideOf = (id: number, side: 'from' | 'to') => items.filter(i => i.offerId === id && i.side === side).map(toItem);
+    const sideOf = await offerItems(client, rows.map(r => r.id));
     return { rows: rows.map(r => ({ ...r, from: sideOf(r.id, 'from'), to: sideOf(r.id, 'to') })), total: await client.$count(tradeOffers, where) };
+  })
+
+  // whoever shows it to a player checks that it's theirs
+  static getOffer = maybeTransaction('getTradeOffer', async (client, offerId: number) => {
+    const [from, to] = [alias(users, 'fromUser'), alias(users, 'toUser')];
+    const [row] = await client.select({
+      offer: tradeOffers, givesTroco: tradeListings.givesTroco,
+      from: { id: from.id, name: from.displayName, avatarUrl: from.avatarUrl }, to: { id: to.id, name: to.displayName, avatarUrl: to.avatarUrl },
+    }).from(tradeOffers).innerJoin(from, eq(from.id, tradeOffers.fromUserId)).innerJoin(to, eq(to.id, tradeOffers.toUserId))
+      .leftJoin(tradeListings, eq(tradeListings.id, tradeOffers.listingId)).where(eq(tradeOffers.id, offerId));
+    if (!row) return null;
+    const sideOf = await offerItems(client, [offerId]);
+    return {
+      ...row.offer, gains: row.offer.gains as TradeGains | null, givesTroco: !!row.givesTroco,
+      from: { ...row.from, items: sideOf(offerId, 'from') }, to: { ...row.to, items: sideOf(offerId, 'to') },
+    };
+  })
+
+  static countWaiting = maybeTransaction('countWaitingTradeOffers', async (client, userId: number): Promise<number> =>
+    client.$count(tradeOffers, and(eq(tradeOffers.toUserId, userId), waitingOffer())))
+
+  // ids of the offers nobody was told about yet, and of the answers
+  static getUnsent = maybeTransaction('getUnsentTradeMessages', async (client, limit: number): Promise<{ offers: number[]; answers: number[] }> => {
+    const ids = async (where: ReturnType<typeof unsentAnswer>) => (await client.select({ id: tradeOffers.id }).from(tradeOffers).where(where).orderBy(asc(tradeOffers.id)).limit(limit)).map(o => o.id);
+    return { offers: await ids(unsentOffer()), answers: await ids(unsentAnswer()) };
+  })
+
+  // true for only one of the sweeps that ask, so a slow one and the next never send the same message
+  static claimMessage = maybeTransaction('claimTradeMessage', async (client, offerId: number, what: 'offer' | 'answer'): Promise<boolean> => {
+    const [sent, unsent] = what === 'offer' ? [{ notifiedAt: new Date() }, unsentOffer()] : [{ answerNotifiedAt: new Date() }, unsentAnswer()];
+    return (await client.update(tradeOffers).set(sent).where(and(eq(tradeOffers.id, offerId), unsent)).returning({ id: tradeOffers.id })).length > 0;
   })
 
   // listings that give something from my wishlist and take something of mine

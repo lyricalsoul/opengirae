@@ -275,6 +275,28 @@ describe("trade market offers", () => {
       expect([(await offerRow(old)).status, (await offerRow(onListing)).status]).toEqual(['expired', 'cancelled']);
     });
 
+    test("a message is claimed by one sweep only", async () => {
+      await list(ana, { options: [[c(bias)]] });
+      const id = await sent(bia, ana, [c(bias)], [c(anas)]);
+      expect((await TradeMarketDB.getUnsent(1000)).offers).toContain(id);
+      expect((await Promise.all([1, 2, 3].map(() => TradeMarketDB.claimMessage(id, 'offer')))).filter(Boolean)).toHaveLength(1);
+      expect((await TradeMarketDB.getUnsent(1000)).offers).not.toContain(id);
+
+      expect((await TradeMarketDB.getUnsent(1000)).answers).not.toContain(id);
+      await TradeMarketDB.declineOffer(ana, id);
+      expect((await TradeMarketDB.getUnsent(1000)).answers).toContain(id);
+      expect([await TradeMarketDB.claimMessage(id, 'answer'), await TradeMarketDB.claimMessage(id, 'answer')]).toEqual([true, false]);
+    });
+
+    test("one offer comes with both players and what each gives", async () => {
+      const listingId = await list(ana, { options: [[c(bias)]] });
+      const id = await sent(bia, ana, [c(bias, 2)], [c(anas)], { listingId });
+      expect(await TradeMarketDB.getOffer(id)).toMatchObject({ id, givesTroco: true, from: { id: bia, name: "Test Bia", items: [c(bias, 2)] }, to: { id: ana, name: "Test Ana", items: [c(anas)] } });
+      expect(await TradeMarketDB.countWaiting(ana)).toBe(1);
+      expect(await TradeMarketDB.countWaiting(bia)).toBe(0);
+      expect(await TradeMarketDB.getOffer(2147483647)).toBeNull();
+    });
+
     test("the inbox shows waiting ones first, a page at a time", async () => {
       const first = await sent(bia, ana, [c(bias)], [c(anas)]);
       const second = await sent(bia, ana, [c(bias, 2)], [c(anasRare)]);
