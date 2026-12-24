@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { bgImage } from '$lib/css';
 	import { Page, Navbar, Block, BlockFooter, SegmentedButton, Preloader, Toolbar, Button, List, ListItem, ListInput, Toggle } from 'konsta/svelte';
+	import ColorInput from './ColorInput.svelte';
 	import Segments from './Segments.svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { MAX_BIO_LENGTH } from '@girae/database/constants';
@@ -262,28 +263,6 @@
 		</Segments>
 	</div>
 
-	{#snippet colorRow(label: string, draft: string, set: (value: string) => void, clear?: { label: string; active: boolean; onclick: () => void })}
-		{#snippet rowLabel()}
-			<span class="flex items-center gap-1.5">
-				{label}
-				{#if clear?.active}
-					<button
-						type="button"
-						onclick={clear.onclick}
-						aria-label={clear.label}
-						class="flex h-4 w-4 items-center justify-center rounded-full bg-black/10 text-[10px] leading-none text-black/60 dark:bg-white/15 dark:text-white/60"
-					>✕</button>
-				{/if}
-			</span>
-		{/snippet}
-		<div class="mt-4 flex items-center gap-1.5">
-			<input type="color" aria-label={label} value={draft} oninput={(e) => set(e.currentTarget.value)} class="h-10 w-10 shrink-0 appearance-none rounded-lg border border-black/10 [&::-webkit-color-swatch]:rounded-lg [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0 dark:border-white/15" />
-			<div class="flex-1">
-				<ListInput component="div" label={rowLabel} placeholder="#rrggbb" value={!clear || clear.active ? draft : ''} oninput={(e: Event) => set((e.target as HTMLInputElement).value)} />
-			</div>
-		</div>
-	{/snippet}
-
 	{#snippet favoriteRow(label: string, type: FavoriteType, entry: FavoriteEntry | null)}
 		<ListItem link header={label} title={entry?.name ?? t.inventory.choose} subtitle={entry?.artistName ?? ''} onClick={() => (picking = type)}>
 			{#snippet media()}
@@ -331,10 +310,10 @@
 				inputClass="min-h-24 resize-none !bg-black/5 dark:!bg-white/10 rounded-lg px-2"
 			/>
 			<p class="mt-1 text-right text-xs text-black/45 dark:text-white/45">{bio.length}/{MAX_BIO_LENGTH}</p>
-			{@render colorRow(t.inventory.color, hexDraft, setColor)}
-			{@render colorRow(t.inventory.cardColor, cardHexDraft, setCardColor, { label: t.inventory.clearCardColor, active: !!favoriteCardColor, onclick: clearCardColor })}
+			<ColorInput label={t.inventory.color} value={hexDraft} onInput={setColor} />
+			<ColorInput label={t.inventory.cardColor} value={cardHexDraft} onInput={setCardColor} clear={{ label: t.inventory.clearCardColor, active: !!favoriteCardColor, onclick: clearCardColor }} />
 			{#if hasBackgroundColor}
-				{@render colorRow(t.inventory.backgroundColor, backgroundHexDraft, setBackgroundColor, { label: t.inventory.clearBackgroundColor, active: !!backgroundColor, onclick: clearBackgroundColor })}
+				<ColorInput label={t.inventory.backgroundColor} value={backgroundHexDraft} onInput={setBackgroundColor} clear={{ label: t.inventory.clearBackgroundColor, active: !!backgroundColor, onclick: clearBackgroundColor }} />
 			{/if}
 			<div class="mt-4 flex items-center justify-between">
 				<span class="text-sm text-black dark:text-white">{t.inventory.showEmojis}</span>
