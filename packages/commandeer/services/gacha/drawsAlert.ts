@@ -7,13 +7,15 @@ import { dmUser } from '../users/dm'
 export const alertButton = ({ t }: Replies, turn: 'on' | 'off'): ButtonSpec =>
   ({ text: t.girar.alert[turn === 'on' ? 'turnOn' : 'turnOff'], quickView: { handler: 'draws-alert', arg: turn } })
 
+export const drawButton = ({ t }: Replies): ButtonSpec => ({ text: t.girar.alert.draw, runCommand: { name: 'girar', args: [] } })
+
 export async function sendDrawsFull(userIds: number[]): Promise<void> {
   for (const userId of userIds) {
     const user = await UsersDB.getUserById(userId)
     if (!user) continue
     await dmUser(userId, say => ({
       content: fill(say.t.girar.alert.full, { max: say.num(user.maxDraws) }),
-      buttons: [{ text: say.t.girar.alert.draw, runCommand: { name: 'girar', args: [] } }, alertButton(say, 'off')],
+      buttons: [drawButton(say), alertButton(say, 'off')],
       sound: true,
     }))
   }

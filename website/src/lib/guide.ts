@@ -13,6 +13,7 @@ import {
 	DRAW_TIMEOUT_SECONDS,
 	DRAWS_PER_HOUR,
 	GIRO_PACKAGE_TIERS,
+	MAX_CONNECTED_ACCOUNTS,
 	MAX_ITEMS_PER_TRADE_SIDE,
 	MIN_PIX_COINS,
 	MONTHLY_STREAK_DRAWS,
@@ -29,6 +30,7 @@ const MINUTE = 60_000;
 const NUMBERS = {
 	drawLimit: STARTING_DRAWS,
 	drawsPerHour: DRAWS_PER_HOUR,
+	maxAccounts: MAX_CONNECTED_ACCOUNTS,
 	monthlyDraws: MONTHLY_STREAK_DRAWS,
 	packages: GIRO_PACKAGE_TIERS.length,
 	minPix: MIN_PIX_COINS,
@@ -58,7 +60,7 @@ export type Section = {
 };
 
 // the order a new player meets things
-const ORDER: SectionId[] = ['start', 'draw', 'coins', 'collections', 'wish', 'trade', 'sell', 'bid', 'wanted', 'app', 'cativeiro', 'discoteca', 'profile', 'help'];
+const ORDER: SectionId[] = ['start', 'draw', 'accounts', 'coins', 'collections', 'wish', 'trade', 'sell', 'bid', 'wanted', 'app', 'cativeiro', 'discoteca', 'profile', 'help'];
 
 export const guideSections = (texts: typeof pt | typeof en, locale: Locale): (Section & { id: SectionId })[] => {
 	const numbers = Object.fromEntries(Object.entries(NUMBERS).map(([name, n]) => [name, n.toLocaleString(locale)]));
@@ -71,7 +73,10 @@ export const guideSections = (texts: typeof pt | typeof en, locale: Locale): (Se
 			before: section.before.map(withNumbers),
 			steps: section.steps.map(withNumbers),
 			after: section.after.map(withNumbers),
-			chat: section.chat && { ...section.chat, meaning: withNumbers(section.chat.meaning) }
+			chat: section.chat && {
+				messages: section.chat.messages.map((message) => ({ ...message, text: withNumbers(message.text) })),
+				meaning: withNumbers(section.chat.meaning)
+			}
 		};
 	});
 };

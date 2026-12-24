@@ -33,6 +33,40 @@
         "subs": []
       },
       {
+        "name": "contas",
+        "aliases": [
+          "accounts"
+        ],
+        "subs": []
+      },
+      {
+        "name": "coletar",
+        "aliases": [
+          "coletargiros",
+          "collect"
+        ],
+        "subs": []
+      },
+      {
+        "name": "conectar",
+        "aliases": [
+          "conect",
+          "cc",
+          "conectarconta",
+          "connect"
+        ],
+        "subs": []
+      },
+      {
+        "name": "desconectar",
+        "aliases": [
+          "removerconta",
+          "rc",
+          "disconnect"
+        ],
+        "subs": []
+      },
+      {
         "name": "quero",
         "aliases": [],
         "subs": []

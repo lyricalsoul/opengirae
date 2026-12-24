@@ -168,6 +168,10 @@ reverts: someone runs `/link` expecting to attach a Discord account but
 links a second *Telegram* account instead, permanently combining two
 separate people's (or their own two separate) economies.
 
+Players who only want to pool draws should use `/conectar` instead, which merges nothing: connected accounts share
+`users.connectionId`, `/coletar` (`UsersDB.collectDraws`) moves the draws to whoever sends it, and `/desconectar`
+undoes it. The limit is `MAX_CONNECTED_ACCOUNTS` (`packages/database/constants.ts`), and the player guide reads it from there.
+
 **Use `/unlink <@usuário>` (`isAdmin`-guarded, any chat) before doing
 anything by hand.** It first asks which of two modes applies, since the two
 have very different safety properties:

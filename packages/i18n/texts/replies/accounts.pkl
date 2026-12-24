@@ -1,0 +1,90 @@
+// /conectar, /contas, /coletar and /desconectar: accounts that share their draws.
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "👥 **Suas contas** ({count} de {max})"; en = "👥 **Your accounts** ({count} of {max})" }
+total = new Text.Text { pt = "🎨 Total: **{draws}**"; en = "🎨 Total: **{draws}**" }
+howTo = new Text.Text {
+  pt = "Para juntar os giros de outra conta sua, mande `/conectar {id}` no meu privado, usando a outra conta."
+  en = "To pool the draws of another account of yours, send me `/conectar {id}` in a private chat, from the other account."
+}
+draws = new Text.Plural {
+  one { pt = "{count} giro"; en = "{count} draw" }
+  other { pt = "{count} giros"; en = "{count} draws" }
+}
+accounts = new Text.Plural {
+  one { pt = "{count} conta"; en = "{count} account" }
+  other { pt = "{count} contas"; en = "{count} accounts" }
+}
+collect = new Text.Text { pt = "🎨 Coletar giros"; en = "🎨 Collect draws" }
+collected = new Text.Text {
+  pt = "🎨 Você coletou **{draws}** de {accounts}.\n🎲 Agora você tem **{left}** para gastar nesta conta."
+  en = "🎨 You collected **{draws}** from {accounts}.\n🎲 You now have **{left}** to spend on this account."
+}
+nothingToCollect = new Text.Text {
+  pt = "Não há giros para coletar. Veja suas contas conectadas em /contas. 😔"
+  en = "There are no draws to collect. See your connected accounts with /contas. 😔"
+}
+
+onlyPrivate = new Text.Text {
+  pt = "🔒 O `/conectar` só funciona no privado. Me chame lá e tente de novo."
+  en = "🔒 `/conectar` only works in a private chat. Message me there and try again."
+}
+self = new Text.Text {
+  pt = "Você já está nessa conta! 😅 Mande o id da outra, que aparece no /contas dela."
+  en = "You're already on that account! 😅 Send the other one's ID, shown when you use /contas there."
+}
+notFound = new Text.Text {
+  pt = "Não encontrei uma conta com esse id. Será que ela já usou a bot? Confira o número no /contas dela."
+  en = "I couldn't find an account with that ID. Has it used the bot before? Check the number by using /contas there."
+}
+unreachable = new Text.Text {
+  pt = "Não foi possível falar com a outra conta. Mande /start para mim no privado dela e tente de novo."
+  en = "I couldn't message the other account. Send me /start in a private chat from there and try again."
+}
+alreadyAsked = new Text.Text {
+  pt = "Você já mandou um pedido para essa conta. Responda no privado dela."
+  en = "You've already sent that account a request. Answer it in its private chat."
+}
+refusedBefore = new Text.Text {
+  pt = "Essa conta recusou seu pedido. Você pode tentar de novo amanhã."
+  en = "That account turned down your request. You can try again tomorrow."
+}
+cannot = new Dynamic {
+  already = new Text.Text { pt = "Essas contas já estão conectadas."; en = "Those accounts are already connected." }
+  elsewhere = new Text.Text {
+    pt = "As duas contas já estão conectadas a outras. Uma delas precisa usar /desconectar primeiro."
+    en = "Both accounts are already connected to others. One of them has to use /desconectar first."
+  }
+  full = new Text.Text { pt = "O limite é de **{max}** contas conectadas."; en = "The limit is **{max}** connected accounts." }
+}
+
+asked = new Text.Text {
+  pt = "📨 Pedido enviado para {account}. Aceite no privado dessa conta em até 1 hora."
+  en = "📨 Request sent to {account}. Accept it in that account's private chat within an hour."
+}
+ask = new Text.Text {
+  pt = "👥 {account} quer se conectar a esta conta.\n\nContas conectadas podem coletar os giros umas das outras. Cards e moedas não mudam de dono.\n\n⚠️ Aceite só se as duas contas forem suas."
+  en = "👥 {account} wants to connect to this account.\n\nConnected accounts can collect each other's draws. Cards and coins stay where they are.\n\n⚠️ Only accept if both accounts are yours."
+}
+accept = new Text.Text { pt = "✅ Aceitar"; en = "✅ Accept" }
+refuse = new Text.Text { pt = "❌ Recusar"; en = "❌ Refuse" }
+youRefused = new Text.Text { pt = "❌ Pedido recusado."; en = "❌ Request refused." }
+refused = new Text.Text { pt = "❌ {account} recusou o pedido."; en = "❌ {account} turned down the request." }
+expired = new Text.Text {
+  pt = "⏱ O pedido para {account} expirou. Use /conectar de novo quando quiser."
+  en = "⏱ Your request to {account} expired. Use /conectar again whenever you want."
+}
+connected = new Text.Text {
+  pt = "👥 Esta conta agora está conectada a {account}.\nUse /coletar para juntar os giros."
+  en = "👥 This account is now connected to {account}.\nUse /coletar to pool your draws."
+}
+
+notConnected = new Text.Text {
+  pt = "Esta conta não está conectada a essa. Veja as conectadas em /contas."
+  en = "This account isn't connected to that one. See the connected ones with /contas."
+}
+disconnected = new Text.Text {
+  pt = "👥 Esta conta não está mais conectada a {account}."
+  en = "👥 This account is no longer connected to {account}."
+}
+left = new Text.Text { pt = "👥 Esta conta não está mais conectada a nenhuma outra."; en = "👥 This account is no longer connected to any other." }

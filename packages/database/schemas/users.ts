@@ -5,6 +5,7 @@ import {
   boolean,
   timestamp,
   unique,
+  uuid,
   index,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
@@ -38,6 +39,7 @@ export const users = pgTable("users", {
 
   maxDraws: integer().notNull().default(STARTING_DRAWS),
   usedDraws: integer().notNull().default(0),
+  connectionId: uuid(), // shared by the accounts connected with /conectar
   giroPackagesBoughtToday: integer().notNull().default(0),
   hasGottenDaily: boolean().notNull().default(false),
   dailyStreak: integer().notNull().default(0),
@@ -48,7 +50,10 @@ export const users = pgTable("users", {
   // TODO: if user loses card, this should be set to NULL. they need the card to make them their favorite.
   favoriteCardId: integer()
     .references(() => cards.id)
-}, (t) => [index("users_username_lower_idx").on(sql`lower(${t.username})`)]);
+}, (t) => [
+  index("users_username_lower_idx").on(sql`lower(${t.username})`),
+  index("users_connection_idx").on(t.connectionId).where(sql`${t.connectionId} IS NOT NULL`),
+]);
 
 export const userProfiles = pgTable("user_profiles", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),

@@ -38,7 +38,7 @@ outOfDraws = new Text.Text {
   pt = "Ah... sinto muito, mas você já girou os cards que podia por agora. 😣\nVocê vai receber mais giros **{when}**."
   en = "Ah... I'm so sorry, but you've used all your draws for now. 😣\nYou'll get more **{when}**."
 }
-alert {
+alert = new Dynamic {
   turnOn = new Text.Text { pt = "🔔 Me avise quando encher"; en = "🔔 Tell me when they're full" }
   turnOff = new Text.Text { pt = "🔕 Parar de avisar"; en = "🔕 Stop telling me" }
   on = new Text.Text {

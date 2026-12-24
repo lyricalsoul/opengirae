@@ -1,0 +1,63 @@
+amends "../../types/Guide.pkl"
+import "../../types/Text.pkl"
+
+title { pt = "Juntar os giros de várias contas"; en = "Pooling draws from several accounts" }
+before {
+  new {
+    pt = "Se você joga com mais de uma conta, pode conectar até {maxAccounts} delas e coletar todos os giros em uma só. Cada conta continua com os próprios cards, moedas e perfil."
+    en = "If you play on more than one account, you can connect up to {maxAccounts} of them and collect all the draws in one. Each account keeps its own cards, coins and profile."
+  }
+}
+steps {
+  new {
+    pt = "Na conta em que você vai girar, mande /contas e anote o número antes do seu nome. É o id dela."
+    en = "On the account you'll draw with, send /contas and note the number before your name. That's its ID."
+  }
+  new {
+    pt = "Na outra conta, abra o privado da bot e mande `/conectar id`, com esse número."
+    en = "On the other account, open a private chat with the bot and send `/conectar ID`, using that number."
+  }
+  new {
+    pt = "Volte para a primeira conta e aceite o pedido que chegou no privado."
+    en = "Go back to the first account and accept the request that arrived in your private chat."
+  }
+  new {
+    pt = "Mande /coletar sempre que quiser trazer os giros das outras contas."
+    en = "Send /coletar whenever you want to bring over the other accounts' draws."
+  }
+}
+chat {
+  messages {
+    new { from = "player"; text = "/contas" }
+    new {
+      from = "bot"
+      text = new Text.Text {
+        pt = "👥 **Suas contas** (2 de {maxAccounts})\n\n👾 `1520`. **Bia** (3 giros)\n👤 `8734`. **Bia 2** (24 giros)\n\n🎨 Total: **27 giros**"
+        en = "👥 **Your accounts** (2 of {maxAccounts})\n\n👾 `1520`. **Bia** (3 draws)\n👤 `8734`. **Bia 2** (24 draws)\n\n🎨 Total: **27 draws**"
+      }
+      buttons { new Text.Text { pt = "🎨 Coletar giros"; en = "🎨 Collect draws" } }
+    }
+    new { from = "player"; text = "/coletar" }
+    new {
+      from = "bot"
+      text = new Text.Text {
+        pt = "🎨 Você coletou **24 giros** de 1 conta.\n🎲 Agora você tem **27** para gastar nesta conta."
+        en = "🎨 You collected **24 draws** from 1 account.\n🎲 You now have **27** to spend on this account."
+      }
+    }
+  }
+  meaning {
+    pt = "A conta que perdeu os giros volta a ganhar {drawsPerHour} por hora. A sua só recupera quando tiver menos giros que o limite dela."
+    en = "The account that gave its draws away goes back to getting {drawsPerHour} an hour. Yours only refills once it has fewer draws than its limit."
+  }
+}
+after {
+  new {
+    pt = "Só conecte contas suas: qualquer uma delas pode coletar os giros das outras. Para desfazer, mande /desconectar com o id da conta."
+    en = "Only connect accounts that are yours: any of them can collect the others' draws. To undo it, send /desconectar with the account's ID."
+  }
+  new {
+    pt = "O /link é outra coisa: ele junta duas contas em uma, com cards e moedas, e só fica com os giros da principal."
+    en = "/link is something else: it merges two accounts into one, cards and coins included, and only keeps the main one's draws."
+  }
+}

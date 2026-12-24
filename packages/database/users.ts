@@ -5,6 +5,7 @@ import { boughtItems } from "./schemas/vanities";
 import { auditLogs } from "./schemas/audit";
 import { EconomyDB } from "./economy";
 import { economy } from "./schemas/economy";
+import { MAX_CONNECTED_ACCOUNTS } from "./constants";
 import { maybeTransaction } from "./decorators";
 import type { DrizzleClient } from "./decorators";
 import { eq, sql, and, or, gte, ilike, desc, inArray, isNull, ne, gt } from "drizzle-orm";
@@ -32,6 +33,8 @@ type MergeSnapshot = {
   tradesAsUser2Ids: number[]
   linkedAccounts: Array<{ id: number; platform: string; platformId: string }>
 }
+
+export type ConnectResult = 'ok' | 'already' | 'elsewhere' | 'full'
 
 export type UndoMergeResult =
   | { ok: false; reason: 'no_pending_merge' | 'already_reverted' }
@@ -410,6 +413,63 @@ export class UsersDB {
     return rows.filter(u => u.usedDraws === 0 && u.notify && !u.isBanned).map(u => u.id);
   }
 
+  // the accounts that pool draws with this one, itself included.
+  private static async connectedWithClient(client: DrizzleClient, userId: number) {
+    const me = client.select({ connectionId: users.connectionId }).from(users).where(eq(users.id, userId));
+    const rows = await client
+      .select({ id: users.id, displayName: users.displayName, isBanned: users.isBanned, connectionId: users.connectionId, usedDraws: users.usedDraws, maxDraws: users.maxDraws })
+      .from(users)
+      .where(or(eq(users.id, userId), eq(users.connectionId, me)))
+      .orderBy(users.id)
+      .for('update');
+    // a banned account keeps its draws
+    return rows.map(({ usedDraws, maxDraws, ...u }) => ({ ...u, drawsLeft: u.isBanned ? 0 : Math.max(0, maxDraws - usedDraws) }));
+  }
+
+  static getConnectedAccounts = maybeTransaction('getConnectedAccounts', (client, userId: number) => UsersDB.connectedWithClient(client, userId))
+
+  private static async checkConnection(client: DrizzleClient, userId: number, otherId: number) {
+    const mine = await UsersDB.connectedWithClient(client, userId);
+    const theirs = await UsersDB.connectedWithClient(client, otherId);
+    const result: ConnectResult = mine.some(u => u.id === otherId) ? 'already'
+      : mine.length > 1 && theirs.length > 1 ? 'elsewhere'
+        : mine.length + theirs.length > MAX_CONNECTED_ACCOUNTS ? 'full' : 'ok';
+    return { result, group: mine.length > 1 ? mine : theirs };
+  }
+
+  static canConnectAccounts = maybeTransaction('canConnectAccounts', async (client, userId: number, otherId: number) =>
+    (await UsersDB.checkConnection(client, userId, otherId)).result)
+
+  static connectAccounts = maybeTransaction('connectAccounts', async (client, userId: number, otherId: number): Promise<ConnectResult> => {
+    // one at a time for everybody: two requests accepted together could pass the limit. it is rare enough not to matter
+    await client.execute(sql`SELECT pg_advisory_xact_lock(hashtext('connectAccounts'))`);
+    const { result, group } = await UsersDB.checkConnection(client, userId, otherId);
+    if (result === 'ok') {
+      const connectionId = group.length > 1 ? group[0]!.connectionId : crypto.randomUUID();
+      await client.update(users).set({ connectionId }).where(inArray(users.id, [userId, otherId]));
+    }
+    return result;
+  })
+
+  // false = they aren't connected. Removing yourself is leaving.
+  static disconnectAccount = maybeTransaction('disconnectAccount', async (client, userId: number, removedId: number): Promise<boolean> => {
+    const group = await UsersDB.connectedWithClient(client, userId);
+    if (group.length < 2 || !group.some(u => u.id === removedId)) return false;
+    await client.update(users).set({ connectionId: null }).where(eq(users.id, removedId));
+    return true;
+  })
+
+  static collectDraws = maybeTransaction('collectDraws', async (client, userId: number): Promise<{ collected: number; from: number; left: number }> => {
+    const group = await UsersDB.connectedWithClient(client, userId);
+    const sources = group.filter(u => u.id !== userId && u.drawsLeft > 0);
+    const collected = sources.reduce((sum, u) => sum + u.drawsLeft, 0);
+    if (collected > 0) {
+      await client.update(users).set({ usedDraws: users.maxDraws }).where(inArray(users.id, sources.map(u => u.id)));
+      await client.update(users).set({ usedDraws: sql`${users.usedDraws} - ${collected}` }).where(eq(users.id, userId));
+    }
+    return { collected, from: sources.length, left: collected + (group.find(u => u.id === userId)?.drawsLeft ?? 0) };
+  })
+
   static setNotifyDrawsFull = maybeTransaction('setNotifyDrawsFull', async (client, userId: number, notifyDrawsFull: boolean) => {
     await client.update(users).set({ notifyDrawsFull }).where(eq(users.id, userId));
   })
@@ -636,6 +696,7 @@ export class UsersDB {
       avatarUpdatedAt: avatarUpdatedAt ? new Date(avatarUpdatedAt) : null,
       supportChannelCheckedAt: supportChannelCheckedAt ? new Date(supportChannelCheckedAt) : null,
       coins: coinsReturned,
+      connectionId: null, // its old group may be full by now
     }).returning();
     const newSecondaryId = newSecondary!.id;
     await client.update(users).set({ coins: sql`${users.coins} - ${coinsReturned}` }).where(eq(users.id, snapMainId));

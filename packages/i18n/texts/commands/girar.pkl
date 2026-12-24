@@ -40,6 +40,46 @@ commands {
       en = "/avisargiros"
     }
   }
+  ["contas"] {
+    description {
+      pt = "Mostra suas contas conectadas e quantos giros cada uma tem"
+      en = "Shows your connected accounts and how many draws each one has"
+    }
+    usage {
+      pt = "/contas"
+      en = "/contas"
+    }
+  }
+  ["coletar"] {
+    description {
+      pt = "Traz para esta conta os giros das suas outras contas conectadas"
+      en = "Brings the draws of your other connected accounts to this one"
+    }
+    usage {
+      pt = "/coletar"
+      en = "/coletar"
+    }
+  }
+  ["conectar"] {
+    description {
+      pt = "Conecta outra conta sua, para juntar os giros. Só no privado"
+      en = "Connects another account of yours, to pool draws. Private chat only"
+    }
+    usage {
+      pt = "/conectar <id da outra conta>"
+      en = "/conectar <the other account's ID>"
+    }
+  }
+  ["desconectar"] {
+    description {
+      pt = "Desconecta uma das suas contas"
+      en = "Disconnects one of your accounts"
+    }
+    usage {
+      pt = "/desconectar <id da conta>"
+      en = "/desconectar <account ID>"
+    }
+  }
   ["quero"] {
     description {
       pt = "Marca ou desmarca uma coleção favorita para o /girarauto. Sozinho, lista as suas"

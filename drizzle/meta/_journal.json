@@ -505,6 +505,13 @@
       "when": 1798086376265,
       "tag": "0071_notify_draws_full",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798087659172,
+      "tag": "0072_connected_accounts",
+      "breakpoints": true
     }
   ]
 }
