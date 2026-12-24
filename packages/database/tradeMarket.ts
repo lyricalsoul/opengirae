@@ -84,7 +84,7 @@ async function ranked(client: DrizzleClient, items: TradeItem[]): Promise<Ranked
 }
 
 // which of these are on the player's wishlist right now
-async function wishedAmong(client: DrizzleClient, userId: number, items: TradeItem[]) {
+export async function wishedAmong(client: DrizzleClient, userId: number, items: TradeItem[]) {
   const wishedCards = cardIds(items).length ? await client.select({ id: wishlist.cardId }).from(wishlist).where(and(eq(wishlist.userId, userId), inArray(wishlist.cardId, cardIds(items)))) : [];
   const wishedEntries = entryIds(items).length ? await client.select({ id: discotecaWishlist.entryId }).from(discotecaWishlist).where(and(eq(discotecaWishlist.userId, userId), inArray(discotecaWishlist.entryId, entryIds(items)))) : [];
   return [...wishedCards.map(w => ({ cardId: w.id, entryId: null })), ...wishedEntries.map(w => ({ cardId: null, entryId: w.id }))];

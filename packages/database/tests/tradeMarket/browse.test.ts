@@ -129,7 +129,7 @@ describe("what the market screens show", () => {
       const sent = await TradeMarketDB.sendOffer(ana, { toUserId: me, given: [c(wish)], picked: [c(theirWish)] });
       if (!sent.ok) throw new Error(sent.reason);
       await db.update(users).set({ privacyMode: true }).where(eq(users.id, ana));
-      expect(await TradeBrowseDB.getTrade(me, { offerId: sent.offerId })).toMatchObject({ partner: { id: ana }, offer: { id: sent.offerId, theirs: [{ cardId: wish }], mine: [{ cardId: theirWish }] } });
+      expect(await TradeBrowseDB.getTrade(me, { offerId: sent.offerId })).toMatchObject({ partner: { id: ana }, offer: { id: sent.offerId, theirs: [{ cardId: wish }], mine: [{ cardId: theirWish, wished: true, owned: 3 }] } });
       expect(await TradeBrowseDB.canTrade(me, ana)).toBe(true);
       const other = await player("Test Browse Other");
       expect(await TradeBrowseDB.getTrade(other, { offerId: sent.offerId })).toBeNull();
