@@ -27,6 +27,7 @@ import { EconomyDB } from "./economy";
 import { saveOrder } from "./saveOrder";
 import { DiscotecaDB } from "./discoteca";
 import type { DrizzleClient } from "./decorators";
+import { cativeiroCounts, customizedWith, type CustomizationFilter } from "./cativeiro";
 import { isForeignKeyViolation, isUniqueViolation } from "./errors";
 import { storefront, storefrontPurchases } from "./schemas/storefront";
 import { wantedCards } from "./schemas/wanted";
@@ -1383,13 +1384,13 @@ export class CardsDB {
   })
 
   static getCativeiroEligibleCards = maybeTransaction('getCativeiroEligibleCards', async (
-    client, userId: number, opts: { limit?: number; offset?: number } = {},
+    client, userId: number, opts: { limit?: number; offset?: number; filter?: CustomizationFilter } = {},
   ) => {
-    const { limit = 20, offset = 0 } = opts;
+    const { limit = 20, offset = 0, filter } = opts;
     const eligible = sql`${userCards.count} >= ${rarities.cativeiroThreshold}`;
     const where = and(eq(userCards.userId, userId), eligible);
 
-    const [rows, total] = await Promise.all([
+    const [rows, [counted]] = await Promise.all([
       client
         .select({
           id: cards.id,
@@ -1410,20 +1411,20 @@ export class CardsDB {
         .leftJoin(cardSubcategories, and(eq(cardSubcategories.cardId, cards.id), eq(cardSubcategories.isMain, true)))
         .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
         .leftJoin(categories, eq(categories.id, subcategories.categoryId))
-        .where(where)
+        .where(and(where, filter && customizedWith(userCards, filter)))
         .orderBy(desc(cards.rarityId), cards.id)
         .limit(limit)
         .offset(offset),
       client
-        .select({ total: sql<number>`CAST(COUNT(*) AS INTEGER)` })
+        .select(cativeiroCounts(userCards))
         .from(userCards)
         .innerJoin(cards, eq(cards.id, userCards.cardId))
         .innerJoin(rarities, eq(rarities.id, cards.rarityId))
-        .where(where)
-        .then(r => r[0]?.total ?? 0),
+        .where(where),
     ]);
 
-    return { rows, total };
+    const { total, ...counts } = counted!;
+    return { rows, total, counts };
   })
 
   static setUserCardCustomEmoji = maybeTransaction('setUserCardCustomEmoji', async (client, userId: number, cardId: number, emoji: string) => {

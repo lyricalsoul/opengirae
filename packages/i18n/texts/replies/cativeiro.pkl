@@ -5,6 +5,13 @@ active = new Text.Plural {
   one { pt = "`{count}` cativeiro ativo."; en = "`{count}` active cativeiro." }
   other { pt = "`{count}` cativeiros ativos."; en = "`{count}` active cativeiros." }
 }
+// the buttons under the list. `filter` in `showing` is one of them
+filters = new Dynamic {
+  video = new Text.Text { pt = "Vídeo"; en = "Video" }
+  photo = new Text.Text { pt = "Foto"; en = "Photo" }
+  none = new Text.Text { pt = "Sem personalização"; en = "Not customized" }
+}
+showing = new Text.Text { pt = "🔎 Mostrando apenas: **{filter}** (`{count}`)"; en = "🔎 Showing only: **{filter}** (`{count}`)" }
 tooBig = new Text.Text {
   pt = "😔 Esse arquivo passa de 20 MB e eu não consigo aceitar... Consegue comprimir ou mandar uma versão mais leve?"
   en = "😔 That file is over 20 MB and I can't take it... Could you compress it or send a lighter version?"

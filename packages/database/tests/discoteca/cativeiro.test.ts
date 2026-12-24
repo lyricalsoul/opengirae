@@ -86,6 +86,15 @@ describe("cativeiro of the discoteca", () => {
     expect(rows[0]!.artistName).toBeTruthy();
   });
 
+  test("lists only what has a photo, a video, or no customization at all", async () => {
+    await give(5);
+    expect((await DiscotecaDB.getCativeiroEligibleEntries(userId, { filter: 'none' })).rows).toHaveLength(1);
+    await CardsDB.approveCativeiroSubmission((await submit()).submission!.id);
+    const { rows, total, counts } = await DiscotecaDB.getCativeiroEligibleEntries(userId, { filter: 'photo' });
+    expect({ ids: rows.map(r => r.id), total, counts }).toEqual({ ids: [albumId], total: 1, counts: { video: 0, photo: 1, none: 0 } });
+    expect((await DiscotecaDB.getCativeiroEligibleEntries(userId, { filter: 'none' })).rows).toHaveLength(0);
+  });
+
   test("a merge keeps the customization of either account and one waiting photo", async () => {
     const secondary = (await fx.user({ displayName: "Test Disco Cativeiro Merge" })).id;
     await give(5); await give(5, secondary);

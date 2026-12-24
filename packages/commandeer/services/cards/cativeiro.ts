@@ -1,6 +1,7 @@
 import { CardsDB, type CativeiroTarget } from '@girae/database/cards'
 import { DiscotecaDB } from '@girae/database/discoteca'
 import { UsersDB } from '@girae/database/users'
+import { CUSTOMIZATION_FILTERS, type CustomizationFilter } from '@girae/database/cativeiro'
 import { generateWishlistImage } from '@girae/common/ditto'
 import { reply } from '@girae/common/dbos/messaging'
 import { uploadQueue } from '@girae/common/queue'
@@ -37,7 +38,7 @@ export interface CativeiroKind {
   owned: (userId: number, id: number) => Promise<{ count: number } | undefined>
   setEmoji: (userId: number, id: number, emoji: string) => Promise<{ ok: boolean }>
   clearEmoji: (userId: number, id: number) => Promise<{ ok: boolean }>
-  eligible: (userId: number, page: { limit: number; offset: number }) => Promise<{ rows: EligibleRow[]; total: number }>
+  eligible: (userId: number, page: { limit: number; offset: number; filter?: CustomizationFilter }) => Promise<{ rows: EligibleRow[]; total: number; counts: Record<CustomizationFilter, number> }>
 }
 
 export const cardCativeiro: CativeiroKind = {
@@ -49,8 +50,8 @@ export const cardCativeiro: CativeiroKind = {
   setEmoji: CardsDB.setUserCardCustomEmoji,
   clearEmoji: CardsDB.clearUserCardCustomEmoji,
   eligible: async (userId, page) => {
-    const { rows, total } = await CardsDB.getCativeiroEligibleCards(userId, page)
-    return { rows: rows.map(r => ({ ...r, subtitle: r.subcategoryName })), total }
+    const { rows, ...totals } = await CardsDB.getCativeiroEligibleCards(userId, page)
+    return { rows: rows.map(r => ({ ...r, subtitle: r.subcategoryName })), ...totals }
   },
 }
 
@@ -63,8 +64,8 @@ export const discoCativeiro: CativeiroKind = {
   setEmoji: DiscotecaDB.setCustomEmoji,
   clearEmoji: DiscotecaDB.clearCustomEmoji,
   eligible: async (userId, page) => {
-    const { rows, total } = await DiscotecaDB.getCativeiroEligibleEntries(userId, page)
-    return { rows: rows.map(r => ({ ...r, subtitle: r.artistName })), total }
+    const { rows, ...totals } = await DiscotecaDB.getCativeiroEligibleEntries(userId, page)
+    return { rows: rows.map(r => ({ ...r, subtitle: r.artistName })), ...totals }
   },
 }
 
@@ -164,15 +165,34 @@ export async function changeEmoji(ctx: IncomingCommand, kind: CativeiroKind, ite
   await reply(ctx, ok ? fill(texts.emojiDone, { item: `${emoji.trim()} ${name}` }) : texts.lostCopies)
 }
 
+const FILTER_EMOJI: Record<CustomizationFilter, string> = { video: '🎥', photo: '📷', none: '📭' }
+
+// what the buttons carry when no filter is on
+export const ALL_CATIVEIROS = 'all'
+export const filterFromArg = (arg: string) => CUSTOMIZATION_FILTERS.find(f => f === arg)
+
+// a click shows only those, and a click on its ✅ shows them all again. hidden when they would all show the same list
+function filterRows({ t }: Replies, counts: Record<CustomizationFilter, number>, total: number, open?: CustomizationFilter) {
+  const button = (filter: CustomizationFilter) => ({
+    text: `${filter === open ? '✅' : FILTER_EMOJI[filter]} ${t.cativeiro.filters[filter]}`,
+    arg: filter === open ? ALL_CATIVEIROS : filter,
+    page: 0,
+  })
+  const useful = (filter: CustomizationFilter) => filter === open || (counts[filter] > 0 && counts[filter] < total)
+  return [(['video', 'photo'] as const).filter(useful).map(button), (['none'] as const).filter(useful).map(button)].filter(row => row.length > 0)
+}
+
 // the list of /cativeiros and /cativeirosdisco
-export async function cativeirosPage(kind: CativeiroKind, viewerId: number, page: number, platform: Platform, { t, pick, pageOf }: Replies) {
+export async function cativeirosPage(kind: CativeiroKind, viewerId: number, page: number, platform: Platform, say: Replies, filter?: CustomizationFilter) {
+  const { t, pick, pageOf } = say
   const texts = t.cativeiro[kind.what]
   const viewer = await UsersDB.getUserById(viewerId)
   if (!viewer) return null
 
-  const { rows, total } = await kind.eligible(viewer.id, { limit: PAGE_SIZE, offset: page * PAGE_SIZE })
+  const { rows, total, counts } = await kind.eligible(viewer.id, { limit: PAGE_SIZE, offset: page * PAGE_SIZE, filter })
   if (total === 0) return { content: texts.none, photoUrl: undefined, hasNext: false, totalPages: 1 }
-  const totalPages = Math.ceil(total / PAGE_SIZE)
+  const listed = filter ? counts[filter] : total
+  const totalPages = Math.max(1, Math.ceil(listed / PAGE_SIZE))
 
   const lines = rows.map(r => {
     const emoji = resolveDisplayEmoji(r.customEmoji, r.rarityEmoji, platform === 'telegram')
@@ -180,7 +200,7 @@ export async function cativeirosPage(kind: CativeiroKind, viewerId: number, page
   }).join('\n')
 
   const content = `👤 \`${viewer.id}\`. ${fill(texts.of, { name: escapeMarkdown(viewer.displayName) })}
-👑 ${fill(pick(t.cativeiro.active, total), { count: total })}
+👑 ${fill(pick(t.cativeiro.active, total), { count: total })}${filter ? `\n${fill(t.cativeiro.showing, { filter: t.cativeiro.filters[filter], count: listed })}` : ''}
 
 ${lines}
 
@@ -191,5 +211,5 @@ ${texts.useUpload}${pageOf(page, totalPages, '\n\n')}`
     return imageUrl ? [{ id: r.id, name: r.name, imageUrl, square: kind.what === 'disco' }] : []
   })
   const image = pictures.length > 0 ? await generateWishlistImage(pictures) : null
-  return { content, photoUrl: image?.url, hasNext: page < totalPages - 1, totalPages }
+  return { content, photoUrl: image?.url, hasNext: page < totalPages - 1, totalPages, extraRows: filterRows(say, counts, total, filter) }
 }

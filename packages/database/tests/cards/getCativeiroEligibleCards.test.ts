@@ -1,5 +1,8 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
 import { TestFixtures } from "@girae/tests";
+import { and, eq } from "drizzle-orm";
+import { db } from "../../index";
+import { userCards } from "../../schemas/cards";
 import { CardsDB } from "../../cards";
 
 describe("CardsDB.getCativeiroEligibleCards", () => {
@@ -52,5 +55,23 @@ describe("CardsDB.getCativeiroEligibleCards", () => {
     const card = await CardsDB.getCardWithDetails(cardAtId);
     expect(row?.subcategoryName).toBe("Test Cativeiro Sub");
     expect(row?.imageUrl).toBe(card?.imageUrl);
+  });
+
+  test("lists only the cards with a video, a photo, or no customization at all", async () => {
+    const ownerId = (await fx.user({ displayName: "Test Cativeiro Filters" })).id;
+    const custom = { video: { customMediaUrl: 'https://example.com/a.mp4', customMediaType: 'video' as const }, photo: { customMediaUrl: 'https://example.com/a.jpg', customMediaType: 'photo' as const }, emoji: { customEmoji: '💎' }, none: undefined };
+    const ids: Record<string, number> = {};
+    for (const [name, values] of Object.entries(custom)) {
+      ids[name] = (await fx.card({ name: `Test Cativeiro ${name}`, rarityId, subcategoryId })).id;
+      await fx.ownCard(ownerId, ids[name]!, 5);
+      if (values) await db.update(userCards).set(values).where(and(eq(userCards.userId, ownerId), eq(userCards.cardId, ids[name]!)));
+    }
+
+    for (const filter of ['video', 'photo', 'none'] as const) {
+      const { rows, total, counts } = await CardsDB.getCativeiroEligibleCards(ownerId, { filter });
+      expect(rows.map(r => r.id)).toEqual([ids[filter]!]);
+      expect(total).toBe(4);
+      expect(counts).toEqual({ video: 1, photo: 1, none: 1 });
+    }
   });
 });

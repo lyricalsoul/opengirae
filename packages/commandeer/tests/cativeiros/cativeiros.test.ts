@@ -79,5 +79,33 @@ describe("/cativeiros", () => {
       const page = await cativeirosPage(cardCativeiro, viewerId, 0, 'telegram', repliesIn('pt'));
       expect(page?.content).toContain(`🥉 \`${taggedCardId}\`. **Sakura** \`5x\` ✨ — _CLAMP_`);
     });
+
+    test("buttons to see only the cards with a photo or without customization, and ✅ goes back", async () => {
+      const { db } = await import("@girae/database/index");
+      const { userCards } = await import("@girae/database/schemas/cards");
+      const { and, eq } = await import("drizzle-orm");
+      const open = (filter?: 'photo' | 'none') => cativeirosPage(cardCativeiro, viewerId, 0, 'telegram', repliesIn('pt'), filter);
+      // Clow Reed has only an emoji, which counts as customized
+      expect((await open())!.extraRows).toEqual([[{ text: '📭 Sem personalização', arg: 'none', page: 0 }]]);
+
+      await db.update(userCards).set({ customMediaUrl: 'https://example.com/a.jpg', customMediaType: 'photo' }).where(and(eq(userCards.userId, viewerId), eq(userCards.cardId, cardId)));
+      expect((await open())!.extraRows).toEqual([
+        [{ text: '📷 Foto', arg: 'photo', page: 0 }],
+        [{ text: '📭 Sem personalização', arg: 'none', page: 0 }],
+      ]);
+
+      const photos = (await open('photo'))!;
+      expect(photos.content).toContain('**Clow Reed**');
+      expect(photos.content).not.toContain('**Kero**');
+      expect(photos.content).toContain('👑 `3` cativeiros ativos.');
+      expect(photos.content).toContain('🔎 Mostrando apenas: **Foto** (`1`)');
+      expect(photos.totalPages).toBe(1);
+      expect(photos.extraRows![0]).toEqual([{ text: '✅ Foto', arg: 'all', page: 0 }]);
+
+      const page = await CativeirosCommand.cativeirosPage('none', 0, authorId, 'none' as never);
+      expect(page!.content).toContain('**Kero**');
+      expect(page!.content).not.toContain('**Clow Reed**');
+      expect((await CativeirosCommand.cativeirosPage('nonsense', 0, authorId, 'none' as never))!.content).toContain('**Clow Reed**');
+    });
   });
 });

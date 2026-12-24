@@ -15,7 +15,7 @@ import { emitDiscoNew } from "../../loaders/hooks";
 
 describe("cativeiro commands of the discoteca", () => {
   const fx = new TestFixtures();
-  const authorId = `test-disco-cativeiro-${Bun.randomUUIDv7()}`;
+  const authorId = `disco-cat-${Date.now()}`;
   let userId: number, albumId: number, singleId: number;
 
   beforeAll(async () => {

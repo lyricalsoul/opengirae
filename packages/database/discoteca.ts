@@ -21,6 +21,7 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { calculateCardDiscardReward } from "./constants";
 import { EconomyDB } from "./economy";
 import { saveOrder } from "./saveOrder";
+import { cativeiroCounts, customizedWith, type CustomizationFilter } from "./cativeiro";
 
 // the copies an entry needs before its owner can customize it
 const cativeiroThreshold = (entryId: number) =>
@@ -584,9 +585,9 @@ export class DiscotecaDB {
     return { ok: !!updated };
   })
 
-  static getCativeiroEligibleEntries = maybeTransaction('getCativeiroEligibleEntries', async (client, userId: number, { limit = 20, offset = 0 }: { limit?: number; offset?: number } = {}) => {
+  static getCativeiroEligibleEntries = maybeTransaction('getCativeiroEligibleEntries', async (client, userId: number, { limit = 20, offset = 0, filter }: { limit?: number; offset?: number; filter?: CustomizationFilter } = {}) => {
     const where = and(eq(userDiscoteca.userId, userId), gte(userDiscoteca.count, rarities.cativeiroThreshold));
-    const [rows, total] = await Promise.all([
+    const [rows, [counted]] = await Promise.all([
       client
         .select({
           id: discotecaEntries.id,
@@ -603,19 +604,19 @@ export class DiscotecaDB {
         .innerJoin(discotecaEntries, eq(discotecaEntries.id, userDiscoteca.entryId))
         .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))
         .innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId))
-        .where(where)
+        .where(and(where, filter && customizedWith(userDiscoteca, filter)))
         .orderBy(rarities.weight, discotecaEntries.id)
         .limit(limit)
         .offset(offset),
       client
-        .select({ total: sql<number>`count(*)::int` })
+        .select(cativeiroCounts(userDiscoteca))
         .from(userDiscoteca)
         .innerJoin(discotecaEntries, eq(discotecaEntries.id, userDiscoteca.entryId))
         .innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId))
-        .where(where)
-        .then(r => r[0]?.total ?? 0),
+        .where(where),
     ]);
-    return { rows, total };
+    const { total, ...counts } = counted!;
+    return { rows, total, counts };
   })
 
   static getUserDiscoteca = maybeTransaction('getUserDiscoteca', async (client, userId: number, entryId: number) => {
