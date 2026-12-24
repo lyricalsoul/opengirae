@@ -10,7 +10,7 @@ import { renderProfile } from '@girae/common/ditto';
 import { warn } from '@girae/common/logger';
 
 const typeInput = z.enum(['background', 'sticker']);
-const hexColorInput = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Cor inválida');
+export const hexColorInput = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Cor inválida');
 
 const favoriteInput = z.number().int().positive().nullable().optional();
 
