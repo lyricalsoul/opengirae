@@ -86,8 +86,8 @@ commands {
       en = "Adds or removes a favorite collection for /girarauto. On its own, lists yours"
     }
     usage {
-      pt = "/quero [id ou nome da coleção]"
-      en = "/quero [collection ID or name]"
+      pt = "/quero [id ou nome da coleção, ou limpar]"
+      en = "/quero [collection ID or name, or clear]"
     }
   }
   ["favgenero"] {
@@ -96,8 +96,8 @@ commands {
       en = "Adds or removes a favorite Discoteca genre for /girarauto. On its own, lists yours"
     }
     usage {
-      pt = "/favgenero [id ou nome do gênero]"
-      en = "/favgenero [genre ID or name]"
+      pt = "/favgenero [id ou nome do gênero, ou limpar]"
+      en = "/favgenero [genre ID or name, or clear]"
     }
   }
   ["daily"] {

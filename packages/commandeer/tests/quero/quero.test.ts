@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { sentMessages, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
+import { bootstrapCommandeerWorkers, sentMessages, fakeCtx, TestFixtures, waitFor } from "@girae/tests";
 import { repliesIn } from "@girae/common/replies";
 import { db } from "@girae/database/index";
 import { subcategoryGoals } from "@girae/database/schemas/cards";
@@ -16,8 +16,7 @@ describe("/quero multi-word name resolution", () => {
   const authorId = 'test-quero-author';
 
   beforeAll(async () => {
-    // reply() blocks on job.waitUntilFinished() - needs a real worker consuming the queue.
-    await import("@girae/answerer/index");
+    await bootstrapCommandeerWorkers();
 
     userId = (await fx.user({ displayName: "Test Quero", platformId: authorId })).id;
     const categoryId = (await fx.category({ name: "Test Quero Category" })).id;
@@ -61,7 +60,7 @@ describe("/quero with no args", () => {
   const authorId = 'test-quero-noargs-author';
 
   beforeAll(async () => {
-    await import("@girae/answerer/index");
+    await bootstrapCommandeerWorkers();
     await fx.user({ displayName: "Test Quero No Args", platform: 'telegram', platformId: authorId });
   });
 

@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
-import { fakeCtx, sentMessages, TestFixtures, waitFor } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, sentMessages, TestFixtures, waitFor } from "@girae/tests";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import { UsersDB } from "@girae/database/users";
 import FavgeneroCommand from "../../commands/discoteca/favgenero";
@@ -11,7 +11,7 @@ describe("/favgenero", () => {
   let userId: number, albumsId: number, singlesId: number;
 
   beforeAll(async () => {
-    await import("@girae/answerer/index");
+    await bootstrapCommandeerWorkers();
     userId = (await fx.user({ displayName: "Test Favgenero", platform: 'telegram', platformId: authorId })).id;
     const genreId = (await fx.discotecaGenre({ name: genreName })).id;
     albumsId = (await fx.discotecaSubcategory({ genreId, name: `Álbuns de ${genreName}`, isAlbum: true, emoji: '💽' })).id;

@@ -5,8 +5,8 @@ cards = new Dynamic {
   title = new Text.Text { pt = "Lista de coleções favoritas"; en = "Favorite collections" }
   empty = new Text.Text { pt = "_Nenhuma coleção ainda._"; en = "_No collections yet._" }
   howTo = new Text.Text {
-    pt = "Para adicionar ou remover, use `/quero id`."
-    en = "To add or remove one, use `/quero ID`."
+    pt = "Para adicionar ou remover, use `/quero id`. Para esvaziar a lista, `/quero limpar`."
+    en = "To add or remove one, use `/quero ID`. To empty the list, `/quero clear`."
   }
   removed = new Text.Text {
     pt = "**{name}** removida das suas coleções favoritas."
@@ -26,14 +26,22 @@ cards = new Dynamic {
   }
   addedList = new Text.Text { pt = "**Adicionadas:**"; en = "**Added:**" }
   removedList = new Text.Text { pt = "**Removidas:**"; en = "**Removed:**" }
+  clear = new Dynamic {
+    empty = new Text.Text { pt = "Sua lista de coleções favoritas já está vazia."; en = "You have no favorite collections to remove." }
+    ask = new Text.Plural {
+      one { pt = "Tirar **{count}** coleção da sua lista de favoritas? Não dá para desfazer."; en = "Remove **{count}** collection from your favorites? This can't be undone." }
+      other { pt = "Tirar todas as **{count}** coleções da sua lista de favoritas? Não dá para desfazer."; en = "Remove all **{count}** collections from your favorites? This can't be undone." }
+    }
+    done = new Text.Text { pt = "💔 Sua lista de coleções favoritas agora está vazia."; en = "💔 Your list of favorite collections is now empty." }
+  }
 }
 
 disco = new Dynamic {
   title = new Text.Text { pt = "Lista de gêneros favoritos"; en = "Favorite genres" }
   empty = new Text.Text { pt = "_Nenhum gênero ainda._"; en = "_No genres yet._" }
   howTo = new Text.Text {
-    pt = "Para adicionar ou remover, use `/favgenero id ou nome`. Os gêneros e seus ids estão em `/generos`."
-    en = "To add or remove one, use `/favgenero ID or name`. See `/generos` for the genres and their IDs."
+    pt = "Para adicionar ou remover, use `/favgenero id ou nome`. Os gêneros e seus ids estão em `/generos`. Para esvaziar a lista, `/favgenero limpar`."
+    en = "To add or remove one, use `/favgenero ID or name`. See `/generos` for the genres and their IDs. To empty the list, `/favgenero clear`."
   }
   removed = new Text.Text {
     pt = "**{name}** removido dos seus gêneros favoritos."
@@ -53,4 +61,12 @@ disco = new Dynamic {
   }
   addedList = new Text.Text { pt = "**Adicionados:**"; en = "**Added:**" }
   removedList = new Text.Text { pt = "**Removidos:**"; en = "**Removed:**" }
+  clear = new Dynamic {
+    empty = new Text.Text { pt = "Sua lista de gêneros favoritos já está vazia."; en = "You have no favorite genres to remove." }
+    ask = new Text.Plural {
+      one { pt = "Tirar **{count}** gênero da sua lista de favoritos? Não dá para desfazer."; en = "Remove **{count}** genre from your favorites? This can't be undone." }
+      other { pt = "Tirar todos os **{count}** gêneros da sua lista de favoritos? Não dá para desfazer."; en = "Remove all **{count}** genres from your favorites? This can't be undone." }
+    }
+    done = new Text.Text { pt = "💔 Sua lista de gêneros favoritos agora está vazia."; en = "💔 Your list of favorite genres is now empty." }
+  }
 }

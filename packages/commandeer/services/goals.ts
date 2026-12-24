@@ -9,9 +9,11 @@ import { fill, type Locale } from '@girae/i18n'
 import { EMOJI } from '../constants'
 import { resolveDiscotecaSubcategoryByIdOrName, resolveSubcategoryByIdOrName, toId, type ParseOutcome } from './commandArguments'
 import { replyUsage } from './commandText'
+import { confirmByAuthor } from './prompts'
 
 const MAX_IDS = 50
 const PAGE_SIZE = 10
+const CLEAR_WORDS = ['limpar', 'clear', 'clean']
 // caption cap is 1024 chars - same overflow guard as cts.ts
 const MAX_CONTENT_LENGTH_FOR_PHOTO = 950
 
@@ -72,7 +74,21 @@ export async function goalsPage(kind: GoalKind, page: number, viewerPlatformId: 
   return { content, photoUrl, hasNext: page < totalPages - 1, totalPages }
 }
 
-// the body of /quero and /favgenero: with nothing it lists, otherwise it switches each one on or off
+async function clearGoals(ctx: IncomingCommand, kind: GoalKind, userId: number) {
+  const { t, pick } = repliesIn(ctx.locale)
+  const texts = t.quero[kind.what].clear
+  const ids = await kind.mine(userId)
+  if (ids.length === 0) {
+    await reply(ctx, texts.empty)
+    return
+  }
+  if (!await confirmByAuthor(ctx, `${kind.name}:clear`, { content: fill(pick(texts.ask, ids.length), { count: ids.length }), danger: true })) return
+  await kind.remove(userId, ids)
+  await reply(ctx, texts.done)
+}
+
+// the body of /quero and /favgenero: with nothing it lists, with "limpar" it empties the list, otherwise it switches each one on or off.
+// the question before emptying needs both to be workflows
 export async function goalsCommand(ctx: IncomingCommand, kind: GoalKind) {
   const say = repliesIn(ctx.locale)
   const texts = say.t.quero[kind.what]
@@ -84,6 +100,11 @@ export async function goalsCommand(ctx: IncomingCommand, kind: GoalKind) {
   if (!raw) {
     const page = await goalsPage(kind, 0, author.id, platform, say)
     if (page) await replyPage(ctx, kind.name, '', page)
+    return
+  }
+
+  if (CLEAR_WORDS.includes(raw.toLowerCase())) {
+    await clearGoals(ctx, kind, user.id)
     return
   }
 

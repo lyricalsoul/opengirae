@@ -1,3 +1,4 @@
+import { DBOS } from '@dbos-inc/dbos-sdk'
 import { Command, Page } from '@girae/common/commands'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { repliesFor } from '@girae/common/replies'
@@ -8,8 +9,10 @@ export default class QueroCommand extends Command {
   static override info = {
     name: 'quero',
     ...commandText('quero'),
+    useWorkflow: true,
   }
 
+  @DBOS.workflow()
   static override async execute(ctx: IncomingCommand) {
     await goalsCommand(ctx, collectionGoals)
   }
