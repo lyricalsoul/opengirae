@@ -1030,7 +1030,7 @@ export class DiscotecaDB {
   })
 
   static reorderWishlist = maybeTransaction('reorderDiscotecaWishlist', async (client, userId: number, entryIds: number[]) => {
-    await saveOrder(client, discotecaWishlist, discotecaWishlist.entryId, userId, entryIds);
+    await saveOrder(client, discotecaWishlist, discotecaWishlist.entryId, eq(discotecaWishlist.userId, userId), entryIds);
   })
 
   static isOnWishlist = maybeTransaction('isOnWishlist', async (client, userId: number, entryId: number) => {

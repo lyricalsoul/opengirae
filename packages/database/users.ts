@@ -8,6 +8,7 @@ import { economy } from "./schemas/economy";
 import { MAX_CONNECTED_ACCOUNTS } from "./constants";
 import { maybeTransaction } from "./decorators";
 import { closeForMerge } from "./tradeCleanup";
+import { renameClashingFolders } from "./folders";
 import type { DrizzleClient } from "./decorators";
 import { eq, sql, and, or, gte, ilike, desc, inArray, isNull, ne, gt } from "drizzle-orm";
 
@@ -77,6 +78,7 @@ export const MERGE_PLAIN_REFS: ReadonlyArray<{ table: string; column: string }> 
   { table: 'trade_listings', column: 'userId' },
   { table: 'trade_offers', column: 'fromUserId' },
   { table: 'trade_offers', column: 'toUserId' },
+  { table: 'folders', column: 'userId' },
 ];
 
 export class UsersDB {
@@ -622,6 +624,7 @@ export class UsersDB {
     await client.execute(sql`DELETE FROM user_discoteca WHERE "userId" = ${secondaryUserId}`);
 
     await closeForMerge(client, mainUserId, secondaryUserId);
+    await renameClashingFolders(client, mainUserId, secondaryUserId);
 
     for (const { table, keys } of MERGE_KEYED_TABLES) {
       const t = sql.identifier(table);

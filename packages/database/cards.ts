@@ -25,6 +25,7 @@ import { eq, and, sql, ilike, desc, gte, gt, inArray, isNull, lt } from "drizzle
 import { CARD_DISCARD_REWARDS, SUBCATEGORY_COMPLETION_BONUS_MULTIPLIER, calculateCardDiscardReward } from "./constants";
 import { EconomyDB } from "./economy";
 import { saveOrder } from "./saveOrder";
+import { replaceCardInFolders } from "./folders";
 import { DiscotecaDB } from "./discoteca";
 import type { DrizzleClient } from "./decorators";
 import { cativeiroCounts, customizedWith, type CustomizationFilter } from "./cativeiro";
@@ -976,6 +977,7 @@ export class CardsDB {
     await client.update(wantedCards).set({ cardId: targetId }).where(eq(wantedCards.cardId, sourceId));
     await client.update(discotecaArtists).set({ cardId: targetId }).where(eq(discotecaArtists.cardId, sourceId));
     await replaceCard(client, sourceId, targetId);
+    await replaceCardInFolders(client, sourceId, targetId);
 
     // sum-on-conflict, same shape as UsersDB.mergeUsers - sql.identifier() avoids hand-typed column names, which INSERT/ON CONFLICT require unqualified.
     await client.execute(sql`
@@ -1598,7 +1600,7 @@ export class CardsDB {
   })
 
   static reorderWishlist = maybeTransaction('reorderWishlist', async (client, userId: number, orderedCardIds: number[]) => {
-    await saveOrder(client, wishlist, wishlist.cardId, userId, orderedCardIds);
+    await saveOrder(client, wishlist, wishlist.cardId, eq(wishlist.userId, userId), orderedCardIds);
   })
 
   static removeFromWishlist = maybeTransaction('removeFromWishlist', async (client, userId: number, ids: number | number[]) => {
