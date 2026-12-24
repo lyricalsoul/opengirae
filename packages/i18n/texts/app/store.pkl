@@ -24,17 +24,17 @@ drawsSoldOut = new Text.Text {
   pt = "Você já comprou todos os pacotes de hoje. Volte às {time}."
   en = "You've bought all of today's packs. Come back at {time}."
 }
-legendaries = new Text.Text { pt = "Lendárias"; en = "Legendary cards" }
+legendaries = new Text.Text { pt = "Cards lendários"; en = "Legendary cards" }
 legendaryRecords = new Text.Text { pt = "Álbuns e singles lendários"; en = "Legendary albums and singles" }
-resetsIn = new Text.Text { pt = "Opções resetam em {time}"; en = "New ones in {time}" }
+resetsIn = new Text.Text { pt = "Mudam em {time}"; en = "New ones in {time}" }
 noLegendaries = new Text.Text {
-  pt = "Nenhuma lendária na vitrine agora."
+  pt = "Nenhum card lendário na vitrine agora."
   en = "No legendary cards on sale right now."
 }
 buyCard = new Text.Text { pt = "Comprar card?"; en = "Buy this card?" }
 alreadyBought = new Text.Text {
-  pt = "Você já comprou este card nesta rotação."
-  en = "You already bought this card. The selection changes soon."
+  pt = "Você já comprou este card. A vitrine muda a cada 6 horas."
+  en = "You already bought this card. The selection changes every 6 hours."
 }
 cardUnavailable = new Text.Text {
   pt = "Esse card não está mais disponível."

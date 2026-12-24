@@ -118,7 +118,7 @@ commands {
   }
   ["cativeiros"] {
     description {
-      pt = "Mostra os cards que você já pode personalizar por ter cópias suficientes"
+      pt = "Mostra os cards que você já pode personalizar"
       en = "Shows the cards you have enough copies of to customize"
     }
     usage {

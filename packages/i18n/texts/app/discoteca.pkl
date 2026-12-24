@@ -1,6 +1,6 @@
 import "../../types/Text.pkl"
 
-title = new Text.Text { pt = "Discoteca"; en = "Records" }
+title = new Text.Text { pt = "Discoteca"; en = "Discoteca" }
 albums = new Text.Text { pt = "Álbuns"; en = "Albums" }
 singles = new Text.Text { pt = "Singles"; en = "Singles" }
 wishes = new Text.Text { pt = "Desejos"; en = "Wishes" }
@@ -15,15 +15,15 @@ stop = new Text.Text { pt = "Parar"; en = "Stop" }
 playFailed = new Text.Text { pt = "Não foi possível tocar essa música."; en = "Couldn't play this song." }
 
 // the ones below replace the text of the same name in store.pkl
-buyCard = new Text.Text { pt = "Comprar para a discoteca?"; en = "Buy this for your records?" }
+buyCard = new Text.Text { pt = "Comprar para a Discoteca?"; en = "Buy this for your Discoteca?" }
 alreadyBought = new Text.Text {
-  pt = "Você já comprou este nesta rotação."
-  en = "You already bought this one. The selection changes soon."
+  pt = "Você já comprou este. A vitrine muda a cada 6 horas."
+  en = "You already bought this one. The selection changes every 6 hours."
 }
 cardUnavailable = new Text.Text { pt = "Não está mais disponível."; en = "This is no longer available." }
 
 // the ones below replace the text of the same name in cards.pkl
-titleOf = new Text.Text { pt = "Discoteca de {name}"; en = "{name}'s records" }
+titleOf = new Text.Text { pt = "Discoteca de {name}"; en = "{name}'s Discoteca" }
 searchAny = new Text.Text { pt = "Pesquisar álbum ou single..."; en = "Search albums and singles..." }
 wishlistEmpty = new Text.Text {
   pt = "Nenhum álbum ou single na lista de desejos."
@@ -42,10 +42,10 @@ notThatMany = new Text.Text {
   en = "You no longer have that many copies."
 }
 discardFailed = new Text.Text {
-  pt = "Não foi possível confirmar. Confira sua discoteca antes de tentar de novo."
-  en = "Couldn't confirm it. Check your records before trying again."
+  pt = "Não foi possível confirmar. Confira sua Discoteca antes de tentar de novo."
+  en = "Couldn't confirm it. Check your Discoteca before trying again."
 }
 deleteTitle = new Text.Plural {
-  one { pt = "Deletar da discoteca?"; en = "Delete from your records?" }
+  one { pt = "Deletar da Discoteca?"; en = "Delete from your Discoteca?" }
   other { pt = "Deletar {count} itens?"; en = "Delete {count} items?" }
 }

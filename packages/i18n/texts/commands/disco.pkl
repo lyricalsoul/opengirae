@@ -1,6 +1,6 @@
 amends "../../types/CommandCategory.pkl"
 
-title { pt = "Discoteca"; en = "Records" }
+title { pt = "Discoteca"; en = "Discoteca" }
 description {
   pt = "colecione e troque álbuns e singles"
   en = "collect and trade albums and singles"
@@ -10,7 +10,7 @@ commands {
   ["disco"] {
     description {
       pt = "Mostra sua discoteca, ou busca um artista específico"
-      en = "Shows your records, or searches for an artist"
+      en = "Shows your Discoteca, or searches for an artist"
     }
     usage {
       pt = "/disco [artista]"
@@ -149,7 +149,7 @@ commands {
   }
   ["cativeirosdisco"] {
     description {
-      pt = "Mostra os álbuns e singles que você já pode personalizar por ter cópias suficientes"
+      pt = "Mostra os álbuns e singles que você já pode personalizar"
       en = "Shows the albums and singles you have enough copies of to customize"
     }
     usage {
