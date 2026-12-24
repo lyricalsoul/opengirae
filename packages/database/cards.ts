@@ -31,6 +31,7 @@ import { cativeiroCounts, customizedWith, type CustomizationFilter } from "./cat
 import { isForeignKeyViolation, isUniqueViolation } from "./errors";
 import { storefront, storefrontPurchases } from "./schemas/storefront";
 import { wantedCards } from "./schemas/wanted";
+import { forgetCard, replaceCard } from "./tradeCleanup";
 import { discotecaArtists, discotecaEntries, userDiscoteca } from "./schemas/discoteca";
 
 // what a customization is for
@@ -320,6 +321,7 @@ export class CardsDB {
   })
 
   static deleteCard = maybeTransaction('deleteCard', async (client, cardId: number) => {
+    await forgetCard(client, cardId);
     await client.delete(cardSubcategories).where(eq(cardSubcategories.cardId, cardId));
     await client.delete(cards).where(eq(cards.id, cardId));
   })
@@ -969,6 +971,7 @@ export class CardsDB {
     await client.update(storefront).set({ cardIds: sql`array_replace(${storefront.cardIds}, ${sourceId}, ${targetId})` }).where(sql`${sourceId} = ANY(${storefront.cardIds})`);
     await client.update(wantedCards).set({ cardId: targetId }).where(eq(wantedCards.cardId, sourceId));
     await client.update(discotecaArtists).set({ cardId: targetId }).where(eq(discotecaArtists.cardId, sourceId));
+    await replaceCard(client, sourceId, targetId);
 
     // sum-on-conflict, same shape as UsersDB.mergeUsers - sql.identifier() avoids hand-typed column names, which INSERT/ON CONFLICT require unqualified.
     await client.execute(sql`
@@ -2223,6 +2226,7 @@ export class CardsDB {
 
   // rows that only point at a card: losing them costs nobody anything
   private static async deleteCardReferences(client: DrizzleClient, id: number) {
+    await forgetCard(client, id);
     await client.delete(wishlist).where(eq(wishlist.cardId, id));
     await client.delete(auctionWatches).where(eq(auctionWatches.cardId, id));
     await client.delete(storefrontPurchases).where(eq(storefrontPurchases.cardId, id));

@@ -4,4 +4,5 @@ import { pgTable, integer, boolean } from "drizzle-orm/pg-core";
 export const settings = pgTable("settings", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   enableDiscoteca: boolean().notNull().default(true),
+  enableTradeMarket: boolean().notNull().default(false),
 });

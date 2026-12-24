@@ -14,4 +14,12 @@ export class SettingsDB {
   static setDiscotecaEnabled = maybeTransaction('setDiscotecaEnabled', async (client, enabled: boolean) => {
     return await client.update(settings).set({ enableDiscoteca: enabled }).returning().then(rows => rows[0]);
   })
+
+  static isTradeMarketEnabled = async (): Promise<boolean> => {
+    return (await SettingsDB.getState()).enableTradeMarket;
+  }
+
+  static setTradeMarketEnabled = maybeTransaction('setTradeMarketEnabled', async (client, enabled: boolean) => {
+    return await client.update(settings).set({ enableTradeMarket: enabled }).returning().then(rows => rows[0]);
+  })
 }

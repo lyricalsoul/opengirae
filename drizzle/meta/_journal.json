@@ -519,6 +519,13 @@
       "when": 1798137461319,
       "tag": "0073_profile_theme",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798140756734,
+      "tag": "0074_trade_market",
+      "breakpoints": true
     }
   ]
 }

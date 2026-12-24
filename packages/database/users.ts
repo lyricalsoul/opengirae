@@ -7,6 +7,7 @@ import { EconomyDB } from "./economy";
 import { economy } from "./schemas/economy";
 import { MAX_CONNECTED_ACCOUNTS } from "./constants";
 import { maybeTransaction } from "./decorators";
+import { closeForMerge } from "./tradeCleanup";
 import type { DrizzleClient } from "./decorators";
 import { eq, sql, and, or, gte, ilike, desc, inArray, isNull, ne, gt } from "drizzle-orm";
 
@@ -73,6 +74,9 @@ export const MERGE_PLAIN_REFS: ReadonlyArray<{ table: string; column: string }> 
   { table: 'card_customization_submissions', column: 'userId' },
   { table: 'hipoteca_sessions', column: 'staffId' },
   { table: 'audit_logs', column: 'revertedByAdminId' },
+  { table: 'trade_listings', column: 'userId' },
+  { table: 'trade_offers', column: 'fromUserId' },
+  { table: 'trade_offers', column: 'toUserId' },
 ];
 
 export class UsersDB {
@@ -616,6 +620,8 @@ export class UsersDB {
       WHERE s."userId" = ${secondaryUserId} AND NOT EXISTS (SELECT 1 FROM user_discoteca m WHERE m."userId" = ${mainUserId} AND m."entryId" = s."entryId")
     `);
     await client.execute(sql`DELETE FROM user_discoteca WHERE "userId" = ${secondaryUserId}`);
+
+    await closeForMerge(client, mainUserId, secondaryUserId);
 
     for (const { table, keys } of MERGE_KEYED_TABLES) {
       const t = sql.identifier(table);
