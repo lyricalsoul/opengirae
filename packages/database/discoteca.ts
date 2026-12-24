@@ -348,6 +348,13 @@ export class DiscotecaDB {
       if (matches.length === 1) cardId = matches[0]!.id;
     }
 
+    // apple music has some artists under two ids. the same card means the same person, so the new id becomes an alias
+    const [sameCard] = cardId ? await client.select().from(discotecaArtists).where(eq(discotecaArtists.cardId, cardId)).orderBy(discotecaArtists.id).limit(1) : [];
+    if (sameCard) {
+      await client.insert(discotecaArtistAppleIds).values({ appleMusicArtistId, artistId: sameCard.id }).onConflictDoNothing();
+      return sameCard;
+    }
+
     const [inserted] = await client
       .insert(discotecaArtists)
       .values({ appleMusicArtistId, name, cardId })

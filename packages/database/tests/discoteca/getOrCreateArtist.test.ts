@@ -58,4 +58,16 @@ describe("DiscotecaDB.getOrCreateArtist", () => {
     expect(second?.id).toBe(first?.id);
     expect(second?.name).toBe(first?.name);
   });
+
+  test("a second apple id for an artist whose card is already taken is the same artist", async () => {
+    const name = `Twice On Apple ${Date.now()}`;
+    await fx.card({ name, subcategoryId: musicSubcategoryId });
+
+    const first = await DiscotecaDB.getOrCreateArtist(`first-${name}`, name);
+    fx.onCleanup(async () => { await db.delete(discotecaArtists).where(eq(discotecaArtists.id, first!.id)); });
+    expect((await DiscotecaDB.getOrCreateArtist(`second-${name}`, name))!.id).toBe(first!.id);
+    // and the alias sticks even if the card is unlinked later
+    await DiscotecaDB.setArtistCard(first!.id, null);
+    expect((await DiscotecaDB.getOrCreateArtist(`second-${name}`, name))!.id).toBe(first!.id);
+  });
 });
