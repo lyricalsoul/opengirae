@@ -28,12 +28,13 @@ type ConfirmAction =
   | { action: 'recheckGenres' }
   | { action: 'addGenre' }
   | { action: 'linkArtistCard' }
+  | { action: 'otherArtist' }
   | { action: 'changeAlbum' }
   | { action: 'confirm' }
   | { action: 'cancel' }
 type Rarity = { id: number; name: string; emoji: string }
 type ResolvedGenres = Awaited<ReturnType<typeof DiscotecaDB.resolveGenresByAliases>>
-type Artist = { id: number; name: string; cardId: number | null }
+type Artist = { id: number; name: string; cardId: number | null; sameCardOnly?: true }
 type AlbumOption = { id: number; name: string } | null
 
 function stripGenericMusicGenre(genreNames: string[]): string[] {
@@ -108,6 +109,7 @@ async function runConfirmLoop(
   initialArtist: Artist,
   initialAlbum: AlbumOption,
   showAlbumButton: boolean,
+  createNamesake?: () => Promise<Artist | undefined>,
 ): Promise<{ name: string; rarityId: number; genres: ResolvedGenres; artist: Artist; album: AlbumOption; messageId?: string } | null> {
   let name = initialName
   let rarityName = initialRarityName
@@ -127,6 +129,7 @@ async function runConfirmLoop(
     genreButtons.push({ title: '➕ Adicionar/remover gênero', data: { action: 'addGenre' } as ConfirmAction })
     options.push(...genreButtons)
     if (showAlbumButton) options.push({ title: '🔄 Trocar álbum', data: { action: 'changeAlbum' } as ConfirmAction })
+    if (artist.sameCardOnly) options.push({ title: '👥 É outro artista com o mesmo nome', data: { action: 'otherArtist' } as ConfirmAction })
     options.push(
       { title: '🎴 Vincular card do artista', data: { action: 'linkArtistCard' } as ConfirmAction },
       { title: '✅ Salvar', data: { action: 'confirm' } as ConfirmAction },
@@ -139,7 +142,7 @@ async function runConfirmLoop(
       eventName: CONFIRM_EVENT,
       restricted: 'author',
       options,
-      rows: [rarities.length, 1, genreButtons.length, ...(showAlbumButton ? [1] : []), 1, 1, 1],
+      rows: [rarities.length, 1, genreButtons.length, ...(showAlbumButton ? [1] : []), ...(artist.sameCardOnly ? [1] : []), 1, 1, 1],
       editMessageId: currentMessageId,
     })
 
@@ -179,6 +182,10 @@ async function runConfirmLoop(
       if (notFound.length > 0) {
         await reply(ctx, `Não encontrei ${notFound.length === 1 ? 'o gênero' : 'os gêneros'}: ${notFound.map(escapeMarkdown).join(', ')}.`)
       }
+      continue
+    }
+    if (selection.value.action === 'otherArtist') {
+      artist = await createNamesake?.() ?? artist
       continue
     }
     if (selection.value.action === 'linkArtistCard') {
@@ -250,10 +257,9 @@ async function runResourceConfirm(ctx: IncomingCommand, candidate: AppleMusicSea
 
   const attrs = detail.attributes
   const apiArtist = detail.relationships?.artists?.data?.[0]
-  const artist = await DiscotecaDB.getOrCreateArtist(
-    apiArtist?.id ?? candidate.id,
-    (apiArtist?.attributes as { name?: string } | undefined)?.name ?? attrs.artistName ?? candidate.artistName,
-  )
+  const artistAppleId = apiArtist?.id ?? candidate.id
+  const artistName = (apiArtist?.attributes as { name?: string } | undefined)?.name ?? attrs.artistName ?? candidate.artistName
+  const artist = await DiscotecaDB.getOrCreateArtist(artistAppleId, artistName)
   if (!artist) return
 
   const duplicate = await DiscotecaDB.findDuplicateEntry(attrs.name ?? candidate.name, artist.id, type)
@@ -267,7 +273,8 @@ async function runResourceConfirm(ctx: IncomingCommand, candidate: AppleMusicSea
     const genresLine = genres.resolved.length > 0 ? genres.resolved.map(g => escapeMarkdown(g.name)).join(', ') : '_nenhum gênero mapeado_'
     const unmappedWarning = genres.unmapped.length > 0 ? `\n⚠️ Gêneros não mapeados: ${genres.unmapped.map(escapeMarkdown).join(', ')}` : ''
     const duplicateWarning = duplicate ? `\n⚠️ Já existe um ${typeLabel} de **${escapeMarkdown(artist.name)}** com esse nome: \`${duplicate.id}\`. **${escapeMarkdown(duplicate.name)}**` : ''
-    const artistLine = await artistCardLine(artist)
+    const sameNameWarning = artist.sameCardOnly ? '\n⚠️ No Apple Music, esse artista tem outro ID. Confira se é a mesma pessoa antes de salvar.' : ''
+    const artistLine = await artistCardLine(artist) + sameNameWarning
     const albumLine = !isAlbum ? (album ? `\n💽 Álbum sugerido: \`${album.id}\`. **${escapeMarkdown(album.name)}**` : `\n💽 Nenhum álbum vinculado.`) : ''
     return `${typeEmoji} **${escapeMarkdown(name)}**\n${escapeMarkdown(artist.name)}\n\n🎼 ${genresLine}${unmappedWarning}\n${artistLine}${albumLine}\n${rarityEmoji} ${escapeMarkdown(rarityName)}${duplicateWarning}`
   }
@@ -286,9 +293,10 @@ async function runResourceConfirm(ctx: IncomingCommand, candidate: AppleMusicSea
     attrs.name ?? candidate.name, suggestedRarity ?? rarities[0]!.name, rarities,
     initialGenres, async () => enforceExclusiveGenres(await DiscotecaDB.resolveGenresByAliases(genreNames, isAlbum)),
     async raw => (await DiscotecaDB.resolveGenresByAliases([raw], isAlbum)).resolved[0] ?? null,
-    artist, initialAlbum, !isAlbum,
+    artist, initialAlbum, !isAlbum, () => DiscotecaDB.getOrCreateArtist(artistAppleId, artistName, true),
   )
   if (!outcome) return
+  if (outcome.artist.sameCardOnly) await DiscotecaDB.addArtistAppleId(outcome.artist.id, artistAppleId)
 
   const user = await getStaffUser(ctx)
   if (!user) return

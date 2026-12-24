@@ -59,14 +59,21 @@ describe("DiscotecaDB.getOrCreateArtist", () => {
     expect(second?.name).toBe(first?.name);
   });
 
-  test("a second apple id for an artist whose card is already taken is the same artist", async () => {
+  test("a second apple id whose name leads to a taken card is only a suggestion until it is confirmed", async () => {
     const name = `Twice On Apple ${Date.now()}`;
     await fx.card({ name, subcategoryId: musicSubcategoryId });
 
     const first = await DiscotecaDB.getOrCreateArtist(`first-${name}`, name);
     fx.onCleanup(async () => { await db.delete(discotecaArtists).where(eq(discotecaArtists.id, first!.id)); });
-    expect((await DiscotecaDB.getOrCreateArtist(`second-${name}`, name))!.id).toBe(first!.id);
-    // and the alias sticks even if the card is unlinked later
+    expect(await DiscotecaDB.getOrCreateArtist(`second-${name}`, name)).toMatchObject({ id: first!.id, sameCardOnly: true });
+
+    const namesake = await DiscotecaDB.getOrCreateArtist(`namesake-${name}`, name, true);
+    fx.onCleanup(async () => { await db.delete(discotecaArtists).where(eq(discotecaArtists.id, namesake!.id)); });
+    expect(namesake!.id).not.toBe(first!.id);
+    expect(namesake!.cardId).toBeNull();
+
+    // confirmed, it sticks even if the card is unlinked later
+    await DiscotecaDB.addArtistAppleId(first!.id, `second-${name}`);
     await DiscotecaDB.setArtistCard(first!.id, null);
     expect((await DiscotecaDB.getOrCreateArtist(`second-${name}`, name))!.id).toBe(first!.id);
   });

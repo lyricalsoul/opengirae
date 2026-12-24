@@ -404,7 +404,10 @@ export class DiscotecaDB {
     return await client.select().from(discotecaEntries).where(eq(discotecaEntries.appleMusicId, appleMusicId)).limit(1).then(a => a?.[0]);
   })
 
-  static getOrCreateArtist = maybeTransaction('getOrCreateArtist', async (client, appleMusicArtistId: string, name: string) => {
+  // sameCardOnly: found just because the name leads to the same card. staff has to confirm it, with addArtistAppleId, or ask again with isNamesake
+  static getOrCreateArtist = maybeTransaction('getOrCreateArtist', async (
+    client, appleMusicArtistId: string, name: string, isNamesake = false,
+  ): Promise<(typeof discotecaArtists.$inferSelect & { sameCardOnly?: true }) | undefined> => {
     const [existing] = await client.select().from(discotecaArtists).where(eq(discotecaArtists.appleMusicArtistId, appleMusicArtistId)).limit(1);
     if (existing) return existing;
 
@@ -422,7 +425,7 @@ export class DiscotecaDB {
     const musicCategories = await client.select({ id: categories.id }).from(categories).where(inArray(categories.name, ['Música', 'GIRÁSIA']));
 
     let cardId: number | undefined;
-    if (musicCategories.length > 0) {
+    if (!isNamesake && musicCategories.length > 0) {
       const matches = await client
         .select({ id: cards.id })
         .from(cards)
@@ -432,12 +435,9 @@ export class DiscotecaDB {
       if (matches.length === 1) cardId = matches[0]!.id;
     }
 
-    // apple music has some artists under two ids. the same card means the same person, so the new id becomes an alias
+    // apple music has some artists under two ids
     const [sameCard] = cardId ? await client.select().from(discotecaArtists).where(eq(discotecaArtists.cardId, cardId)).orderBy(discotecaArtists.id).limit(1) : [];
-    if (sameCard) {
-      await client.insert(discotecaArtistAppleIds).values({ appleMusicArtistId, artistId: sameCard.id }).onConflictDoNothing();
-      return sameCard;
-    }
+    if (sameCard) return { ...sameCard, sameCardOnly: true };
 
     const [inserted] = await client
       .insert(discotecaArtists)
@@ -448,6 +448,10 @@ export class DiscotecaDB {
 
     // another concurrent call won the insert race - return the row it created
     return await client.select().from(discotecaArtists).where(eq(discotecaArtists.appleMusicArtistId, appleMusicArtistId)).limit(1).then(a => a?.[0]);
+  })
+
+  static addArtistAppleId = maybeTransaction('addArtistAppleId', async (client, artistId: number, appleMusicArtistId: string) => {
+    await client.insert(discotecaArtistAppleIds).values({ appleMusicArtistId, artistId }).onConflictDoNothing();
   })
 
   static setArtistCard = maybeTransaction('setArtistCard', async (client, artistId: number, cardId: number | null, cardName?: string) => {

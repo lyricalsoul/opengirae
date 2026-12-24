@@ -464,4 +464,33 @@ describe("/addalbum", () => {
     expect(artist?.cardId).toBe(targetCardId);
   }, 15000);
 
+  test("an artist found only by the card's name is linked on save, unless staff says it's a namesake", async () => {
+    const name = `Test Namesake ${Date.now()}`;
+    const musicCategoryId = (await CardsDB.getCategoryByName('Música') ?? await CardsDB.createCategory('Música', '🎸'))!.id;
+    await fx.card({ name, subcategoryId: (await fx.subcategory({ categoryId: musicCategoryId, name: `${name} Sub` })).id });
+    const known = (await DiscotecaDB.getOrCreateArtist(`known-${name}`, name))!;
+    fx.onCleanup(async () => { await db.delete(discotecaArtists).where(eq(discotecaArtists.name, name)); });
+
+    const add = async (id: string, actions: string[]) => {
+      const attributes = { name: id, artistName: name, artwork: { url: "https://example.com/{w}x{h}bb.{f}" }, releaseDate: "2024-01-01", genreNames: [] };
+      appleMusicState.searchResult = { results: { albums: { data: [{ id, attributes }] } } };
+      appleMusicState.albumResult = { data: [{ id, attributes, relationships: { tracks: { data: [] }, artists: { data: [{ id: `apple-${id}`, attributes: { name } }] } } }] };
+      const workflowID = Bun.randomUUIDv7();
+      const ctx = fakeCtx({ name: 'addalbum', authorId: staffPlatformId, args: ['q'], platform: 'telegram', workflowID });
+      const handle = await DBOS.startWorkflow(AddAlbumCommand, { workflowID }).execute(ctx, { query: 'q' });
+      await DBOS.send(workflowID, { value: { index: 0 } }, 'discoteca:pick');
+      for (const action of actions) await DBOS.send(workflowID, { value: { action } }, 'discoteca:confirm');
+      await handle.getResult();
+      fx.onCleanup(async () => { await db.delete(discotecaEntries).where(eq(discotecaEntries.appleMusicId, id)); });
+      return DiscotecaDB.getEntryByAppleMusicId(id);
+    };
+
+    expect(await add(`cancelled-${name}`, ['cancel'])).toBeUndefined();
+    expect((await DiscotecaDB.getOrCreateArtist(`apple-cancelled-${name}`, name))!.sameCardOnly).toBe(true);
+
+    expect((await add(`same-${name}`, ['confirm']))!.artistId).toBe(known.id);
+    expect((await DiscotecaDB.getOrCreateArtist(`apple-same-${name}`, name))!.sameCardOnly).toBeUndefined();
+
+    expect((await add(`other-${name}`, ['otherArtist', 'confirm']))!.artistId).not.toBe(known.id);
+  }, 15000);
 });
