@@ -29,8 +29,8 @@ cards = new Dynamic {
   clear = new Dynamic {
     empty = new Text.Text { pt = "Sua lista de coleções favoritas já está vazia."; en = "You have no favorite collections to remove." }
     ask = new Text.Plural {
-      one { pt = "Tirar **{count}** coleção da sua lista de favoritas? Não dá para desfazer."; en = "Remove **{count}** collection from your favorites? This can't be undone." }
-      other { pt = "Tirar todas as **{count}** coleções da sua lista de favoritas? Não dá para desfazer."; en = "Remove all **{count}** collections from your favorites? This can't be undone." }
+      one { pt = "Tirar **{count}** coleção da sua lista de favoritas? Não será possível desfazer esta ação."; en = "Remove **{count}** collection from your favorites? This can't be undone." }
+      other { pt = "Tirar todas as **{count}** coleções da sua lista de favoritas? Não será possível desfazer esta ação."; en = "Remove all **{count}** collections from your favorites? This can't be undone." }
     }
     done = new Text.Text { pt = "💔 Sua lista de coleções favoritas agora está vazia."; en = "💔 Your list of favorite collections is now empty." }
   }
@@ -64,8 +64,8 @@ disco = new Dynamic {
   clear = new Dynamic {
     empty = new Text.Text { pt = "Sua lista de gêneros favoritos já está vazia."; en = "You have no favorite genres to remove." }
     ask = new Text.Plural {
-      one { pt = "Tirar **{count}** gênero da sua lista de favoritos? Não dá para desfazer."; en = "Remove **{count}** genre from your favorites? This can't be undone." }
-      other { pt = "Tirar todos os **{count}** gêneros da sua lista de favoritos? Não dá para desfazer."; en = "Remove all **{count}** genres from your favorites? This can't be undone." }
+      one { pt = "Tirar **{count}** gênero da sua lista de favoritos? Não será possível desfazer esta ação."; en = "Remove **{count}** genre from your favorites? This can't be undone." }
+      other { pt = "Tirar todos os **{count}** gêneros da sua lista de favoritos? Não será possível desfazer esta ação."; en = "Remove all **{count}** genres from your favorites? This can't be undone." }
     }
     done = new Text.Text { pt = "💔 Sua lista de gêneros favoritos agora está vazia."; en = "💔 Your list of favorite genres is now empty." }
   }

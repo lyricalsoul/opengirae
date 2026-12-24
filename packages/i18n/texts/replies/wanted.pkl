@@ -16,7 +16,7 @@ whereToDraw = new Text.Text {
 }
 handIn = new Text.Text { pt = "🤠 Entregar card"; en = "🤠 Hand it in" }
 ask = new Text.Text {
-  pt = "🤠 Entregar {card} ao xerife?\n\nVocê vai receber **{coins}** moedas. Não dá para desfazer."
+  pt = "🤠 Entregar {card} ao xerife?\n\nVocê vai receber **{coins}** moedas. Não será possível desfazer esta ação."
   en = "🤠 Hand {card} to the sheriff?\n\nYou'll get **{coins}** coins. This can't be undone."
 }
 cancelled = new Text.Text {

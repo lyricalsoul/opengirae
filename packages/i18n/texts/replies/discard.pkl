@@ -18,7 +18,7 @@ askCollection = new Text.Plural {
   other { pt = "🗑 Descartar toda a sua coleção **{name}** (**{count}** cards)?"; en = "🗑 Discard your whole **{name}** collection (**{count}** cards)?" }
 }
 reward = new Text.Text {
-  pt = "Você vai receber **{coins}** moedas. Não dá para desfazer."
+  pt = "Você vai receber **{coins}** moedas. Não será possível desfazer esta ação."
   en = "You'll get **{coins}** coins. This can't be undone."
 }
 cancelled = new Text.Text { pt = "❌ Descarte cancelado."; en = "❌ Discard cancelled." }

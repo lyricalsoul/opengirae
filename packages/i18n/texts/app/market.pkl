@@ -65,7 +65,7 @@ chooseGive = new Text.Text { pt = "Escolher o que dou"; en = "Pick what I give" 
 sendOffer = new Text.Text { pt = "Enviar proposta"; en = "Send offer" }
 sendCounter = new Text.Text { pt = "Enviar contraproposta"; en = "Send counteroffer" }
 confirmTitle = new Text.Text { pt = "Trocar agora?"; en = "Trade now?" }
-confirmText = new Text.Text { pt = "Você dá {given} e recebe {picked}. Não dá para desfazer."; en = "You give {given} and get {picked}. This can't be undone." }
+confirmText = new Text.Text { pt = "Você dá {given} e recebe {picked}. Não será possível desfazer esta ação."; en = "You give {given} and get {picked}. This can't be undone." }
 traded = new Text.Text { pt = "Troca feita! Você recebeu {items}."; en = "Traded! You got {items}." }
 sent = new Text.Text { pt = "Proposta enviada para {name}."; en = "Offer sent to {name}." }
 notFound = new Text.Text { pt = "Essa troca não está mais aberta."; en = "This trade isn't open anymore." }

@@ -647,7 +647,7 @@ scratch comes out sounding like an ad. Here is `/procurase` written that way, th
 - Say what happened, then what to do next, with the command: "Você não está em uma troca de cards." / "Para adicionar
   ou remover, use `/quero id`."
 - Before something permanent, say what the player gets or loses and stop there: "Você vai receber **300** moedas. Não
-  dá para desfazer."
+  será possível desfazer esta ação." Not "Não dá para desfazer", which is too informal.
 - When it works, name the result: "💝 **Louro José** entrou na sua lista de desejos." Skip "com sucesso".
 - When it doesn't, use "Não encontrei", "Não foi possível" or "Você não tem", never "Não deu pra" or "Ocorreu um erro".
 - Players say "card", "coleção", "giro" and "a bot". Not carta, personagem, subcategoria or "o bot".

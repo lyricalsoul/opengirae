@@ -80,8 +80,8 @@ collection = new Dynamic {
 clear = new Dynamic {
   empty = new Text.Text { pt = "Sua lista de desejos já está vazia."; en = "Your wish list is already empty." }
   ask = new Text.Plural {
-    one { pt = "Limpar sua lista de desejos inteira (**{count}** card)? Não dá para desfazer."; en = "Clear your whole wish list (**{count}** card)? This can't be undone." }
-    other { pt = "Limpar sua lista de desejos inteira (**{count}** cards)? Não dá para desfazer."; en = "Clear your whole wish list (**{count}** cards)? This can't be undone." }
+    one { pt = "Limpar sua lista de desejos inteira (**{count}** card)? Não será possível desfazer esta ação."; en = "Clear your whole wish list (**{count}** card)? This can't be undone." }
+    other { pt = "Limpar sua lista de desejos inteira (**{count}** cards)? Não será possível desfazer esta ação."; en = "Clear your whole wish list (**{count}** cards)? This can't be undone." }
   }
   done = new Text.Text { pt = "💔 Sua lista de desejos agora está vazia."; en = "💔 Your wish list is now empty." }
 }

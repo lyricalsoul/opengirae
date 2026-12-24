@@ -18,7 +18,7 @@ over = new Text.Text { pt = "Esse card não está mais sendo procurado."; en = "
 banned = new Text.Text { pt = "Você está banido de usar a Giraê."; en = "You're banned from using Giraê." }
 confirmTitle = new Text.Text { pt = "Entregar ao xerife?"; en = "Hand it to the sheriff?" }
 confirm = new Text.Text {
-  pt = "Você perde uma cópia de {name} e recebe {price} moedas. Não dá para desfazer."
+  pt = "Você perde uma cópia de {name} e recebe {price} moedas. Não será possível desfazer esta ação."
   en = "You lose one copy of {name} and get {price} coins. This can't be undone."
 }
 done = new Text.Text { pt = "Card entregue! Você recebeu {price} moedas."; en = "Card handed in! You got {price} coins." }
