@@ -191,7 +191,11 @@ function readBody(body: any) {
 export function installTelegram(options: { fileIds?: boolean } = {}) {
   fileIds = !!options.fileIds
   const rest = Object.getPrototypeOf(new TelegramClient('1:local').rest)
-  rest.request = async (method: string, params: any) => tracedCall(method, params)
+  rest.request = async (method: string, params: any = {}) => {
+    // its multipart stream never finishes on bun 1.4, even when the media is only a file id
+    if (['photo', 'video', 'animation', 'audio', 'media'].some(key => key in params)) throw new Error(`${method} can't send media through telegramsjs, use callApi`)
+    return tracedCall(method, params)
+  }
 
   const realFetch = globalThis.fetch
   globalThis.fetch = Object.assign(async (input: any, init?: any) => {

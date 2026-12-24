@@ -29,33 +29,82 @@ describe("isRetriableAsVideo", () => {
 describe("sendTelegramAnswer sendAudio branches", () => {
   beforeEach(() => { sentMessages.length = 0; });
 
-  test("audioFileId present: sends the file_id directly, no fetch", async () => {
-    const originalFetch = fetch;
-    // @ts-expect-error bun-types declares fetch as a namespace, this reassignment is intentional
-    fetch = (async () => { throw new Error("must not fetch when a file_id is cached"); }) as unknown as typeof fetch;
-    try {
-      await sendTelegramAnswer({
-        method: 'sendAudio', chatId: '1', platform: 'telegram',
-        audioFileId: 'CACHED_FILE_ID', audio: { entryId: 1, performer: 'Artist', title: 'Track' },
-      } as any);
-    } finally {
-      // @ts-expect-error bun-types declares fetch as a namespace, this reassignment is intentional
-      fetch = originalFetch;
-    }
+  // answers every request that isn't for telegram
+  async function withDownloads(download: () => Response, run: () => Promise<unknown>) {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: any, init?: any) =>
+      String(input).startsWith('https://api.telegram.org/') ? originalFetch(input, init) : download()) as unknown as typeof fetch;
+    try { await run(); } finally { globalThis.fetch = originalFetch; }
+  }
+
+  test("audioFileId present: sends the file_id directly, downloading nothing", async () => {
+    await withDownloads(() => { throw new Error("must not download when a file_id is cached"); }, () => sendTelegramAnswer({
+      method: 'sendAudio', chatId: '1', platform: 'telegram', replyToMessageId: '7', threadId: '9',
+      audioFileId: 'CACHED_FILE_ID', audio: { entryId: 1, performer: 'Artist', title: 'Track', thumbnailUrl: 'https://cdn.example.com/cover.jpg' },
+    } as any));
     const last = sentMessages[sentMessages.length - 1]!;
-    expect(last.method).toBe('sendAudio');
-    expect(last.audio).toBe('CACHED_FILE_ID');
+    expect(last).toMatchObject({
+      method: 'sendAudio', audio: 'CACHED_FILE_ID', performer: 'Artist', title: 'Track', messageThreadId: '9',
+      replyParameters: { message_id: '7', allow_sending_without_reply: false },
+    });
   });
 
-  test("audio.thumbnailUrl present: forwarded as thumbnail", async () => {
-    await sendTelegramAnswer({
-      method: 'sendAudio', chatId: '1', platform: 'telegram',
-      audioFileId: 'CACHED_FILE_ID',
-      audio: { entryId: 1, performer: 'Artist', title: 'Track', thumbnailUrl: 'https://cdn.example.com/cover.jpg' },
-    } as any);
+  test("a cover that can't be downloaded doesn't hold the song back", async () => {
+    await withDownloads(() => new Response('gone', { status: 404 }), async () => {
+      const dir = await mkdtemp(join(tmpdir(), 'answerer-cover-'));
+      const prevScratch = process.env.SCRATCH_DIR;
+      process.env.SCRATCH_DIR = dir;
+      try {
+        await Bun.write(join(dir, 'preview.m4a'), new Uint8Array([1]));
+        await sendTelegramAnswer({
+          method: 'sendAudio', chatId: '1', platform: 'telegram', audioUrl: 'file://scratch/preview.m4a',
+          audio: { entryId: 1, performer: 'Artist', title: 'Track', thumbnailUrl: 'https://cdn.example.com/cover.jpg' },
+        } as any);
+      } finally {
+        process.env.SCRATCH_DIR = prevScratch;
+        await rm(dir, { recursive: true, force: true });
+      }
+    });
     const last = sentMessages[sentMessages.length - 1]!;
-    expect(last.thumbnail).toBe('https://cdn.example.com/cover.jpg');
+    expect(last.method).toBe('sendAudio');
+    expect(last.thumbnail).toBeUndefined();
   });
+
+  // the fake telegram never touches the network, so a runtime that can't finish an upload goes unnoticed without this
+  test("the whole upload arrives over a real connection", async () => {
+    const song = new Uint8Array(900_000).fill(7);
+    let form: FormData | undefined;
+    using server = Bun.serve({
+      port: 0,
+      async fetch(req) {
+        const { pathname } = new URL(req.url);
+        if (pathname === '/song.m4a') return new Response(song);
+        if (pathname === '/cover.jpg') return new Response(new Uint8Array([1, 2, 3]));
+        form = await req.formData() as any;
+        return Response.json({ ok: true, result: { message_id: 55, audio: { file_id: 'ID', file_unique_id: 'UNIQUE' } } });
+      },
+    });
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = ((input: any, init?: any) =>
+      originalFetch(String(input).replace('https://api.telegram.org/', server.url.href), init)) as unknown as typeof fetch;
+    let result: unknown;
+    try {
+      result = await sendTelegramAnswer({
+        method: 'sendAudio', chatId: '1', platform: 'telegram', content: '**oi**', replyToMessageId: '7',
+        audioUrl: `${server.url.href}song.m4a`, buttons: [[{ text: 'a', callbackData: 'b' }]],
+        audio: { entryId: 1, performer: 'Artist', title: 'Track', thumbnailUrl: `${server.url.href}cover.jpg` },
+      } as any);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+    expect(result).toEqual({ messageId: '55', telegramFileId: 'ID', telegramFileUniqueId: 'UNIQUE' });
+    expect((form!.get('audio') as unknown as Blob).size).toBe(song.length);
+    expect(form!.get('thumbnail')).toBe('attach://cover');
+    expect((form!.get('cover') as unknown as Blob).size).toBe(3);
+    expect(form!.get('caption')).toBe('<strong>oi</strong>');
+    expect(JSON.parse(form!.get('reply_parameters') as string).message_id).toBe('7');
+    expect(JSON.parse(form!.get('reply_markup') as string).inline_keyboard).toEqual([[{ text: 'a', callback_data: 'b' }]]);
+  }, 10_000);
 
   test("file://scratch ref: reads the local file and uploads it, no network fetch", async () => {
     const dir = await mkdtemp(join(tmpdir(), 'answerer-scratch-test-'));
@@ -69,28 +118,21 @@ describe("sendTelegramAnswer sendAudio branches", () => {
       } as any);
       const last = sentMessages[sentMessages.length - 1]!;
       expect(last.method).toBe('sendAudio');
-      expect(Buffer.isBuffer(last.audio) || last.audio instanceof Uint8Array).toBe(true);
+      expect(await (last.audio as Blob).bytes()).toEqual(new Uint8Array([1, 2, 3]));
     } finally {
       process.env.SCRATCH_DIR = prevScratch;
       await rm(dir, { recursive: true, force: true });
     }
   });
 
-  test("https url (legacy fallback): fetches bytes as before", async () => {
-    const originalFetch = fetch;
-    // @ts-expect-error bun-types declares fetch as a namespace, this reassignment is intentional
-    fetch = (async () => new Response(new Uint8Array([9]))) as unknown as typeof fetch;
-    try {
-      await sendTelegramAnswer({
-        method: 'sendAudio', chatId: '1', platform: 'telegram',
-        audioUrl: 'https://cdn.example.com/a.m4a', audio: { entryId: 1, performer: 'Artist', title: 'Track' },
-      } as any);
-    } finally {
-      // @ts-expect-error bun-types declares fetch as a namespace, this reassignment is intentional
-      fetch = originalFetch;
-    }
+  test("https url (legacy fallback): downloads the bytes and uploads them", async () => {
+    await withDownloads(() => new Response(new Uint8Array([9])), () => sendTelegramAnswer({
+      method: 'sendAudio', chatId: '1', platform: 'telegram',
+      audioUrl: 'https://cdn.example.com/a.m4a', audio: { entryId: 1, performer: 'Artist', title: 'Track' },
+    } as any));
     const last = sentMessages[sentMessages.length - 1]!;
     expect(last.method).toBe('sendAudio');
+    expect(await (last.audio as Blob).bytes()).toEqual(new Uint8Array([9]));
   });
 
   test("file://scratch ref, file missing entirely: falls back to sendMessage instead of throwing", async () => {

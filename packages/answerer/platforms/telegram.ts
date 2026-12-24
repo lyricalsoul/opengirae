@@ -31,10 +31,8 @@ const isAnimatedMediaUrl = (url: string) => /\.(gif|mp4|webm)(\?|#|$)/i.test(url
 export const isRetriableAsVideo = (e: any) =>
   /failed to get http url content|wrong type of the web page content/i.test(e?.message ?? '')
 
-function buildReplyParameters(replyToMessageId: string | undefined, multipart: boolean): { replyParameters?: any } {
-  if (!replyToMessageId) return {}
-  const params = { message_id: replyToMessageId, allow_sending_without_reply: false }
-  return { replyParameters: multipart ? JSON.stringify(params) : params }
+function buildReplyParameters(replyToMessageId?: string): { replyParameters?: any } {
+  return replyToMessageId ? { replyParameters: { message_id: replyToMessageId, allow_sending_without_reply: false } } : {}
 }
 
 function buildReplyMarkup(buttons?: PendingResponse['buttons']) {
@@ -51,7 +49,19 @@ function buildReplyMarkup(buttons?: PendingResponse['buttons']) {
   }
 }
 
-async function callApi(method: string, body: FormData | string): Promise<any> {
+type Upload = { data: Blob; name: string }
+
+// media goes through here, never through telegramsjs: its multipart stream hangs on bun 1.4
+async function callApi(method: string, params: Record<string, unknown>, uploads: Record<string, Upload | undefined> = {}): Promise<any> {
+  const files = Object.entries(uploads).filter((entry): entry is [string, Upload] => !!entry[1])
+  let body: FormData | string = JSON.stringify(params)
+  if (files.length) {
+    body = new FormData()
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined) body.set(key, typeof value === 'object' ? JSON.stringify(value) : String(value))
+    }
+    for (const [field, { data, name }] of files) body.set(field, data, name)
+  }
   const res = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_TOKEN}/${method}`, {
     method: 'POST',
     headers: typeof body === 'string' ? { 'Content-Type': 'application/json' } : undefined,
@@ -65,7 +75,13 @@ async function callApi(method: string, body: FormData | string): Promise<any> {
 
 const SEND_METHODS = { photo: 'sendPhoto', video: 'sendVideo', animation: 'sendAnimation' }
 
-// sends or edits a photo, video or animation. telegramsjs can't edit media, and drops reply_parameters when it uploads
+async function download(url: string): Promise<Blob> {
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`download of ${url} failed with ${res.status}`)
+  return res.blob()
+}
+
+// sends or edits a photo, video or animation
 async function sendMedia(response: PendingResponse, type: keyof typeof SEND_METHODS, caption?: string): Promise<SendResult> {
   const isEdit = response.method === 'editMessageMedia'
   const generated = await findGeneratedMedia(response.photoUrl!)
@@ -80,23 +96,15 @@ async function sendMedia(response: PendingResponse, type: keyof typeof SEND_METH
       ? { message_id: Number(response.messageId), media: { type, media, ...captionFields } }
       : {
         message_thread_id: response.threadId,
-        reply_parameters: buildReplyParameters(response.replyToMessageId, false).replyParameters,
+        reply_parameters: buildReplyParameters(response.replyToMessageId).replyParameters,
         [type]: media,
         ...captionFields,
       }),
   }
 
-  let body: FormData | string = JSON.stringify(params)
-  if (upload) {
-    body = new FormData()
-    for (const [key, value] of Object.entries(params)) {
-      if (value !== undefined) body.set(key, typeof value === 'object' ? JSON.stringify(value) : String(value))
-    }
-    body.set(isEdit ? 'file' : type, upload, generated!.name)
-  }
-
   try {
-    const result = await callApi(isEdit ? 'editMessageMedia' : SEND_METHODS[type], body)
+    const result = await callApi(isEdit ? 'editMessageMedia' : SEND_METHODS[type], params,
+      upload && { [isEdit ? 'file' : type]: { data: upload, name: generated!.name } })
     const fileId = (result.photo?.at(-1) ?? result[type])?.file_id
     if (upload && fileId) await rememberFileId(generated!.name, fileId)
     return { messageId: String(result.message_id ?? response.messageId) }
@@ -105,6 +113,31 @@ async function sendMedia(response: PendingResponse, type: keyof typeof SEND_METH
     if (generated && !upload) await forgetFileId(generated.name)
     throw e
   }
+}
+
+async function sendAudio(response: PendingResponse, audio: string | Blob, caption?: string): Promise<SendResult> {
+  const isUpload = audio instanceof Blob
+  const { performer, title, thumbnailUrl } = response.audio ?? {}
+  // telegram only takes a cover next to an upload, and the song matters more than its cover
+  const cover = isUpload && thumbnailUrl
+    ? await download(thumbnailUrl).catch(e => { warn('answerer', `sending audio without its cover: ${e.message}`) })
+    : undefined
+  const result = await callApi('sendAudio', {
+    chat_id: response.chatId,
+    message_thread_id: response.threadId,
+    audio: isUpload ? undefined : audio,
+    thumbnail: cover && 'attach://cover',
+    caption,
+    parse_mode: 'HTML',
+    performer,
+    title,
+    reply_parameters: buildReplyParameters(response.replyToMessageId).replyParameters,
+    reply_markup: buildReplyMarkup(response.buttons).replyMarkup,
+  }, {
+    audio: isUpload ? { data: audio, name: 'audio.mp3' } : undefined,
+    cover: cover ? { data: cover, name: 'cover.jpg' } : undefined,
+  })
+  return { messageId: String(result.message_id), telegramFileId: result.audio?.file_id, telegramFileUniqueId: result.audio?.file_unique_id }
 }
 
 // telegram's cap on a media caption (plain messages allow 4096). It counts the visible text, without the tags
@@ -118,7 +151,7 @@ async function sendText(response: PendingResponse, text = '', options: { disable
     text,
     parseMode: 'HTML',
     ...options,
-    ...buildReplyParameters(response.replyToMessageId, false),
+    ...buildReplyParameters(response.replyToMessageId),
     ...buildReplyMarkup(response.buttons)
   })
   return { messageId: msg.id }
@@ -216,26 +249,7 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
       return sendMedia(response, 'video', formattedContent)
     }
     case 'sendAudio': {
-      const performer = response.audio?.performer
-      const title = response.audio?.title
-
-      const thumbnail = response.audio?.thumbnailUrl
-
-      if (response.audioFileId) {
-        const msg = await tg.sendAudio({
-          chatId: response.chatId,
-          messageThreadId: response.threadId,
-          audio: response.audioFileId,
-          caption: formattedContent,
-          parseMode: 'HTML',
-          performer,
-          title,
-          thumbnail,
-          ...buildReplyParameters(response.replyToMessageId, true),
-          ...buildReplyMarkup(response.buttons)
-        })
-        return { messageId: msg.id, telegramFileId: msg.audio?.id, telegramFileUniqueId: msg.audio?.uniqueId }
-      }
+      if (response.audioFileId) return sendAudio(response, response.audioFileId, formattedContent)
 
       const audioUrl = response.audioUrl!
       if (!isValidHttpUrl(audioUrl) && !audioUrl.startsWith('file://')) {
@@ -244,35 +258,17 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
       }
 
       // a URL-based `audio` drops performer/title/cover - only a real upload keeps them
-      let audioBuffer: Buffer
-      if (audioUrl.startsWith('file://')) {
-        const ref = parseMediaRef(audioUrl)
-        if (ref.kind !== 'file') throw new Error(`unreachable: ${audioUrl} parsed as non-file ref`)
-        // telegram-volume zero-copy send is deferred until the local bot-api server exists
-        const file = Bun.file(resolveFilePath(ref))
-        if (!(await file.exists()) || file.size === 0) {
-          warn('answerer', `sendAudio: scratch file missing or empty at ${resolveFilePath(ref)} (SCRATCH_DIR not shared with the writer, or cleaned up already?), falling back to sendMessage`)
-          return sendText(response, formattedContent)
-        }
-        audioBuffer = Buffer.from(await file.arrayBuffer())
-      } else {
-        const audioRes = await fetch(audioUrl)
-        audioBuffer = Buffer.from(await audioRes.arrayBuffer())
-      }
+      if (!audioUrl.startsWith('file://')) return sendAudio(response, await download(audioUrl), formattedContent)
 
-      const msg = await tg.sendAudio({
-        chatId: response.chatId,
-        messageThreadId: response.threadId,
-        audio: audioBuffer,
-        caption: formattedContent,
-        parseMode: 'HTML',
-        performer,
-        title,
-        thumbnail,
-        ...buildReplyParameters(response.replyToMessageId, true),
-        ...buildReplyMarkup(response.buttons)
-      })
-      return { messageId: msg.id, telegramFileId: msg.audio?.id, telegramFileUniqueId: msg.audio?.uniqueId }
+      const ref = parseMediaRef(audioUrl)
+      if (ref.kind !== 'file') throw new Error(`unreachable: ${audioUrl} parsed as non-file ref`)
+      // telegram-volume zero-copy send is deferred until the local bot-api server exists
+      const file = Bun.file(resolveFilePath(ref))
+      if (!(await file.exists()) || file.size === 0) {
+        warn('answerer', `sendAudio: scratch file missing or empty at ${resolveFilePath(ref)} (SCRATCH_DIR not shared with the writer, or cleaned up already?), falling back to sendMessage`)
+        return sendText(response, formattedContent)
+      }
+      return sendAudio(response, file, formattedContent)
     }
     case 'deleteMessage':
       await tg.deleteMessage(response.chatId,

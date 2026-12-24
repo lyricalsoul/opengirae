@@ -411,18 +411,15 @@ it, and the version is a hash of all workflow code.
   regression. Always invoke `bun test <path>` from the repo root (paths can
   still point into subpackages, e.g. `bun test
   packages/database/tests/foo.test.ts`).
-- **`telegramsjs`'s `editMessageMedia` wrapper is broken for URL-based
-  media** — its request builder switches to multipart form-encoding whenever
-  a payload has a top-level `media` key (checked by field *name*, not
-  shape), and its multipart serializer can't handle `editMessageMedia`'s
-  nested `{type, media, caption}` shape (unlike `sendPhoto`'s bare-string
-  `photo`). So `sendMedia()` in `packages/answerer/platforms/telegram.ts`
-  calls the HTTP API directly for every photo, video and animation, sent or
-  edited. Don't route them back through the library.
-- **`reply_parameters` is silently dropped on the library's multipart sends**
-  (now only `sendAudio`): it needs an already `JSON.stringify`'d string, see
-  `buildReplyParameters()`. Treat any new `tg.*` call whose params include a
-  media-shaped key as suspect until verified against a real response.
+- **Never send media through `telegramsjs`.** It switches to its own multipart
+  stream whenever a payload has a media-shaped key (`audio`, `photo`,
+  `media`..., checked by *name*, so a plain `file_id` counts too). On Bun 1.4
+  that stream never finishes: the request hangs until Telegram drops it with
+  `ECONNRESET`, which took every song message down in production. It also
+  can't handle `editMessageMedia`'s nested shape and drops
+  `reply_parameters`. `callApi()` in `packages/answerer/platforms/telegram.ts`
+  calls the HTTP API directly, with or without files; the fake Telegram in
+  the tests refuses media sent any other way.
 - **Always attach a fallback image rather than omitting one on a Ditto
   failure**, if the flow's first render needs to guarantee a photo message
   (not a text message) — see `/trade`'s `FALLBACK_TRADE_IMAGE`. Converting a
