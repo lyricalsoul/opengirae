@@ -2,6 +2,7 @@ import type { BulkDrawResult, GachaLogic } from '@girae/database/gacha'
 import { reply, replyPage } from '@girae/common/dbos/messaging'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { emitCardsNew } from '../../loaders/hooks'
+import { wantedLine } from '../cards/wanted'
 import { generateWishlistImage } from '@girae/common/ditto'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { rawClient } from '@girae/common/queue'
@@ -86,8 +87,9 @@ export async function sendBulkDraws(
   await cacheBulkDrawSummary(runId, summary)
 
   const completed = completionLines(say, countsByCard.flatMap(c => c.completedSubcategories ?? []))
+  const wanted = await wantedLine(say, userId, draws.map(d => d.card))
   const page = renderBulkDrawSummaryPage(summary, 0)
-  await replyPage(ctx, handler, runId, { ...page, content: [page.content, completed].filter(Boolean).join('\n\n') })
+  await replyPage(ctx, handler, runId, { ...page, content: [page.content, completed, wanted].filter(Boolean).join('\n\n') })
 
   const { author, platform } = ctx.message
   await emitCardsNew(userId, author.id, author.name, platform, countsByCard)

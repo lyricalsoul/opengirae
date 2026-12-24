@@ -91,6 +91,18 @@
         "subs": []
       },
       {
+        "name": "procurase",
+        "aliases": [
+          "procurado",
+          "xerife",
+          "wanted",
+          "sheriff"
+        ],
+        "subs": [
+          "entregar"
+        ]
+      },
+      {
         "name": "duplicados",
         "aliases": [
           "dup",

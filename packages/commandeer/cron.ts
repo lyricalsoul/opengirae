@@ -7,10 +7,12 @@ import { CardsDB } from '@girae/database/cards'
 import { VanitiesDB } from '@girae/database/vanities'
 import { AuctionsDB } from '@girae/database/auctions'
 import { DiscotecaDB } from '@girae/database/discoteca'
+import { WantedDB } from '@girae/database/wanted'
 import { info } from '@girae/common/logger'
 import { announceNewSubcategory, announceNewCardsGroup, groupCardsBySubcategory } from './services/cards/contentAnnouncements'
 import { announceNewVanityItems } from './services/vanity/vanityAnnouncements'
 import { announceNewArtist, announceNewEntriesGroup, groupEntriesByArtist } from './services/discoteca/discotecaAnnouncements'
+import { announceWanted } from './services/cards/wanted'
 import { deleteOldDbosRecords } from './services/dbosMaintenance'
 import { drainAuctionOutboxes } from './services/auctions/notifications'
 
@@ -76,6 +78,14 @@ export class CronJobs {
   static async runAuctionSweep(schedTime: Date) {
     await AuctionsDB.sweepExpiredAuctions(schedTime)
     await drainAuctionOutboxes()
+  }
+
+  // tries every hour of monday, so a bot that was down at midnight still picks. the runs after the first find the week taken
+  @DBOS.workflow()
+  static async runWantedCard(schedTime: Date) {
+    const wanted = await WantedDB.pick(schedTime)
+    const chatId = process.env.ANNOUNCEMENT_CHAT_ID
+    if (wanted && chatId) await announceWanted(chatId, process.env.ANNOUNCEMENT_THREAD_ID, wanted)
   }
 
   @DBOS.workflow()

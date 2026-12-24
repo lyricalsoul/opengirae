@@ -1,0 +1,53 @@
+// /procurase, the monday announcement and the line under a draw. `card` is the rarity emoji, id and name.
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "🤠 **PROCURA-SE!**"; en = "🤠 **WANTED!**" }
+reward = new Text.Text {
+  pt = "💰 O xerife paga **{coins}** moedas por este card."
+  en = "💰 The sheriff pays **{coins}** coins for this card."
+}
+timeLeft = new Text.Text {
+  pt = "📆 Ele fica procurado por mais **{time}**."
+  en = "📆 It stays wanted for another **{time}**."
+}
+whereToDraw = new Text.Text {
+  pt = "🎲 Você não tem esse card. Ele sai em /girar, na categoria {category}."
+  en = "🎲 You don't have this card. You can get it with /girar, in the {category} category."
+}
+handIn = new Text.Text { pt = "🤠 Entregar card"; en = "🤠 Hand it in" }
+ask = new Text.Text {
+  pt = "🤠 Entregar {card} ao xerife?\n\nVocê vai receber **{coins}** moedas. Não dá para desfazer."
+  en = "🤠 Hand {card} to the sheriff?\n\nYou'll get **{coins}** coins. This can't be undone."
+}
+cancelled = new Text.Text {
+  pt = "❌ Tudo bem, o card continua com você."
+  en = "❌ All right, you keep the card."
+}
+done = new Text.Text {
+  pt = "🤠 Card entregue! Você recebeu **{coins}** moedas."
+  en = "🤠 Card handed in! You got **{coins}** coins."
+}
+already = new Text.Text {
+  pt = "✅ Você já entregou este card ao xerife. O próximo procurado sai na segunda!"
+  en = "✅ You already handed this card to the sheriff. The next wanted card comes out on Monday!"
+}
+notOwned = new Text.Text {
+  pt = "😅 Você não tem {card} para entregar."
+  en = "😅 You don't have {card} to hand in."
+}
+broke = new Text.Text {
+  pt = "😔 O xerife ficou sem moedas para pagar recompensas e não está aceitando cards por enquanto."
+  en = "😔 The sheriff ran out of coins for rewards and isn't taking cards for now."
+}
+nobody = new Text.Text {
+  pt = "🤠 Nenhum card está sendo procurado agora. Volte na segunda!"
+  en = "🤠 No card is wanted right now. Come back on Monday!"
+}
+drawn = new Text.Text {
+  pt = "🤠 O card **{name}** está sendo procurado! Use /procurase para trocar por **{coins}** moedas."
+  en = "🤠 **{name}** is wanted! Use /procurase to trade it for **{coins}** coins."
+}
+announcement = new Text.Text {
+  pt = "Tem esse card? Use /procurase para entregar o seu."
+  en = "Got this card? Use /procurase to hand yours in."
+}

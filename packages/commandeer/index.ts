@@ -44,6 +44,11 @@ await DBOS.applySchedules([
         scheduleName: 'auction-sweep',
         workflowFn: CronJobs.runAuctionSweep,
         schedule: '* * * * *',
+    },
+    {
+        scheduleName: 'wanted-card',
+        workflowFn: CronJobs.runWantedCard,
+        schedule: '0 3-23 * * 1',
     }
 ])
 

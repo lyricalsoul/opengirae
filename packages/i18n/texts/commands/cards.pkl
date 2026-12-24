@@ -37,6 +37,15 @@ commands {
       en = "/cards"
     }
   }
+  ["procurase"] {
+    description {
+      pt = "Mostra o card procurado da semana e a recompensa por ele"
+      en = "Shows this week's wanted card and the reward for it"
+    }
+    subs {
+      ["entregar"] { pt = "Entrega o card procurado em troca da recompensa"; en = "Hands in the wanted card for the reward" }
+    }
+  }
   ["duplicados"] {
     description {
       pt = "Mostra seus cards duplicados"

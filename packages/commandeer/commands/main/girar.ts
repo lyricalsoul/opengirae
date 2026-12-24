@@ -13,6 +13,7 @@ import { mention } from '@girae/common/utilities/mention'
 import { outOfDrawsMessage } from '../../services/gacha/outOfDraws'
 import { claimGirar, getGirarActive, updateGirarStep, releaseGirar } from '../../services/gacha/girarClaim'
 import { completionLines, sendBulkDraws, bulkDrawPage } from '../../services/gacha/bulkDrawSummary'
+import { wantedLine } from '../../services/cards/wanted'
 import { runDiscotecaDraw } from '../../services/gacha/discotecaDraw'
 import { emitCardsNew } from '../../loaders/hooks'
 import { fill } from '@girae/i18n'
@@ -178,14 +179,14 @@ export default class GirarCommand extends Command {
       const subcategoryName = cardDetails?.subcategoryName ?? t.girar.unknownCollection;
       const count = userCard?.count ?? 1;
       const subcategoryNames = [subcategoryName, ...tags].map(escapeMarkdown).join(' / ');
-      const completed = completionLines(say, userCard?.completedSubcategories ?? []);
+      const extra = [completionLines(say, userCard?.completedSubcategories ?? []), await wantedLine(say, user.id, [drawnCard])].filter(Boolean).join('\n\n');
 
       const text = `${t.girar.won}
 
 ${drawnCard.rarityEmoji} \`${drawnCard.id}\`. **${escapeMarkdown(drawnCard.name)}**
 ${category.emoji} _${subcategoryNames}_
 
-👾 \`${user.id}\`. ${mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name)} (\`${count}x\`)${completed ? `\n\n${completed}` : ''}`;
+👾 \`${user.id}\`. ${mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name)} (\`${count}x\`)${extra ? `\n\n${extra}` : ''}`;
 
       await reply(ctx, {
         content: text,
