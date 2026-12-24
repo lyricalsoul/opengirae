@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { TestFixtures } from "@girae/tests";
 import { and, eq } from "drizzle-orm";
 import { db } from "../../index";
@@ -21,7 +21,7 @@ describe("trade market listings", () => {
     await db.insert(userCards).values({ userId: me, cardId: mine, count: 2, tradable: true });
   });
 
-  afterAll(() => fx.cleanup());
+  afterEach(() => fx.cleanup());
 
   const c = (cardId: number, count = 1) => ({ cardId, entryId: null, count });
   const e = (entryId: number, count = 1) => ({ cardId: null, entryId, count });

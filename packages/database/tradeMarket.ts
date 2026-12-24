@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, lte, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lte, ne, or, sql } from "drizzle-orm";
 import { CardsDB } from "./cards";
 import { maybeTransaction, type DrizzleClient } from "./decorators";
 import { EconomyDB } from "./economy";
@@ -7,12 +7,16 @@ import { discotecaEntries, discotecaWishlist, userDiscoteca } from "./schemas/di
 import { tradeListingItems, tradeListings, tradeOfferItems, tradeOffers } from "./schemas/tradeMarket";
 import { users } from "./schemas/users";
 import { cancelOffers } from "./tradeCleanup";
+import { answersFrom, listingWindow, marketPage, matchCandidates, otherListings, wantedBy, type MarketRow } from "./tradeQueries";
 import {
-  itemKey, LISTING_DAYS, MAX_LISTING_OPTIONS, MAX_OPEN_LISTINGS, MAX_WAITING_OFFERS, MAX_WAITING_OFFERS_TO_ONE, OFFER_DAYS, settlesAtOnce, sideProblem,
+  itemKey, LISTING_DAYS, MAX_LISTING_OPTIONS, MAX_OPEN_LISTINGS, MAX_WAITING_OFFERS, MAX_WAITING_OFFERS_TO_ONE, MATCHES_PER_CHECK, MATCH_MESSAGES_PER_DAY, OFFER_DAYS,
+  pairUp, settlesAtOnce, sideProblem,
   type RankedItem, type SideProblem, type TradeItem,
 } from "./tradeRules";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+// more than are sent, because some can't be paired
+const MATCH_CANDIDATES = 50;
 
 const cardIds = (items: TradeItem[]) => items.flatMap(i => i.cardId ?? []);
 const entryIds = (items: TradeItem[]) => items.flatMap(i => i.entryId ?? []);
@@ -305,14 +309,60 @@ export class TradeMarketDB {
 
   static getOffers = maybeTransaction('getTradeOffers', async (client, userId: number, box: 'received' | 'sent', { limit, offset }: { limit: number; offset: number }) => {
     const [mine, other] = box === 'received' ? [tradeOffers.toUserId, tradeOffers.fromUserId] : [tradeOffers.fromUserId, tradeOffers.toUserId];
+    // what the bot suggested in someone's name only shows once it became a trade
+    const where = and(eq(mine, userId), box === 'sent' ? or(ne(tradeOffers.kind, 'match'), eq(tradeOffers.status, 'accepted')) : undefined);
     const rows = await client.select({
       id: tradeOffers.id, listingId: tradeOffers.listingId, previousOfferId: tradeOffers.previousOfferId, kind: tradeOffers.kind, status: tradeOffers.status,
       expiresAt: tradeOffers.expiresAt, createdAt: tradeOffers.createdAt, otherUserId: other, otherName: users.displayName, otherAvatar: users.avatarUrl,
-    }).from(tradeOffers).innerJoin(users, eq(users.id, other)).where(eq(mine, userId))
+    }).from(tradeOffers).innerJoin(users, eq(users.id, other)).where(where)
       .orderBy(desc(eq(tradeOffers.status, 'waiting')), desc(tradeOffers.id)).limit(limit).offset(offset);
     const items = rows.length ? await client.select().from(tradeOfferItems).where(inArray(tradeOfferItems.offerId, rows.map(r => r.id))).orderBy(asc(tradeOfferItems.id)) : [];
     const sideOf = (id: number, side: 'from' | 'to') => items.filter(i => i.offerId === id && i.side === side).map(toItem);
-    return { rows: rows.map(r => ({ ...r, from: sideOf(r.id, 'from'), to: sideOf(r.id, 'to') })), total: await client.$count(tradeOffers, eq(mine, userId)) };
+    return { rows: rows.map(r => ({ ...r, from: sideOf(r.id, 'from'), to: sideOf(r.id, 'to') })), total: await client.$count(tradeOffers, where) };
+  })
+
+  // listings that give something from my wishlist and take something of mine
+  static getMarket = maybeTransaction('getTradeMarket', async (client, userId: number, { limit, offset }: { limit: number; offset: number }): Promise<MarketRow[]> =>
+    (await client.execute<MarketRow>(marketPage(userId, limit, offset))).rows)
+
+  // the rest i could answer, looking at `limit` listings at a time. next is where to continue, null at the end
+  static getOtherListings = maybeTransaction('getOtherTradeListings', async (client, userId: number, { before, limit }: { before?: number; limit: number }): Promise<{ rows: MarketRow[]; next: number | null }> => {
+    const ids = (await client.execute<{ id: number }>(listingWindow(userId, before, limit))).rows.map(r => r.id);
+    if (ids.length === 0) return { rows: [], next: null };
+    return { rows: (await client.execute<MarketRow>(otherListings(userId, ids))).rows, next: ids.length < limit ? null : ids.at(-1)! };
+  })
+
+  static openListingIds = maybeTransaction('openTradeListingIds', async (client): Promise<number[]> =>
+    (await client.select({ id: tradeListings.id }).from(tradeListings).where(openListing()).orderBy(asc(tradeListings.id))).map(l => l.id))
+
+  // offers the listing's exact terms to the players who fit best. returns how many
+  static createMatches = maybeTransaction('createTradeMatches', async (client, listingId: number): Promise<number> => {
+    // ponytail: one lock for every match, so the daily limits hold. per player if publishing ever waits on it
+    await client.execute(sql`SELECT pg_advisory_xact_lock(hashtext('trade_matches'))`);
+    const [listing] = await withItems(client, await client.select().from(tradeListings).where(and(eq(tradeListings.id, listingId), openListing())));
+    if (!listing) return 0;
+    const owner = await playerState(client, listing.userId);
+    if (owner.isBanned || owner.privacyMode || !(await hasAll(client, listing.userId, listing.give, true))) return 0;
+
+    const now = Date.now();
+    const people = (await client.execute<{ userId: number }>(matchCandidates(listing, new Date(now - LISTING_DAYS * DAY_MS), new Date(now - DAY_MS), MATCH_MESSAGES_PER_DAY, MATCH_CANDIDATES))).rows.map(r => r.userId);
+    if (people.length === 0) return 0;
+
+    type Row = RankedItem & { userId: number };
+    const chosen = sql`SELECT unnest(ARRAY[${sql.join(people, sql`, `)}]::int[]) AS "userId"`;
+    const answers = Map.groupBy((await client.execute<Row & { option: number; position: number }>(answersFrom(listing, chosen))).rows.sort((a, b) => a.position - b.position), r => r.userId);
+    const wanted = Map.groupBy((await client.execute<Row>(wantedBy(listing, chosen))).rows, r => r.userId);
+
+    let made = 0;
+    for (const userId of people) {
+      const theirs = answers.get(userId) ?? [];
+      const options = [...Map.groupBy(theirs.filter(a => a.option > 0), a => a.option).values(), ...theirs.filter(a => a.option === 0).map(a => [a])];
+      const pair = listing.givesTroco ? pairUp(options, wanted.get(userId) ?? []) : options[0] && { given: options[0], picked: listing.give };
+      if (!pair) continue;
+      await insertOffer(client, { fromUserId: listing.userId, toUserId: userId, listingId, kind: 'match', expiresAt: new Date(now + OFFER_DAYS * DAY_MS) }, pair.picked, pair.given);
+      if (++made === MATCHES_PER_CHECK) break;
+    }
+    return made;
   })
 
   static expireOld = maybeTransaction('expireTrades', async (client) => {

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { TestFixtures } from "@girae/tests";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "../../index";
@@ -13,13 +13,14 @@ const c = (cardId: number, count = 1): TradeItem => ({ cardId, entryId: null, co
 const e = (entryId: number, count = 1): TradeItem => ({ cardId: null, entryId, count });
 
 describe("trade market offers", () => {
-  const fx = new TestFixtures();
+  // the rarities outlive each test's own rows
+  const [base, fx] = [new TestFixtures(), new TestFixtures()];
   let common: number, rare: number;
   let ana: number, bia: number, anas: number, bias: number, biasRare: number, anasRare: number;
 
   beforeAll(async () => {
-    common = (await fx.rarity({ name: `Test Market Common ${Bun.randomUUIDv7()}`, weight: 70 })).id;
-    rare = (await fx.rarity({ name: `Test Market Rare ${Bun.randomUUIDv7()}`, weight: 5 })).id;
+    common = (await base.rarity({ name: `Test Market Common ${Bun.randomUUIDv7()}`, weight: 70 })).id;
+    rare = (await base.rarity({ name: `Test Market Rare ${Bun.randomUUIDv7()}`, weight: 5 })).id;
   });
 
   const card = async (rarityId = common) => (await fx.card({ name: `Test Market Card ${Bun.randomUUIDv7()}`, rarityId })).id;
@@ -60,7 +61,8 @@ describe("trade market offers", () => {
     await own(bia, biasRare);
   });
 
-  afterAll(() => fx.cleanup());
+  afterEach(() => fx.cleanup());
+  afterAll(() => base.cleanup());
 
   describe("accepting a listing", () => {
     test("moves both sides, closes the listing and cancels what waited on it", async () => {

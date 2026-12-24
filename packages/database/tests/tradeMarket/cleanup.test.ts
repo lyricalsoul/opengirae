@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { TestFixtures } from "@girae/tests";
 import { eq } from "drizzle-orm";
 import { CardsDB } from "../../cards";
@@ -21,7 +21,7 @@ describe("trade market rows when cards and players go away", () => {
     target = (await fx.card({ name: `Test Market Target ${Bun.randomUUIDv7()}` })).id;
   });
 
-  afterAll(() => fx.cleanup());
+  afterEach(() => fx.cleanup());
 
   const listing = async (userId: number, items: Array<{ option: number; cardId: number }> = [], wantsWishlist = false) => {
     const [row] = await db.insert(tradeListings).values({ userId, wantsWishlist, expiresAt: later() }).returning();

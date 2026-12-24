@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { fitsRarity, sameItems, settlesAtOnce, sideProblem, type ListingTerms, type RankedItem } from "../../tradeRules";
+import { fitsRarity, pairUp, sameItems, settlesAtOnce, sideProblem, type ListingTerms, type RankedItem } from "../../tradeRules";
 
 // the lower the weight, the rarer
 const COMMON = 70, RARE = 25, LEGENDARY = 5;
@@ -59,5 +59,22 @@ describe("settlesAtOnce", () => {
     const fixed: ListingTerms = { gives: [card(9, 1, LEGENDARY)], options: [[card(1)]], wishlist: [] };
     expect(settlesAtOnce(fixed, [card(1)], [card(9, 1, LEGENDARY)])).toBe(true);
     expect(settlesAtOnce(fixed, [card(1)], [card(50)])).toBe(false);
+  });
+});
+
+describe("pairUp: what the bot suggests", () => {
+  test("the closest rarity wins, and never something rarer", () => {
+    const rares = pairUp([[card(1)], [card(2, 1, RARE)]], [card(10, 1, RARE), card(11, 1, LEGENDARY)]);
+    expect(rares).toMatchObject({ given: [card(2, 1, RARE)], picked: [card(10, 1, RARE)] });
+    expect(pairUp([[card(1)]], [card(10, 1, RARE)])).toBeNull();
+  });
+
+  test("one item for each copy, and not the item being given", () => {
+    const set = [card(1, 1, LEGENDARY), card(2)];
+    expect(pairUp([set], [card(10)])).toBeNull();
+    expect(pairUp([set], [card(10), card(2)])).toBeNull();
+    const pair = pairUp([set], [card(10), card(11, 1, RARE)])!;
+    expect(fitsRarity(pair.given, pair.picked)).toBe(true);
+    expect(pairUp([[card(1, 4)]], [card(10), card(11), card(12), card(13)])).toBeNull();
   });
 });

@@ -45,3 +45,26 @@ export function settlesAtOnce(terms: ListingTerms, given: RankedItem[], picked: 
     || (given.length === 1 && given[0]!.count === 1 && terms.wishlist.some(w => itemKey(w) === itemKey(given[0]!)));
   return asked && (terms.gives ? sameItems(terms.gives, picked) : fitsRarity(given, picked));
 }
+
+// the answer and the items for it that are closest in rarity, null when nothing fits. one wanted item for each copy given
+export function pairUp(answers: RankedItem[][], wanted: RankedItem[]): { given: RankedItem[]; picked: RankedItem[] } | null {
+  const byRarity = [...wanted].sort((a, b) => a.weight - b.weight);
+  let best: { given: RankedItem[]; picked: RankedItem[]; gap: number } | null = null;
+  for (const given of answers) {
+    const givenKeys = new Set(given.map(itemKey));
+    const left = byRarity.filter(w => !givenKeys.has(itemKey(w)));
+    const picked: RankedItem[] = [];
+    let gap = 0;
+    // the most common copy has the fewest items that fit, so it chooses first
+    for (const weight of weights(given).reverse()) {
+      const at = left.findIndex(w => w.weight >= weight);
+      if (at === -1) break;
+      gap += left[at]!.weight - weight;
+      picked.push(...left.splice(at, 1));
+    }
+    if (picked.length < weights(given).length || sideProblem(picked) || (best && best.gap <= gap)) continue;
+    best = { given, picked, gap };
+    if (gap === 0) break;
+  }
+  return best;
+}
