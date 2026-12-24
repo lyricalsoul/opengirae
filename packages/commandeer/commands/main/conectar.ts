@@ -1,9 +1,10 @@
 import { Command, CommandArgument, CommandArgumentType } from '@girae/common/commands'
 import { DBOS } from '@dbos-inc/dbos-sdk'
 import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
+import { maybeStep } from '@girae/common/dbos/maybeStep'
 import { rawClient } from '@girae/common/queue'
 import { UsersDB, type ConnectResult } from '@girae/database/users'
-import { MAX_CONNECTED_ACCOUNTS } from '@girae/database/constants'
+import { CONNECT_REQUESTS_PER_DAY, MAX_CONNECTED_ACCOUNTS } from '@girae/database/constants'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { fill } from '@girae/i18n'
 import { repliesIn } from '@girae/common/replies'
@@ -14,7 +15,14 @@ import { acquireWorkflowLock, releaseWorkflowLock } from '../../services/workflo
 import { isPrivateLinkChat } from './link'
 
 const CONFIRM_EVENT = 'conectar:confirm'
-const REFUSED_TTL_SECONDS = 24 * 60 * 60
+const DAY_SECONDS = 24 * 60 * 60
+
+// a step, so a replay doesn't count the same request again
+const countRequest = maybeStep('conectar.countRequest', async (userId: number): Promise<number> => {
+  const key = `connect:requests:${userId}`
+  await rawClient.set(key, 0, { NX: true, EX: DAY_SECONDS })
+  return rawClient.incr(key)
+})
 
 export default class ConectarCommand extends Command {
   static override info = {
@@ -65,6 +73,10 @@ export default class ConectarCommand extends Command {
     }
 
     try {
+      if (await countRequest(me.id) > CONNECT_REQUESTS_PER_DAY) {
+        await reply(ctx, fill(texts.tooManyToday, { max: CONNECT_REQUESTS_PER_DAY }))
+        return
+      }
       const theirs = { ...dm.ctx, workflowIDToBeAssigned: ctx.workflowIDToBeAssigned }
       const askedId = await reply(theirs, {
         content: fill(dm.say.t.accounts.ask, { account: accountLabel(me) }),
@@ -88,7 +100,7 @@ export default class ConectarCommand extends Command {
         return
       }
       if (!answer.value) {
-        await rawClient.set(refused, '1', { EX: REFUSED_TTL_SECONDS })
+        await rawClient.set(refused, '1', { EX: DAY_SECONDS })
         await reply(theirs, dm.say.t.accounts.youRefused)
         await reply(ctx, fill(texts.refused, { account: accountLabel(other) }))
         return

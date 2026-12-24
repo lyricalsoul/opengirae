@@ -49,6 +49,10 @@ refusedBefore = new Text.Text {
   pt = "Essa conta recusou seu pedido. Você pode tentar de novo amanhã."
   en = "That account turned down your request. You can try again tomorrow."
 }
+tooManyToday = new Text.Text {
+  pt = "Você já mandou {max} pedidos hoje. Tente de novo amanhã."
+  en = "You've already sent {max} requests today. Try again tomorrow."
+}
 cannot = new Dynamic {
   already = new Text.Text { pt = "Essas contas já estão conectadas."; en = "Those accounts are already connected." }
   elsewhere = new Text.Text {

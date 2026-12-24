@@ -4,6 +4,7 @@ import { DBOS } from "@dbos-inc/dbos-sdk";
 import { eq } from "drizzle-orm";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
+import { CONNECT_REQUESTS_PER_DAY } from "@girae/database/constants";
 import { UsersDB } from "@girae/database/users";
 import ConectarCommand from "../../commands/main/conectar";
 import DesconectarCommand from "../../commands/main/desconectar";
@@ -65,6 +66,18 @@ describe("/conectar, /contas, /coletar and /desconectar", () => {
     await (await ask(me, other.id)).handle.getResult(); // ends by itself: nobody was asked
     expect(sentMessages.some(m => String(m.chatId) === other.platformId)).toBe(false);
   });
+
+  test("one account can only ask a few others a day", async () => {
+    for (let i = 0; i < CONNECT_REQUESTS_PER_DAY; i++) {
+      const { workflowID, handle } = await ask(me, (await player(`Test Contas ${i}`)).id);
+      await DBOS.send(workflowID, { value: false }, EVENT);
+      await handle.getResult();
+    }
+    sentMessages.length = 0;
+    await (await ask(me, other.id)).handle.getResult();
+    expect(sentMessages.some(m => String(m.chatId) === other.platformId)).toBe(false);
+    await saidTo("chat-1", String(CONNECT_REQUESTS_PER_DAY));
+  }, 30_000);
 
   test("a request already waiting isn't sent twice", async () => {
     const first = await ask(me, other.id);

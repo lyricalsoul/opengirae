@@ -10,6 +10,8 @@ export const DRAWS_PER_HOUR = 2;
 export const MONTHLY_STREAK_DRAWS = 2;
 // how many accounts one player can connect to pool their draws, counting the one they are using
 export const MAX_CONNECTED_ACCOUNTS = 5;
+// each one is a message to someone else's private chat
+export const CONNECT_REQUESTS_PER_DAY = 5;
 export const MAX_ITEMS_PER_TRADE_SIDE = 3;
 export const MIN_PIX_COINS = 1000;
 // the discoteca's place among the category ids, in /girar and in a batch
