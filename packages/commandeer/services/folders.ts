@@ -26,7 +26,11 @@ type Split<T> = { folder?: T; id?: number; rest: string; several?: string }
 
 const plain = (text: string) => normalizeText(text.trim().replace(/\s+/g, ' '))
 
-const fitting = <T extends Named>(text: string, list: T[]) => list.filter(f => ` ${normalizeText(f.name)}`.includes(` ${plain(text)}`))
+// a number at the end has to be all of the one in the name, or a card's id would pass for the start of it
+function fitting<T extends Named>(text: string, list: T[]) {
+  const part = ` ${plain(text)}${/\d\s*$/.test(text) ? ' ' : ''}`
+  return list.filter(f => ` ${normalizeText(f.name)} `.includes(part))
+}
 
 // a pasta's name can have spaces, so the longest one that starts the text wins and the rest is for the command.
 // then comes an id, then part of a name, from the start of any of its words. `whole` is for a command with nothing after the name

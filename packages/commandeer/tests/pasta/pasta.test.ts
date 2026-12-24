@@ -197,6 +197,10 @@ describe("/pasta", () => {
     expect(split('testes')).toEqual([undefined, undefined, 'testes']);
     expect(split('coi 9')).toEqual([7, undefined, '9']);
     expect(split('')).toEqual([undefined, undefined, '']);
+    // a card's id isn't the start of a number in the name
+    const vilas = [{ id: 1, name: 'Vila linda 10' }, { id: 2, name: 'Vila feia 20' }];
+    expect(splitFolder('vila linda 1', vilas)).toMatchObject({ folder: { id: 1 }, rest: '1' });
+    expect(splitFolder('linda 10 1', vilas)).toMatchObject({ folder: { id: 1 }, rest: '1' });
     // with nothing expected after the name, all of it has to fit
     expect(splitFolder('teste antigo', list, true).folder).toBeUndefined();
     expect(splitFolder('teste de num', list, true).folder?.id).toBe(2);
