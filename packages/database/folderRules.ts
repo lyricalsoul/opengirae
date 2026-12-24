@@ -22,5 +22,5 @@ export const cleanFolderName = (name: string) => name.trim().replace(/\s+/g, ' '
 // a name that is only digits would be read as an id, and one that starts with an action as that action
 export function folderNameProblem(name: string): 'length' | 'reserved' | undefined {
   if (name.length === 0 || name.length > MAX_FOLDER_NAME) return 'length';
-  if (/^\d+$/.test(name) || folderAction(name.split(' ')[0]!)) return 'reserved';
+  if (/^[\d ]+$/.test(name) || folderAction(name.split(' ')[0]!)) return 'reserved';
 }

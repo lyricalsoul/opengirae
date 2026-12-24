@@ -7,12 +7,12 @@ import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { generateWishlistImage } from '@girae/common/ditto'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
-import { EMOJI, cativeiroEmoji } from '../constants'
+import { EMOJI } from '../constants'
 import { resolveIdQuantities } from './commandArguments'
 import { categoryButtonRows } from './categoryButtons'
 import { replyUsage } from './commandText'
 import { cardItems, discotecaItems, type ItemKind } from './items'
-import { cardLabel, entryLabel } from './labels'
+import { cardLine, entryLine } from './labels'
 
 const PAGE_SIZE = 10
 
@@ -25,9 +25,9 @@ interface WishKind {
   remove: (userId: number, ids: number[]) => Promise<number[]>
 }
 
-async function pictureOf(rows: { id: number; name: string; imageUrl: string | null }[], square: boolean) {
+export async function pictureOf(rows: { id: number; name: string; imageUrl: string | null }[], square: boolean, colors?: [string, string]) {
   const pictures = rows.flatMap(({ id, name, imageUrl }) => imageUrl ? [{ id, name, imageUrl, square }] : [])
-  return pictures.length > 0 ? (await generateWishlistImage(pictures))?.url : undefined
+  return pictures.length > 0 ? (await generateWishlistImage(pictures, colors))?.url : undefined
 }
 
 export const cardWishes: WishKind = {
@@ -35,7 +35,7 @@ export const cardWishes: WishKind = {
   list: async (userId, viewerId, page, categoryId) => {
     const { rows, total } = await CardsDB.getWishlist(userId, { categoryId, limit: PAGE_SIZE, offset: page * PAGE_SIZE, viewerId })
     return {
-      lines: rows.map(c => `${cardLabel(c)} — _${escapeMarkdown(c.subcategoryName ?? '?')}_${c.viewerOwnedCount > 0 ? ` \`${c.viewerOwnedCount}x\` ${cativeiroEmoji(c.viewerOwnedCount)}` : ''}`),
+      lines: rows.map(c => cardLine(c, c.viewerOwnedCount)),
       total,
       photoUrl: await pictureOf(rows, false),
     }
@@ -49,7 +49,7 @@ export const discotecaWishes: WishKind = {
   items: discotecaItems,
   list: async (userId, viewerId, page) => {
     const { rows, total } = await DiscotecaDB.getWishlist(userId, { limit: PAGE_SIZE, offset: page * PAGE_SIZE, viewerId })
-    return { lines: rows.map(e => `${entryLabel(e)} — _${escapeMarkdown(e.artistName)}_${e.ownedCount > 0 ? ` \`${e.ownedCount}x\`` : ''}`), total, photoUrl: await pictureOf(rows, true) }
+    return { lines: rows.map(e => entryLine(e, e.ownedCount)), total, photoUrl: await pictureOf(rows, true) }
   },
   add: DiscotecaDB.addToWishlist,
   remove: DiscotecaDB.removeFromWishlist,

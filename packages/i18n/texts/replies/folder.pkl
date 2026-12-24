@@ -1,0 +1,150 @@
+// /pasta. `cards` and `disco` have the same keys.
+import "../../types/Text.pkl"
+
+cards = new Dynamic {
+  count = new Text.Plural {
+    one { pt = "`{count}` card na pasta."; en = "`{count}` card in the folder." }
+    other { pt = "`{count}` cards na pasta."; en = "`{count}` cards in the folder." }
+  }
+  listed = new Text.Plural {
+    one { pt = "{count} card"; en = "{count} card" }
+    other { pt = "{count} cards"; en = "{count} cards" }
+  }
+  howTo = new Text.Text {
+    pt = "Para adicionar um card, use `/pasta add {id} id ou nome`."
+    en = "To add a card, use `/pasta add {id} ID or name`."
+  }
+  unknownIds = new Text.Text {
+    pt = "Não encontrei cards com os IDs: {ids}. Nada foi adicionado."
+    en = "I couldn't find cards with these IDs: {ids}. Nothing was added."
+  }
+  notInside = new Text.Text {
+    pt = "Nenhum desses cards está na pasta **{name}**."
+    en = "None of those cards are in the **{name}** folder."
+  }
+}
+disco = new Dynamic {
+  count = new Text.Plural {
+    one { pt = "`{count}` item na pasta."; en = "`{count}` item in the folder." }
+    other { pt = "`{count}` itens na pasta."; en = "`{count}` items in the folder." }
+  }
+  listed = new Text.Plural {
+    one { pt = "{count} item da Discoteca"; en = "{count} Discoteca item" }
+    other { pt = "{count} itens da Discoteca"; en = "{count} Discoteca items" }
+  }
+  howTo = new Text.Text {
+    pt = "Para adicionar um álbum ou single, use `/pasta add {id} id ou nome`."
+    en = "To add an album or single, use `/pasta add {id} ID or name`."
+  }
+  unknownIds = new Text.Text {
+    pt = "Não encontrei álbuns ou singles com os IDs: {ids}. Nada foi adicionado."
+    en = "I couldn't find albums or singles with these IDs: {ids}. Nothing was added."
+  }
+  notInside = new Text.Text {
+    pt = "Nenhum desses itens está na pasta **{name}**."
+    en = "None of those items are in the **{name}** folder."
+  }
+}
+whichToAdd = new Text.Text {
+  pt = "Diga também o que vai entrar na pasta **{name}**: `/pasta add {id} id ou nome`. Com IDs, podem ser vários de uma vez."
+  en = "Say what goes in the **{name}** folder too: `/pasta add {id} ID or name`. With IDs, you can add several at once."
+}
+whichToRemove = new Text.Text {
+  pt = "Diga também o que vai sair da pasta **{name}**: `/pasta tirar {id} id ou nome`. Com IDs, podem ser vários de uma vez."
+  en = "Say what comes out of the **{name}** folder too: `/pasta remove {id} ID or name`. With IDs, you can remove several at once."
+}
+empty = new Text.Text { pt = "_A pasta está vazia._"; en = "_The folder is empty._" }
+mine = new Text.Text { pt = "📁 **Suas pastas**"; en = "📁 **Your folders**" }
+theirs = new Text.Text { pt = "📁 **Pastas de {name}**"; en = "📁 **{name}'s folders**" }
+howToOpen = new Text.Text {
+  pt = "Para abrir uma, use `/pasta id ou nome`."
+  en = "To open one, use `/pasta ID or name`."
+}
+howToCreate = new Text.Text {
+  pt = "Para criar, `/pasta criar nome`."
+  en = "To make one, `/pasta create name`."
+}
+noneMine = new Text.Text {
+  pt = "Você ainda não tem pastas. Crie uma com `/pasta criar nome` e coloque nela os cards que quiser, mesmo os que você não tem."
+  en = "You don't have any folders yet. Make one with `/pasta create name` and put any cards you like in it, even ones you don't have."
+}
+noneTheirs = new Text.Text { pt = "**{name}** ainda não tem pastas."; en = "**{name}** doesn't have any folders yet." }
+editInApp = new Text.Text { pt = "✏️ Editar no app"; en = "✏️ Edit in the app" }
+created = new Text.Text {
+  pt = """
+    📁 **{name}** criada, com o ID `{id}`.
+
+    👀 Para colocar cards nela, use `/pasta add {id} id ou nome`.
+    """
+  en = """
+    📁 **{name}** is ready, with the ID `{id}`.
+
+    👀 To put cards in it, use `/pasta add {id} ID or name`.
+    """
+}
+nameTaken = new Text.Text {
+  pt = "Você já tem uma pasta chamada **{name}** (`{id}`)."
+  en = "You already have a folder called **{name}** (`{id}`)."
+}
+nameReserved = new Text.Text {
+  pt = "O nome não pode ser só números nem começar com um comando da pasta, como `add` ou `apagar`."
+  en = "The name can't be only numbers or start with a folder command, like `add` or `delete`."
+}
+nameLength = new Text.Text { pt = "O nome pode ter até {max} caracteres."; en = "The name can have up to {max} characters." }
+tooMany = new Text.Text {
+  pt = "Você já tem {max} pastas, que é o limite. Apague uma para criar outra."
+  en = "You already have {max} folders, which is the limit. Delete one to make another."
+}
+newText = new Text.Text {
+  pt = """
+    📁 Novo texto de **{name}**:
+
+    {text}
+    """
+  en = """
+    📁 New text for **{name}**:
+
+    {text}
+    """
+}
+textCleared = new Text.Text { pt = "📁 **{name}** ficou sem texto."; en = "📁 **{name}** has no text now." }
+textLength = new Text.Text {
+  pt = "O texto pode ter até {max} caracteres, e o seu tem {count}."
+  en = "The text can have up to {max} characters, and yours has {count}."
+}
+added = new Text.Text { pt = "📁 **{item}** entrou na pasta **{name}**."; en = "📁 **{item}** is now in the **{name}** folder." }
+already = new Text.Text { pt = "**{item}** já está na pasta **{name}**."; en = "**{item}** is already in the **{name}** folder." }
+addedMany = new Text.Text { pt = "**Adicionados:**"; en = "**Added:**" }
+alreadyMany = new Text.Text { pt = "**Já estavam na pasta:**"; en = "**Already in the folder:**" }
+removed = new Text.Text { pt = "💔 **{item}** saiu da pasta **{name}**."; en = "💔 **{item}** is out of the **{name}** folder." }
+removedMany = new Text.Text { pt = "💔 **Removidos:**"; en = "💔 **Removed:**" }
+full = new Text.Text {
+  pt = "Uma pasta tem até {max} itens, e **{name}** já tem {count}. Nada foi adicionado."
+  en = "A folder holds up to {max} items, and **{name}** already has {count}. Nothing was added."
+}
+ask = new Text.Text {
+  pt = """
+    Apagar a pasta **{name}**, com {items}? Você continua com tudo o que tem na sua coleção.
+
+    Não será possível desfazer esta ação.
+    """
+  en = """
+    Delete the **{name}** folder, with {items}? You keep everything in your collection.
+
+    This can't be undone.
+    """
+}
+gone = new Text.Text { pt = "📁 **{name}** foi apagada."; en = "📁 **{name}** was deleted." }
+notFound = new Text.Text {
+  pt = "Não encontrei uma pasta sua com esse nome ou ID. Mande /pasta para ver as suas."
+  en = "I couldn't find a folder of yours with that name or ID. Send /pasta to see yours."
+}
+theirsNotFound = new Text.Text {
+  pt = "Não encontrei uma pasta dessa pessoa com esse nome ou ID. Responda a ela com /pasta para ver todas."
+  en = "I couldn't find a folder of theirs with that name or ID. Reply to them with /pasta to see them all."
+}
+notYours = new Text.Text { pt = "Só quem criou a pasta pode fazer mudanças nela."; en = "Only the person who made the folder can change it." }
+private = new Text.Text {
+  pt = "Essa pessoa ativou o modo privado, então não é possível ver as pastas dela. 🔒"
+  en = "That person has private mode on, so you can't see their folders. 🔒"
+}

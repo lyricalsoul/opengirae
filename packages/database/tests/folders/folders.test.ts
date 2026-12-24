@@ -78,7 +78,7 @@ describe("FoldersDB", () => {
     await FoldersDB.addItems(userId, id, ids.slice(0, MAX_FOLDER_ITEMS - 1));
     const results = await Promise.all(ids.slice(-2).map(last => FoldersDB.addItems(userId, id, [last])));
     expect(results.filter(r => r.ok)).toHaveLength(1);
-    expect(results.find(r => !r.ok)).toEqual({ ok: false, reason: 'full' });
+    expect(results.find(r => !r.ok)).toEqual({ ok: false, reason: 'full', count: MAX_FOLDER_ITEMS });
     // full, but this one is already in it
     expect(await FoldersDB.addItems(userId, id, [ids[0]!])).toEqual({ ok: true, added: [] });
     // a card that is deleted leaves the pasta
@@ -137,6 +137,6 @@ describe("FoldersDB", () => {
     expect(folderNameProblem('Teste de numero 2')).toBeUndefined();
     expect(folderNameProblem('adicionados')).toBeUndefined();
     expect(['', 'x'.repeat(41)].map(folderNameProblem)).toEqual(['length', 'length']);
-    expect(['123', 'add', 'Apagar tudo'].map(folderNameProblem)).toEqual(['reserved', 'reserved', 'reserved']);
+    expect(['123', '12 34', 'add', 'Apagar tudo'].map(folderNameProblem)).toEqual(['reserved', 'reserved', 'reserved', 'reserved']);
   });
 });

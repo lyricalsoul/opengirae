@@ -149,4 +149,21 @@ commands {
       ["remover"] { pt = "Remove o emoji personalizado de um card"; en = "Removes the custom emoji from a card" }
     }
   }
+  ["pasta"] {
+    description {
+      pt = "Junta cards em pastas suas, para mostrar para os outros"
+      en = "Groups cards into your own folders, to show other people"
+    }
+    usage {
+      pt = "/pasta [id ou nome da pasta]"
+      en = "/pasta [folder ID or name]"
+    }
+    subs {
+      ["criar"] { pt = "Cria uma pasta"; en = "Makes a folder" }
+      ["add"] { pt = "Coloca cards em uma pasta"; en = "Puts cards in a folder" }
+      ["tirar"] { pt = "Tira cards de uma pasta"; en = "Takes cards out of a folder" }
+      ["texto"] { pt = "Muda o texto que aparece na pasta"; en = "Changes the text shown on a folder" }
+      ["apagar"] { pt = "Apaga uma pasta"; en = "Deletes a folder" }
+    }
+  }
 }

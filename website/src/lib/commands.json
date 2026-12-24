@@ -228,6 +228,21 @@
         "subs": [
           "remover"
         ]
+      },
+      {
+        "name": "pasta",
+        "aliases": [
+          "pastas",
+          "folder",
+          "folders"
+        ],
+        "subs": [
+          "criar",
+          "add",
+          "tirar",
+          "texto",
+          "apagar"
+        ]
       }
     ]
   },

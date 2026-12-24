@@ -1,10 +1,10 @@
 import { CardsDB, InsufficientCardError } from '@girae/database/cards'
 import { DiscotecaDB, InsufficientDiscotecaEntryError } from '@girae/database/discoteca'
-import { cardLabel, entryLabel } from './labels'
+import { cardLabel, cardLine, entryLabel, entryLine } from './labels'
 import type { Locale } from '@girae/i18n'
 import { resolveCardByIdOrName, resolveDiscotecaEntryByIdOrName, type ParseOutcome } from './commandArguments'
 
-export interface Item { id: number; name: string; label: string; imageUrl: string | null; rarityName: string }
+export interface Item { id: number; name: string; label: string; line: (owned: number) => string; imageUrl: string | null; rarityName: string }
 
 // what cards and albums/singles do differently in the commands that exist for both
 export interface ItemKind {
@@ -26,7 +26,7 @@ export const cardItems: ItemKind = {
   what: 'cards',
   emoji: '🃏',
   resolve: resolveCardByIdOrName,
-  byIds: async ids => (await CardsDB.getCardsByIds(ids)).map(c => ({ id: c.id, name: c.name, label: cardLabel(c), imageUrl: c.imageUrl, rarityName: c.rarityName })),
+  byIds: async ids => (await CardsDB.getCardsByIds(ids)).map(c => ({ id: c.id, name: c.name, label: cardLabel(c), line: (owned: number) => cardLine(c, owned), imageUrl: c.imageUrl, rarityName: c.rarityName })),
   owned: async (userId, ids) => new Map((await CardsDB.getOwnedCardQuantities(userId, ids)).map(o => [o.cardId, o.count])),
   allOwned: async userId => new Map((await CardsDB.getAllOwnedCardIds(userId)).map(o => [o.cardId, o.count])),
   setTradable: CardsDB.setCardTradable,
@@ -41,7 +41,7 @@ export const discotecaItems: ItemKind = {
   what: 'disco',
   emoji: '💽',
   resolve: resolveDiscotecaEntryByIdOrName,
-  byIds: async ids => (await DiscotecaDB.getEntriesByIds(ids)).map(e => ({ id: e.id, name: e.name, label: entryLabel(e), imageUrl: e.artworkUrl, rarityName: e.rarityName })),
+  byIds: async ids => (await DiscotecaDB.getEntriesByIds(ids)).map(e => ({ id: e.id, name: e.name, label: entryLabel(e), line: (owned: number) => entryLine(e, owned), imageUrl: e.artworkUrl, rarityName: e.rarityName })),
   owned: async (userId, ids) => new Map((await DiscotecaDB.getOwnedEntryQuantities(userId, ids)).map(o => [o.entryId, o.count])),
   allOwned: async userId => new Map((await DiscotecaDB.getAllOwnedEntryIds(userId)).map(o => [o.entryId, o.count])),
   setTradable: DiscotecaDB.setEntryTradable,

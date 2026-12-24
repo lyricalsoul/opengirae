@@ -87,7 +87,7 @@ export class FoldersDB {
     const current = new Set(await itemIds(client, id));
     const added = wanted.filter(i => !current.has(i));
     if (added.length === 0) return { ok: true as const, added };
-    if (current.size + added.length > MAX_FOLDER_ITEMS) return { ok: false as const, reason: 'full' as const };
+    if (current.size + added.length > MAX_FOLDER_ITEMS) return { ok: false as const, reason: 'full' as const, count: current.size };
     const [last] = await client.select({ position: sql<number>`coalesce(max(${folderItems.position}), -1)` }).from(folderItems).where(eq(folderItems.folderId, id));
     await client.insert(folderItems).values(added.map((item, i) => ({
       folderId: id, position: last!.position + 1 + i, ...(folder.kind === 'cards' ? { cardId: item } : { entryId: item }),

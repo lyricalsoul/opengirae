@@ -1,0 +1,157 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { DBOS } from "@dbos-inc/dbos-sdk";
+import { eq, inArray } from "drizzle-orm";
+import { bootstrapCommandeerWorkers, fakeCtx, sentMessages, TestFixtures } from "@girae/tests";
+import { db } from "@girae/database/index";
+import { FoldersDB } from "@girae/database/folders";
+import { MAX_FOLDERS } from "@girae/database/folderRules";
+import { folders } from "@girae/database/schemas/folders";
+import { UsersDB } from "@girae/database/users";
+import { users } from "@girae/database/schemas/users";
+import PastaCommand from "../../commands/cards/pasta";
+import { splitFolder } from "../../services/folders";
+import { executeCommand } from "../../services/commands";
+
+describe("/pasta", () => {
+  const fx = new TestFixtures();
+  const stamp = Date.now();
+  const [ana, bia] = [`test-pasta-ana-${stamp}`, `test-pasta-bia-${stamp}`];
+  let anaId: number, biaId: number, cardIds: number[], entryId: number;
+  const cardName = (i: number) => `Pasta Card ${i} ${stamp}`;
+
+  beforeAll(async () => {
+    await bootstrapCommandeerWorkers();
+    anaId = (await fx.user({ displayName: "Ana *", platform: 'telegram', platformId: ana })).id;
+    biaId = (await fx.user({ displayName: "Bia", platform: 'telegram', platformId: bia })).id;
+    for (const id of [anaId, biaId]) await UsersDB.setSupportChannelJoined(id, true);
+    const categoryId = (await fx.category({ name: `Test Pasta ${stamp}` })).id;
+    const subcategoryId = (await fx.subcategory({ categoryId, name: "Test Pasta Sub" })).id;
+    cardIds = [];
+    for (let i = 0; i < 12; i++) cardIds.push((await fx.card({ name: cardName(i), subcategoryId })).id);
+    entryId = (await fx.discotecaEntry({ name: `Pasta Entry ${stamp}`, type: 'album' })).id;
+    fx.onCleanup(async () => { await db.delete(folders).where(inArray(folders.userId, [anaId, biaId])); });
+  });
+  afterAll(() => fx.cleanup());
+
+  // what telegram got, back in the bot's markdown
+  const last = () => String(sentMessages.at(-1)!.text ?? (sentMessages.at(-1) as any).caption)
+    .replace(/<\/?strong>/g, '**').replace(/<\/?code>/g, '`').replace(/<\/?em>/g, '_');
+  // through the same door as a real message
+  const send = async (text: string, authorId = ana, replyToAuthorId?: string) => {
+    await executeCommand(fakeCtx({ name: 'pasta', authorId, authorName: authorId === ana ? 'Ana *' : 'Bia', locale: 'pt', platform: 'telegram', args: text ? text.split(' ') : [], replyToAuthorId }));
+    return last();
+  };
+  const ids = async (id: number) => FoldersDB.getItemIds(id);
+  const idOf = async (name: string, userId = anaId) => (await FoldersDB.list(userId)).find(f => f.name === name)!.id;
+
+  test("starts empty, and says how to begin", async () => {
+    expect(await send('')).toContain('ainda não tem pastas. Crie uma');
+    expect(await send('', bia, ana)).toContain('ainda não tem pastas.');
+  });
+
+  test("creates with a name that has spaces, and refuses the ones that can't work", async () => {
+    expect(await send('criar Teste de numero 2')).toContain(`com o ID \`${await idOf('Teste de numero 2')}\``);
+    expect(await send('create gostosos')).toContain('**gostosos** criada');
+    expect(await send('criar Gostosos')).toContain('já tem uma pasta chamada');
+    expect(await send('criar add')).toContain('não pode ser só números');
+    expect(await send('criar 123')).toContain('não pode ser só números');
+    expect(await send(`criar ${'x'.repeat(41)}`)).toContain('até 40 caracteres');
+    expect(await FoldersDB.list(anaId)).toHaveLength(2);
+  });
+
+  test("adds by name or by ids, in a pasta whose name ends in a number", async () => {
+    const id = await idOf('Teste de numero 2');
+    expect(await send(`add teste de número 2 ${cardIds[0]} ${cardIds[1]}`)).toContain('Adicionados');
+    expect(await ids(id)).toEqual([cardIds[0]!, cardIds[1]!]);
+    expect(await send(`add ${id} ${cardIds[1]} ${cardIds[2]}`)).toContain('Já estavam na pasta');
+    expect(await send(`add gostosos ${cardName(3)}`)).toContain(`**${cardName(3)}** entrou na pasta **gostosos**`);
+    expect(await send(`add gostosos ${cardIds[3]}`)).toContain('já está na pasta');
+    expect(await send(`add gostosos ${cardIds[4]} 2147483000`)).toContain('IDs: `2147483000`. Nada foi adicionado');
+    expect(await ids(await idOf('gostosos'))).toEqual([cardIds[3]!]);
+    expect(await send('add gostosos')).toContain('o que vai entrar na pasta');
+    expect(await send('add bonitos 1')).toContain('Não encontrei uma pasta sua');
+  });
+
+  test("takes out", async () => {
+    expect(await send(`tirar Teste de numero 2 ${cardIds[2]}`)).toContain(`**${cardName(2)}** saiu`);
+    expect(await send(`tirar Teste de numero 2 ${cardIds[2]}`)).toContain('Nenhum desses cards');
+    expect(await send(`tirar Teste de numero 2 ${cardIds[0]} ${cardIds[1]}`)).toContain('Removidos');
+  });
+
+  test("shows the owner under the title, the text with its markdown, and pages", async () => {
+    const id = await idOf('gostosos');
+    await send(`add ${id} ${cardIds.join(' ')}`);
+    expect(await send('texto gostosos os meus,\n**em ordem** <b>')).toContain('**em ordem** &lt;b&gt;');
+    await db.update(users).set({ displayName: 'Ana *' }).where(eq(users.id, anaId));
+    const shown = await send('GOSTOSOS');
+    expect(shown).toContain(`📁 \`${id}\`. **gostosos**\n👤 Ana *\n\nos meus,\n**em ordem** &lt;b&gt;\n\n🎲 \`12\` cards na pasta.`);
+    expect(shown).toMatch(/📃 \D*1\D*2/);
+    expect(shown).toContain('/pasta add');
+    expect(shown).not.toContain('0x');
+
+    const second = await PastaCommand.pastaPage(String(id), 1, bia, 'telegram');
+    expect(second!.hasNext).toBe(false);
+    // only the owner is told how to add
+    expect(second!.content).not.toContain('/pasta add');
+    expect(await send('texto gostosos')).toContain('ficou sem texto');
+    expect(await send(`texto gostosos ${'x'.repeat(201)}`)).toContain('o seu tem 201');
+  });
+
+  test("someone else can see it by id or by replying, but not change it", async () => {
+    const id = await idOf('gostosos');
+    expect(await send(String(id), bia)).toContain('**gostosos**');
+    expect(await send('gostosos', bia, ana)).toContain('**gostosos**');
+    expect(await send('', bia, ana)).toContain('Pastas de Ana');
+    expect(await send('gostosos', bia)).toContain('Não encontrei uma pasta sua');
+    expect(await send(`tirar ${id} ${cardIds[0]}`, bia)).toContain('Só quem criou');
+
+    await db.update(users).set({ privacyMode: true }).where(eq(users.id, anaId));
+    expect(await send(String(id), bia)).toContain('modo privado');
+    expect(await send('', bia, ana)).toContain('modo privado');
+    expect(await PastaCommand.pastaPage(String(id), 0, bia, 'telegram')).toBeNull();
+    expect(await send(String(id))).toContain('**gostosos**');
+    await db.update(users).set({ privacyMode: false }).where(eq(users.id, anaId));
+  });
+
+  test("a discoteca pasta reads the ids as albums and singles", async () => {
+    await send('criar pra chorar', bia);
+    const id = await idOf('pra chorar', biaId);
+    await FoldersDB.update(biaId, id, { kind: 'discoteca' });
+    await send(`add pra chorar ${entryId}`, bia);
+    expect(await ids(id)).toEqual([entryId]);
+    expect(await send('pra chorar', bia)).toMatch(/💽 `\d+`\. \*\*Pasta Entry/);
+    expect(await send('', bia)).toContain('1 item da Discoteca');
+  });
+
+  test("deletes only after a yes", async () => {
+    const id = await idOf('Teste de numero 2');
+    const run = async (answer: boolean) => {
+      const workflowID = Bun.randomUUIDv7();
+      const handle = await DBOS.startWorkflow(PastaCommand, { workflowID }).delete(fakeCtx({ name: 'pasta', authorId: ana, platform: 'telegram', workflowID, args: ['Teste', 'de', 'numero', '2'] }));
+      await DBOS.send(workflowID, { value: answer }, 'pasta:delete');
+      await handle.getResult();
+    };
+    await run(false);
+    expect(await FoldersDB.get(id)).toBeDefined();
+    await run(true);
+    expect(await FoldersDB.get(id)).toBeUndefined();
+    expect(last()).toContain('foi apagada');
+  });
+
+  test("the limit is explained", async () => {
+    const have = (await FoldersDB.list(biaId)).length;
+    await db.insert(folders).values(Array.from({ length: MAX_FOLDERS - have }, (_, i) => ({ userId: biaId, name: `cheia ${i}x` })));
+    expect(await send('criar mais uma', bia)).toContain('Você já tem 20 pastas');
+  });
+
+  test("the longest name wins, and an id is only read when no name fits", () => {
+    const list = [{ id: 1, name: 'Teste' }, { id: 2, name: 'Teste de numero 2' }, { id: 7, name: '2 coisas' }];
+    const split = (raw: string) => { const { folder, id, rest } = splitFolder(raw, list); return [folder?.id, id, rest]; };
+    expect(split('teste  de numero 2 15 16')).toEqual([2, undefined, '15 16']);
+    expect(split('teste de numero 15')).toEqual([1, undefined, 'de numero 15']);
+    expect(split('2 coisas 9')).toEqual([7, undefined, '9']);
+    expect(split('2 9')).toEqual([2, 2, '9']);
+    expect(split('99 9')).toEqual([undefined, 99, '9']);
+    expect(split('testes')).toEqual([undefined, undefined, 'testes']);
+  });
+});

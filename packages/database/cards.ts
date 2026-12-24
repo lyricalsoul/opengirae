@@ -140,17 +140,7 @@ export class CardsDB {
 
   static getCardsByIds = maybeTransaction('getCardsByIds', async (client, ids: number[]) => {
     if (ids.length === 0) return [];
-    return await client
-      .select({
-        id: cards.id,
-        name: cards.name,
-        imageUrl: cards.imageUrl,
-        rarityName: rarities.name,
-        rarityEmoji: rarities.emoji,
-      })
-      .from(cards)
-      .innerJoin(rarities, eq(rarities.id, cards.rarityId))
-      .where(inArray(cards.id, ids));
+    return await selectCardDetails(client).where(inArray(cards.id, ids));
   })
 
   static getOwnedCardQuantities = maybeTransaction('getOwnedCardQuantities', async (client, userId: number, cardIds: number[]) => {
