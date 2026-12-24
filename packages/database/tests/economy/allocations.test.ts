@@ -8,25 +8,24 @@ import { eq } from "drizzle-orm";
 describe("EconomyDB allocations", () => {
   let originalTreasuryBalance: number;
   let originalLastSynced: number;
-  let originalPercentage: number;
-  let originalBalance: number;
+  let original: (typeof treasuryAllocations.$inferSelect)[];
 
   beforeAll(async () => {
     const state = await EconomyDB.getState();
     originalTreasuryBalance = state.treasuryBalance;
     originalLastSynced = state.lastSyncedTreasuryBalance;
 
-    const [row] = await db.select().from(treasuryAllocations).where(eq(treasuryAllocations.allocationId, AllocationId.RIFA));
-    originalPercentage = row!.percentage;
-    originalBalance = row!.balance;
+    // a sync pays into every portion, not only the one under test
+    original = await db.select().from(treasuryAllocations);
   });
 
   afterAll(async () => {
     await db.update(economy).set({ treasuryBalance: originalTreasuryBalance, lastSyncedTreasuryBalance: originalLastSynced });
-    await db.update(treasuryAllocations).set({ percentage: originalPercentage, balance: originalBalance }).where(eq(treasuryAllocations.allocationId, AllocationId.RIFA));
+    for (const { id, name, percentage, balance } of original) await db.update(treasuryAllocations).set({ name, percentage, balance }).where(eq(treasuryAllocations.id, id));
   });
 
   beforeEach(async () => {
+    await db.update(treasuryAllocations).set({ percentage: 0 });
     await db.update(treasuryAllocations).set({ percentage: 10, balance: 0 }).where(eq(treasuryAllocations.allocationId, AllocationId.RIFA));
     await db.update(economy).set({ treasuryBalance: 0, lastSyncedTreasuryBalance: 0 });
   });
@@ -128,5 +127,17 @@ describe("EconomyDB allocations", () => {
 
     const [row] = await db.select().from(treasuryAllocations).where(eq(treasuryAllocations.allocationId, AllocationId.RIFA));
     expect(row!.balance).toBe(50);
+  });
+
+  test("income that comes in after a payout is still split", async () => {
+    await db.update(treasuryAllocations).set({ percentage: 20, balance: 200 }).where(eq(treasuryAllocations.allocationId, AllocationId.RIFA));
+    await db.update(economy).set({ treasuryBalance: 1000, lastSyncedTreasuryBalance: 1000 });
+    await db.transaction(client => EconomyDB.spendFromAllocation(client, AllocationId.RIFA, 200));
+    await db.update(economy).set({ treasuryBalance: 900 });
+
+    await EconomyDB.syncAllocations();
+
+    expect(await EconomyDB.getAllocatedPortion(AllocationId.RIFA)).toBe(20);
+    expect((await EconomyDB.getState()).lastSyncedTreasuryBalance).toBe(900);
   });
 });

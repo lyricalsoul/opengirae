@@ -103,7 +103,11 @@ export class EconomyDB {
       .returning();
     if (!spendRow) return false;
 
-    await client.update(economy).set({ treasuryBalance: sql`${economy.treasuryBalance} - ${amount}` });
+    // the watermark goes down with it, or the next `amount` of income would never be split
+    await client.update(economy).set({
+      treasuryBalance: sql`${economy.treasuryBalance} - ${amount}`,
+      lastSyncedTreasuryBalance: sql`${economy.lastSyncedTreasuryBalance} - ${amount}`,
+    });
     return true;
   }
 
@@ -119,6 +123,6 @@ export class EconomyDB {
       await client.update(treasuryAllocations).set({ balance: sql`${treasuryAllocations.balance} + ${credit}` }).where(eq(treasuryAllocations.id, allocation.id));
     }
 
-    await client.update(economy).set({ lastSyncedTreasuryBalance: state.treasuryBalance });
+    await client.update(economy).set({ lastSyncedTreasuryBalance: sql`${economy.lastSyncedTreasuryBalance} + ${delta}` });
   })
 }
