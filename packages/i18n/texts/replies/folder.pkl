@@ -135,6 +135,10 @@ ask = new Text.Text {
     """
 }
 gone = new Text.Text { pt = "📁 **{name}** foi apagada."; en = "📁 **{name}** was deleted." }
+several = new Text.Text {
+  pt = "Mais de uma pasta tem isso no nome. Use o ID da que você quer:\n\n{list}"
+  en = "More than one folder has that in its name. Use the ID of the one you want:\n\n{list}"
+}
 notFound = new Text.Text {
   pt = "Não encontrei uma pasta sua com esse nome ou ID. Mande /pasta para ver as suas."
   en = "I couldn't find a folder of yours with that name or ID. Send /pasta to see yours."

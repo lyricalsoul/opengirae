@@ -18,8 +18,8 @@ steps {
     en = "Send /pasta add, the folder's ID and the name of a card. With card IDs, you can add several at once."
   }
   new {
-    pt = "Mande /pasta e o nome ou o ID dela para mostrar no chat."
-    en = "Send /pasta and its name or ID to show it in the chat."
+    pt = "Mande /pasta e o ID, o nome ou parte do nome dela para mostrar no chat."
+    en = "Send /pasta and its ID, its name or part of the name to show it in the chat."
   }
 }
 chat {

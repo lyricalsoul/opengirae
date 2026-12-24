@@ -233,6 +233,8 @@
         "name": "pasta",
         "aliases": [
           "pastas",
+          "lista",
+          "listas",
           "folder",
           "folders"
         ],

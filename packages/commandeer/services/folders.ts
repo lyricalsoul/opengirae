@@ -20,29 +20,45 @@ export const folderName = (folder: { name: string }) => escapeMarkdown(folder.na
 
 type Named = { id: number; name: string }
 
-// a pasta's name can have spaces, so the longest one that starts the text wins and the rest is for the command
-export function splitFolder<T extends Named>(raw: string, list: T[]): { folder?: T; id?: number; rest: string } {
+type Split<T> = { folder?: T; id?: number; rest: string; several?: T[] }
+
+const plain = (text: string) => normalizeText(text.trim().replace(/\s+/g, ' '))
+
+// a pasta's name can have spaces, so the longest one that starts the text wins and the rest is for the command.
+// then comes an id, then part of a name, from the start of any of its words. `whole` is for a command with nothing after the name
+export function splitFolder<T extends Named>(raw: string, list: T[], whole = false): Split<T> {
   const typed = raw.trim()
-  const start = (words: number) => typed.match(new RegExp(`^(?:\\S+\\s*){${words}}`))?.[0]
-  const matches = list.flatMap(folder => {
-    const begin = start(folder.name.split(' ').length)
-    return begin && normalizeText(begin.trim().replace(/\s+/g, ' ')) === normalizeText(folder.name) ? [{ folder, rest: typed.slice(begin.length) }] : []
-  })
-  const longest = matches.sort((a, b) => b.folder.name.length - a.folder.name.length)[0]
-  if (longest) return longest
-  const id = typed.match(/^(\d+)(?:\s+|$)/)
-  return id ? { folder: list.find(f => f.id === toId(id[1]!)), id: toId(id[1]!), rest: typed.slice(id[0].length) } : { rest: typed }
+  const total = typed ? typed.split(/\s+/).length : 0
+  const starts = Array.from({ length: total }, (_, i) => typed.match(new RegExp(`^(?:\\S+\\s*){${total - i}}`))![0]).slice(0, whole ? 1 : total)
+  for (const start of starts) {
+    const folder = list.find(f => normalizeText(f.name) === plain(start))
+    if (folder) return { folder, rest: typed.slice(start.length) }
+  }
+  const id = typed.match(whole ? /^(\d+)$/ : /^(\d+)(?:\s+|$)/)
+  if (id) return { folder: list.find(f => f.id === toId(id[1]!)), id: toId(id[1]!), rest: typed.slice(id[0].length) }
+  for (const start of starts) {
+    const several = list.filter(f => ` ${normalizeText(f.name)}`.includes(` ${plain(start)}`))
+    if (several.length) return { folder: several.length === 1 ? several[0] : undefined, several, rest: typed.slice(start.length) }
+  }
+  return { rest: typed }
 }
 
-// the author's pasta named at the start of what they typed. answers when there is none
-export async function ownFolder(ctx: IncomingCommand) {
+type Listed = Named & { kind: Folder['kind']; count: number }
+
+export const folderLines = (list: Listed[], { t, pick }: Pick<Replies, 't' | 'pick'>) =>
+  list.map(f => `\`${f.id}\`. **${folderName(f)}** — ${fill(pick(t.folder[itemsOf(f).what].listed, f.count), { count: f.count })}`).join('\n')
+
+// the author's pasta named at the start of what they typed, or by all of it. answers when it isn't clear which
+export async function ownFolder(ctx: IncomingCommand, whole = false) {
   const { platform, author } = ctx.message
-  const { t } = repliesIn(ctx.locale)
+  const say = repliesIn(ctx.locale)
+  const { t } = say
   const user = await UsersDB.getUserByPlatformAccount(platform, author.id)
   if (!user) return
-  const { folder, id, rest } = splitFolder(ctx.args.join(' '), await FoldersDB.list(user.id))
+  const { folder, id, rest, several } = splitFolder(ctx.args.join(' '), await FoldersDB.list(user.id), whole)
   if (folder) return { user, folder, rest }
-  await reply(ctx, id !== undefined && await FoldersDB.get(id) ? t.folder.notYours : t.folder.notFound)
+  await reply(ctx, several ? fill(t.folder.several, { list: folderLines(several, say) })
+    : id !== undefined && await FoldersDB.get(id) ? t.folder.notYours : t.folder.notFound)
 }
 
 type Owner = NonNullable<Awaited<ReturnType<typeof UsersDB.getUserById>>>

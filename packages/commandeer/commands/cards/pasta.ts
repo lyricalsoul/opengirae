@@ -12,7 +12,7 @@ import { EMOJI } from '../../constants'
 import { appLink } from '../../services/botInfo'
 import { resolveIdQuantities, toId } from '../../services/commandArguments'
 import { commandText, subText } from '../../services/commandText'
-import { folderName, folderPage, itemsOf, ownFolder, renderFolder, splitFolder } from '../../services/folders'
+import { folderLines, folderName, folderPage, itemsOf, ownFolder, renderFolder, splitFolder } from '../../services/folders'
 import { confirmByAuthor } from '../../services/prompts'
 
 const [CREATE, ...createAliases] = FOLDER_ACTIONS.create
@@ -31,14 +31,14 @@ export default class PastaCommand extends Command {
   static override info = {
     name: 'pasta',
     ...commandText('pasta'),
-    aliases: ['pastas', 'folder', 'folders'],
+    aliases: ['pastas', 'lista', 'listas', 'folder', 'folders'],
     discordEntrypointName: 'ver',
   }
 
   @CommandArgument([{ ...FOLDER, nullable: true }])
   static override async execute(ctx: IncomingCommand) {
     const say = repliesIn(ctx.locale)
-    const { t, pick } = say
+    const { t } = say
     const { platform, author, replyTo } = ctx.message
     const viewer = await UsersDB.getUserByPlatformAccount(platform, author.id)
     if (!viewer) return
@@ -52,8 +52,12 @@ export default class PastaCommand extends Command {
     const list = await FoldersDB.list(target.id)
     const raw = ctx.args.join(' ').trim()
     if (raw) {
-      const { folder: named, id, rest } = splitFolder(raw, list)
-      const folder = rest ? undefined : await FoldersDB.get(named?.id ?? id ?? 0)
+      const { folder: named, id, several } = splitFolder(raw, list, true)
+      if (several && !named) {
+        await reply(ctx, fill(t.folder.several, { list: folderLines(several, say) }))
+        return
+      }
+      const folder = await FoldersDB.get(named?.id ?? id ?? 0)
       const owner = folder && (folder.userId === target.id ? target : await UsersDB.getUserById(folder.userId))
       if (!owner) await reply(ctx, self ? t.folder.notFound : t.folder.theirsNotFound)
       else if (!UsersDB.isViewable(viewer.id, owner)) await reply(ctx, t.folder.private)
@@ -66,9 +70,8 @@ export default class PastaCommand extends Command {
       await reply(ctx, self ? t.folder.noneMine : fill(t.folder.noneTheirs, { name }))
       return
     }
-    const lines = list.map(f => `\`${f.id}\`. **${folderName(f)}** — ${fill(pick(t.folder[itemsOf(f).what].listed, f.count), { count: f.count })}`)
     await reply(ctx, {
-      content: `${self ? t.folder.mine : fill(t.folder.theirs, { name })}\n\n${lines.join('\n')}\n\n${EMOJI.browse} ${t.folder.howToOpen}${self ? ` ${t.folder.howToCreate}` : ''}`,
+      content: `${self ? t.folder.mine : fill(t.folder.theirs, { name })}\n\n${folderLines(list, say)}\n\n${EMOJI.browse} ${t.folder.howToOpen}${self ? ` ${t.folder.howToCreate}` : ''}`,
       buttons: self && platform === 'telegram' ? [{ text: t.folder.editInApp, url: await appLink('pastas') }] : undefined,
     })
   }
@@ -152,15 +155,11 @@ export default class PastaCommand extends Command {
   @CommandArgument([FOLDER])
   @Subcommand({ name: DELETE, aliases: deleteAliases, description: subText('pasta', DELETE), isWorkflow: true })
   static async delete(ctx: IncomingCommand) {
-    const found = await ownFolder(ctx)
+    // "apagar gostosos antigos" isn't the pasta "gostosos"
+    const found = await ownFolder(ctx, true)
     if (!found) return
     const { t, pick } = repliesIn(ctx.locale)
-    const { user, folder, rest } = found
-    // "apagar gostosos antigos" isn't the pasta "gostosos"
-    if (rest) {
-      await reply(ctx, t.folder.notFound)
-      return
-    }
+    const { user, folder } = found
     const name = folderName(folder)
     const items = fill(pick(t.folder[itemsOf(folder).what].listed, folder.count), { count: `**${folder.count}**` })
     if (!await confirmByAuthor(ctx, 'pasta:delete', { content: fill(t.folder.ask, { name, items }), danger: true })) return

@@ -44,6 +44,8 @@ describe("/pasta", () => {
   const ids = async (id: number) => FoldersDB.getItemIds(id);
   const idOf = async (name: string, userId = anaId) => (await FoldersDB.list(userId)).find(f => f.name === name)!.id;
 
+  test("also answers to /lista", () => expect(PastaCommand.info.aliases).toContain('lista'));
+
   test("starts empty, and says how to begin", async () => {
     expect(await send('')).toContain('ainda não tem pastas. Crie uma');
     expect(await send('', bia, ana)).toContain('ainda não tem pastas.');
@@ -123,6 +125,22 @@ describe("/pasta", () => {
     expect(await send('', bia)).toContain('1 item da Discoteca');
   });
 
+  test("part of the name is enough, unless it fits more than one", async () => {
+    for (const name of ['Personagens de anime', 'Meus personagens tristes']) await send(`criar ${name}`);
+    const anime = await idOf('Personagens de anime');
+    expect(await send('personagens de')).toContain(`\`${anime}\`. **Personagens de anime**`);
+    expect(await send('triste')).toContain('**Meus personagens tristes**');
+    const both = await send('personagens');
+    expect(both).toContain('Mais de uma pasta');
+    expect(both).toContain('**Personagens de anime**');
+    expect(both).toContain('**Meus personagens tristes**');
+    expect(await send('sonagens')).toContain('Não encontrei');
+
+    expect(await send(`add personagens de ${cardIds[0]}`)).toContain('na pasta **Personagens de anime**');
+    expect(await send(`add personagens ${cardIds[1]}`)).toContain('Mais de uma pasta');
+    expect(await ids(anime)).toEqual([cardIds[0]!]);
+  });
+
   test("deletes only after a yes", async () => {
     const id = await idOf('Teste de numero 2');
     const run = async (answer: boolean) => {
@@ -153,5 +171,10 @@ describe("/pasta", () => {
     expect(split('2 9')).toEqual([2, 2, '9']);
     expect(split('99 9')).toEqual([undefined, 99, '9']);
     expect(split('testes')).toEqual([undefined, undefined, 'testes']);
+    expect(split('coi 9')).toEqual([7, undefined, '9']);
+    expect(split('')).toEqual([undefined, undefined, '']);
+    // with nothing expected after the name, all of it has to fit
+    expect(splitFolder('teste antigo', list, true).folder).toBeUndefined();
+    expect(splitFolder('teste de num', list, true).folder?.id).toBe(2);
   });
 });
