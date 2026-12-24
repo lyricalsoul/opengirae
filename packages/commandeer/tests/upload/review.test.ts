@@ -6,6 +6,7 @@ import { cardCustomizationSubmissions } from "@girae/database/schemas/cards";
 import { auditLogs } from "@girae/database/schemas/audit";
 import { eq } from "drizzle-orm";
 import UploadCommand from "../../commands/cards/upload";
+import { STAFF_GROUP_CHAT_ID } from "../../services/guards";
 
 describe("/upload's cativeiroApprove/cativeiroReject QuickViews", () => {
   const fx = new TestFixtures();
@@ -36,11 +37,22 @@ describe("/upload's cativeiroApprove/cativeiroReject QuickViews", () => {
 
   afterAll(() => fx.cleanup());
 
+  test("a click from any chat but the staff group decides nothing", async () => {
+    const { submission } = await CardsDB.createCativeiroSubmission(userId, { cardId }, 'https://example.com/forged.jpg', 'photo', submitter);
+    for (const chatId of [reviewerPlatformId, undefined]) {
+      await UploadCommand.cativeiroApprove(String(submission!.id), reviewerPlatformId, 'telegram', chatId);
+      await UploadCommand.cativeiroReject(String(submission!.id), reviewerPlatformId, 'telegram', chatId);
+    }
+    const [after] = await db.select().from(cardCustomizationSubmissions).where(eq(cardCustomizationSubmissions.id, submission!.id));
+    expect(after!.status).toBe('pending');
+    await db.delete(cardCustomizationSubmissions).where(eq(cardCustomizationSubmissions.id, submission!.id));
+  });
+
   test("approve writes the customization onto userCards and is a no-op on a second click", async () => {
     const submitResult = await CardsDB.createCativeiroSubmission(userId, { cardId }, 'https://example.com/approved.jpg', 'photo', submitter);
     const submissionId = submitResult.submission!.id;
 
-    const firstClick = await UploadCommand.cativeiroApprove(String(submissionId), reviewerPlatformId, 'telegram');
+    const firstClick = await UploadCommand.cativeiroApprove(String(submissionId), reviewerPlatformId, 'telegram', STAFF_GROUP_CHAT_ID);
     expect(firstClick).toBe('✅ Aprovado!');
 
     const owned = await CardsDB.getUserCard(userId, cardId);
@@ -49,7 +61,7 @@ describe("/upload's cativeiroApprove/cativeiroReject QuickViews", () => {
     const decisionMessage = sentMessages.find((m: any) => m.caption?.includes('APROVAÇÃO_DE_FOTO'));
     expect(decisionMessage?.caption).toContain('🖼️ #APROVAÇÃO_DE_FOTO');
 
-    const secondClick = await UploadCommand.cativeiroApprove(String(submissionId), reviewerPlatformId, 'telegram');
+    const secondClick = await UploadCommand.cativeiroApprove(String(submissionId), reviewerPlatformId, 'telegram', STAFF_GROUP_CHAT_ID);
     expect(secondClick).toContain('já foi revisada');
   });
 
@@ -57,7 +69,7 @@ describe("/upload's cativeiroApprove/cativeiroReject QuickViews", () => {
     const submitResult = await CardsDB.createCativeiroSubmission(userId, { cardId }, 'https://example.com/approved.mp4', 'video', submitter);
     const submissionId = submitResult.submission!.id;
 
-    const click = await UploadCommand.cativeiroApprove(String(submissionId), reviewerPlatformId, 'telegram');
+    const click = await UploadCommand.cativeiroApprove(String(submissionId), reviewerPlatformId, 'telegram', STAFF_GROUP_CHAT_ID);
     expect(click).toBe('✅ Aprovado!');
 
     const decisionMessage = sentMessages.find((m: any) => m.caption?.includes('APROVAÇÃO_DE_VÍDEO'));
@@ -69,18 +81,18 @@ describe("/upload's cativeiroApprove/cativeiroReject QuickViews", () => {
     const submitResult = await CardsDB.createCativeiroSubmission(userId, { cardId }, 'https://example.com/rejected.jpg', 'photo', submitter);
     const submissionId = submitResult.submission!.id;
 
-    const firstClick = await UploadCommand.cativeiroReject(String(submissionId), reviewerPlatformId, 'telegram');
+    const firstClick = await UploadCommand.cativeiroReject(String(submissionId), reviewerPlatformId, 'telegram', STAFF_GROUP_CHAT_ID);
     expect(firstClick).toBe('❌ Rejeitado.');
 
     const after = await CardsDB.getUserCard(userId, cardId);
     expect(after?.customMediaUrl).toBe(before?.customMediaUrl);
 
-    const secondClick = await UploadCommand.cativeiroReject(String(submissionId), reviewerPlatformId, 'telegram');
+    const secondClick = await UploadCommand.cativeiroReject(String(submissionId), reviewerPlatformId, 'telegram', STAFF_GROUP_CHAT_ID);
     expect(secondClick).toContain('já foi revisada');
   });
 
   test("an unknown submission id is handled gracefully", async () => {
-    const result = await UploadCommand.cativeiroApprove('999999999', reviewerPlatformId, 'telegram');
+    const result = await UploadCommand.cativeiroApprove('999999999', reviewerPlatformId, 'telegram', STAFF_GROUP_CHAT_ID);
     expect(result).toContain('já foi revisada');
   });
 
@@ -94,7 +106,7 @@ describe("/upload's cativeiroApprove/cativeiroReject QuickViews", () => {
 
     try {
       const before = await CardsDB.getUserCard(userId, cardId);
-      const click = await UploadCommand.cativeiroApprove(String(submissionId), reviewerPlatformId, 'telegram');
+      const click = await UploadCommand.cativeiroApprove(String(submissionId), reviewerPlatformId, 'telegram', STAFF_GROUP_CHAT_ID);
       expect(click).toContain('não é mais elegível');
 
       const after = await CardsDB.getUserCard(userId, cardId);

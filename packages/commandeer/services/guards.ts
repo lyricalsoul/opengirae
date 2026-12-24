@@ -1,6 +1,7 @@
 import { error } from "@girae/common/logger"
 import { getUserByPlatformAccountCached } from "@girae/common/cache/users"
-import type { IncomingCommand } from "@girae/common/commands/types"
+import { UsersDB } from "@girae/database/users"
+import type { IncomingCommand, Platform } from "@girae/common/commands/types"
 
 type Guard = (cmd: IncomingCommand) => Promise<boolean>
 
@@ -34,4 +35,13 @@ export async function passesGuards(guardNames: string[], cmd: IncomingCommand): 
     if (!(await guard(cmd))) return false
   }
   return true
+}
+
+// anyone can turn an unrestricted page, but someone private is the only one who turns theirs.
+// authorId comes from the button, whose data a modified client can change
+export async function mayTurnPage(page: { restricted: boolean }, authorId: string, clickerUserId: string, platform: Platform): Promise<boolean> {
+  if (clickerUserId === authorId) return true
+  if (page.restricted) return false
+  const author = await UsersDB.getUserByPlatformAccount(platform, authorId)
+  return !!author && !author.privacyMode
 }

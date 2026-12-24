@@ -9,6 +9,7 @@ import { CardsDB } from "@girae/database/cards";
 import { auditLogs } from "@girae/database/schemas/audit";
 import { pickProfileMusic } from "@girae/common/profileMusic";
 import UploadCommand from "../../commands/cards/upload";
+import { STAFF_GROUP_CHAT_ID } from "../../services/guards";
 import { executeCommand } from "../../services/commands";
 import { emitDiscoNew } from "../../loaders/hooks";
 
@@ -103,7 +104,7 @@ describe("cativeiro commands of the discoteca", () => {
     const submitter = { platform: 'telegram', platformId: authorId, name: 'Test', chatId: authorId };
     const { submission } = await CardsDB.createCativeiroSubmission(userId, { entryId: albumId }, 'https://example.com/ok.jpg', 'photo', submitter);
     const start = sentMessages.length;
-    expect(await UploadCommand.cativeiroApprove(String(submission!.id), authorId, 'telegram')).toContain('Aprovado');
+    expect(await UploadCommand.cativeiroApprove(String(submission!.id), authorId, 'telegram', STAFF_GROUP_CHAT_ID)).toContain('Aprovado');
     const texts = () => sentMessages.slice(start).map(m => String(m.caption ?? m.text));
     await waitFor(() => texts().some(text => text.includes('aprovou a personalização do seu álbum')));
     expect(texts().some(text => text.includes('para o álbum'))).toBe(true);

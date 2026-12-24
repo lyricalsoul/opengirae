@@ -11,11 +11,7 @@ import { commandText } from '../../services/commandText'
 
 const PAGE_SIZE = 10
 
-async function renderPage(viewerUserIdArg: string, page: number, { t, pick, pageOf }: Replies) {
-  const viewerId = parseInt(viewerUserIdArg, 10)
-  const viewer = await UsersDB.getUserById(viewerId)
-  if (!viewer) return null
-
+async function renderPage(viewer: { id: number; displayName: string }, page: number, { t, pick, pageOf }: Replies) {
   const { rows, total } = await CardsDB.getDuplicateCards(viewer.id, { limit: PAGE_SIZE, offset: page * PAGE_SIZE })
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
@@ -44,14 +40,12 @@ export default class DuplicadosCommand extends Command {
     const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!viewer) return
 
-    const page = await renderPage(String(viewer.id), 0, repliesIn(ctx.locale))
-    if (!page) return
-
-    await replyPage(ctx, 'duplicados', String(viewer.id), page)
+    await replyPage(ctx, 'duplicados', String(viewer.id), await renderPage(viewer, 0, repliesIn(ctx.locale)))
   }
 
   @Page({ name: 'duplicados', restricted: true })
-  static async duplicadosPage(arg: string, page: number, authorId: string, platform: Platform) {
-    return renderPage(arg, page, await repliesFor(platform, authorId))
+  static async duplicadosPage(_arg: string, page: number, authorId: string, platform: Platform) {
+    const viewer = await UsersDB.getUserByPlatformAccount(platform, authorId)
+    return viewer ? renderPage(viewer, page, await repliesFor(platform, authorId)) : null
   }
 }

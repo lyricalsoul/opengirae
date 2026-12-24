@@ -12,6 +12,7 @@ import { repliesFor } from '@girae/common/replies'
 import { CardsDB } from '@girae/database/cards'
 import { uploadFromUrl } from '@girae/common/utilities/storage'
 import { buildCtx } from './services/syntheticCtx'
+import { mayTurnPage } from './services/guards'
 import { mention } from '@girae/common/utilities/mention'
 import { REVIEW_CHAT_ID, REVIEW_THREAD_ID } from './commands/cards/upload'
 
@@ -46,11 +47,11 @@ export const quickViewWorker = new Worker(QUICKVIEW_QUEUE_NAME, async (job) => {
   const waitMs = Date.now() - job.timestamp
   if (waitMs > QUEUE_WAIT_WARN_MS) info('commandeer', `Quick view job ${job.id} (${job.data.handler}) started after waiting ${waitMs}ms in queue`)
 
-  const { handler, arg, callbackQueryId, clickerUserId, platform } = job.data
+  const { handler, arg, callbackQueryId, clickerUserId, chatId, platform } = job.data
   const entry = findQuickView(handler)
   if (!entry) return
 
-  const text: string = await (entry.module as any)[entry.methodName](arg, clickerUserId, platform) ?? ''
+  const text: string = await (entry.module as any)[entry.methodName](arg, clickerUserId, platform, chatId) ?? ''
 
   await responseQueue.add('answerCallbackQuery', {
     method: 'answerCallbackQuery',
@@ -87,7 +88,7 @@ export const pageWorker = new Worker(PAGE_QUEUE_NAME, async (job) => {
   const { handler, page, authorId, arg, clickerUserId, chatId, messageId, callbackQueryId, platform } = job.data
   const entry = findPage(handler)
   if (!entry) return
-  if (entry.restricted && clickerUserId !== authorId) {
+  if (!(await mayTurnPage(entry, authorId, clickerUserId, platform))) {
     await ackPageCallback(platform, callbackQueryId, (await repliesFor(platform, clickerUserId)).t.common.notYourAction)
     return
   }

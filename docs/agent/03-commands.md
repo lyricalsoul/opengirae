@@ -297,6 +297,12 @@ in a `MessageReply.buttons` entry. The handler can also mutate data (see
 `equip` in `vanity/comprar.ts`) as long as the write is instant and
 idempotent-safe — no confirm step, unlike a purchase.
 
+**Button data can be forged.** A modified Telegram client can send any `qv:`/`pg:` string to the bot, so the
+handler name, `arg` and a page's `authorId` prove nothing. What can be trusted is `clickerUserId` and the chat,
+the 4th parameter of a `@QuickView`. A staff button checks `chatId` against the staff group (`cards/upload.ts`), and
+not `isAdmin`: most reviewers don't have that flag. A page about the player loads them from `authorId` with
+`restricted: true`, never from an id in `arg`.
+
 **`@Page({ name, restricted? })`** — in-place pagination:
 
 ```ts
@@ -308,7 +314,8 @@ static async catPage(arg: string, page: number, authorId: string) {
 
 Set `restricted: true` whenever the page content is viewer-specific (the
 worker enforces it, showing a "not your action" alert on a mismatched
-click instead of silently no-oping). Trigger page 0 directly from the
+click instead of silently no-oping). On an unrestricted page of someone private, only they turn the pages
+(`mayTurnPage` in `services/guards.ts`). Trigger page 0 directly from the
 command's own `execute()` by calling the *same* `renderPage()` function the
 `@Page` handler calls, and the same `pageNavRow()` helper — don't hand-build
 page 0's button row separately.

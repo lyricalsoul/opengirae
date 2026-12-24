@@ -19,7 +19,8 @@ export default class CativeirosdiscoCommand extends Command {
   }
 
   @Page({ name: 'cativeirosdisco', restricted: true })
-  static async cativeirosPage(arg: string, page: number, authorId: string, platform: Platform) {
-    return cativeirosPage(discoCativeiro, Number(arg), page, platform, await repliesFor(platform, authorId))
+  static async cativeirosPage(_arg: string, page: number, authorId: string, platform: Platform) {
+    const viewer = await UsersDB.getUserByPlatformAccount(platform, authorId)
+    return viewer ? cativeirosPage(discoCativeiro, viewer.id, page, platform, await repliesFor(platform, authorId)) : null
   }
 }

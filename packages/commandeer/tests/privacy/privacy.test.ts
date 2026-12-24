@@ -1,7 +1,14 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
 import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
+import { db } from "@girae/database/index";
+import { users } from "@girae/database/schemas/users";
+import { eq } from "drizzle-orm";
 import { UsersDB } from "@girae/database/users";
 import PrivacyCommand from "../../commands/users/privacy";
+import DuplicadosCommand from "../../commands/cards/duplicados";
+import CativeirosCommand from "../../commands/cards/cativeiros";
+import CativeirosDiscoCommand from "../../commands/discoteca/cativeirosdisco";
+import { mayTurnPage } from "../../services/guards";
 import ProfileCommand from "../../commands/users/profile";
 
 describe("/privacy toggles privacyMode, and gates viewing other users' profiles", () => {
@@ -66,5 +73,24 @@ describe("/privacy toggles privacyMode, and gates viewing other users' profiles"
     await UsersDB.setPrivacyMode(targetId, true);
     await ProfileCommand.execute(ctx(viewerPlatformId), { target: targetPlatformId }); // no throw = pass; see 03-commands.md on why not `expect(promise).resolves...`
     await UsersDB.setPrivacyMode(targetId, false);
+  });
+
+  // the data of a button can be anything: a modified client sends what it wants
+  test("a forged page button doesn't open the lists of someone private", async () => {
+    const target = String(targetId);
+    const setPrivate = (on: boolean) => db.update(users).set({ privacyMode: on }).where(eq(users.id, targetId));
+    const { platform } = ctx(viewerPlatformId).message;
+
+    await setPrivate(true);
+    for (const page of [DuplicadosCommand.duplicadosPage, CativeirosCommand.cativeirosPage, CativeirosDiscoCommand.cativeirosPage]) {
+      expect((await page(target, 0, viewerPlatformId, platform))?.content ?? '').not.toContain("Test Privacy Target");
+    }
+    const turn = (clicker: string, restricted = false) => mayTurnPage({ restricted }, targetPlatformId, clicker, platform);
+    expect(await turn(viewerPlatformId)).toBe(false);
+    expect(await turn(targetPlatformId)).toBe(true);
+
+    await setPrivate(false);
+    expect(await turn(viewerPlatformId)).toBe(true);
+    expect(await turn(viewerPlatformId, true)).toBe(false);
   });
 });

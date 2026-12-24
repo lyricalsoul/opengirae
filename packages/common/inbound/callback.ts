@@ -56,7 +56,7 @@ export async function processCallback(
     const arg = rest.slice(sep + 1)
     if (!handler) return
 
-    await quickViewQueue.add('quickview', { handler, arg, callbackQueryId, clickerUserId, platform })
+    await quickViewQueue.add('quickview', { handler, arg, callbackQueryId, clickerUserId, chatId, platform })
     return
   }
 

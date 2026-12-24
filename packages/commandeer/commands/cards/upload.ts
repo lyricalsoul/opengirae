@@ -5,6 +5,7 @@ import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { mention } from '@girae/common/utilities/mention'
+import { STAFF_GROUP_CHAT_ID } from '../../services/guards'
 import { buildCtx } from '../../services/syntheticCtx'
 import { cardCativeiro, cativeiroEligibilityGuard, submissionItem, uploadMedia, type Customizable } from '../../services/cards/cativeiro'
 import type { cardCustomizationSubmissions } from '@girae/database/schemas/cards'
@@ -14,7 +15,7 @@ import { commandText } from '../../services/commandText'
 
 type Submission = typeof cardCustomizationSubmissions.$inferSelect
 
-export const REVIEW_CHAT_ID = '-1004377125716'
+export const REVIEW_CHAT_ID = STAFF_GROUP_CHAT_ID
 export const REVIEW_THREAD_ID = '18'
 
 // Shared by cativeiroApprove/cativeiroReject: replaces the submission message with a decision message in the same topic.
@@ -40,6 +41,39 @@ async function postDecisionMessage(
   })
 }
 
+// the body of both buttons
+async function review(
+  approve: boolean, arg: string, clickerUserId: string, platform: Platform, chatId: string | undefined,
+): Promise<string> {
+  // the data of a button can be forged, the chat it was pressed in can't
+  if (chatId !== REVIEW_CHAT_ID) return 'Só a equipe pode revisar.' // staff
+  const submissionId = parseInt(arg, 10)
+  const reviewer = await UsersDB.getUserByPlatformAccount(platform, clickerUserId)
+  if (isNaN(submissionId) || !reviewer) return 'Erro ao processar.'
+
+  const result = await (approve ? CardsDB.approveCativeiroSubmission(submissionId) : CardsDB.rejectCativeiroSubmission(submissionId))
+  if (!result.ok) {
+    return 'reason' in result && result.reason === 'not_eligible'
+      ? '⚠️ O usuário não tem mais cópias suficientes - não é mais elegível para cativeiro.' // staff
+      : '⚠️ Essa submissão já foi revisada.' // staff
+  }
+
+  const { submission } = result
+  const item = await submissionItem(submission)
+  await AuditDB.log(reviewer.id, approve ? 'cativeiro.approve' : 'cativeiro.reject', { submissionId, ...item.kind.target(item.id), userId: submission.userId })
+  await postDecisionMessage(submission, item, approve ? 'aprovou' : 'rejeitou', approve ? 'APROVAÇÃO' : 'REJEIÇÃO', reviewer.displayName, clickerUserId, platform) // staff
+
+  const submitterPlatform = submission.submitterPlatform as Platform
+  const texts = (await repliesFor(submitterPlatform, submission.submitterPlatformId)).t.cativeiro[item.kind.what]
+  // exclusively the player's own private chat, never wherever /upload was run from.
+  const dm = buildCtx(submitterPlatform, submission.submitterPlatformId, submission.submitterName, submission.submitterPlatformId)
+  await reply(dm, {
+    content: fill(approve ? texts.approved : texts.rejected, { item: item.label }),
+    ...(approve && { photoUrl: submission.mediaUrl, isVideo: submission.mediaType === 'video' }),
+  })
+  return approve ? '✅ Aprovado!' : '❌ Rejeitado.'
+}
+
 export default class UploadCommand extends Command {
   static override info = {
     name: 'upload',
@@ -52,57 +86,12 @@ export default class UploadCommand extends Command {
   }
 
   @QuickView({ name: 'cativeiroApprove' })
-  static async cativeiroApprove(arg: string, clickerUserId: string, platform: Platform): Promise<string> {
-    const submissionId = parseInt(arg, 10)
-    if (isNaN(submissionId)) return 'Erro ao processar.'
-
-    const reviewer = await UsersDB.getUserByPlatformAccount(platform, clickerUserId)
-    if (!reviewer) return 'Erro ao processar.'
-
-    const result = await CardsDB.approveCativeiroSubmission(submissionId)
-    if (!result.ok) {
-      return result.reason === 'not_eligible'
-        ? '⚠️ O usuário não tem mais cópias suficientes - não é mais elegível para cativeiro.' // staff
-        : '⚠️ Essa submissão já foi revisada.' // staff
-    }
-
-    const { submission } = result
-    const item = await submissionItem(submission)
-    await AuditDB.log(reviewer.id, 'cativeiro.approve', { submissionId, ...item.kind.target(item.id), userId: submission.userId })
-    await postDecisionMessage(submission, item, 'aprovou', 'APROVAÇÃO', reviewer.displayName, clickerUserId, platform) // staff
-
-    const { t } = await repliesFor(submission.submitterPlatform as Platform, submission.submitterPlatformId)
-    // exclusively the player's own private chat, never wherever /upload was run from.
-    const dm = buildCtx(submission.submitterPlatform as 'telegram' | 'discord', submission.submitterPlatformId, submission.submitterName, submission.submitterPlatformId)
-    await reply(dm, {
-      content: fill(t.cativeiro[item.kind.what].approved, { item: item.label }),
-      photoUrl: submission.mediaUrl,
-      isVideo: submission.mediaType === 'video',
-    })
-
-    return '✅ Aprovado!'
+  static async cativeiroApprove(arg: string, clickerUserId: string, platform: Platform, chatId?: string): Promise<string> {
+    return review(true, arg, clickerUserId, platform, chatId)
   }
 
   @QuickView({ name: 'cativeiroReject' })
-  static async cativeiroReject(arg: string, clickerUserId: string, platform: Platform): Promise<string> {
-    const submissionId = parseInt(arg, 10)
-    if (isNaN(submissionId)) return 'Erro ao processar.'
-
-    const reviewer = await UsersDB.getUserByPlatformAccount(platform, clickerUserId)
-    if (!reviewer) return 'Erro ao processar.'
-
-    const result = await CardsDB.rejectCativeiroSubmission(submissionId)
-    if (!result.ok) return '⚠️ Essa submissão já foi revisada.' // staff
-
-    const { submission } = result
-    const item = await submissionItem(submission)
-    await AuditDB.log(reviewer.id, 'cativeiro.reject', { submissionId, ...item.kind.target(item.id), userId: submission.userId })
-    await postDecisionMessage(submission, item, 'rejeitou', 'REJEIÇÃO', reviewer.displayName, clickerUserId, platform) // staff
-
-    const { t } = await repliesFor(submission.submitterPlatform as Platform, submission.submitterPlatformId)
-    const dm = buildCtx(submission.submitterPlatform as 'telegram' | 'discord', submission.submitterPlatformId, submission.submitterName, submission.submitterPlatformId)
-    await reply(dm, fill(t.cativeiro[item.kind.what].rejected, { item: item.label }))
-
-    return '❌ Rejeitado.'
+  static async cativeiroReject(arg: string, clickerUserId: string, platform: Platform, chatId?: string): Promise<string> {
+    return review(false, arg, clickerUserId, platform, chatId)
   }
 }
