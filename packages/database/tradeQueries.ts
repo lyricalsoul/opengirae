@@ -25,6 +25,7 @@ const visible = (userId: number) => sql`
 
 export type MarketRow = { listingId: number; userId: number; name: string; avatarUrl: string; receives: number; gives: number; atOnce: boolean };
 
+// materialized, or postgres works out the same step again for every row.
 // receives: how many items of my wishlist the listing gives. gives: how many things i have that it accepts, a set counting as one
 const marketRows = (userId: number, listings: SQL, only: SQL) => sql`
   WITH l AS MATERIALIZED (${listings}),
@@ -45,12 +46,12 @@ const marketRows = (userId: number, listings: SQL, only: SQL) => sql`
       FROM l JOIN trade_listing_items i ON i."listingId" = l.id AND i.option = 0
       WHERE NOT l."givesTroco" GROUP BY l.id, l."userId", l."wantsWishlist" HAVING BOOL_AND(${holds(sql`l."userId"`)})
     ) g WHERE ${only}),
-  wished AS (
+  wished AS MATERIALIZED (
     SELECT "userId", SUM(n)::int AS n, MIN(weight) AS rarest FROM (${eachKind(k => sql`
       SELECT w."userId", COUNT(*) AS n, MIN(r.weight) AS weight FROM (SELECT DISTINCT "userId" FROM got WHERE "wantsWishlist") g
       JOIN ${k.wish} w ON w."userId" = g."userId" JOIN ${k.own} c ON c."userId" = ${userId} AND c.${k.id} = w.${k.id} AND c.tradable
       JOIN ${k.item} k ON k.id = w.${k.id} JOIN rarities r ON r.id = k."rarityId" GROUP BY w."userId"`)}) x GROUP BY "userId"),
-  sets AS (
+  sets AS MATERIALIZED (
     SELECT id, COUNT(*)::int AS n, MIN(rarest) AS rarest FROM (
       SELECT g.id, i.option, MIN(${weightOf}) AS rarest FROM got g JOIN trade_listing_items i ON i."listingId" = g.id AND i.option > 0
       GROUP BY g.id, i.option HAVING BOOL_AND(${holds(sql`${userId}`)})) x GROUP BY id)
@@ -96,5 +97,5 @@ export const matchCandidates = (terms: Terms, since: Date, today: Date, perDay: 
     WHERE NOT EXISTS (SELECT 1 FROM trade_offers o WHERE o."toUserId" = v."userId" AND o."fromUserId" = ${terms.userId} AND o.kind = 'match' AND o."createdAt" > ${utc(since)})
       AND (SELECT COUNT(*) FROM trade_offers o WHERE o."toUserId" = v."userId" AND o.kind = 'match' AND o."createdAt" > ${utc(today)}) < ${perDay}),
   has AS MATERIALIZED (SELECT "userId", MIN(weight) AS rarest FROM (${answersFrom(terms, sql`SELECT * FROM people`)}) a GROUP BY "userId"),
-  wants AS (SELECT "userId", COUNT(*) AS n, MAX(weight) AS commonest FROM (${wantedBy(terms, sql`SELECT "userId" FROM has`)}) w GROUP BY "userId")
+  wants AS MATERIALIZED (SELECT "userId", COUNT(*) AS n, MAX(weight) AS commonest FROM (${wantedBy(terms, sql`SELECT "userId" FROM has`)}) w GROUP BY "userId")
   SELECT "userId" FROM has JOIN wants USING ("userId") WHERE ${terms.givesTroco ? sql`commonest >= rarest` : sql`true`} ORDER BY n DESC, "userId" DESC LIMIT ${limit}`;
