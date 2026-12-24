@@ -75,9 +75,11 @@ with multiple replicas).
   through `drainAuctionOutboxes` (`services/auctions/notifications.ts`: outbid, resolution and
   `/leilao wish` watch alerts) — add any new outbox *there*, not inline in `cron.ts`: a merge once
   dropped the watch drain from the sweep and the feature silently stopped notifying for weeks
-  (`tests/auctions/outboxes.test.ts` now pins the wiring). The other schedules in
+  (`tests/auctions/outboxes.test.ts` now pins the wiring). The same tick drains the trade
+  market's messages (`drainTradeOutboxes`, `services/trade/market.ts`). The other schedules in
   `index.ts` are `storefront-refresh` (every 6h, also runs `announceNewContent`), `wanted-card`
-  (every hour on Mondays from 03:00 UTC: the first run picks the week's card, the others only matter if that one was missed) and
+  (every hour on Mondays from 03:00 UTC: the first run picks the week's card, the others only matter if that one was missed),
+  `trade-matches` (daily at noon in Brazil, because its messages make a sound) and
   `dbos-system-db-cleanup` (daily, deletes finished `dbos.workflow_status` rows older than 3 days
   by raw SQL against DBOS's own tables - re-check it after a DBOS upgrade). The outbox pattern itself is worth knowing about for any future
   feature the **website** can trigger: `@girae/database` has no messaging access (see
@@ -96,7 +98,9 @@ with multiple replicas).
   orphans the row, since a replay's fresh claim query no longer matches it. The tradeoff is that
   send-then-mark drops the old claim's protection against two overlapping sweep ticks both
   processing the same row — accepted here since ticks are fast/infrequent and an occasional
-  duplicate DM is far less bad than a silently lost one.
+  duplicate DM is far less bad than a silently lost one. The trade market does claim first
+  (`TradeMarketDB.claimMessage`): it draws an image per message, so a busy tick can outlast the
+  minute. That's safe only because the claim is a `maybeTransaction`, whose result a replay reuses.
   `schedule` is a standard 5-field cron string, evaluated in the server's
   timezone (the existing jobs assume UTC — `runMidnightReset` fires at 3:00
   UTC, matching `/daily`'s own `getTimeUntilMidnight()` cutoff, not literal

@@ -7,6 +7,12 @@ description {
 }
 
 commands {
+  ["trocas"] {
+    description {
+      pt = "Abre a Troca universal, onde a bot procura quem quer trocar com você"
+      en = "Opens Universal trades, where the bot finds people to trade with you"
+    }
+  }
   ["trade"] {
     description {
       pt = "Começa uma troca de cards com outra pessoa"

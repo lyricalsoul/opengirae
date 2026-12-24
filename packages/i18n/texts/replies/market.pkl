@@ -1,0 +1,42 @@
+// /trocas and the messages about offers in the trade market. `name` is the other player.
+import "../../types/Text.pkl"
+
+intro = new Text.Text {
+  pt = "🔄 **Troca universal**\n\nDiga o que você dá e o que quer receber. A bot procura quem combina com você e avisa por aqui."
+  en = "🔄 **Universal trades**\n\nSay what you give and what you want. The bot looks for people who fit and lets you know here."
+}
+waiting = new Text.Plural {
+  one { pt = "📬 Você tem **1 proposta** esperando resposta."; en = "📬 You have **1 offer** waiting for an answer." }
+  other { pt = "📬 Você tem **{count} propostas** esperando resposta."; en = "📬 You have **{count} offers** waiting for an answer." }
+}
+openApp = new Text.Text { pt = "🔄 Abrir o Mercado"; en = "🔄 Open the Market" }
+onTelegram = new Text.Text {
+  pt = "O Mercado fica no app da Giraê no Telegram. As propostas também chegam aqui."
+  en = "The Market is in the Giraê app on Telegram. Offers reach you here too."
+}
+closed = new Text.Text {
+  pt = "🔄 A Troca universal ainda não abriu."
+  en = "🔄 Universal trades aren't open yet."
+}
+offer = new Text.Text { pt = "🔄 **{name}** quer trocar com você!"; en = "🔄 **{name}** wants to trade with you!" }
+counter = new Text.Text { pt = "💬 **{name}** fez uma contraproposta!"; en = "💬 **{name}** made a counteroffer!" }
+matched = new Text.Text { pt = "🔄 O anúncio de **{name}** combina com você!"; en = "🔄 **{name}**'s listing is a match for you!" }
+give = new Text.Text { pt = "**Você dá:**"; en = "**You give:**" }
+receive = new Text.Text { pt = "**Você recebe:**"; en = "**You get:**" }
+gave = new Text.Text { pt = "**Você deu:**"; en = "**You gave:**" }
+received = new Text.Text { pt = "**Você recebeu:**"; en = "**You got:**" }
+counterButton = new Text.Text { pt = "💬 Fazer contraproposta"; en = "💬 Make a counteroffer" }
+pickAnother = new Text.Text { pt = "🔎 Escolher outro item"; en = "🔎 Pick something else" }
+accepted = new Text.Text { pt = "🎉 **{name}** aceitou sua proposta!"; en = "🎉 **{name}** accepted your offer!" }
+listingAccepted = new Text.Text { pt = "🎉 **{name}** aceitou seu anúncio!"; en = "🎉 **{name}** accepted your listing!" }
+declined = new Text.Text {
+  pt = "❌ **{name}** recusou sua proposta de trocar {given} por {picked}."
+  en = "❌ **{name}** declined your offer to trade {given} for {picked}."
+}
+done = new Text.Text { pt = "🎉 Troca feita com **{name}**!"; en = "🎉 You traded with **{name}**!" }
+youDeclined = new Text.Text { pt = "❌ Você recusou a proposta de **{name}**."; en = "❌ You declined **{name}**'s offer." }
+gone = new Text.Text { pt = "Essa proposta não está mais aberta."; en = "This offer isn't open anymore." }
+unavailable = new Text.Text {
+  pt = "Não foi possível fazer a troca: um de vocês não tem mais um dos itens ou tirou ele da lista de troco."
+  en = "The trade couldn't go through: one of you no longer has one of the items, or took it off the list of items up for trade."
+}

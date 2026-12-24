@@ -235,6 +235,14 @@
     "id": "trocas",
     "commands": [
       {
+        "name": "trocas",
+        "aliases": [
+          "mercado",
+          "trades"
+        ],
+        "subs": []
+      },
+      {
         "name": "trade",
         "aliases": [
           "trocar",

@@ -102,6 +102,8 @@ export interface DittoTradeSide {
   avatarURL: string
   name: string
   cards: string[]
+  // which of the cards are covers, for trades that mix both
+  squares?: boolean[]
 }
 
 export interface DittoTradeData {

@@ -49,6 +49,11 @@ await DBOS.applySchedules([
         scheduleName: 'wanted-card',
         workflowFn: CronJobs.runWantedCard,
         schedule: '0 3-23 * * 1',
+    },
+    {
+        scheduleName: 'trade-matches',
+        workflowFn: CronJobs.runTradeMatches,
+        schedule: '0 15 * * *',
     }
 ])
 

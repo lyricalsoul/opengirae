@@ -16,6 +16,7 @@ import { sendDrawsFull } from './services/gacha/drawsAlert'
 import { announceWanted } from './services/cards/wanted'
 import { deleteOldDbosRecords } from './services/dbosMaintenance'
 import { drainAuctionOutboxes } from './services/auctions/notifications'
+import { drainTradeOutboxes, matchListings } from './services/trade/market'
 
 const ANNOUNCEMENT_LOOKBACK_MS = 60 * 60 * 1000
 
@@ -80,6 +81,13 @@ export class CronJobs {
   static async runAuctionSweep(schedTime: Date) {
     await AuctionsDB.sweepExpiredAuctions(schedTime)
     await drainAuctionOutboxes()
+    await drainTradeOutboxes()
+  }
+
+  // at noon in brazil, because the messages make a sound
+  @DBOS.workflow()
+  static async runTradeMatches(_schedTime: Date) {
+    await matchListings()
   }
 
   // tries every hour of monday, so a bot that was down at midnight still picks. the runs after the first find the week taken

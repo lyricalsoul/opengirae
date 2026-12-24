@@ -1,6 +1,6 @@
 import { Command } from '@girae/common/commands'
 import { reply } from '@girae/common/dbos/messaging'
-import { getBotUsername } from '../../services/botInfo'
+import { appLink } from '../../services/botInfo'
 import { UsersDB } from '@girae/database/users'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
@@ -16,13 +16,12 @@ export default class CardsLinkCommand extends Command {
 
   static override async execute(ctx: IncomingCommand) {
     const { t } = repliesIn(ctx.locale)
-    const botUsername = await getBotUsername()
     const viewer = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!viewer) return
 
     const replyToId = ctx.message.replyTo?.author.id
     if (!replyToId) {
-      await reply(ctx, `[${t.cards.link.yours}](https://t.me/${botUsername}/cards?startapp=${viewer.id})`)
+      await reply(ctx, `[${t.cards.link.yours}](${await appLink(viewer.id)})`)
       return
     }
 
@@ -36,6 +35,6 @@ export default class CardsLinkCommand extends Command {
       return
     }
 
-    await reply(ctx, `[${fill(t.cards.link.theirs, { name: escapeMarkdown(target.displayName) })}](https://t.me/${botUsername}/cards?startapp=${target.id})`)
+    await reply(ctx, `[${fill(t.cards.link.theirs, { name: escapeMarkdown(target.displayName) })}](${await appLink(target.id)})`)
   }
 }
