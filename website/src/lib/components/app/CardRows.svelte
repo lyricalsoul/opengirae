@@ -2,9 +2,8 @@
 	import { bgImage } from '$lib/css';
 	import { List, Checkbox, Stepper } from 'konsta/svelte';
 	import { scale, slide } from 'svelte/transition';
+	import { emojiOf, shapeOf, type ShelfItem } from '$lib/app/shelf.svelte';
 	import { t } from '$lib/app/texts';
-
-	type Card = { id: number; name: string; imageUrl: string | null; rarityName: string; rarityEmoji: string; ownedCount: number; tradable: boolean; inAuction?: boolean };
 
 	let {
 		cards,
@@ -16,19 +15,19 @@
 		onQuantityChange,
 		onOpenActions,
 	}: {
-		cards: Card[];
+		cards: ShelfItem[];
 		selectionMode?: boolean;
 		selectedIds?: Set<number>;
 		quantities?: Record<number, number>;
 		readOnly?: boolean;
 		onToggleSelect?: (cardId: number) => void;
 		onQuantityChange?: (cardId: number, quantity: number) => void;
-		onOpenActions?: (card: Card) => void;
+		onOpenActions?: (card: ShelfItem) => void;
 	} = $props();
 
 	const clickable = $derived(selectionMode ? !!onToggleSelect : !!onOpenActions);
 
-	function handleClick(card: Card) {
+	function handleClick(card: ShelfItem) {
 		if (selectionMode) onToggleSelect?.(card.id);
 		else onOpenActions?.(card);
 	}
@@ -56,13 +55,13 @@
 					</div>
 				{/if}
 				{#if card.imageUrl}
-					<div class="aspect-3/4 w-12 shrink-0 rounded-lg bg-cover bg-center {readOnly && !card.tradable ? 'grayscale opacity-60' : ''}" style={bgImage(card.imageUrl)}></div>
+					<div class="{shapeOf(card)} w-12 shrink-0 rounded-lg bg-cover bg-center {readOnly && !card.tradable ? 'grayscale opacity-60' : ''}" style={bgImage(card.imageUrl)}></div>
 				{:else}
-					<div class="aspect-3/4 w-12 shrink-0 rounded-lg bg-black/10 dark:bg-white/10"></div>
+					<div class="{shapeOf(card)} w-12 shrink-0 rounded-lg bg-black/10 dark:bg-white/10"></div>
 				{/if}
 				<div class="ml-1 min-w-0 flex-1">
 					<div class="truncate font-semibold text-black dark:text-white">{card.name}</div>
-					<div class="truncate text-sm text-black/55 dark:text-white/55">{card.inAuction ? '📣 ' : ''}{card.rarityEmoji} {rarity(card.rarityName)}</div>
+					<div class="truncate text-sm text-black/55 dark:text-white/55">{card.inAuction ? '📣 ' : ''}{emojiOf(card)} {card.artistName ?? rarity(card.rarityName)}</div>
 				</div>
 				{#if card.ownedCount > 1}
 					<div class="shrink-0 text-sm text-black/55 dark:text-white/55">x{card.ownedCount}</div>

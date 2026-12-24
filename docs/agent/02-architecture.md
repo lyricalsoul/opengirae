@@ -81,6 +81,11 @@ file imports may open a connection or a listener at import time either: the repl
   is reset in `finally`, or one failed request leaves a dialog or button stuck forever.
 - **Set a background image with `bgImage(url)`** (`lib/css.ts`), never a hand-built
   `url(${...})`; an unquoted address breaks on spaces/parentheses and can inject css.
+- **Cards and the discoteca share their screens.** The switch on the Cards and Collections tabs sets `shelf.kind`
+  (`lib/app/shelf.svelte.ts`), and both tabs are remounted when it changes. An item with a `type` is an album or single;
+  card ids and entry ids repeat, so ask `telegramTrpc.telegram[kindOf(item)]`, never `.cards` directly. What a player can do
+  with an item (sell, wish, mark as tradeable, favorite groups) is written once in `routes/telegram/shelf.ts` and spread into
+  both routers. `wordsFor(kind)` gives the texts: `discoteca.pkl` replaces the ones in `cards.pkl` that have the same name.
 - **`createClock()`** (`lib/clock.svelte.ts`) is the shared ticking `now`; `formatTimeLeft` /
   `AuctionListRow` / `AuctionStatusChip` are the shared auction list pieces.
 - **An `$effect` tracks every `$state` read synchronously inside functions it calls.** An effect

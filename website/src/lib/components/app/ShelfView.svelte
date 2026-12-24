@@ -1,0 +1,264 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import { Page, Navbar, Searchbar, Link, Preloader, BlockTitle, Segmented, SegmentedButton } from 'konsta/svelte';
+	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { createPaginatedList } from '$lib/paginatedList.svelte';
+	import CardRows from './CardRows.svelte';
+	import CardActionsSheet from './CardActionsSheet.svelte';
+	import WishlistGrid from './WishlistGrid.svelte';
+	import WishlistActionsSheet from './WishlistActionsSheet.svelte';
+	import BulkDiscardBar from './BulkDiscardBar.svelte';
+	import GroupDetailView from './GroupDetailView.svelte';
+	import KindSwitch from './KindSwitch.svelte';
+	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
+	import LoadError from './LoadError.svelte';
+	import { debounced } from '$lib/debounced.svelte';
+	import { toast } from '$lib/stores/toast.svelte';
+	import { shelf, wordsFor, type Kind, type ShelfItem, type WishItem } from '$lib/app/shelf.svelte';
+	import { fill, t } from '$lib/app/texts';
+
+	type Section = { subcategoryId: number; subcategoryName: string; categoryEmoji: string; categoryName: string; total: number; cards: ShelfItem[] };
+	type View = 'cards' | 'album' | 'single' | 'wishlist';
+	type Result<T> = { rows: T[]; total: number };
+
+	const PAGE_SIZE = 10;
+	const ITEMS_PAGE_SIZE = 25;
+
+	// remounted when the kind changes. viewingUserId is only set for someone else's shelf
+	let { kind, viewingUserId, viewingName = '' }: { kind: Kind; viewingUserId?: number; viewingName?: string } = $props();
+
+	const api = $derived(telegramTrpc.telegram[kind]);
+	const words = $derived(wordsFor(kind));
+	const readOnly = $derived(viewingUserId !== undefined);
+
+	const views = $derived<{ view: View; label: string }[]>(kind === 'cards'
+		? [{ view: 'cards', label: t.cards.title }, { view: 'wishlist', label: t.cards.wishlist }]
+		: [{ view: 'album', label: t.discoteca.albums }, { view: 'single', label: t.discoteca.singles }, { view: 'wishlist', label: t.discoteca.wishes }]);
+	let view = $state<View>(untrack(() => views[0]!.view));
+	let type = $state<'album' | 'single'>('album');
+
+	let searchQuery = $state('');
+	const search = debounced(() => searchQuery);
+	const sections = createPaginatedList<Section, Result<Section>>((offset) =>
+		telegramTrpc.telegram.cards.bySubcategory.query({ query: search.current || undefined, limit: PAGE_SIZE, offset, targetUserId: viewingUserId }),
+		(section) => section.subcategoryId,
+	);
+	const entries = createPaginatedList<ShelfItem, Result<ShelfItem>>((offset) =>
+		telegramTrpc.telegram.discoteca.owned.query({ type, query: search.current || undefined, limit: ITEMS_PAGE_SIZE, offset, targetUserId: viewingUserId }),
+		(entry) => entry.id,
+	);
+	const owned = $derived(kind === 'cards' ? sections : entries);
+	const wishlist = createPaginatedList<WishItem, Result<WishItem>>((offset) =>
+		api.wishlist.query({ limit: ITEMS_PAGE_SIZE, offset, targetUserId: viewingUserId }),
+		(card) => card.id,
+	);
+
+	let wishlistQuery = $state('');
+	const wishlistSearch = debounced(() => wishlistQuery.trim());
+	const catalogSearch = createPaginatedList<WishItem, Result<WishItem>>((offset) =>
+		api.search.query({ query: wishlistSearch.current, limit: ITEMS_PAGE_SIZE, offset }),
+		(card) => card.id,
+	);
+	let browsingWishlist = $derived(!wishlistSearch.current);
+
+	let selectionMode = $state(false);
+	let selectedIds = $state(new Set<number>());
+	let quantities = $state<Record<number, number>>({});
+	let actionsCard = $state<ShelfItem | undefined>(undefined);
+	let wishlistActionsCard = $state<WishItem | undefined>(undefined);
+	let discards = $state(0);
+	const ownerTitle = $derived(readOnly ? fill(words.titleOf, { name: viewingName }) : t.cards.title);
+	let detailSection = $state<{ subcategoryId: number; subcategoryName: string } | undefined>(undefined);
+
+	$effect(() => {
+		search.current;
+		type;
+		owned.reset();
+	});
+
+	$effect(() => {
+		if (view === 'wishlist') untrack(wishlist.reset);
+	});
+
+	$effect(() => {
+		if (!readOnly && !browsingWishlist) catalogSearch.reset();
+	});
+
+	function onWishlistReorder(ids: number[]) {
+		api.wishlistReorder.mutate({ ids }).catch(() => {
+			toast.error(t.cards.orderFailed);
+			wishlist.reset();
+		});
+	}
+
+	function onWishlistCardChanged(card: WishItem, onWishlist: boolean) {
+		if (onWishlist) {
+			if (!wishlist.items.some((c) => c.id === card.id)) {
+				// new ones go last, so with pages left to load it will come with them
+				if (!wishlist.hasMore) wishlist.items = [...wishlist.items, card];
+				wishlist.total += 1;
+			}
+		} else {
+			if (wishlist.items.some((c) => c.id === card.id)) {
+				wishlist.items = wishlist.items.filter((c) => c.id !== card.id);
+				wishlist.total -= 1;
+			}
+		}
+	}
+
+	let visibleCards = $derived(kind === 'cards' ? sections.items.flatMap((s) => s.cards) : entries.items);
+	let selectedCards = $derived(visibleCards.filter((c) => selectedIds.has(c.id)));
+
+	function toggleSelect(cardId: number) {
+		const next = new Set(selectedIds);
+		if (next.has(cardId)) {
+			next.delete(cardId);
+			const { [cardId]: _removed, ...rest } = quantities;
+			quantities = rest;
+		} else {
+			next.add(cardId);
+			quantities = { ...quantities, [cardId]: 1 };
+		}
+		selectedIds = next;
+	}
+
+	function setQuantity(cardId: number, quantity: number) {
+		quantities = { ...quantities, [cardId]: quantity };
+	}
+
+	function setSelectionMode(on: boolean) {
+		selectionMode = on;
+		selectedIds = new Set();
+		quantities = {};
+	}
+
+	function show(next: View) {
+		if (next === view) return;
+		view = next;
+		// what was picked in one list can't be sold from another
+		if (kind === 'discoteca') setSelectionMode(false);
+		if (next === 'album' || next === 'single') type = next;
+	}
+
+	function onBulkDone() {
+		setSelectionMode(false);
+		owned.reset();
+	}
+
+	function onSingleDiscarded(id: number, remainingCount: number) {
+		discards++;
+		const without = (items: ShelfItem[]) =>
+			remainingCount > 0 ? items.map((c) => (c.id === id ? { ...c, ownedCount: remainingCount } : c)) : items.filter((c) => c.id !== id);
+		sections.items = sections.items.map((s) => ({ ...s, cards: without(s.cards) }));
+		entries.items = without(entries.items);
+	}
+
+	function onBack() {
+		detailSection = undefined;
+		sections.reset();
+	}
+</script>
+
+{#snippet rows(cards: ShelfItem[])}
+	<CardRows
+		{cards}
+		{selectionMode}
+		{selectedIds}
+		{quantities}
+		{readOnly}
+		onToggleSelect={toggleSelect}
+		onQuantityChange={setQuantity}
+		onOpenActions={(c) => (actionsCard = c)}
+	/>
+{/snippet}
+
+{#snippet kindSwitch()}<KindSwitch />{/snippet}
+
+{#if detailSection}
+	<GroupDetailView
+		group={{ id: detailSection.subcategoryId, name: detailSection.subcategoryName }}
+		{viewingUserId}
+		{readOnly}
+		refresh={discards}
+		{onBack}
+		onOpenActions={(c) => (actionsCard = c)}
+	/>
+{:else}
+	<Page class="pb-safe-24">
+		<Navbar title={shelf.hasDiscoteca ? kindSwitch : ownerTitle} centerTitle={!shelf.hasDiscoteca}>
+			{#snippet right()}
+				{#if view !== 'wishlist' && !readOnly}
+					<Link onClick={() => setSelectionMode(!selectionMode)}>{selectionMode ? t.common.cancel : t.cards.select}</Link>
+				{/if}
+			{/snippet}
+			{#snippet subnavbar()}
+				{#if view !== 'wishlist'}
+					<Searchbar value={searchQuery} onInput={(e: Event) => (searchQuery = (e.target as HTMLInputElement).value)} onClear={() => (searchQuery = '')} placeholder={t.common.search} />
+				{:else if !readOnly}
+					<Searchbar value={wishlistQuery} onInput={(e: Event) => (wishlistQuery = (e.target as HTMLInputElement).value)} onClear={() => (wishlistQuery = '')} placeholder={words.searchAny} />
+				{/if}
+			{/snippet}
+		</Navbar>
+
+		{#if readOnly && shelf.hasDiscoteca}<BlockTitle>{ownerTitle}</BlockTitle>{/if}
+		<div class="p-4 pb-0">
+			<Segmented strong>
+				{#each views as option (option.view)}
+					<SegmentedButton active={view === option.view} onClick={() => show(option.view)}>{option.label}</SegmentedButton>
+				{/each}
+			</Segmented>
+		</div>
+
+		{#if view !== 'wishlist'}
+			{#if owned.resetLoading}
+				<div class="flex justify-center p-8"><Preloader /></div>
+			{:else if owned.error && owned.items.length === 0}
+				<LoadError onRetry={owned.reset} />
+			{:else if kind === 'cards'}
+				{#each sections.items as section (section.subcategoryId)}
+					<BlockTitle>
+						<span>{section.categoryEmoji} {section.subcategoryName}</span>
+						{#if section.total > section.cards.length}
+							<Link onClick={() => (detailSection = section)}>{t.common.seeMore}</Link>
+						{/if}
+					</BlockTitle>
+					{@render rows(section.cards)}
+				{/each}
+			{:else if entries.items.length === 0}
+				<div class="p-8 text-center text-black/55 dark:text-white/55">
+					{search.current ? t.common.nothingFound : type === 'album' ? t.discoteca.noAlbums : t.discoteca.noSingles}
+				</div>
+			{:else}
+				{@render rows(entries.items)}
+			{/if}
+			<InfiniteScrollSentinel list={owned} />
+		{:else if browsingWishlist}
+			{#if wishlist.resetLoading}
+				<div class="flex justify-center p-8"><Preloader /></div>
+			{:else if wishlist.error && wishlist.items.length === 0}
+				<LoadError onRetry={wishlist.reset} />
+			{:else if wishlist.items.length === 0}
+				<div class="p-8 text-center text-black/55 dark:text-white/55">{words.wishlistEmpty}</div>
+			{:else}
+				<WishlistGrid bind:items={wishlist.items} reorderable={!readOnly} onOpen={(c) => (wishlistActionsCard = c)} onReorder={onWishlistReorder} />
+				<InfiniteScrollSentinel list={wishlist} />
+			{/if}
+		{:else if catalogSearch.resetLoading}
+			<div class="flex justify-center p-8"><Preloader /></div>
+		{:else if catalogSearch.error && catalogSearch.items.length === 0}
+			<LoadError onRetry={catalogSearch.reset} />
+		{:else}
+			<WishlistGrid bind:items={catalogSearch.items} reorderable={false} onOpen={(c) => (wishlistActionsCard = c)} onReorder={() => {}} />
+			<InfiniteScrollSentinel list={catalogSearch} />
+		{/if}
+	</Page>
+{/if}
+
+<CardActionsSheet card={actionsCard} {readOnly} onClose={() => (actionsCard = undefined)} onDiscarded={onSingleDiscarded} />
+{#if !readOnly}
+	<WishlistActionsSheet card={wishlistActionsCard} onClose={() => (wishlistActionsCard = undefined)} onChanged={onWishlistCardChanged} onFailed={wishlist.reset} />
+{/if}
+
+{#if !readOnly && selectionMode && selectedCards.length > 0}
+	<BulkDiscardBar selectedCards={selectedCards} {quantities} onDone={onBulkDone} />
+{/if}

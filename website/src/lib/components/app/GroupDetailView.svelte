@@ -5,49 +5,53 @@
 	import CardRows from './CardRows.svelte';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import LoadError from './LoadError.svelte';
-	import { toast } from '$lib/stores/toast.svelte';
+	import GoalButton from './GoalButton.svelte';
+	import type { Group, Kind, ShelfItem } from '$lib/app/shelf.svelte';
 	import { fill, t } from '$lib/app/texts';
 
-	type Row = { id: number; name: string; imageUrl: string | null; rarityName: string; rarityEmoji: string; ownedCount: number; tradable: boolean; inAuction?: boolean };
 	type Tab = 'owned' | 'missing';
-	type Result = { rows: Row[]; total: number; ownedCount: number; missingCount: number };
+	type Result = { rows: ShelfItem[]; total: number; ownedCount: number; missingCount: number };
 	type TradeFilter = 'all' | 'tradable' | 'nonTradable';
 
 	const PAGE_SIZE = 20;
 
 	let {
-		subcategoryId,
-		subcategoryName,
-		initialIsGoal,
+		kind = 'cards',
+		by = 'genre',
+		group,
 		viewingUserId,
 		readOnly = false,
 		refresh = 0,
 		onBack,
 		onOpenActions,
 	}: {
-		subcategoryId: number;
-		subcategoryName: string;
-		initialIsGoal?: boolean;
+		kind?: Kind;
+		// what the group is, on the discoteca
+		by?: 'genre' | 'artist';
+		group: Pick<Group, 'id' | 'name' | 'isGoal'>;
 		viewingUserId?: number;
 		readOnly?: boolean;
 		// bumped by the parent when a card is discarded from its sheet
 		refresh?: number;
 		onBack: () => void;
-		onOpenActions?: (card: Row) => void;
+		onOpenActions?: (card: ShelfItem) => void;
 	} = $props();
 
 	let tab = $state<Tab>('owned');
 	let ownedCount = $state(0);
 	let missingCount = $state(0);
-	let isGoal = $state(initialIsGoal ?? false);
+	let isGoal = $state(group.isGoal);
 	let tradeFilter = $state<TradeFilter>('all');
 
-	if (initialIsGoal === undefined) {
-		telegramTrpc.telegram.cards.goalStatus.query({ subcategoryId }).then((result) => (isGoal = result)).catch(() => {});
+	if (isGoal === undefined && kind === 'cards') {
+		telegramTrpc.telegram.cards.goalStatus.query({ id: group.id }).then((result) => (isGoal = result)).catch(() => {});
 	}
 
-	const cards = createPaginatedList<Row, Result>(
-		(offset) => telegramTrpc.telegram.cards.subcategoryCards.query({ subcategoryId, targetUserId: viewingUserId, ownedFilter: tab, limit: PAGE_SIZE, offset }),
+	const cards = createPaginatedList<ShelfItem, Result>(
+		(offset) => {
+			const page = { id: group.id, targetUserId: viewingUserId, ownedFilter: tab, limit: PAGE_SIZE, offset };
+			return kind === 'cards' ? telegramTrpc.telegram.cards.groupItems.query(page) : telegramTrpc.telegram.discoteca.groupItems.query({ ...page, by });
+		},
 		(card) => card.id,
 		(result) => {
 			ownedCount = result.ownedCount;
@@ -66,25 +70,15 @@
 			: tradeFilter === 'tradable' ? cards.items.filter(c => c.tradable)
 			: cards.items.filter(c => !c.tradable)
 	);
-
-	async function toggleGoal() {
-		const { goalAdd, goalRemove } = telegramTrpc.telegram.cards;
-		try {
-			await (isGoal ? goalRemove : goalAdd).mutate({ subcategoryId });
-			isGoal = !isGoal;
-		} catch {
-			toast.error(t.collections.goalFailed);
-		}
-	}
 </script>
 
 <Page class="pb-safe-24">
-	<Navbar title={subcategoryName}>
+	<Navbar title={group.name}>
 		{#snippet left()}
 			<NavbarBackLink onclick={onBack} />
 		{/snippet}
 		{#snippet right()}
-			<button onclick={toggleGoal} aria-label={isGoal ? t.collections.removeGoal : t.collections.addGoal} class="px-2 text-xl">{isGoal ? '⭐' : '☆'}</button>
+			{#if isGoal !== undefined}<GoalButton {kind} id={group.id} {isGoal} onChanged={(changed) => (isGoal = changed)} />{/if}
 		{/snippet}
 	</Navbar>
 

@@ -2,9 +2,8 @@
 	import { Actions, ActionsGroup, ActionsButton, ActionsLabel } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { toast } from '$lib/stores/toast.svelte';
+	import { emojiOf, kindOf, shapeOf, type WishItem } from '$lib/app/shelf.svelte';
 	import { t } from '$lib/app/texts';
-
-	type Card = { id: number; name: string; imageUrl: string | null; rarityEmoji: string; rarityName: string };
 
 	let {
 		card,
@@ -12,20 +11,20 @@
 		onChanged,
 		onFailed,
 	}: {
-		card: Card | undefined;
+		card: WishItem | undefined;
 		onClose: () => void;
-		onChanged: (card: Card, onWishlist: boolean) => void;
+		onChanged: (card: WishItem, onWishlist: boolean) => void;
 		onFailed: () => void;
 	} = $props();
 
 	let onWishlist = $state(false);
 
 	$effect(() => {
-		const cardId = card?.id;
+		const shown = card;
 		onWishlist = false;
-		if (!cardId) return;
-		telegramTrpc.telegram.cards.wishlistStatus.query({ cardId })
-			.then((status) => { if (card?.id === cardId) onWishlist = status; })
+		if (!shown) return;
+		telegramTrpc.telegram[kindOf(shown)].status.query({ id: shown.id })
+			.then((status) => { if (card === shown) onWishlist = status.onWishlist; })
 			.catch(() => {});
 	});
 
@@ -35,8 +34,8 @@
 		const next = !onWishlist;
 		onClose();
 		onChanged(targetCard, next);
-		const { wishlistAdd, wishlistRemove } = telegramTrpc.telegram.cards;
-		(next ? wishlistAdd : wishlistRemove).mutate({ cardId: targetCard.id }).catch(() => {
+		const { wishlistAdd, wishlistRemove } = telegramTrpc.telegram[kindOf(targetCard)];
+		(next ? wishlistAdd : wishlistRemove).mutate({ id: targetCard.id }).catch(() => {
 			toast.error(t.cards.wishFailed);
 			onFailed();
 		});
@@ -49,9 +48,9 @@
 			{#if card}
 				<div class="flex flex-col items-center justify-center gap-2 h-full w-full">
 					{#if card.imageUrl}
-						<img src={card.imageUrl} alt={card.name} class="ios:rounded-lg material:rounded aspect-[3/4] w-15 object-cover" />
+						<img src={card.imageUrl} alt={card.name} class="ios:rounded-lg material:rounded {shapeOf(card)} w-15 object-cover" />
 					{/if}
-					<span>{card.rarityEmoji} {card.name}</span>
+					<span>{emojiOf(card)} {card.name}{card.artistName ? ` · ${card.artistName}` : ''}</span>
 				</div>
 			{/if}
 		</ActionsLabel>

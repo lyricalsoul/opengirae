@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { dndzone } from 'svelte-dnd-action';
 	import type { DndEvent } from 'svelte-dnd-action';
-
-	type Card = { id: number; name: string; imageUrl: string | null; rarityEmoji: string; rarityName: string };
+	import { shapeOf, type WishItem } from '$lib/app/shelf.svelte';
 
 	let {
 		items = $bindable(),
@@ -10,17 +9,17 @@
 		onOpen,
 		onReorder,
 	}: {
-		items: Card[];
+		items: WishItem[];
 		reorderable: boolean;
-		onOpen: (card: Card) => void;
-		onReorder: (cardIds: number[]) => void;
+		onOpen: (card: WishItem) => void;
+		onReorder: (ids: number[]) => void;
 	} = $props();
 
-	function handleConsider(e: CustomEvent<DndEvent<Card>>) {
+	function handleConsider(e: CustomEvent<DndEvent<WishItem>>) {
 		items = e.detail.items;
 	}
 
-	function handleFinalize(e: CustomEvent<DndEvent<Card>>) {
+	function handleFinalize(e: CustomEvent<DndEvent<WishItem>>) {
 		items = e.detail.items;
 		onReorder(items.map((c) => c.id));
 	}
@@ -36,7 +35,7 @@
 		<button
 			type="button"
 			onclick={() => onOpen(card)}
-			class="ios:rounded-2xl material:rounded-xl relative aspect-[3/4] overflow-hidden border-2 border-transparent bg-black/5 dark:bg-white/5"
+			class="ios:rounded-2xl material:rounded-xl relative {shapeOf(card)} overflow-hidden border-2 border-transparent bg-black/5 dark:bg-white/5"
 		>
 			{#if card.imageUrl}
 				<img src={card.imageUrl} alt={card.name} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />

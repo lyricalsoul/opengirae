@@ -8,6 +8,7 @@ import { raritiesRouter } from '$lib/trpc/routes/rarities';
 import { auctionsRouter } from '$lib/trpc/routes/auctions';
 import { telegramAuctionsRouter } from '$lib/trpc/routes/telegram/auctions';
 import { telegramCardsRouter } from '$lib/trpc/routes/telegram/cards';
+import { telegramDiscotecaRouter } from '$lib/trpc/routes/telegram/discoteca';
 import { telegramStoreRouter } from '$lib/trpc/routes/telegram/store';
 import { telegramInventoryRouter } from '$lib/trpc/routes/telegram/inventory';
 import { telegramStorefrontRouter } from '$lib/trpc/routes/telegram/storefront';
@@ -30,6 +31,7 @@ export const router = t.router({
 	settings: settingsRouter,
 	telegram: t.router({
 		cards: telegramCardsRouter,
+		discoteca: telegramDiscotecaRouter,
 		store: telegramStoreRouter,
 		inventory: telegramInventoryRouter,
 		storefront: telegramStorefrontRouter,

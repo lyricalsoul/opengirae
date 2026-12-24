@@ -7,6 +7,7 @@
 	import LojaTab from '$lib/components/app/LojaTab.svelte';
 	import InventarioTab from '$lib/components/app/InventarioTab.svelte';
 	import LeilaoTab from '$lib/components/app/LeilaoTab.svelte';
+	import { loadShelf, shelf } from '$lib/app/shelf.svelte';
 	import { t } from '$lib/app/texts';
 
 	type Tab = 'cards' | 'card' | 'colecoes' | 'loja' | 'leilao' | 'inventario';
@@ -14,6 +15,8 @@
 
 	const requestedTab = page.url.searchParams.get('tab');
 	const initialTab = TABS.includes(requestedTab as Tab) ? (requestedTab as Tab) : 'cards';
+
+	loadShelf();
 
 	let activeTab = $state<Tab>(initialTab);
 
@@ -26,7 +29,7 @@
 {#if activeTab === 'cards' || activeTab === 'card'}
 	<CardsTab {viewingUserId} />
 {:else if activeTab === 'colecoes'}
-	<ColecoesTab />
+	{#key shelf.kind}<ColecoesTab kind={shelf.kind} />{/key}
 {:else if activeTab === 'loja'}
 	<LojaTab />
 {:else if activeTab === 'leilao'}

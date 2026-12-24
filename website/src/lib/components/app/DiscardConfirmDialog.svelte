@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { Dialog, DialogButton, Preloader, Stepper } from 'konsta/svelte';
 	import { CARD_DISCARD_REWARDS } from '@girae/database/constants';
+	import { emojiOf, kindOf, wordsFor, type ShelfItem } from '$lib/app/shelf.svelte';
 	import { fill, pick, t } from '$lib/app/texts';
-
-	type Card = { id: number; name: string; rarityEmoji: string; rarityName: string; ownedCount: number };
 
 	let {
 		opened,
@@ -14,10 +13,10 @@
 		onCancel,
 	}: {
 		opened: boolean;
-		cards: Card[];
+		cards: ShelfItem[];
 		initialQuantities?: Record<number, number>;
 		confirming?: boolean;
-		onConfirm: (selections: { cardId: number; quantity: number }[]) => void;
+		onConfirm: (selections: { id: number; quantity: number }[]) => void;
 		onCancel: () => void;
 	} = $props();
 
@@ -40,16 +39,16 @@
 	);
 
 	function confirm() {
-		onConfirm(cards.map((c) => ({ cardId: c.id, quantity: quantityOf(c.id) })));
+		onConfirm(cards.map((c) => ({ id: c.id, quantity: quantityOf(c.id) })));
 	}
 </script>
 
 <Dialog {opened} onBackdropClick={confirming ? undefined : onCancel}>
-	{#snippet title()}{fill(pick(t.cards.deleteTitle, cards.length), { count: cards.length })}{/snippet}
+	{#snippet title()}{fill(pick(wordsFor(kindOf(cards[0] ?? {})).deleteTitle, cards.length), { count: cards.length })}{/snippet}
 	<div class="flex max-h-[50vh] flex-col gap-3 overflow-y-auto">
 		{#each cards as card (card.id)}
 			<div class="flex items-center justify-between gap-3">
-				<span class="min-w-0 truncate text-black dark:text-white">{card.rarityEmoji} {card.name}</span>
+				<span class="min-w-0 truncate text-black dark:text-white">{emojiOf(card)} {card.name}</span>
 				{#if card.ownedCount > 1}
 					<Stepper
 						small

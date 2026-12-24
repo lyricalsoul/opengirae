@@ -1,28 +1,18 @@
 <script lang="ts">
 	import { bgImage } from '$lib/css';
 	import { Card, Progressbar, Chip } from 'konsta/svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { toast } from '$lib/stores/toast.svelte';
+	import GoalButton from './GoalButton.svelte';
+	import type { Group, Kind } from '$lib/app/shelf.svelte';
 	import { fill, t } from '$lib/app/texts';
 
-	type Progress = { subcategoryId: number; subcategoryName: string; categoryName: string; imageUrl: string | null; owned: number; total: number; isGoal: boolean };
-
-	let { collection, onOpen, onGoalChanged }: { collection: Progress; onOpen: (c: Progress) => void; onGoalChanged: (isGoal: boolean) => void } = $props();
+	let { kind, collection, onOpen, onGoalChanged }: { kind: Kind; collection: Group; onOpen: (c: Group) => void; onGoalChanged: (isGoal: boolean) => void } = $props();
 
 	let complete = $derived(collection.owned === collection.total && collection.total > 0);
-
-	async function toggleGoal(e: Event) {
-		e.stopPropagation();
-		const { subcategoryId, isGoal } = collection;
-		const { goalAdd, goalRemove } = telegramTrpc.telegram.cards;
-		try {
-			await (isGoal ? goalRemove : goalAdd).mutate({ subcategoryId });
-			onGoalChanged(!isGoal);
-		} catch {
-			toast.error(t.collections.goalFailed);
-		}
-	}
 </script>
+
+{#snippet goal()}
+	{#if collection.isGoal !== undefined}<GoalButton {kind} id={collection.id} isGoal={collection.isGoal} onChanged={onGoalChanged} />{/if}
+{/snippet}
 
 <Card outline onclick={() => onOpen(collection)}>
 	{#snippet header()}
@@ -32,23 +22,23 @@
 				style={bgImage(collection.imageUrl)}
 			>
 				<div class="flex items-center gap-2 text-2xl" style="text-shadow: 0 0 5px rgba(0,0,0,0.5)">
-					{collection.subcategoryName}
+					{collection.name}
 					{#if complete}<Chip outline>{t.collections.complete}</Chip>{/if}
-					<button onclick={toggleGoal} aria-label={collection.isGoal ? t.collections.removeGoal : t.collections.addGoal} class="text-xl">{collection.isGoal ? '⭐' : '☆'}</button>
+					{@render goal()}
 				</div>
 			</div>
 		{:else}
 			<div class="flex items-center gap-2 font-bold text-black dark:text-white">
-				<span class="text-xl">{collection.subcategoryName}</span>
+				<span class="text-xl">{collection.name}</span>
 				{#if complete}<Chip outline>{t.collections.complete}</Chip>{/if}
-				<button onclick={toggleGoal} aria-label={collection.isGoal ? t.collections.removeGoal : t.collections.addGoal} class="text-xl">{collection.isGoal ? '⭐' : '☆'}</button>
+				{@render goal()}
 			</div>
 		{/if}
 	{/snippet}
-	<div class="mb-3 text-gray-500">{collection.categoryName}</div>
+	{#if collection.subtitle}<div class="mb-3 text-gray-500">{collection.subtitle}</div>{/if}
 	<Progressbar progress={collection.total > 0 ? collection.owned / collection.total : 0} />
 	<div class="mt-2 flex justify-between">
-		<span>{fill(t.collections.progress, { owned: collection.owned, total: collection.total })}</span>
+		<span>{fill((kind === 'cards' ? t.collections : t.discoteca).progress, { owned: collection.owned, total: collection.total })}</span>
 		<span>{collection.total > 0 ? Math.round((collection.owned / collection.total) * 100) : 0}%</span>
 	</div>
 </Card>

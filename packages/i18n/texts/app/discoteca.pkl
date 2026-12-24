@@ -1,0 +1,42 @@
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Discoteca"; en = "Records" }
+albums = new Text.Text { pt = "Álbuns"; en = "Albums" }
+singles = new Text.Text { pt = "Singles"; en = "Singles" }
+wishes = new Text.Text { pt = "Desejos"; en = "Wishes" }
+genres = new Text.Text { pt = "Gêneros"; en = "Genres" }
+artists = new Text.Text { pt = "Artistas"; en = "Artists" }
+progress = new Text.Text { pt = "{owned} / {total}"; en = "{owned} / {total}" }
+noAlbums = new Text.Text { pt = "Nenhum álbum na coleção."; en = "No albums in the collection." }
+noSingles = new Text.Text { pt = "Nenhum single na coleção."; en = "No singles in the collection." }
+play = new Text.Text { pt = "Ouvir um trecho"; en = "Play a clip" }
+stop = new Text.Text { pt = "Parar"; en = "Stop" }
+playFailed = new Text.Text { pt = "Não foi possível tocar essa música."; en = "Couldn't play this song." }
+
+// the ones below replace the text of the same name in cards.pkl
+titleOf = new Text.Text { pt = "Discoteca de {name}"; en = "{name}'s records" }
+searchAny = new Text.Text { pt = "Pesquisar álbum ou single..."; en = "Search albums and singles..." }
+wishlistEmpty = new Text.Text {
+  pt = "Nenhum álbum ou single na lista de desejos."
+  en = "No albums or singles on the wish list."
+}
+copyId = new Text.Text { pt = "Copiar ID"; en = "Copy ID" }
+favorite = new Text.Text { pt = "Marcar como favorito"; en = "Make it your favorite" }
+isFavorite = new Text.Text { pt = "Favorito atual"; en = "Your current favorite" }
+deleteCard = new Text.Text { pt = "Deletar"; en = "Delete" }
+noLongerOwned = new Text.Text {
+  pt = "Você não tem mais alguns desses itens. Nada foi descartado."
+  en = "You no longer have some of these. Nothing was discarded."
+}
+notThatMany = new Text.Text {
+  pt = "Você não tem mais essa quantidade."
+  en = "You no longer have that many copies."
+}
+discardFailed = new Text.Text {
+  pt = "Não foi possível confirmar. Confira sua discoteca antes de tentar de novo."
+  en = "Couldn't confirm it. Check your records before trying again."
+}
+deleteTitle = new Text.Plural {
+  one { pt = "Deletar da discoteca?"; en = "Delete from your records?" }
+  other { pt = "Deletar {count} itens?"; en = "Delete {count} items?" }
+}

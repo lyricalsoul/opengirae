@@ -1,0 +1,38 @@
+import { resolveDisplayEmoji } from '@girae/common/utilities/customEmoji';
+import { telegramTrpc } from '$lib/trpc/telegramClient';
+import { t } from '$lib/app/texts';
+
+export type Kind = 'cards' | 'discoteca';
+
+// a card, or an album or single, which are the ones with a type. card ids and discoteca ids repeat, so the type decides who to ask
+export type WishItem = {
+	id: number;
+	name: string;
+	imageUrl: string | null;
+	rarityName: string;
+	rarityEmoji: string;
+	type?: 'album' | 'single';
+	artistName?: string;
+	appleMusicId?: string;
+	customEmoji?: string | null;
+};
+export type ShelfItem = WishItem & { ownedCount: number; tradable: boolean; inAuction?: boolean };
+export type Group = { id: number; name: string; subtitle?: string; imageUrl: string | null; owned: number; total: number; isGoal?: boolean };
+
+// one choice for the cards and collections tabs, kept while the app is open
+export const shelf = $state<{ kind: Kind; hasDiscoteca: boolean }>({ kind: 'cards', hasDiscoteca: false });
+
+export async function loadShelf() {
+	shelf.hasDiscoteca = await telegramTrpc.telegram.discoteca.enabled.query().catch(() => false);
+}
+
+export const kindOf = (item: { type?: string }): Kind => (item.type ? 'discoteca' : 'cards');
+export const wordsFor = (kind: Kind) => (kind === 'discoteca' ? { ...t.cards, ...t.discoteca } : t.cards);
+export const shapeOf = (item: { type?: string }) => (item.type ? 'aspect-square' : 'aspect-[3/4]');
+export const emojiOf = (item: { rarityEmoji: string; customEmoji?: string | null }) => resolveDisplayEmoji(item.customEmoji, item.rarityEmoji, false);
+
+// 30 seconds of a single, from apple's public catalog. our own copy is in a folder only the bot can read
+export async function clipUrl(appleMusicId: string): Promise<string | undefined> {
+	const { results } = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(appleMusicId)}`).then((r) => r.json());
+	return results[0]?.previewUrl;
+}

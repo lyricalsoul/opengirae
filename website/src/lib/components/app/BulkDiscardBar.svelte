@@ -4,16 +4,15 @@
 	import { toast } from '$lib/stores/toast.svelte';
 	import { CARD_DISCARD_REWARDS } from '@girae/database/constants';
 	import DiscardConfirmDialog from './DiscardConfirmDialog.svelte';
+	import { kindOf, wordsFor, type ShelfItem } from '$lib/app/shelf.svelte';
 	import { fill, pick, t } from '$lib/app/texts';
-
-	type Card = { id: number; name: string; rarityEmoji: string; rarityName: string; ownedCount: number };
 
 	let {
 		selectedCards,
 		quantities,
 		onDone,
 	}: {
-		selectedCards: Card[];
+		selectedCards: ShelfItem[];
 		quantities: Record<number, number>;
 		onDone: () => void;
 	} = $props();
@@ -25,14 +24,15 @@
 		selectedCards.reduce((sum, c) => sum + (CARD_DISCARD_REWARDS[c.rarityName] ?? 0) * (quantities[c.id] ?? 1), 0),
 	);
 
-	async function confirmDiscard(selections: { cardId: number; quantity: number }[]) {
+	async function confirmDiscard(selections: { id: number; quantity: number }[]) {
 		discarding = true;
-		const cardIds = selections.flatMap((s) => Array(s.quantity).fill(s.cardId));
+		const kind = kindOf(selectedCards[0]!);
+		const ids = selections.flatMap((s) => Array(s.quantity).fill(s.id));
 		try {
-			const result = await telegramTrpc.telegram.cards.discardMany.mutate({ cardIds });
-			if (!result.ok) toast.error(t.cards.noLongerOwned);
+			const result = await telegramTrpc.telegram[kind].discardMany.mutate({ ids });
+			if (!result.ok) toast.error(wordsFor(kind).noLongerOwned);
 		} catch {
-			toast.error(t.cards.discardFailed);
+			toast.error(wordsFor(kind).discardFailed);
 		} finally {
 			discarding = false;
 			confirmOpen = false;
