@@ -8,11 +8,11 @@ import { generateWishlistImage } from '@girae/common/ditto'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { applyFilters, filterAdviceText, filterButtonsRow, parseFilterArg, buildFilterArg, type FilterDef } from '@girae/common/utilities/pageFilters'
 import { EMOJI, cativeiroEmoji } from '../../constants'
+import { categoryButtonRows } from '../categoryButtons'
 import { cardLabel } from '../labels'
 import { tradableTexts } from './tradable'
 
 const PAGE_SIZE = 10
-const CATEGORY_BUTTONS_PER_ROW = 6
 
 type CardRow = Awaited<ReturnType<typeof CardsDB.getUserCardsByTradable>>[number]
 
@@ -60,23 +60,12 @@ ${pageOf(page, totalPages, '', '\n')}${EMOJI.browse} ${texts.howTo}`
   const pictured = tradable ? slice.flatMap(c => c.imageUrl ? [{ id: c.id, name: c.name, imageUrl: c.imageUrl }] : []) : []
   const image = pictured.length > 0 ? await generateWishlistImage(pictured) : null
 
-  // one button per category on the list; click narrows, click ✅ again clears.
-  const categories = [...new Map(allCards.flatMap(c => c.categoryId === null ? [] : [[c.categoryId, c.categoryEmoji ?? EMOJI.subcategory] as const]))]
-    .sort(([a], [b]) => a - b)
-    .map(([id, emoji]) => ({
-      text: selectedCategoryId === id ? '✅' : emoji,
-      arg: buildFilterArg(active, selectedCategoryId === id ? userIdPart : `${userIdPart}:${id}`),
-      page: 0,
-    }))
-  const categoryRows = Array.from({ length: Math.ceil(categories.length / CATEGORY_BUTTONS_PER_ROW) }, (_, i) =>
-    categories.slice(i * CATEGORY_BUTTONS_PER_ROW, (i + 1) * CATEGORY_BUTTONS_PER_ROW))
-
   return {
     content,
     photoUrl: image?.url,
     hasNext: page < totalPages - 1,
     totalPages,
-    extraRows: [filterButtonsRow(FILTERS, active, rest), ...categoryRows],
+    extraRows: [filterButtonsRow(FILTERS, active, rest), ...categoryButtonRows(allCards, selectedCategoryId, id => buildFilterArg(active, id ? `${userIdPart}:${id}` : userIdPart))],
   }
 }
 

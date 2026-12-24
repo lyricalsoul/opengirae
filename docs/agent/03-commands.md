@@ -313,6 +313,8 @@ page 0's button row separately.
 The handler receives `(arg, page, authorId, platform, chatId)`. Guards are **not** re-checked on a
 page click, so a page with staff-only content checks for itself (see `main/commands.ts`).
 
+A row with one button per category (`/wish`, `/cts`, `/troco`): `categoryButtonRows` in `services/categoryButtons.ts`.
+
 Filters on top of pagination: `@girae/common/utilities/pageFilters`
 (`parseFilterArg`/`buildFilterArg`/`applyFilters`/`filterAdviceText`/
 `filterButtonsRow`) — see `cards/clc.ts` for the reference usage.

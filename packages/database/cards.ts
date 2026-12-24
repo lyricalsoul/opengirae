@@ -1592,17 +1592,33 @@ export class CardsDB {
       .then(a => a?.[0]));
   })
 
+  // how many cards of each category are on the list. categoryId is null for cards outside any collection
+  static getWishlistCategories = maybeTransaction('getWishlistCategories', async (client, userId: number) => {
+    return await client
+      .select({ categoryId: categories.id, categoryName: categories.name, categoryEmoji: categories.emoji, count: sql<number>`count(*)::int` })
+      .from(wishlist)
+      .leftJoin(cardSubcategories, and(eq(cardSubcategories.cardId, wishlist.cardId), eq(cardSubcategories.isMain, true)))
+      .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
+      .leftJoin(categories, eq(categories.id, subcategories.categoryId))
+      .where(eq(wishlist.userId, userId))
+      .groupBy(categories.id);
+  })
+
   // viewerId (optional) is whoever is looking at this list, not necessarily userId - lets a
   // caller show "how many of this I already own" next to a card on someone else's wishlist,
   // same as CardsDB.compareWishlists' ownedCount. -1 (no real user has this id) keeps the join
   // a no-op instead of branching the query shape when the caller doesn't pass one.
   static getWishlist = maybeTransaction('getWishlist', async (
-    client, userId: number, opts: { query?: string; limit?: number; offset?: number; viewerId?: number } = {},
+    client, userId: number, opts: { query?: string; categoryId?: number; limit?: number; offset?: number; viewerId?: number } = {},
   ) => {
-    const { query, limit = 20, offset = 0, viewerId } = opts;
-    const where = query
-      ? and(eq(wishlist.userId, userId), ilike(cards.name, `%${query}%`))
-      : eq(wishlist.userId, userId);
+    const { query, categoryId, limit = 20, offset = 0, viewerId } = opts;
+    const where = and(
+      eq(wishlist.userId, userId),
+      query ? ilike(cards.name, `%${query}%`) : undefined,
+      categoryId === undefined ? undefined : inArray(wishlist.cardId, client.select({ id: cardSubcategories.cardId }).from(cardSubcategories)
+        .innerJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
+        .where(and(eq(cardSubcategories.isMain, true), eq(subcategories.categoryId, categoryId)))),
+    );
 
     const [rows, total] = await Promise.all([
       client

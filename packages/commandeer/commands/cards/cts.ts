@@ -9,6 +9,7 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { fill } from '@girae/i18n'
 import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
+import { categoryButtonRows } from '../../services/categoryButtons'
 
 const PAGE_SIZE = 10
 
@@ -23,14 +24,6 @@ const FILTERS: FilterDef<OwnedCardRow>[] = [
   { id: '3', emoji: '🥇', is: 'legendary', match: c => c.rarityName === 'Lendário' },
   { id: '4', emoji: '🔁', is: 'duplicates', match: c => c.ownedCount > 1 },
 ]
-
-const CATEGORY_BUTTONS_PER_ROW = 6
-
-function chunk<T>(items: T[], size: number): T[][] {
-  const rows: T[][] = []
-  for (let i = 0; i < items.length; i += size) rows.push(items.slice(i, i + size))
-  return rows
-}
 
 async function resolveFavoriteCardMedia(userId: number, favoriteCardId: number | null): Promise<{ photoUrl?: string; isVideo?: boolean }> {
   if (!favoriteCardId) return {}
@@ -85,25 +78,13 @@ ${pageOf(page, totalPages, '', '\n')}${EMOJI.browse} ${t.common.seeCard}`
     ? await resolveFavoriteCardMedia(viewer.id, viewer.favoriteCardId)
     : {}
 
-  // one button per owned category; same click-to-narrow/click-✅-to-clear shape as /troco.
-  const categoriesPresent = [...new Map(
-    allCards.filter((c): c is typeof c & { categoryId: number } => c.categoryId !== null)
-      .map(c => [c.categoryId, { id: c.categoryId, emoji: c.categoryEmoji ?? EMOJI.subcategory }]),
-  ).values()].sort((a, b) => a.id - b.id)
-
-  const categoryButtonRows = chunk(categoriesPresent, CATEGORY_BUTTONS_PER_ROW).map(row => row.map(cat => ({
-    text: selectedCategoryId === cat.id ? '✅' : cat.emoji,
-    arg: buildFilterArg(active, selectedCategoryId === cat.id ? '' : String(cat.id)),
-    page: 0,
-  })))
-
   return {
     content,
     photoUrl: media.photoUrl,
     isVideo: media.isVideo,
     hasNext: page < totalPages - 1,
     totalPages,
-    extraRows: [filterButtonsRow(FILTERS, active, rest), ...categoryButtonRows],
+    extraRows: [filterButtonsRow(FILTERS, active, rest), ...categoryButtonRows(allCards, selectedCategoryId, id => buildFilterArg(active, id ? String(id) : ''))],
   }
 }
 

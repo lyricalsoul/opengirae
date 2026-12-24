@@ -89,3 +89,58 @@ describe("/wish (alias /wl) toggles cards on the caller's wishlist, single or bu
     expect(line('Test Wish Card B')).not.toContain('0x');
   });
 });
+
+describe("/wish has a button for each category on the list", () => {
+  const fx = new TestFixtures();
+  const viewer = `test-wish-buttons-${Date.now()}`;
+  let userId: number, musicId: number, gamesId: number, songId: number, gameIds: number[];
+
+  beforeAll(async () => {
+    userId = (await fx.user({ displayName: "Test Wish Buttons", platform: 'telegram', platformId: viewer })).id;
+    musicId = (await fx.category({ name: `Test Wish Music ${Date.now()}`, emoji: '🎸' })).id;
+    gamesId = (await fx.category({ name: `Test Wish Games ${Date.now()}`, emoji: '👾' })).id;
+    const card = async (name: string, categoryId: number, count: number) => {
+      const subcategoryId = (await fx.subcategory({ categoryId, name: `${name} sub ${Date.now()}` })).id;
+      const ids: number[] = [];
+      for (let i = 0; i < count; i++) ids.push((await fx.card({ name: `${name} ${i}`, subcategoryId })).id);
+      return ids;
+    };
+    songId = (await card('Wish Song', musicId, 1))[0]!;
+    gameIds = await card('Wish Game', gamesId, 11);
+    fx.onCleanup(async () => { await db.delete(wishlist).where(eq(wishlist.userId, userId)); });
+  });
+  afterAll(() => fx.cleanup());
+
+  const page = (arg: string, n = 0) => WishCommand.wishPage(arg, n, viewer, 'telegram');
+
+  test("none while everything is in the same category", async () => {
+    await CardsDB.addToWishlist(userId, gameIds);
+    expect((await page(String(userId)))!.extraRows).toEqual([]);
+  });
+
+  test("a click shows only that category, its pages included, and ✅ goes back to the whole list", async () => {
+    await CardsDB.addToWishlist(userId, songId);
+    const all = (await page(String(userId)))!;
+    expect(all.extraRows).toEqual([[
+      { text: '🎸', arg: `${userId}:${musicId}`, page: 0 },
+      { text: '👾', arg: `${userId}:${gamesId}`, page: 0 },
+    ]]);
+
+    const music = (await page(`${userId}:${musicId}`))!;
+    expect(music.content).toContain('Wish Song 0');
+    expect(music.content).not.toContain('Wish Game');
+    expect(music.content).toContain('`12` cards');
+    expect(music).toMatchObject({ totalPages: 1, hasNext: false });
+    expect(music.extraRows![0]![0]).toEqual({ text: '✅', arg: String(userId), page: 0 });
+
+    const games = (await page(`${userId}:${gamesId}`))!;
+    expect(games).toMatchObject({ totalPages: 2, hasNext: true });
+    expect((await page(`${userId}:${gamesId}`, 1))!.content).toContain('Wish Game 10');
+  });
+
+  test("the way back stays when the open category runs out of cards", async () => {
+    await CardsDB.removeFromWishlist(userId, songId);
+    const music = (await page(`${userId}:${musicId}`))!;
+    expect(music.extraRows!.flat()).toContainEqual({ text: '✅', arg: String(userId), page: 0 });
+  });
+});
