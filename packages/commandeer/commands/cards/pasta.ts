@@ -27,6 +27,13 @@ const ITEMS = { name: 'itens', type: CommandArgumentType.STRING, description: 'I
 
 const ids = (list: number[]) => list.map(id => `\`${id}\``).join(', ')
 
+// the same last words of the message, with their formatting
+function asTyped(rest: string, formatted?: string) {
+  const words = rest.match(/\S+/g)?.length
+  if (!formatted || !words) return rest
+  return formatted.slice([...formatted.matchAll(/\S+/g)].at(-words)?.index).trim()
+}
+
 export default class PastaCommand extends Command {
   static override info = {
     name: 'pasta',
@@ -142,7 +149,7 @@ export default class PastaCommand extends Command {
     const found = await ownFolder(ctx)
     if (!found) return
     const { t } = repliesIn(ctx.locale)
-    const text = found.rest.trim()
+    const text = asTyped(found.rest.trim(), ctx.message.formatted)
     if (text.length > MAX_FOLDER_TEXT) {
       await reply(ctx, fill(t.folder.textLength, { max: MAX_FOLDER_TEXT, count: text.length }))
       return

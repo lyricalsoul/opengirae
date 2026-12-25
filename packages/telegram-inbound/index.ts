@@ -8,7 +8,7 @@ import { commandQueue, responseQueue } from '@girae/common/queue'
 import { refreshAvatar } from '@girae/common/avatarRefresh'
 import { healthResponse, startHealthServer } from '@girae/common/health'
 import { buildReplyTo, resolveMedia } from './replyTo'
-import { withCustomEmojiTags } from './customEmoji'
+import { withCustomEmojiTags, withFormatting } from './customEmoji'
 
 const tg = new TelegramClient(process.env.TELEGRAM_TOKEN!)
 
@@ -84,6 +84,7 @@ tg.on('message', async (msg) => {
 
   const m: Message = {
     content: content ?? '',
+    formatted: withFormatting(msg.content, msg.entities) ?? withFormatting(msg.caption, msg.captionEntities),
     id: String(msg.id),
     author: {
       id: authorId,

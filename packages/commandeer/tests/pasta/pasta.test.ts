@@ -1,10 +1,12 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { eq, inArray, sql } from "drizzle-orm";
 import { bootstrapCommandeerWorkers, fakeCtx, sentMessages, TestFixtures } from "@girae/tests";
+import { responseQueue } from "@girae/common/queue";
 import { db } from "@girae/database/index";
 import { FoldersDB } from "@girae/database/folders";
 import { MAX_FOLDERS } from "@girae/database/folderRules";
+import { discotecaEntries } from "@girae/database/schemas/discoteca";
 import { folders } from "@girae/database/schemas/folders";
 import { UsersDB } from "@girae/database/users";
 import { users } from "@girae/database/schemas/users";
@@ -97,6 +99,11 @@ describe("/pasta", () => {
     // only the owner is told how to add
     expect(second!.content).not.toContain('/pasta add');
     expect(await send('texto gostosos')).toContain('ficou sem texto');
+    // typed in telegram, the marks only come in the formatting
+    const formatted = fakeCtx({ name: 'pasta', authorId: ana, locale: 'pt', platform: 'telegram', args: 'texto gostosos os melhores'.split(' ') });
+    await executeCommand({ ...formatted, message: { ...formatted.message, formatted: '/pasta texto gostosos os **melhores**' } });
+    expect((await FoldersDB.get(id))!.text).toBe('os **melhores**');
+    await send('texto gostosos');
     expect(await send(`texto gostosos ${'x'.repeat(201)}`)).toContain('o seu tem 201');
   });
 
@@ -164,6 +171,48 @@ describe("/pasta", () => {
     await db.update(folders).set({ name: sql`${long} || ' ' || ${folders.id}` }).where(inArray(folders.id, made.map(f => f.id)));
     expect((await send(long)).match(/\*\*uma vila/g)).toHaveLength(12);
     await db.delete(folders).where(inArray(folders.id, made.map(f => f.id)));
+  });
+
+  test("a page too long for a picture takes it off all of them", async () => {
+    const made = await FoldersDB.create(biaId, { name: 'grande', kind: 'discoteca' });
+    if (!made.ok) throw new Error(made.reason);
+    const entries: number[] = [];
+    for (let i = 0; i < 20; i++) entries.push((await fx.discotecaEntry({ name: i < 10 ? `A${i}` : 'x'.repeat(120), type: 'album' })).id);
+    await db.update(discotecaEntries).set({ artworkUrl: 'https://example.com/a.jpg' }).where(inArray(discotecaEntries.id, entries));
+    await FoldersDB.addItems(biaId, made.folder.id, entries);
+    const asked = spyOn(globalThis, 'fetch').mockImplementation((async () => new Response('', { status: 500 })) as any);
+    const before = process.env.DITTO_URL;
+    process.env.DITTO_URL = 'http://ditto.invalid';
+    try {
+      await PastaCommand.pastaPage(String(made.folder.id), 0, bia, 'telegram');
+      expect(asked.mock.calls.filter(([url]) => String(url).startsWith('http://ditto.invalid'))).toHaveLength(0);
+    } finally {
+      asked.mockRestore();
+      if (before === undefined) delete process.env.DITTO_URL; else process.env.DITTO_URL = before;
+      await db.delete(folders).where(eq(folders.id, made.folder.id));
+    }
+  });
+
+  test("on discord the answer goes over the question, which stays after a yes", async () => {
+    const discordId = `test-pasta-discord-${stamp}`;
+    const { id: userId } = await fx.user({ displayName: "Dora", platform: 'discord', platformId: discordId });
+    fx.onCleanup(async () => { await db.delete(folders).where(eq(folders.userId, userId)); });
+    await FoldersDB.create(userId, { name: 'fora' });
+    const methods: string[] = [];
+    const add = spyOn(responseQueue, 'add').mockImplementation(async (_name: string, job: any) => {
+      methods.push(job.method);
+      return { id: '1', data: job, waitUntilFinished: async () => ({ messageId: 'question' }) } as any;
+    });
+    try {
+      const workflowID = Bun.randomUUIDv7();
+      const handle = await DBOS.startWorkflow(PastaCommand, { workflowID }).delete(fakeCtx({ name: 'pasta', authorId: discordId, platform: 'discord', workflowID, args: ['fora'] }));
+      await DBOS.send(workflowID, { value: true, messageId: 'question' }, 'pasta:delete');
+      await handle.getResult();
+    } finally {
+      add.mockRestore();
+    }
+    expect(methods).not.toContain('deleteMessage');
+    expect(await FoldersDB.list(userId)).toEqual([]);
   });
 
   test("deletes only after a yes", async () => {

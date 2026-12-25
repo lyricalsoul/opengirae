@@ -100,24 +100,26 @@ export async function renderFolder(folder: Folder, owner: Owner, viewerId: numbe
   const kind = itemsOf(folder)
   const texts = t.folder[kind.what]
   const ids = await FoldersDB.getItemIds(folder.id)
-  const shown = ids.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
-  const [found, owned] = await Promise.all([kind.byIds(shown), kind.owned(viewerId, shown)])
+  const [found, owned] = await Promise.all([kind.byIds(ids), kind.owned(viewerId, ids)])
   const byId = new Map(found.map(item => [item.id, item]))
-  const items = shown.flatMap(id => byId.get(id) ?? [])
+  const itemsOn = (n: number) => ids.slice(n * PAGE_SIZE, (n + 1) * PAGE_SIZE).flatMap(id => byId.get(id) ?? [])
   const totalPages = Math.max(1, Math.ceil(ids.length / PAGE_SIZE))
 
-  const footer = [pageOf(page, totalPages), viewerId === owner.id && `${EMOJI.browse} ${fill(texts.howTo, { id: folder.id })}`].filter(Boolean).join('\n')
-  const content = [
-    `📁 \`${folder.id}\`. **${folderName(folder)}**\n👤 ${escapeMarkdown(owner.displayName)}`,
-    playerMarkdown(folder.text),
-    `${EMOJI.dice} ${fill(pick(texts.count, ids.length), { count: ids.length })}`,
-    items.map(item => item.line(owned.get(item.id) ?? 0)).join('\n') || t.folder.empty,
-    footer,
-  ].filter(Boolean).join('\n\n')
+  const contentOf = (n: number) => {
+    const footer = [pageOf(n, totalPages), viewerId === owner.id && `${EMOJI.browse} ${fill(texts.howTo, { id: folder.id })}`].filter(Boolean).join('\n')
+    return [
+      `📁 \`${folder.id}\`. **${folderName(folder)}**\n👤 ${escapeMarkdown(owner.displayName)}`,
+      playerMarkdown(folder.text),
+      `${EMOJI.dice} ${fill(pick(texts.count, ids.length), { count: ids.length })}`,
+      itemsOn(n).map(item => item.line(owned.get(item.id) ?? 0)).join('\n') || t.folder.empty,
+      footer,
+    ].filter(Boolean).join('\n\n')
+  }
 
   const colors = folder.darkColor && folder.lightColor ? [folder.darkColor, folder.lightColor] as [string, string] : undefined
-  const fits = content.replace(/[*_`\\]/g, '').length <= MAX_CAPTION
-  return { content, photoUrl: fits ? await pictureOf(items, folder.kind === 'discoteca', colors) : undefined, hasNext: page < totalPages - 1, totalPages }
+  // the same for every page: a message with a picture can't become one without it when the page turns
+  const fits = Array.from({ length: totalPages }, (_, n) => contentOf(n)).every(c => c.replace(/[*_`\\]/g, '').length <= MAX_CAPTION)
+  return { content: contentOf(page), photoUrl: fits ? await pictureOf(itemsOn(page), folder.kind === 'discoteca', colors) : undefined, hasNext: page < totalPages - 1, totalPages }
 }
 
 export async function folderPage(id: number, page: number, authorId: string, platform: Platform) {

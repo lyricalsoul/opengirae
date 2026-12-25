@@ -21,6 +21,8 @@ export interface Message {
   author: MessageAuthor;
   chat: MessageChat;
   content: string;
+  // content with the bold, italic, strikethrough and code typed in Telegram back as markdown, when there is any
+  formatted?: string;
   replyTo?: Message;
   timestamp: Date;
   platform: Platform;
