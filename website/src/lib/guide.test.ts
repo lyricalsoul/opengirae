@@ -28,7 +28,7 @@ for (const [locale, guide, commands] of [
 	['en', enGuide, enCommands]
 ] as const) {
 	describe(`guide in ${locale}`, () => {
-		const sections = guideSections(guide, locale, true);
+		const sections = guideSections(guide, locale, { market: true, prestige: true });
 
 		test('shows every section, with the numbers filled in', () => {
 			expect(sections.map((s): string => s.id).sort()).toEqual(Object.keys(guide).sort());
@@ -38,7 +38,7 @@ for (const [locale, guide, commands] of [
 		});
 
 		test('leaves the trade market out while it is closed', () => {
-			const closed = guideSections(guide, locale, false);
+			const closed = guideSections(guide, locale, { market: false, prestige: false });
 			const tabs = (all: typeof closed) => all.find((s) => s.id === 'app')!.tabs.map((t) => t.command);
 			expect(closed.some((s) => s.id === 'market')).toBe(false);
 			expect(JSON.stringify(closed)).not.toContain('/trocas');

@@ -171,7 +171,7 @@ separate people's (or their own two separate) economies.
 Players who only want to pool draws should use `/conectar` instead, which merges nothing: connected accounts share
 `users.connectionId`, `/coletar` (`UsersDB.collectDraws`) moves the draws to whoever sends it, and `/desconectar`
 undoes it. `past_connections` keeps who was connected with whom after that (`UsersDB.getPastConnections`), one row for
-each side, and `mergeUsers` carries it over; anything disconnected before migration `0076` was never saved. Each request is a message to someone else's private chat, so one account sends at most
+each side, and `mergeUsers` carries it over; anything disconnected before migration `0076` was never saved. All of them go back to zero together when one ascends (see Prestige in `02-architecture.md`). Each request is a message to someone else's private chat, so one account sends at most
 `CONNECT_REQUESTS_PER_DAY`. The limit of accounts is `MAX_CONNECTED_ACCOUNTS` (`packages/database/constants.ts`), and the player guide reads it from there.
 
 **Use `/unlink <@usuário>` (`isAdmin`-guarded, any chat) before doing

@@ -10,6 +10,7 @@ import {
 	RELIST_COOLDOWN_MS
 } from '@girae/database/auctionRules';
 import { MAX_FOLDER_ITEMS, MAX_FOLDERS } from '@girae/database/folderRules';
+import { ASCENSION_ANSWER_HOURS, ASCENSION_WAIT_DAYS, POINTS_FOR_FIRST } from '@girae/database/prestigeRules';
 import { LISTING_DAYS, MAX_LISTING_OPTIONS, MAX_OPEN_LISTINGS, OFFER_DAYS } from '@girae/database/tradeRules';
 import {
 	DRAW_TIMEOUT_SECONDS,
@@ -53,7 +54,10 @@ const NUMBERS = {
 	maxListings: MAX_OPEN_LISTINGS,
 	offerDays: OFFER_DAYS,
 	maxFolders: MAX_FOLDERS,
-	folderItems: MAX_FOLDER_ITEMS
+	folderItems: MAX_FOLDER_ITEMS,
+	answerHours: ASCENSION_ANSWER_HOURS,
+	waitDays: ASCENSION_WAIT_DAYS,
+	firstPoints: POINTS_FOR_FIRST
 };
 
 export type SectionId = keyof typeof pt;
@@ -68,14 +72,14 @@ export type Section = {
 };
 
 // the order a new player meets things
-const ORDER: SectionId[] = ['start', 'draw', 'accounts', 'coins', 'collections', 'wish', 'folder', 'trade', 'market', 'sell', 'bid', 'wanted', 'app', 'cativeiro', 'discoteca', 'profile', 'help'];
+const ORDER: SectionId[] = ['start', 'draw', 'accounts', 'coins', 'collections', 'wish', 'folder', 'trade', 'market', 'sell', 'bid', 'wanted', 'app', 'cativeiro', 'discoteca', 'profile', 'prestige', 'help'];
 
-// while the trade market is closed, the guide shows the app as it is without it
-export const guideSections = (texts: typeof pt | typeof en, locale: Locale, marketOpen: boolean): (Section & { id: SectionId })[] => {
+// what is still switched off stays out of the guide
+export const guideSections = (texts: typeof pt | typeof en, locale: Locale, { market, prestige }: { market: boolean; prestige: boolean }): (Section & { id: SectionId })[] => {
 	const numbers = Object.fromEntries(Object.entries(NUMBERS).map(([name, n]) => [name, n.toLocaleString(locale)]));
 	const withNumbers = (text: string) => (fill as (text: string, values: typeof numbers) => string)(text, numbers);
-	const hiddenTab = marketOpen ? 'leilao' : 'trocas';
-	return ORDER.filter((id) => marketOpen || id !== 'market').map((id) => {
+	const hiddenTab = market ? 'leilao' : 'trocas';
+	return ORDER.filter((id) => (market || id !== 'market') && (prestige || id !== 'prestige')).map((id) => {
 		const section: Section = texts[id];
 		return {
 			...section,

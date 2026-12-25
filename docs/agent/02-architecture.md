@@ -102,7 +102,7 @@ file imports may open a connection or a listener at import time either: the repl
   bot runs on (`packages/database/constants.ts`, `auctionRules.ts`), so changing a constant updates the page. What the
   database holds (copies for a cativeiro, the 10% sale fee) is written by hand, as are the bot messages in the examples (one `text` per language once that command's replies are translated): change
   a rule or one of those messages and the guide needs the same change. A test fails when it mentions a command that doesn't exist.
-  The `market` section and the Mercado tab only show while `enableTradeMarket` is on (`guia/+page.server.ts`).
+  The `market` section and the Mercado tab only show while `enableTradeMarket` is on, and `prestige` while `enablePrestige` is (`guia/+page.server.ts`).
 - **Every public page renders `<Meta title description preview />`** (`lib/Meta.svelte`): title, description, language links
   and the tags link previews read. The images are drawn by `bun scripts/previews.ts` into `static/previews/`, one per page
   and language, under 300 KB because WhatsApp is reported to drop bigger ones. Apps keep an old preview for days; on Telegram,
@@ -204,6 +204,23 @@ In the app it is the Mercado tab (`MarketTab.svelte`, screens in `components/app
 auctions. With the setting off the same tab is Leilão, as before. To open one of its screens from anywhere else,
 set `market.open` (`$lib/app/market.svelte.ts`). The bot links to it with `startapp=trocas` and
 `startapp=troca_<offer id>`. Every route in `telegram.trades` except `enabled` refuses while the setting is off.
+
+## Prestige (Prestígio)
+
+Behind `settings.enablePrestige`, off by default; upgrades already bought keep working while it is off. `prestigeRules.ts`
+has the prices, levels and points, pure like `tradeRules.ts`; `PrestigeDB` (`packages/database/prestige.ts`) does the rest.
+
+- **Ascending** (`/ascender`) deletes cards, Discoteca items, completion rewards and coins of the account and of everyone in
+  `users.connectionId` or `past_connections`, and pays 🌀 to whoever asked. A new table that holds something collected belongs
+  in `reset()`; one that is only a preference doesn't.
+- The 24 hours the other accounts have to accept are rows (`ascensions`, `ascension_accounts`), not a workflow: a prompt's
+  buttons stop working after 1 hour. Every button is a `@Page` whose arg says all it needs. The last yes counts everything
+  again with the rows locked, and stops if it pays less than promised or an account came in after the question.
+  The result reaches the player through `drainAscensions`, in the same sweep as the trade messages.
+- **Upgrades** are levels on `users`. `drawLimitLevel` is already added to `maxDraws`, `drawRateLevel` is read by
+  `decrementUsedDraws`, and the others by `GachaLogic` through `DrawUpgrades`: pass the player's row to `selectCard` and
+  `selectSubcategories`, or that draw ignores what they paid for.
+- `mergeUsers` adds the 🌀 up, keeps the higher level of each upgrade and the later `ascendedAt`.
 
 ## Pastas
 
@@ -320,7 +337,7 @@ Pictures are cut to the shape of a card unless sent with `square: true` (per ite
 
 **Sending generated images**: the generator and the answerer share a volume in production. `findGeneratedMedia` (`packages/answerer/platforms/generatedMedia.ts`) turns a `/results/<file>` URL into the Telegram `file_id` of an earlier send (kept in Redis for 10 minutes) or the file on disk, and `sendMedia` uploads it. Telegram takes over a second to download the same image by URL and sometimes gives up. Uploaded videos carry their width and height (`videoSize`), because Telegram doesn't look inside big ones and shows them as a square. The generator answers the same request with the same image for 10 minutes; any change to the data makes a new one, so profile edits show at once. Don't add another cache on top.
 
-**Profile designs**: `userProfiles.profileTheme` picks the generator's theme for `/profile`, and null is `default_profile`. `buildProfileData` returns it as `theme` and `generateProfileImage` moves it to the top of the request, trying `default_profile` once if that design fails. There is no way to get one in the bot yet; staff set the column. `flip3d_profile` moves, so it answers with an `.mp4` even with `music.video: false`: anything that needs a picture has to pass `still: true`. It also draws `profileBackgroundColor` (`#RRGGBB`, null is white; players pick it in the Mini App's Inventário > Perfil, which only shows it with this design) and never shows moving covers. A new design is a new value in the column's `enum`, no migration.
+**Profile designs**: `userProfiles.profileTheme` picks the generator's theme for `/profile`, and null is `default_profile`. `buildProfileData` returns it as `theme` and `generateProfileImage` moves it to the top of the request, trying `default_profile` once if that design fails. Players know `flip3d_profile` as **Edgy**: it is bought with prestige (`userProfiles.ownsEdgy`) and switched in the Mini App's Inventário > Perfil. It moves, so it answers with an `.mp4` even with `music.video: false`: anything that needs a picture has to pass `still: true`. It also draws `profileBackgroundColor` (`#RRGGBB`, null is white; players pick it in the Mini App's Inventário > Perfil, which only shows it with this design) and never shows moving covers. A new design is a new value in the column's `enum`, no migration.
 
 **Music on `/profile`**: `buildProfileMusic` (`packages/commandeer/services/discoteca/profileMusic.ts`) turns the favorite album/song into the optional `music` field of `generateProfileImage`. Which cover and name to show is decided in `pickProfileMusic` (`packages/common/profileMusic.ts`), shared with the Mini App; commandeer only adds the sound and video. On Telegram the generator may then answer with an `.mp4` instead of an image, or fall back to the still image by itself (dead cover, too slow), so look at the returned URL's extension, never assume. Three rules:
 - Previews leave `music` out unless asked (`renderProfile`'s `favorites`): with `/profile album on` the cover hides the sticker being previewed. Only the Mini App's Inventário > Perfil section asks, as a still picture.

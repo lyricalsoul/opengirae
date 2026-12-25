@@ -113,6 +113,18 @@ describe("/ascender and /prestigio", () => {
     expect([await coins(me), await coins(alt)]).toEqual([0, 0]);
   });
 
+  test("the last two accounts accepting at the same moment still finish it, once", async () => {
+    for (let i = 0; i < 5; i++) {
+      const { me, alt } = await pair();
+      const third = await player("Test terceira", { coins: 7 });
+      await UsersDB.connectAccounts(me.id, third.id);
+      const id = argOf(await press(me, await ask(me))).slice(1);
+      await Promise.all([alt, third, alt, third].map(who => press(who, `a${id}`)));
+      expect(await UsersDB.getUserById(me.id)).toMatchObject({ prestige: 2, coins: 0 });
+      expect([await coins(alt), await coins(third)]).toEqual([0, 0]);
+    }
+  });
+
   test("refusing, taking too long and changes in between are told to the player", async () => {
     const refused = await pair();
     const id = argOf(await press(refused.me, await ask(refused.me))).slice(1);

@@ -3,6 +3,7 @@ import { DBOS } from '@dbos-inc/dbos-sdk'
 import { reply, deleteMsg, recvPrompt } from '@girae/common/dbos/messaging'
 import { maybeStep } from '@girae/common/dbos/maybeStep'
 import { rawClient } from '@girae/common/queue'
+import { SettingsDB } from '@girae/database/settings'
 import { UsersDB, type ConnectResult } from '@girae/database/users'
 import { CONNECT_REQUESTS_PER_DAY, MAX_CONNECTED_ACCOUNTS } from '@girae/database/constants'
 import type { IncomingCommand } from '@girae/common/commands/types'
@@ -79,7 +80,7 @@ export default class ConectarCommand extends Command {
       }
       const theirs = { ...dm.ctx, workflowIDToBeAssigned: ctx.workflowIDToBeAssigned }
       const askedId = await reply(theirs, {
-        content: fill(dm.say.t.accounts.ask, { account: accountLabel(me) }),
+        content: fill(dm.say.t.accounts.ask, { account: accountLabel(me) }) + (await SettingsDB.isPrestigeEnabled() ? `\n\n${dm.say.t.accounts.askPrestige}` : ''),
         eventName: CONFIRM_EVENT,
         restricted: 'author',
         options: [

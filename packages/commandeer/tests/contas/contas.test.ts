@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { CONNECT_REQUESTS_PER_DAY } from "@girae/database/constants";
+import { SettingsDB } from "@girae/database/settings";
 import { UsersDB } from "@girae/database/users";
 import ConectarCommand from "../../commands/main/conectar";
 import DesconectarCommand from "../../commands/main/desconectar";
@@ -54,6 +55,20 @@ describe("/conectar, /contas, /coletar and /desconectar", () => {
     await handle.getResult();
     expect(await connected()).toBe(2);
     await saidTo("chat-1", "Test Contas Other");
+  });
+
+  test("while prestige is open, the request says what ascending does to both", async () => {
+    const enabled = await SettingsDB.isPrestigeEnabled();
+    await SettingsDB.setPrestigeEnabled(true);
+    try {
+      const { workflowID, handle } = await ask(me, other.id);
+      await awaitRecv(workflowID);
+      await saidTo(other.platformId, "/ascender");
+      await DBOS.send(workflowID, { value: false }, EVENT);
+      await handle.getResult();
+    } finally {
+      await SettingsDB.setPrestigeEnabled(enabled);
+    }
   });
 
   test("refusing connects nobody, and the same request can't be sent again right away", async () => {

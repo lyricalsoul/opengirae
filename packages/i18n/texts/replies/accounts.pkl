@@ -70,6 +70,10 @@ ask = new Text.Text {
   pt = "👥 {account} quer se conectar a esta conta.\n\nContas conectadas podem coletar os giros umas das outras. Cards e moedas não mudam de dono.\n\n⚠️ Aceite só se as duas contas forem suas."
   en = "👥 {account} wants to connect to this account.\n\nConnected accounts can collect each other's draws. Cards and coins stay where they are.\n\n⚠️ Only accept if both accounts are yours."
 }
+askPrestige = new Text.Text {
+  pt = "🌀 Se uma delas usar /ascender, a outra também volta ao zero, mesmo depois de desconectadas. A bot pede a sua confirmação antes."
+  en = "🌀 If one of them uses /ascender, the other goes back to zero too, even after they're disconnected. The bot asks you to confirm first."
+}
 accept = new Text.Text { pt = "✅ Aceitar"; en = "✅ Accept" }
 refuse = new Text.Text { pt = "❌ Recusar"; en = "❌ Refuse" }
 youRefused = new Text.Text { pt = "❌ Pedido recusado."; en = "❌ Request refused." }

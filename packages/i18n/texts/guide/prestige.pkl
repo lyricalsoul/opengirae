@@ -1,0 +1,54 @@
+amends "../../types/Guide.pkl"
+import "../../types/Text.pkl"
+
+title { pt = "Ascender e ganhar prestígio"; en = "Ascending for prestige" }
+before {
+  new {
+    pt = "Se você cansou da sua coleção, pode recomeçar do zero e levar 🌀 em troca. Com 🌀 você compra melhorias que ficam para sempre, na aba Loja do mini app ou com /prestigio."
+    en = "If you're tired of your collection, you can start over and get 🌀 for it. 🌀 buys upgrades you keep forever, in the web app's Store tab or with /prestigio."
+  }
+}
+steps {
+  new {
+    pt = "No privado da bot, mande /ascender. Ela mostra quantos 🌀 você receberia e quais contas voltam ao zero. Nada é apagado ainda."
+    en = "In a private chat with the bot, send /ascender. It shows how much 🌀 you'd get and which accounts go back to zero. Nothing is deleted yet."
+  }
+  new {
+    pt = "Para continuar, mande `/ascender confirmar` e toque em Ascender."
+    en = "To go on, send `/ascender confirmar` and tap Ascend."
+  }
+  new {
+    pt = "As contas que estão ou já estiveram conectadas à sua recebem um pedido no privado delas. Todas precisam aceitar em {answerHours} horas. Se uma recusar, nada muda."
+    en = "Accounts that are or have been connected to yours get a request in their own private chat. All of them have to accept within {answerHours} hours. If one refuses, nothing changes."
+  }
+}
+chat {
+  messages {
+    new { from = "player"; text = "/ascender confirmar" }
+    new {
+      from = "bot"
+      text = new Text.Text {
+        pt = "🔆 Ascender agora e receber **9** 🌀?\n\n3 contas vão perder **9.337** cards e **1.472.312** moedas.\n\nNão será possível desfazer esta ação."
+        en = "🔆 Ascend now and get **9** 🌀?\n\n3 accounts will lose **9,337** cards and **1,472,312** coins.\n\nThis can't be undone."
+      }
+      buttons {
+        new Text.Text { pt = "✅ Ascender"; en = "✅ Ascend" }
+        new Text.Text { pt = "❌ Cancelar"; en = "❌ Cancel" }
+      }
+    }
+  }
+  meaning {
+    pt = "Bia tem 3 contas. Os 9 🌀 vão para a conta que mandou o comando."
+    en = "Bia has 3 accounts. The 9 🌀 go to the account that sent the command."
+  }
+}
+after {
+  new {
+    pt = "Você perde os cards, os cativeiros, os itens da Discoteca, as coleções completas e as moedas. Perfil, papéis de parede, stickers, reputação, pastas e lista de desejos ficam, e as melhorias também."
+    en = "You lose your cards, cativeiros, Discoteca items, complete collections and coins. Your profile, wallpapers, stickers, reputation, folders and wish list stay, and so do your upgrades."
+  }
+  new {
+    pt = "Cards, itens da Discoteca, coleções completas e moedas valem pontos. O primeiro 🌀 pede {firstPoints} pontos, e cada um pede mais que o anterior. Depois de ascender, espere {waitDays} dias para fazer isso de novo."
+    en = "Cards, Discoteca items, complete collections and coins are worth points. The first 🌀 takes {firstPoints} points, and each one takes more than the last. After ascending, you have to wait {waitDays} days to do it again."
+  }
+}
