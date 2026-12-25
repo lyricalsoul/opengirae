@@ -191,11 +191,14 @@ have very different safety properties:
   `bought_items`, `card_draw_history`/`audit_logs`/`trades` row ownership, the
   secondary's own `linked_accounts` rows, and any marriage the merge dissolved
   (restored only if the old partner hasn't remarried since — checked against
-  live state, not the snapshot).
+  live state, not the snapshot). Pastas go back with the names they had, and
+  the main account loses the Edgy, the past connections and the ascension wait
+  that only came from the other one; merges from before the new year's update
+  don't have these in the snapshot, so there they stay on the main account.
   **What it does *not* restore**: everything `mergeUsers` moves through
   `MERGE_KEYED_TABLES`/`MERGE_PLAIN_REFS` (`packages/database/users.ts`) —
   Discoteca copies and wishlist, auctions/bids/watches, storefront purchases,
-  goals, completion rewards, promo redemptions — is deliberately not in the
+  goals, completion rewards, promo redemptions, trade listings and offers — is deliberately not in the
   snapshot, so after an `/unlink` it stays on the main account. Those tables
   exist in `mergeUsers` only so the final `DELETE FROM users` doesn't hit a
   foreign key (every FK into `users` is `NO ACTION`, and a missed one made

@@ -3,6 +3,7 @@ import { users, userProfiles, linkedAccounts, pastConnections } from "./schemas/
 import { userCards, wishlist, cardDrawHistory, trades } from "./schemas/cards";
 import { boughtItems } from "./schemas/vanities";
 import { ascensions } from "./schemas/prestige";
+import { folders } from "./schemas/folders";
 import { auditLogs } from "./schemas/audit";
 import { EconomyDB } from "./economy";
 import { economy } from "./schemas/economy";
@@ -35,6 +36,10 @@ type MergeSnapshot = {
   tradesAsUser1Ids: number[]
   tradesAsUser2Ids: number[]
   linkedAccounts: Array<{ id: number; platform: string; platformId: string }>
+  // these are missing in merges from before the new year's update
+  folders?: Array<{ id: number; name: string }>
+  connections?: { theirs: number[]; newToMain: number[] }
+  mainBefore?: { ascendedAt: Date | null; ownsEdgy: boolean }
 }
 
 export type ConnectResult = 'ok' | 'already' | 'elsewhere' | 'full'
@@ -656,6 +661,7 @@ export class UsersDB {
     await client.execute(sql`DELETE FROM user_discoteca WHERE "userId" = ${secondaryUserId}`);
 
     await closeForMerge(client, mainUserId, secondaryUserId);
+    const secondaryFolders = await client.select({ id: folders.id, name: folders.name }).from(folders).where(eq(folders.userId, secondaryUserId));
     await renameClashingFolders(client, mainUserId, secondaryUserId);
 
     for (const { table, keys } of MERGE_KEYED_TABLES) {
@@ -683,7 +689,9 @@ export class UsersDB {
       ? await client.select({ id: users.id }).from(users).where(and(eq(users.connectionId, secondaryUser.connectionId), ne(users.id, secondaryUserId)))
       : [];
     const past = await client.select({ id: pastConnections.pastUserId }).from(pastConnections).where(eq(pastConnections.userId, secondaryUserId));
-    await UsersDB.rememberConnections(client, mainUserId, [...new Set([...past, ...connected].map(u => u.id))]);
+    const theirs = [...new Set([...past, ...connected].map(u => u.id))];
+    const ofMain = (await client.select({ id: pastConnections.pastUserId }).from(pastConnections).where(eq(pastConnections.userId, mainUserId))).map(u => u.id);
+    await UsersDB.rememberConnections(client, mainUserId, theirs);
 
     // main's singular fields already win by construction - just delete what's left of secondary.
     await client.delete(userProfiles).where(eq(userProfiles.userId, secondaryUserId));
@@ -701,6 +709,9 @@ export class UsersDB {
       auditLogIds: secondaryAuditLogIds,
       tradesAsUser1Ids, tradesAsUser2Ids,
       linkedAccounts: secondaryLinkedAccounts,
+      folders: secondaryFolders,
+      connections: { theirs, newToMain: theirs.filter(id => id !== mainUserId && !ofMain.includes(id)) },
+      mainBefore: { ascendedAt: main.ascendedAt, ownsEdgy: mainProfile?.ownsEdgy ?? false },
     };
     await client.insert(auditLogs).values({ actorUserId: mainUserId, action: 'users.merge', metadata: snapshot });
     return 'ok';
@@ -738,7 +749,7 @@ export class UsersDB {
     const { id: _oldId, createdAt, updatedAt: _updatedAt, avatarUpdatedAt, supportChannelCheckedAt, ascendedAt, coins: secondaryCoins, ...secondaryUserRest } = secondaryUser;
 
     // FOR UPDATE: the clamp below reads main's balance and then subtracts it, so main can't spend in between
-    const [mainUserRow] = await client.select({ coins: users.coins }).from(users).where(eq(users.id, snapMainId)).for('update');
+    const [mainUserRow] = await client.select({ coins: users.coins, ascendedAt: users.ascendedAt }).from(users).where(eq(users.id, snapMainId)).for('update');
     const coinsReturned = Math.min(secondaryCoins, mainUserRow?.coins ?? 0);
     const coinsShortfall = secondaryCoins - coinsReturned;
 
@@ -776,6 +787,25 @@ export class UsersDB {
       // every user row is expected to have exactly one profile row (see UsersDB.ensureUser) -
       // the secondary somehow didn't, so give the resurrected account a fresh default one.
       await client.insert(userProfiles).values({ userId: newSecondaryId }).onConflictDoNothing();
+    }
+
+    if (snap.mainBefore) {
+      // unless main ascended since, the wait it has came from the other account
+      if (ascendedAt && mainUserRow?.ascendedAt?.getTime() === new Date(ascendedAt).getTime()) {
+        await client.update(users).set({ ascendedAt: snap.mainBefore.ascendedAt && new Date(snap.mainBefore.ascendedAt) }).where(eq(users.id, snapMainId));
+      }
+      if (secondaryProfile?.ownsEdgy && !snap.mainBefore.ownsEdgy) await client.update(userProfiles).set({ ownsEdgy: false, profileTheme: null }).where(eq(userProfiles.userId, snapMainId));
+    }
+    for (const { id, name } of snap.folders ?? []) {
+      await client.update(folders).set({ userId: newSecondaryId, name }).where(and(eq(folders.id, id), eq(folders.userId, snapMainId)));
+    }
+    if (snap.connections) {
+      const { theirs, newToMain } = snap.connections;
+      if (newToMain.length) await client.delete(pastConnections).where(or(
+        and(eq(pastConnections.userId, snapMainId), inArray(pastConnections.pastUserId, newToMain)),
+        and(eq(pastConnections.pastUserId, snapMainId), inArray(pastConnections.userId, newToMain))));
+      const stillHere = theirs.length ? await client.select({ id: users.id }).from(users).where(inArray(users.id, theirs)) : [];
+      await UsersDB.rememberConnections(client, newSecondaryId, stillHere.map(u => u.id));
     }
 
     // marriages: dedupe by unordered pair first (a mutual main<->secondary marriage produces two

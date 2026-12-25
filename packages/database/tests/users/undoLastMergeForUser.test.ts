@@ -6,6 +6,8 @@ import { userCards, wishlist } from "../../schemas/cards";
 import { boughtItems } from "../../schemas/vanities";
 import { auditLogs } from "../../schemas/audit";
 import { eq, and } from "drizzle-orm";
+import { FoldersDB } from "../../folders";
+import { folders } from "../../schemas/folders";
 import { UsersDB } from "../../users";
 
 // UsersDB.undoLastMergeForUser reverses UsersDB.mergeUsers using the snapshot mergeUsers now
@@ -253,5 +255,35 @@ describe("UsersDB.undoLastMergeForUser", () => {
     const [revertedLog] = await db.select().from(auditLogs).where(eq(auditLogs.id, mergeLog!.id));
     expect(revertedLog!.revertedAt).not.toBeNull();
     expect(revertedLog!.revertedByAdminId).toBe(adminId);
+  });
+
+  test("gives back the pastas, Edgy, the past connections and the wait", async () => {
+    const [friend, older] = [(await fx.user({ displayName: "Friend" })).id, (await fx.user({ displayName: "Older" })).id];
+    const at = new Date(Date.now() - 1000);
+    await db.update(users).set({ ascendedAt: at }).where(eq(users.id, secondaryId));
+    await db.update(userProfiles).set({ ownsEdgy: true }).where(eq(userProfiles.userId, secondaryId));
+    for (const [who, other] of [[secondaryId, friend], [secondaryId, older], [mainId, older]] as const) {
+      await UsersDB.connectAccounts(who, other);
+      await UsersDB.disconnectAccount(who, other);
+    }
+    for (const id of [mainId, secondaryId]) await FoldersDB.create(id, { name: 'favoritos' });
+    fx.onCleanup(async () => { await db.delete(folders).where(eq(folders.userId, mainId)); });
+
+    expect(await UsersDB.mergeUsers(mainId, secondaryId)).toBe('ok');
+    expect((await UsersDB.getPastConnections(mainId)).toSorted()).toEqual([friend, older].toSorted());
+    expect((await UsersDB.getUserById(mainId))!.ascendedAt).toEqual(at);
+
+    const result = await UsersDB.undoLastMergeForUser(mainId, adminId);
+    if (!result.ok) throw new Error(result.reason);
+    const back = result.newSecondaryUserId;
+    trackResurrected(back);
+    fx.onCleanup(async () => { await db.delete(folders).where(eq(folders.userId, back)); });
+
+    for (const id of [mainId, back]) expect((await FoldersDB.list(id)).map(f => f.name)).toEqual(['favoritos']);
+    const ownsEdgy = async (id: number) => (await db.select().from(userProfiles).where(eq(userProfiles.userId, id)))[0]!.ownsEdgy;
+    expect([await ownsEdgy(mainId), await ownsEdgy(back)]).toEqual([false, true]);
+    expect(await UsersDB.getPastConnections(mainId)).toEqual([older]);
+    expect((await UsersDB.getPastConnections(back)).toSorted()).toEqual([friend, older].toSorted());
+    expect([(await UsersDB.getUserById(mainId))!.ascendedAt, (await UsersDB.getUserById(back))!.ascendedAt]).toEqual([null, at]);
   });
 });
