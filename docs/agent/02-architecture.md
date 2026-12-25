@@ -212,15 +212,18 @@ has the prices, levels and points, pure like `tradeRules.ts`; `PrestigeDB` (`pac
 
 - **Ascending** (`/ascender`) deletes cards, Discoteca items, completion rewards and coins of the account and of everyone in
   `users.connectionId` or `past_connections`, and pays 🌀 to whoever asked. A new table that holds something collected belongs
-  in `reset()`; one that is only a preference doesn't.
+  in `reset()`; one that is only a preference doesn't. An account with nothing isn't asked, and nothing happens to it.
 - The 24 hours the other accounts have to accept are rows (`ascensions`, `ascension_accounts`), not a workflow: a prompt's
   buttons stop working after 1 hour. Every button is a `@Page` whose arg says all it needs. The last yes counts everything
   again with the rows locked, and stops if it pays less than promised or an account came in after the question.
   The result reaches the player through `drainAscensions`, in the same sweep as the trade messages.
+  A click is handled outside a workflow, so what sends messages there starts one: `startAscension` is named after the question,
+  and a job that runs twice gets the first answer back.
 - **Upgrades** are levels on `users`. `drawLimitLevel` is already added to `maxDraws`, `drawRateLevel` is read by
   `decrementUsedDraws`, and the others by `GachaLogic` through `DrawUpgrades`: pass the player's row to `selectCard` and
   `selectSubcategories`, or that draw ignores what they paid for.
-- `mergeUsers` adds the 🌀 up, keeps the higher level of each upgrade and the later `ascendedAt`.
+- `mergeUsers` adds the 🌀 up, keeps the higher level of each upgrade and the later `ascendedAt`. `/unlink` takes back what came
+  with the merge, using `mainPrestige` in the snapshot.
 
 ## Pastas
 

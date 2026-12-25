@@ -8,7 +8,7 @@ import { PrestigeDB } from "../../prestige";
 import { UsersDB } from "../../users";
 import { VanitiesDB } from "../../vanities";
 import { auditLogs } from "../../schemas/audit";
-import { auctions, hipotecaSessions, rarities, subcategoryCompletionRewards, userCards, wishlist } from "../../schemas/cards";
+import { auctions, cardSubcategories, categories, hipotecaSessions, rarities, subcategories, subcategoryCompletionRewards, userCards, wishlist } from "../../schemas/cards";
 import { userDiscoteca } from "../../schemas/discoteca";
 import { folders } from "../../schemas/folders";
 import { ascensions, ascensionAccounts } from "../../schemas/prestige";
@@ -111,7 +111,7 @@ describe("ascending", () => {
     expect((await PrestigeDB.accept(before, id))!.status).toBe('done');
 
     expect(await Promise.all([me, now, before, empty, banned, stranger].map(async u => { const { coins, prestige, ascendedAt } = await user(u); return [coins, prestige, !!ascendedAt]; })))
-      .toEqual([[0, 2, true], [0, 0, true], [0, 0, true], [0, 0, true], [500_000, 0, false], [50, 0, false]]);
+      .toEqual([[0, 2, true], [0, 0, true], [0, 0, true], [0, 0, false], [500_000, 0, false], [50, 0, false]]);
   });
 
   test("two last answers at once pay once", async () => {
@@ -265,11 +265,21 @@ describe("the prestige shop", () => {
     const id = await player({});
     const { id: categoryId } = await fx.category();
     const [from, to] = [await fx.subcategory({ categoryId, name: `A ${Bun.randomUUIDv7()}` }), await fx.subcategory({ categoryId, name: `B ${Bun.randomUUIDv7()}` })];
+    expect(await PrestigeDB.setBoost(id, from.id)).toBe('not_drawable'); // still without cards
+    const { id: cardId } = await fx.card({ name: `Test Card ${Bun.randomUUIDv7()}`, subcategoryId: from.id });
     expect(await PrestigeDB.setBoost(id, from.id)).toBe('locked');
     await db.update(users).set({ boostLevel: 1 }).where(eq(users.id, id));
     expect(await PrestigeDB.setBoost(id, from.id)).toBe('ok');
     expect(await PrestigeDB.setBoost(id, 2_000_000_000)).toBe('not_drawable');
+    const listed = async () => (await PrestigeDB.listBoostable({ query: from.name })).total;
+    expect(await listed()).toBe(1);
+    await db.update(subcategories).set({ rarityModifier: 0 }).where(eq(subcategories.id, from.id));
+    expect([await listed(), await PrestigeDB.setBoost(id, from.id)]).toEqual([0, 'not_drawable']);
+    await db.update(subcategories).set({ rarityModifier: 100 }).where(eq(subcategories.id, from.id));
+    await db.update(categories).set({ isHidden: true }).where(eq(categories.id, categoryId));
+    expect([await listed(), await PrestigeDB.setBoost(id, from.id)]).toEqual([0, 'not_drawable']);
     await CardsDB.mergeSubcategory(from.id, to.id);
+    expect(await db.select().from(cardSubcategories).where(eq(cardSubcategories.cardId, cardId))).toMatchObject([{ subcategoryId: to.id, isMain: true }]);
     expect((await UsersDB.getUserById(id))!.boostedSubcategoryId).toBe(to.id);
   });
 });

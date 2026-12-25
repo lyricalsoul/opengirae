@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { CARD_DISCARD_REWARDS } from "./constants";
 import { maybeTransaction, type DrizzleClient } from "./decorators";
 import { ASCENSION_ANSWER_HOURS, ASCENSION_WAIT_DAYS, EDGY_PRICE, prestigeFor, upgradeEffect, upgradePrice, type UpgradeId, type UpgradeLevels } from "./prestigeRules";
@@ -122,10 +122,15 @@ async function finish(client: DrizzleClient, { id, userId, promised }: Ascension
   if (!agreed || (now.refusal && now.refusal.reason !== 'poor')) return end({ status: 'changed' });
   if (now.prestige < promised) return end({ status: 'changed', received: now.prestige });
 
-  await reset(client, ids);
+  // one that had nothing wasn't asked, so nothing happens to it
+  await reset(client, members.filter(m => m.asked).map(m => m.userId));
   await client.update(users).set({ prestige: sql`${users.prestige} + ${now.prestige}` }).where(eq(users.id, userId));
   return end({ status: 'done', received: now.prestige });
 }
+
+// secondary collections are tags, never drawn. needs categories joined
+const drawable = and(eq(subcategories.isSecondary, false), eq(categories.isHidden, false), gt(subcategories.rarityModifier, 0),
+  sql`EXISTS (SELECT 1 FROM card_subcategories cs WHERE cs."subcategoryId" = ${subcategories.id} AND cs."isMain")`);
 
 export class PrestigeDB {
   static preview = maybeTransaction('previewAscension', (client, userId: number) => look(client, userId))
@@ -223,18 +228,19 @@ export class PrestigeDB {
   })
 
   static listBoostable = maybeTransaction('listBoostable', async (client, { query, limit = 20, offset = 0 }: { query?: string; limit?: number; offset?: number }) => {
-    const where = and(eq(subcategories.isSecondary, false), query ? sql`immutable_unaccent(${subcategories.name}) ilike immutable_unaccent(${`%${query}%`})` : undefined);
+    const where = and(drawable, query ? sql`immutable_unaccent(${subcategories.name}) ilike immutable_unaccent(${`%${query}%`})` : undefined);
     const cardCount = sql<number>`(SELECT count(*)::int FROM ${cardSubcategories} WHERE ${cardSubcategories.subcategoryId} = ${subcategories.id})`;
     const rows = await client.select({ id: subcategories.id, name: subcategories.name, imageUrl: subcategories.imageUrl, categoryName: categories.name, cardCount })
       .from(subcategories).innerJoin(categories, eq(categories.id, subcategories.categoryId))
       .where(where).orderBy(subcategories.name, subcategories.id).limit(limit).offset(offset);
-    return { rows, total: await client.$count(subcategories, where) };
+    const [counted] = await client.select({ total: count() }).from(subcategories).innerJoin(categories, eq(categories.id, subcategories.categoryId)).where(where);
+    return { rows, total: counted!.total };
   })
 
-  // secondary collections are tags, never drawn
   static setBoost = maybeTransaction('setBoost', async (client, userId: number, subcategoryId: number): Promise<'ok' | 'locked' | 'not_drawable'> => {
-    const [drawable] = await client.select({ id: subcategories.id }).from(subcategories).where(and(eq(subcategories.id, subcategoryId), eq(subcategories.isSecondary, false)));
-    if (!drawable) return 'not_drawable';
+    const [found] = await client.select({ id: subcategories.id }).from(subcategories).innerJoin(categories, eq(categories.id, subcategories.categoryId))
+      .where(and(eq(subcategories.id, subcategoryId), drawable));
+    if (!found) return 'not_drawable';
     const changed = await client.update(users).set({ boostedSubcategoryId: subcategoryId }).where(and(eq(users.id, userId), gt(users.boostLevel, 0))).returning({ id: users.id });
     return changed.length > 0 ? 'ok' : 'locked';
   })

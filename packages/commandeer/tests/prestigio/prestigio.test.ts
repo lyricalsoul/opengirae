@@ -47,7 +47,7 @@ describe("/ascender and /prestigio", () => {
   const ask = async (who: Player) => {
     await AscenderCommand.confirm(ctx(who));
     const message = await said(who.platformId, 'Ascender agora');
-    return /pg:ascender:0:\d+:(y[\d-]+)/.exec(JSON.stringify(message))![1]!;
+    return /pg:ascender:0:\d+:(y[\da-z-]+)/.exec(JSON.stringify(message))![1]!;
   };
   const pair = async (theirs: Partial<typeof users.$inferInsert> = { coins: 12_300 }) => {
     const [me, alt] = [await player("Test bia", { coins: 150_000 }), await player("Test *laranja*", theirs)];
@@ -84,7 +84,10 @@ describe("/ascender and /prestigio", () => {
     expect(await coins(me)).toBe(0);
     await drainAscensions();
     expect(sentMessages.filter(m => String(m.chatId) === me.platformId && textOf(m).includes('Você ascendeu'))).toEqual([]);
-    expect((await press(me, yes)).content).toContain('Você ascendeu há pouco tempo');
+    // a click that runs again, by hand or after a restart, says what it did
+    expect((await press(me, yes)).content).toBe(view.content);
+    await AscenderCommand.confirm(ctx(me));
+    await said(me.platformId, 'Você ascendeu há pouco tempo');
   });
 
   test("an old question or a made up button does nothing", async () => {
@@ -92,7 +95,7 @@ describe("/ascender and /prestigio", () => {
     const { me: asker, alt } = await pair();
     const waiting = await press(asker, await ask(asker));
     const cancel = argOf(waiting);
-    expect((await press(me, `y1-${Math.floor(Date.now() / 60_000) - 61}`)).content).toContain('expirou');
+    expect((await press(me, `y1-${(Date.now() - 61 * 60_000).toString(36)}`)).content).toContain('expirou');
     for (const arg of [cancel, cancel.replace('c', 'a'), cancel.replace('c', 'd'), 'a999999999', '', 'x']) expect((await press(stranger, arg)).content).toContain('não está mais aberto');
     expect([await coins(me), await coins(asker), await coins(alt)]).toEqual([40_000, 150_000, 12_300]);
   });
@@ -123,6 +126,15 @@ describe("/ascender and /prestigio", () => {
       expect(await UsersDB.getUserById(me.id)).toMatchObject({ prestige: 2, coins: 0 });
       expect([await coins(alt), await coins(third)]).toEqual([0, 0]);
     }
+  });
+
+  test("the same click running twice asks each account once", async () => {
+    const { me, alt } = await pair();
+    const yes = await ask(me);
+    const [first, second] = await Promise.all([press(me, yes), press(me, yes)]);
+    expect(first.content).toContain('Falta aceitar');
+    expect(second).toEqual(first);
+    expect(sentMessages.filter(m => String(m.chatId) === alt.platformId && textOf(m).includes('quer ascender'))).toHaveLength(1);
   });
 
   test("refusing, taking too long and changes in between are told to the player", async () => {
@@ -187,6 +199,7 @@ describe("/ascender and /prestigio", () => {
     const { id: categoryId } = await fx.category();
     const { id, name } = await fx.subcategory({ categoryId, name: `Test Sub ${Bun.randomUUIDv7()}` });
     const colecao = { id, name } as never;
+    await fx.card({ name: `Test Card ${Bun.randomUUIDv7()}`, subcategoryId: id });
     await PrestigioCommand.collection(ctx(me), { colecao });
     await said(me.platformId, 'compre a **Coleção preferida**');
     expect((await shop(me, 'b-boost-0'))!.content).toContain('/prestigio coleção');

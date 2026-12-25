@@ -1,17 +1,17 @@
+import { DBOS } from '@dbos-inc/dbos-sdk'
 import { PrestigeDB, type Ascension, type AscensionAccount, type AscensionPreview, type AscensionRefusal } from '@girae/database/prestige'
 import { ASCENSION_WAIT_DAYS, POINTS_FOR_FIRST, pointsFor } from '@girae/database/prestigeRules'
 import { SettingsDB } from '@girae/database/settings'
 import { UsersDB } from '@girae/database/users'
 import { reply, type PageView } from '@girae/common/dbos/messaging'
-import type { Replies } from '@girae/common/replies'
+import { repliesIn, type Replies } from '@girae/common/replies'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
-import { fill } from '@girae/i18n'
+import { fill, type Locale } from '@girae/i18n'
 import { accountLabel } from '../users/accounts'
 import { dmCtx } from '../users/dm'
 
 export const ASCENSION_PAGE = 'ascender'
-const QUESTION_MINUTES = 60
-const minutesNow = () => Math.floor(Date.now() / 60_000)
+const QUESTION_MS = 60 * 60 * 1000
 
 type View = Pick<PageView, 'content' | 'extraRows'>
 type Row = NonNullable<PageView['extraRows']>[number]
@@ -66,7 +66,7 @@ export function question(say: Replies, { accounts, prestige }: AscensionPreview)
       fill(pick(t.prestige.willLose, accounts.length), { count: accounts.length, what: losses(say, accounts) }),
       t.prestige.noUndo,
     ].join('\n\n'),
-    extraRows: [[button(t.prestige.ascend, `y${prestige}-${minutesNow()}`), button(t.common.cancel, 'n')]],
+    extraRows: [[button(t.prestige.ascend, `y${prestige}-${Date.now().toString(36)}`), button(t.common.cancel, 'n')]],
   }
 }
 
@@ -84,10 +84,11 @@ async function endedText({ t, date, pick }: Replies, { id, status, promised, rec
   if (status === 'changed') return received === null ? t.prestige.changed : fill(t.prestige.worthLess, { now: received, before: promised })
   if (status !== 'done') return
   const again = new Date(Date.now() + ASCENSION_WAIT_DAYS * 24 * 60 * 60 * 1000)
-  return `${fill(t.prestige.done, { prestige: received ?? 0 })}\n\n${pick(t.prestige.backToZero, members.length)}\n${fill(t.prestige.afterwards, { date: date(again) })}`
+  return `${fill(t.prestige.done, { prestige: received ?? 0 })}\n\n${pick(t.prestige.backToZero, members.filter(m => m.asked).length)}\n${fill(t.prestige.afterwards, { date: date(again) })}`
 }
 
-async function start(say: Replies, userId: number, promised: number): Promise<View> {
+async function start(locale: Locale, userId: number, promised: number): Promise<View> {
+  const say = repliesIn(locale)
   const { t } = say
   const result = await PrestigeDB.request(userId, promised)
   if (!result.ok) {
@@ -119,20 +120,28 @@ async function start(say: Replies, userId: number, promised: number): Promise<Vi
   return waitingView(say, ascension)
 }
 
+// workflows, so a restart halfway doesn't leave an account unasked or the player untold
+const startAscension = DBOS.registerWorkflow(start, { name: 'startAscension' })
+const tellEnded = DBOS.registerWorkflow(drainAscensions, { name: 'tellEndedAscensions' })
+
 // what the message turns into after a click. userId is whoever clicked
 export async function answerAscension(say: Replies, userId: number, arg: string): Promise<View> {
   const { t } = say
   if (!await SettingsDB.isPrestigeEnabled()) return { content: t.prestige.closed }
   if (arg === 'n') return { content: t.prestige.cancelled }
-  const [, promised, asked] = /^y(\d{1,6})-(\d{1,9})$/.exec(arg) ?? []
-  if (promised) return minutesNow() - Number(asked) > QUESTION_MINUTES ? { content: t.common.actionExpired } : start(say, userId, Number(promised))
+  const [, promised, asked] = /^y(\d{1,6})-([\da-z]{1,9})$/.exec(arg) ?? []
+  if (promised) {
+    if (Date.now() - parseInt(asked!, 36) > QUESTION_MS) return { content: t.common.actionExpired }
+    // named after the question, so the same click running twice gets the same answer
+    return (await DBOS.startWorkflow(startAscension, { workflowID: `ascend:${userId}:${arg}` })(say.locale, userId, Number(promised))).getResult()
+  }
 
   const [, action, digits] = /^([acd])(\d{1,9})$/.exec(arg) ?? []
   const id = Number(digits)
   if (action === 'c' && await PrestigeDB.cancel(userId, id)) return { content: t.prestige.cancelled }
   const answered = action === 'a' ? await PrestigeDB.accept(userId, id) : action === 'd' ? await PrestigeDB.refuse(userId, id) : undefined
   if (!answered) return { content: t.prestige.gone }
-  await drainAscensions()
+  await DBOS.startWorkflow(tellEnded)()
   if (action === 'd') return { content: t.prestige.youRefused }
   return { content: fill(t.prestige.accepted, { account: accountLabel((await UsersDB.getUserById(answered.userId))!) }) }
 }
