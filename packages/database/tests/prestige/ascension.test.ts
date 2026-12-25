@@ -13,7 +13,7 @@ import { userDiscoteca } from "../../schemas/discoteca";
 import { folders } from "../../schemas/folders";
 import { ascensions, ascensionAccounts } from "../../schemas/prestige";
 import { tradeListings } from "../../schemas/tradeMarket";
-import { linkedAccounts, userProfiles, users } from "../../schemas/users";
+import { userProfiles, users } from "../../schemas/users";
 import { boughtItems, storeItems } from "../../schemas/vanities";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -206,29 +206,25 @@ describe("ascending", () => {
     expect(await PrestigeDB.request(asked, 1)).toMatchObject({ ok: false, preview: { refusal: { reason: 'busy' } } });
   });
 
-  test("linking adds the prestige up, keeps the best upgrades and ends an open request", async () => {
+  test("linking never takes in an account that ascended, even with its prestige spent", async () => {
+    const [main, alt] = [await account(), await account({ coins: 40_000 })];
+    expect(await PrestigeDB.request(alt, 1)).toMatchObject({ ok: true });
+    await db.update(users).set({ prestige: 0 }).where(eq(users.id, alt));
+    expect(await UsersDB.mergeUsers(main, alt)).toBe('ascended');
+    expect(await user(alt)).toBeDefined();
+  });
+
+  test("the one that ascended can be the main one, and linking ends an open request but not the wait", async () => {
     const at = new Date(Date.now() - DAY);
     const main = await account({ prestige: 3, drawLimitLevel: 1, maxDraws: 32, ascendedAt: new Date(Date.now() - 9 * DAY) });
     const { me: secondary, id } = await waiting();
-    await db.update(users).set({ prestige: 4, drawLimitLevel: 3, rareLevel: 2, ascendedAt: at }).where(eq(users.id, secondary));
-    await db.update(userProfiles).set({ ownsEdgy: true }).where(eq(userProfiles.userId, secondary));
+    // it went to zero with a connected account, which got the prestige
+    await db.update(users).set({ ascendedAt: at }).where(eq(users.id, secondary));
     fx.onCleanup(async () => { await db.delete(auditLogs).where(eq(auditLogs.actorUserId, main)); });
 
-    await UsersDB.mergeUsers(main, secondary);
-    // 24, 2 from the streak and 18 from the last level
-    expect(await user(main)).toMatchObject({ prestige: 7, drawLimitLevel: 3, maxDraws: 44, rareLevel: 2, ascendedAt: at });
-    expect((await db.select().from(userProfiles).where(eq(userProfiles.userId, main)))[0]!.ownsEdgy).toBe(true);
+    expect(await UsersDB.mergeUsers(main, secondary)).toBe('ok');
+    expect(await user(main)).toMatchObject({ prestige: 3, drawLimitLevel: 1, maxDraws: 32, coins: 150_000, ascendedAt: at });
     expect(await PrestigeDB.getAscension(id)).toMatchObject({ status: 'changed', userId: main });
-
-    const undone = await UsersDB.undoLastMergeForUser(main, main);
-    if (!undone.ok) throw new Error('not undone');
-    const back = undone.newSecondaryUserId;
-    fx.onCleanup(async () => {
-      await db.delete(linkedAccounts).where(eq(linkedAccounts.userId, back));
-      await db.delete(userProfiles).where(eq(userProfiles.userId, back));
-      await db.delete(users).where(eq(users.id, back));
-    });
-    expect([(await user(main)).prestige, (await user(back)).prestige, (await user(back)).ascendedAt]).toEqual([3, 4, at]);
   });
 });
 

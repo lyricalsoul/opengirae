@@ -28,4 +28,8 @@ failed = new Text.Text {
   pt = "❌ Não foi possível vincular as contas. Tente de novo com o mesmo código."
   en = "❌ Couldn't link the accounts. Try again with the same code."
 }
+ascended = new Text.Text {
+  pt = "🌀 {account} já ascendeu, então só pode ser a conta principal. Use `/link` de novo e escolha essa conta. Se as duas já ascenderam, use /conectar."
+  en = "🌀 {account} has already ascended, so it can only be the main account. Use `/link` again and pick that one. If both have ascended, use /conectar."
+}
 done = new Text.Text { pt = "✅ Contas vinculadas!"; en = "✅ Accounts linked!" }

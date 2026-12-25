@@ -254,25 +254,4 @@ describe("UsersDB.undoLastMergeForUser", () => {
     expect(revertedLog!.revertedAt).not.toBeNull();
     expect(revertedLog!.revertedByAdminId).toBe(adminId);
   });
-
-  test("what prestige bought goes back to who bought it, and main keeps only its own", async () => {
-    const bought = new Date(Date.now() - 1000);
-    await db.update(users).set({ maxDraws: 30, drawLimitLevel: 1, rareLevel: 1 }).where(eq(users.id, mainId));
-    await db.update(users).set({ maxDraws: 42, drawLimitLevel: 3, rareLevel: 1, boostLevel: 1, legendaryLevel: 1, ascendedAt: bought }).where(eq(users.id, secondaryId));
-    await db.update(userProfiles).set({ ownsEdgy: true }).where(eq(userProfiles.userId, secondaryId));
-    await UsersDB.mergeUsers(mainId, secondaryId);
-    expect(await UsersDB.getUserById(mainId)).toMatchObject({ maxDraws: 42, drawLimitLevel: 3, legendaryLevel: 1 });
-    // one more level, paid for while they were one account
-    await db.update(users).set({ legendaryLevel: 2 }).where(eq(users.id, mainId));
-    await db.update(userProfiles).set({ profileTheme: 'flip3d_profile' }).where(eq(userProfiles.userId, mainId));
-
-    const result = await UsersDB.undoLastMergeForUser(mainId, adminId);
-    if (!result.ok) throw new Error(result.reason);
-    trackResurrected(result.newSecondaryUserId);
-    expect(await UsersDB.getUserById(mainId)).toMatchObject({ maxDraws: 30, drawLimitLevel: 1, rareLevel: 1, boostLevel: 0, legendaryLevel: 1, ascendedAt: null });
-    expect(await UsersDB.getUserById(result.newSecondaryUserId)).toMatchObject({ maxDraws: 42, drawLimitLevel: 3, boostLevel: 1, legendaryLevel: 1, ascendedAt: bought });
-    const profile = async (id: number) => (await db.select().from(userProfiles).where(eq(userProfiles.userId, id)))[0];
-    expect(await profile(mainId)).toMatchObject({ ownsEdgy: false, profileTheme: null });
-    expect((await profile(result.newSecondaryUserId))!.ownsEdgy).toBe(true);
-  });
 });

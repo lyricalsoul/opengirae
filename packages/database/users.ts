@@ -3,7 +3,6 @@ import { users, userProfiles, linkedAccounts, pastConnections } from "./schemas/
 import { userCards, wishlist, cardDrawHistory, trades } from "./schemas/cards";
 import { boughtItems } from "./schemas/vanities";
 import { ascensions } from "./schemas/prestige";
-import { upgradeEffect } from "./prestigeRules";
 import { auditLogs } from "./schemas/audit";
 import { EconomyDB } from "./economy";
 import { economy } from "./schemas/economy";
@@ -36,12 +35,7 @@ type MergeSnapshot = {
   tradesAsUser1Ids: number[]
   tradesAsUser2Ids: number[]
   linkedAccounts: Array<{ id: number; platform: string; platformId: string }>
-  // main before the merge. missing in merges from before prestige
-  mainPrestige?: Pick<typeof users.$inferSelect, UpgradeLevel | 'ascendedAt'> & { ownsEdgy: boolean }
 }
-
-const UPGRADE_LEVELS = ['drawRateLevel', 'drawLimitLevel', 'legendaryLevel', 'rareLevel', 'boostLevel'] as const;
-type UpgradeLevel = (typeof UPGRADE_LEVELS)[number];
 
 export type ConnectResult = 'ok' | 'already' | 'elsewhere' | 'full'
 
@@ -570,7 +564,7 @@ export class UsersDB {
       .then(rows => rows[0]);
   })
 
-  static mergeUsers = maybeTransaction('mergeUsers', async (client, mainUserId: number, secondaryUserId: number) => {
+  static mergeUsers = maybeTransaction('mergeUsers', async (client, mainUserId: number, secondaryUserId: number): Promise<'ok' | 'ascended'> => {
     // snapshot everything mergeUsers is about to touch on the secondary side, BEFORE any
     // mutation - this is what UsersDB.undoLastMergeForUser rebuilds the account from later.
     // locked first (in id order, so two merges can't deadlock): a concurrent spend must not land between this read and the credit below.
@@ -578,6 +572,9 @@ export class UsersDB {
     const secondaryUser = lockedUsers.find(u => u.id === secondaryUserId);
     // a second concurrent merge of the same secondary would otherwise log a snapshot-less 'users.merge' row that /unlink then picks first and chokes on
     if (!secondaryUser) throw new Error(`mergeUsers: secondary user ${secondaryUserId} no longer exists`);
+    // prestige gets harder to earn the more an account has, so adding up what several earned would get around that
+    const [ascended] = await client.select({ id: ascensions.id }).from(ascensions).where(and(eq(ascensions.userId, secondaryUserId), eq(ascensions.status, 'done'))).limit(1);
+    if (ascended || secondaryUser.prestige > 0) return 'ascended';
     const [secondaryProfile] = await client.select().from(userProfiles).where(eq(userProfiles.userId, secondaryUserId)).for('update');
     const [mainProfile] = await client.select().from(userProfiles).where(eq(userProfiles.userId, mainUserId));
     const secondaryCardsSnapshot = await client.select({ cardId: userCards.cardId, count: userCards.count, tradable: userCards.tradable }).from(userCards).where(eq(userCards.userId, secondaryUserId)).for('update');
@@ -603,14 +600,8 @@ export class UsersDB {
     await client.update(linkedAccounts).set({ userId: mainUserId }).where(eq(linkedAccounts.userId, secondaryUserId));
 
     const main = lockedUsers.find(u => u.id === mainUserId)!;
-    const better = (level: UpgradeLevel) => Math.max(main[level], secondaryUser[level]);
-    const drawLimitLevel = better('drawLimitLevel');
     await client.update(users).set({
       coins: main.coins + secondaryUser.coins,
-      prestige: main.prestige + secondaryUser.prestige,
-      drawRateLevel: better('drawRateLevel'), drawLimitLevel, legendaryLevel: better('legendaryLevel'), rareLevel: better('rareLevel'), boostLevel: better('boostLevel'),
-      maxDraws: main.maxDraws + upgradeEffect('drawLimit', drawLimitLevel) - upgradeEffect('drawLimit', main.drawLimitLevel),
-      boostedSubcategoryId: main.boostedSubcategoryId ?? secondaryUser.boostedSubcategoryId,
       // the later one, or linking a fresh account would skip the wait
       ascendedAt: [main.ascendedAt, secondaryUser.ascendedAt].filter(d => d !== null).sort((a, b) => b.getTime() - a.getTime())[0] ?? null,
     }).where(eq(users.id, mainUserId));
@@ -710,12 +701,9 @@ export class UsersDB {
       auditLogIds: secondaryAuditLogIds,
       tradesAsUser1Ids, tradesAsUser2Ids,
       linkedAccounts: secondaryLinkedAccounts,
-      mainPrestige: {
-        drawRateLevel: main.drawRateLevel, drawLimitLevel: main.drawLimitLevel, legendaryLevel: main.legendaryLevel, rareLevel: main.rareLevel, boostLevel: main.boostLevel,
-        ascendedAt: main.ascendedAt, ownsEdgy: mainProfile?.ownsEdgy ?? false,
-      },
     };
     await client.insert(auditLogs).values({ actorUserId: mainUserId, action: 'users.merge', metadata: snapshot });
+    return 'ok';
   })
 
   // /unlink: finds the most recent not-yet-undone /link for this (now-merged) account and
@@ -747,13 +735,12 @@ export class UsersDB {
     const snap = claimed.metadata as MergeSnapshot;
     const { mainUserId: snapMainId, secondaryUserId, secondaryUser, secondaryProfile } = snap;
 
-    const { id: _oldId, createdAt, updatedAt: _updatedAt, avatarUpdatedAt, supportChannelCheckedAt, ascendedAt, coins: secondaryCoins, prestige: secondaryPrestige = 0, ...secondaryUserRest } = secondaryUser;
+    const { id: _oldId, createdAt, updatedAt: _updatedAt, avatarUpdatedAt, supportChannelCheckedAt, ascendedAt, coins: secondaryCoins, ...secondaryUserRest } = secondaryUser;
 
     // FOR UPDATE: the clamp below reads main's balance and then subtracts it, so main can't spend in between
-    const [mainUserRow] = await client.select().from(users).where(eq(users.id, snapMainId)).for('update');
+    const [mainUserRow] = await client.select({ coins: users.coins }).from(users).where(eq(users.id, snapMainId)).for('update');
     const coinsReturned = Math.min(secondaryCoins, mainUserRow?.coins ?? 0);
     const coinsShortfall = secondaryCoins - coinsReturned;
-    const prestigeReturned = Math.min(secondaryPrestige, mainUserRow?.prestige ?? 0);
 
     const [newSecondary] = await client.insert(users).values({
       ...secondaryUserRest,
@@ -762,26 +749,11 @@ export class UsersDB {
       supportChannelCheckedAt: supportChannelCheckedAt ? new Date(supportChannelCheckedAt) : null,
       ascendedAt: ascendedAt ? new Date(ascendedAt) : null,
       coins: coinsReturned,
-      prestige: prestigeReturned,
       boostedSubcategoryId: null, // it may be gone, and picking it again is free
       connectionId: null, // its old group may be full by now
     }).returning();
     const newSecondaryId = newSecondary!.id;
-    await client.update(users).set({ coins: sql`${users.coins} - ${coinsReturned}`, prestige: sql`${users.prestige} - ${prestigeReturned}` }).where(eq(users.id, snapMainId));
-
-    // main gives back the levels that came with the merge, and keeps the ones it bought since
-    if (snap.mainPrestige && mainUserRow) {
-      const before = snap.mainPrestige;
-      const levels = Object.fromEntries(UPGRADE_LEVELS.map(l => [l, mainUserRow[l] - Math.max(0, secondaryUser[l] - before[l])])) as Record<UpgradeLevel, number>;
-      const inherited = ascendedAt && mainUserRow.ascendedAt?.getTime() === new Date(ascendedAt).getTime();
-      await client.update(users).set({
-        ...levels,
-        maxDraws: mainUserRow.maxDraws + upgradeEffect('drawLimit', levels.drawLimitLevel) - upgradeEffect('drawLimit', mainUserRow.drawLimitLevel),
-        ...(levels.boostLevel === 0 ? { boostedSubcategoryId: null } : {}),
-        ...(inherited ? { ascendedAt: before.ascendedAt && new Date(before.ascendedAt) } : {}),
-      }).where(eq(users.id, snapMainId));
-      if (secondaryProfile?.ownsEdgy && !before.ownsEdgy) await client.update(userProfiles).set({ ownsEdgy: false, profileTheme: null }).where(eq(userProfiles.userId, snapMainId));
-    }
+    await client.update(users).set({ coins: sql`${users.coins} - ${coinsReturned}` }).where(eq(users.id, snapMainId));
 
     let reputationReturned = 0;
     let reputationShortfall = 0;

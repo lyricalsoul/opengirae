@@ -9,6 +9,7 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 import { fill } from '@girae/i18n'
 import { repliesIn } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
+import { accountLabel } from '../../services/users/accounts'
 
 const LINK_CODE_TTL_SECONDS = 5 * 60
 const LINK_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // no ambiguous chars (0/O, 1/I/L)
@@ -124,7 +125,11 @@ async function redeemCode(ctx: IncomingCommand, code: string) {
   )
 
   try {
-    await UsersDB.mergeUsers(mainUserId, secondaryUserId)
+    if (await UsersDB.mergeUsers(mainUserId, secondaryUserId) === 'ascended') {
+      const secondary = secondaryUserId === redeemer.id ? redeemer : (await UsersDB.getUserById(secondaryUserId))!
+      await reply(ctx, fill(texts.ascended, { account: accountLabel(secondary) }))
+      return
+    }
   } catch (e) {
     error('link', `mergeUsers(${mainUserId}, ${secondaryUserId}) failed: ${e instanceof Error ? e.message : String(e)}`)
     await giveBack()

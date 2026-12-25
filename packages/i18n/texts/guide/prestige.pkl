@@ -51,4 +51,8 @@ after {
     pt = "Cards, itens da Discoteca, coleções completas e moedas valem pontos. O primeiro 🌀 pede {firstPoints} pontos, e cada um pede mais que o anterior. Depois de ascender, espere {waitDays} dias para fazer isso de novo."
     en = "Cards, Discoteca items, complete collections and coins are worth points. The first 🌀 takes {firstPoints} points, and each one takes more than the last. After ascending, you have to wait {waitDays} days to do it again."
   }
+  new {
+    pt = "Uma conta que ascendeu não pode mais ser juntada a outra com /link, só ser a principal. Se você joga no Telegram e no Discord, junte as contas antes de ascender."
+    en = "An account that has ascended can't be merged into another with /link anymore, it can only be the main one. If you play on both Telegram and Discord, merge your accounts before ascending."
+  }
 }

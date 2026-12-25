@@ -222,8 +222,8 @@ has the prices, levels and points, pure like `tradeRules.ts`; `PrestigeDB` (`pac
 - **Upgrades** are levels on `users`. `drawLimitLevel` is already added to `maxDraws`, `drawRateLevel` is read by
   `decrementUsedDraws`, and the others by `GachaLogic` through `DrawUpgrades`: pass the player's row to `selectCard` and
   `selectSubcategories`, or that draw ignores what they paid for.
-- `mergeUsers` adds the 🌀 up, keeps the higher level of each upgrade and the later `ascendedAt`. `/unlink` takes back what came
-  with the merge, using `mainPrestige` in the snapshot.
+- `mergeUsers` refuses to take in an account that ascended (`'ascended'`): splitting a collection over new accounts and merging them
+  would get around the square root. So a merge never moves 🌀 or upgrades, only the later `ascendedAt`.
 
 ## Pastas
 
