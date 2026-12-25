@@ -41,6 +41,10 @@ export async function replaceCard(client: DrizzleClient, sourceId: number, targe
   await client.update(tradeOfferItems).set({ cardId: targetId }).where(eq(tradeOfferItems.cardId, sourceId));
 }
 
+export const closeForUsers = (client: DrizzleClient, userIds: number[]) => closeWith(client,
+  sql`SELECT id FROM trade_listings WHERE ${inArray(sql`"userId"`, userIds)}`,
+  sql`SELECT id FROM trade_offers WHERE ${inArray(sql`"fromUserId"`, userIds)} OR ${inArray(sql`"toUserId"`, userIds)}`);
+
 // the rows left are repointed by mergeUsers, through MERGE_PLAIN_REFS
 export async function closeForMerge(client: DrizzleClient, mainUserId: number, secondaryUserId: number) {
   const both = [mainUserId, secondaryUserId];
