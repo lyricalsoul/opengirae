@@ -170,6 +170,7 @@ export const reply = maybeStep('reply', async (cmd: IncomingCommand, content: Me
             chatIsUser: isDiscordDm(cmd),
             content: text,
             photoUrl,
+            isVideo,
             audioUrl,
             audioFileId,
             audio,
