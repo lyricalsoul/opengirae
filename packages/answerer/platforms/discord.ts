@@ -4,7 +4,7 @@ import type { PendingResponse } from '@girae/common/commands/types'
 import { error, warn } from '@girae/common/logger'
 import type { SendResult } from '../handler'
 
-const manager = createRestManager({
+export const manager = createRestManager({
   token: process.env.DISCORD_TOKEN!,
 })
 
@@ -78,7 +78,8 @@ export async function sendDiscordAnswer(response: PendingResponse): Promise<Send
     case 'sendPhoto':
     case 'sendAnimation': {
       const { embeds, files } = await buildEmbedAndFile(response.content, response.photoUrl, response.embedColor)
-      const msg = await manager.sendMessage(BigInt(response.chatId), {
+      const channelId = response.chatIsUser ? (await manager.getDmChannel(BigInt(response.chatId))).id : BigInt(response.chatId)
+      const msg = await manager.sendMessage(channelId, {
         embeds,
         files,
         ...(response.replyToMessageId ? {
@@ -95,20 +96,20 @@ export async function sendDiscordAnswer(response: PendingResponse): Promise<Send
     case 'editMessageCaption':
     case 'editMessageMedia': {
       const { embeds, files } = await buildEmbedAndFile(response.content, response.photoUrl, response.embedColor)
+      const message = { embeds, files, components: buildComponents(response.buttons) }
       if (response.interactionToken) {
-        const msg = await manager.editOriginalInteractionResponse(response.interactionToken, {
-          embeds,
-          files,
-          components: buildComponents(response.buttons),
-        })
+        const msg = await manager.editOriginalInteractionResponse(response.interactionToken, message)
         return { messageId: String(msg.id) }
       }
+      if (response.callbackQueryId) {
+        const { interactionId, token } = splitInteractionId(response.callbackQueryId)
+        // fails when a retry finds the click already answered, and the edit still works then
+        await manager.sendInteractionResponse(interactionId, token, { type: InteractionResponseTypes.DeferredUpdateMessage }).catch(() => undefined)
+        const edited = await manager.editOriginalInteractionResponse(token, message).catch(() => undefined)
+        if (edited) return { messageId: String(edited.id) }
+      }
 
-      const msg = await manager.editMessage(BigInt(response.chatId), BigInt(response.messageId!), {
-        embeds,
-        files,
-        components: buildComponents(response.buttons),
-      })
+      const msg = await manager.editMessage(BigInt(response.chatId), BigInt(response.messageId!), message)
       return { messageId: String(msg.id) }
     }
     case 'deleteMessage':

@@ -142,6 +142,9 @@ const resolveButton = (cmd: IncomingCommand, b: ButtonSpec) => ({
                 : b.callbackData,
 })
 
+// a real channel never has the id of who is talking in it: only the messages the bot starts do
+const isDiscordDm = ({ message }: IncomingCommand) => message.platform === 'discord' && message.chat.id === message.author.id || undefined
+
 export const reply = maybeStep('reply', async (cmd: IncomingCommand, content: MessageReply | InlineReplyOptions): Promise<string | undefined> => {
     if (typeof content === 'string' || !('options' in content)) {
         const {
@@ -164,6 +167,7 @@ export const reply = maybeStep('reply', async (cmd: IncomingCommand, content: Me
         const job = await responseQueue.add('sendMessage', {
             method,
             chatId: cmd.message.chat.id,
+            chatIsUser: isDiscordDm(cmd),
             content: text,
             photoUrl,
             audioUrl,
@@ -205,6 +209,7 @@ export const reply = maybeStep('reply', async (cmd: IncomingCommand, content: Me
     const job = await responseQueue.add('sendMessage', {
         method,
         chatId: cmd.message.chat.id,
+        chatIsUser: isDiscordDm(cmd),
         content: content.content,
         photoUrl: content.photoUrl,
         messageId: targetMessageId,

@@ -71,6 +71,8 @@ export interface PendingResponse {
   messageId?: string;
   callbackQueryId?: string;
   chatId: string;
+  // Discord only: chatId is a person's, so their DM has to be opened first.
+  chatIsUser?: boolean;
   // forum topic for a new message; irrelevant when editing/deleting an existing one.
   threadId?: string;
   // plays the notification sound: text messages are silent without it.

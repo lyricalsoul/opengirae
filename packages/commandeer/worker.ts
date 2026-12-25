@@ -115,6 +115,8 @@ export const pageWorker = new Worker(PAGE_QUEUE_NAME, async (job) => {
   const buttons = [...extraRows, ...(navRow.length ? [navRow] : [])]
 
   const method = result.photoUrl ? 'editMessageMedia' : 'editMessageText'
+  // discord only lets an ephemeral message be edited through the click, so there the edit answers it too
+  const editsThroughClick = platform === 'discord'
   await Promise.all([
     responseQueue.add('page', {
       method,
@@ -124,9 +126,10 @@ export const pageWorker = new Worker(PAGE_QUEUE_NAME, async (job) => {
       photoUrl: result.photoUrl,
       isVideo: result.isVideo,
       platform,
+      callbackQueryId: editsThroughClick ? callbackQueryId : undefined,
       buttons: buttons.length ? buttons : undefined,
     } satisfies PendingResponse, responseJobOptions(method)),
-    ackPageCallback(platform, callbackQueryId, ''),
+    editsThroughClick ? undefined : ackPageCallback(platform, callbackQueryId, ''),
   ])
 }, { connection, concurrency: 10, metrics: { maxDataPoints: MetricsTime.ONE_WEEK * 2 } })
 
