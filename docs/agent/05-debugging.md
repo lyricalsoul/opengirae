@@ -167,7 +167,9 @@ cause; don't leave speculative logging behind "just in case."
   pings Redis (`redisAnswers()` in `packages/common/health.ts`), so never go back
   to checking `isReady` alone. Docker only marks the container `unhealthy`, it
   doesn't restart it. To spot one, compare the containers' logs: a stuck one
-  repeats `TimeoutError` and completes no jobs.
+  repeats `TimeoutError` and completes no jobs. `discord-inbounder` logs a failed
+  request and goes on, but exits when Redis stopped answering, so Docker starts it
+  again (`packages/discord-inbounder/survive.ts`).
 
 ## Test-suite pollution: stale rows from a crashed run
 

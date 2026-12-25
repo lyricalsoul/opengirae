@@ -7,7 +7,9 @@ import { startHealthServer } from '@girae/common/health'
 import { buildApplicationCommands, findArgumentSpec, searchChoicesFor } from '@girae/commandeer/services/discordCommands'
 import { UsersDB } from '@girae/database/users'
 import { findCommand } from '@girae/commandeer/loaders/commands'
+import { surviveFailures } from './survive'
 
+surviveFailures()
 startHealthServer(parseInt(process.env.PORT ?? '8080', 10))
 
 function unwrapSubcommand(options: { name: string; type: number; options?: any[] }[] | undefined) {
