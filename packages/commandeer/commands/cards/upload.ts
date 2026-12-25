@@ -29,7 +29,7 @@ async function postDecisionMessage(
   const hashtag = `#${hashtagPrefix}_DE_${isVideo ? 'VÍDEO' : 'FOTO'}` // staff
   const mediaLabel = isVideo ? 'o vídeo customizado' : 'a imagem customizada' // staff
   const reviewerMention = mention(platform, clickerUserId, reviewerName)
-  const submitterMention = mention(submission.submitterPlatform as 'telegram' | 'discord', submission.submitterPlatformId, submission.submitterName)
+  const submitterMention = mention(submission.submitterPlatform as 'telegram' | 'discord', submission.submitterPlatformId, submission.submitterName, 'telegram')
 
   const reviewCtx = buildCtx('telegram', clickerUserId, reviewerName, submission.reviewChatId ?? REVIEW_CHAT_ID, REVIEW_THREAD_ID)
   if (submission.reviewMessageId) await deleteMsg(reviewCtx, submission.reviewMessageId)

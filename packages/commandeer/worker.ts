@@ -164,7 +164,7 @@ export const uploadWorker = new Worker(UPLOAD_QUEUE_NAME, async (job) => {
 
   const reviewCtx = buildCtx('telegram', ctx.authorId, ctx.authorName, REVIEW_CHAT_ID, REVIEW_THREAD_ID)
   const reviewMessageId = await reply(reviewCtx, {
-    content: `📸 \`${userId}\`. ${mention(ctx.platform, ctx.authorId, ctx.authorName)} enviou ${isVideo ? 'um vídeo personalizado' : 'uma imagem personalizada'} para ${item.kind.staffName} ${item.label}!\n\nAprove clicando em ✅ Aprovar, ou rejeite usando ❌ Rejeitar.`,
+    content: `📸 \`${userId}\`. ${mention(ctx.platform, ctx.authorId, ctx.authorName, 'telegram')} enviou ${isVideo ? 'um vídeo personalizado' : 'uma imagem personalizada'} para ${item.kind.staffName} ${item.label}!\n\nAprove clicando em ✅ Aprovar, ou rejeite usando ❌ Rejeitar.`,
     photoUrl: cdnUrl,
     isVideo,
     buttons: [
