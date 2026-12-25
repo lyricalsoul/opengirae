@@ -15,7 +15,7 @@ that another process needs to see.
 | `@girae/services` | Home for third-party service integrations. `apple-music/` wraps `@syncfm/applemusic-api` (search, full-resource fetch, artwork URL resolution, cached/tagged preview-audio processing) for Discoteca (Phase 2+). `@girae/common`'s `mistral.ts` migrates here in a later, separate change. |
 | `@girae/i18n` | Player-facing texts in Portuguese and English. Written in `texts/**.pkl` (one small file per area), turned by `bun run i18n:build` into the git-ignored `generated/<language>/`. `index.ts` has `fill` (placeholders), `plural` and `toLocale`. The language each player's app reports is saved on every message in `linked_accounts.language` (`UsersDB.touchUsername`), and `users.language` holds the `/idioma` choice, which wins. `UsersDB.getLocale` resolves both; `@girae/common/replies` gives the reply texts (see `03-commands.md`). |
 | `@girae/telegram-inbound` | Long-polls (or webhooks) Telegram via `telegramsjs`, normalizes an incoming Telegram message into the platform-agnostic `Message` shape, and pushes it onto `commandQueue`. Also handles Telegram-only quirks (topic/thread reply detection, `@othertbot` mention stripping, avatar refresh throttling). |
-| `@girae/discord-inbounder` | Same job for Discord, via `discordeno`. Discord commands are real slash commands (registered every time it starts, and by the staff's `/sync`), not free-text `/name` parsing — see `packages/commandeer/services/discordCommands.ts`. |
+| `@girae/discord-inbounder` | Same job for Discord, via `discordeno`. Discord commands are real slash commands (registered every time it starts, and by the staff's `/sync`), not free-text `/name` parsing — see `packages/commandeer/services/discordCommands.ts`. `interactions.ts` has 3 seconds to confirm each command, then queues it; `cmd:` buttons go the same way, so they answer in a new message. |
 | `@girae/commandeer` | The actual command engine: loads every file under `commands/{all,isAdmin}/`, resolves `@CommandArgument`s, runs guards, dispatches to the matching `Command`/`@Subcommand`/`@QuickView`/`@Page` handler, and (for `useWorkflow: true` commands) launches a DBOS workflow. Pushes replies onto `responseQueue`. Also loads `hooks/*.ts` the same way (see "Hooks" below) and emits domain events (`cards:new`) from inside command bodies. |
 | `@girae/answerer` | Consumes `responseQueue`, does platform-specific formatting (Markdown→Telegram, Markdown→Discord embed) and rate-limit-aware sending, retries on transient failure. |
 | `website` | SvelteKit app, two independent surfaces (plus the public pages under `src/routes/[[lang=lang]]/`: landing page at `/`, player guide at `/guia`, command list at `/commands`, privacy policy at `/privacy`, each also in English under `/en`; their texts are in `packages/i18n/texts/site/`, and the numbers in the landing copy are fixed text, not queries. `src/lib/server/locale.ts` sends a first visit to `/en` when the browser doesn't ask for Portuguese, and the header link saves the choice in the `lang` cookie. Titles are drawings found by their text, so a changed title needs `website/scripts/lettering.py`, and a test fails until it is drawn): a Telegram Mini App (`/app` routes — cards/collections/store/inventory, authenticated via `@tma.js` init-data) and an admin panel (`/admin` routes — cards/categories/users/promo-codes CRUD, `better-auth` + OIDC login). Talks to `@girae/database` directly via tRPC routers (`website/src/lib/trpc/routes/`), not through the bot's queues. |
@@ -367,6 +367,13 @@ Command handlers should read `ctx.message.platform` only when a behavior
 is genuinely platform-specific (e.g. `mention()` builds a different string
 for Telegram vs Discord) — the default assumption is that a command works
 identically on both platforms without checking `platform` at all.
+
+What Discord lacks is made up for before or after the command runs:
+
+- Fields instead of typed text: `readOptions` puts them in `ctx.args` in the command's own order.
+- No replying with a slash command: a `pessoa` field fills `replyTo`, and an `arquivo` field fills `photoUrl`.
+- Limits (5 rows of 5 buttons, 4096 characters, 20 MB files, no video in an embed): the answerer adapts the message.
+- `/trade` goes on in the DM, which `/start trade` opens from a button in the server.
 
 **Replying somewhere other than where the trigger came from**:
 `packages/commandeer/services/syntheticCtx.ts` builds a synthetic

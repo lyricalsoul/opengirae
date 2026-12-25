@@ -169,7 +169,12 @@ cause; don't leave speculative logging behind "just in case."
   doesn't restart it. To spot one, compare the containers' logs: a stuck one
   repeats `TimeoutError` and completes no jobs. `discord-inbounder` logs a failed
   request and goes on, but exits when Redis stopped answering, so Docker starts it
-  again (`packages/discord-inbounder/survive.ts`).
+  again (`packages/discord-inbounder/survive.ts`). It also exits after 3 minutes with
+  no connection to Discord, or 10 drops in a minute: the library gives up on some
+  closes and reconnects with no pause after others. Its `/health` checks that connection too.
+- **A fake Discord gateway in a test needs a `heartbeat_interval` of about 2 seconds or
+  more** (`packages/discord-inbounder/tests/watch.ts`). Under that, discordeno allows itself 0
+  requests and loops forever, which looks like a bug of ours and can't happen with the real one.
 
 ## Test-suite pollution: stale rows from a crashed run
 

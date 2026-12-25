@@ -7,6 +7,7 @@
     "@girae/commandeer": "workspace:*",
     "@girae/common": "workspace:*",
     "@girae/database": "workspace:*",
+    "@girae/i18n": "workspace:*",
     "discordeno": "^21.0.0"
   }
 }
