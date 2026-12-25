@@ -135,10 +135,14 @@
 		});
 	}
 
-	function onWishlistCardChanged(card: WishItem, onWishlist: boolean) {
-		wishesChanged++;
-		// it may belong to another category than the one showing
-		if (wishCategory !== undefined) return void wishlist.reset();
+	function onWishlistCardChanged(card: WishItem, onWishlist: boolean, saved: Promise<unknown>) {
+		const filtered = wishCategory !== undefined;
+		saved.then(() => {
+			wishesChanged++;
+			// it may belong to another category than the one showing
+			if (filtered) wishlist.reset();
+		}, () => {});
+		if (filtered) return;
 		if (onWishlist) {
 			if (!wishlist.items.some((c) => c.id === card.id)) {
 				// new ones go last, so with pages left to load it will come with them

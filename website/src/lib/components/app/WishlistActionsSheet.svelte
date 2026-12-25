@@ -15,7 +15,8 @@
 	}: {
 		card: WishItem | undefined;
 		onClose: () => void;
-		onChanged?: (card: WishItem, onWishlist: boolean) => void;
+		// saved: once the server has it, for whoever reads the list again
+		onChanged?: (card: WishItem, onWishlist: boolean, saved: Promise<unknown>) => void;
 		onFailed?: () => void;
 		// from a pasta of theirs
 		onTakeOut?: (card: WishItem) => void;
@@ -37,9 +38,10 @@
 		const targetCard = card;
 		const next = !onWishlist;
 		onClose();
-		onChanged?.(targetCard, next);
 		const { wishlistAdd, wishlistRemove } = telegramTrpc.telegram[kindOf(targetCard)];
-		(next ? wishlistAdd : wishlistRemove).mutate({ id: targetCard.id }).catch(() => {
+		const saved = (next ? wishlistAdd : wishlistRemove).mutate({ id: targetCard.id });
+		onChanged?.(targetCard, next, saved);
+		saved.catch(() => {
 			toast.error(t.cards.wishFailed);
 			onFailed?.();
 		});
