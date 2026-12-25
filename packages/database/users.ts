@@ -1,5 +1,5 @@
 import { toLocale, type Locale } from '@girae/i18n';
-import { users, userProfiles, linkedAccounts } from "./schemas/users";
+import { users, userProfiles, linkedAccounts, pastConnections } from "./schemas/users";
 import { userCards, wishlist, cardDrawHistory, trades } from "./schemas/cards";
 import { boughtItems } from "./schemas/vanities";
 import { auditLogs } from "./schemas/audit";
@@ -462,7 +462,23 @@ export class UsersDB {
     const group = await UsersDB.connectedWithClient(client, userId);
     if (group.length < 2 || !group.some(u => u.id === removedId)) return false;
     await client.update(users).set({ connectionId: null }).where(eq(users.id, removedId));
+    await UsersDB.rememberConnections(client, removedId, group.map(u => u.id));
     return true;
+  })
+
+  private static async rememberConnections(client: DrizzleClient, userId: number, otherIds: number[]) {
+    const others = otherIds.filter(id => id !== userId);
+    if (others.length === 0) return;
+    await client.insert(pastConnections)
+      .values(others.flatMap(id => [{ userId, pastUserId: id }, { userId: id, pastUserId: userId }]))
+      .onConflictDoNothing();
+  }
+
+  // the accounts this one was connected to and left, or that left it. one of them may be connected again.
+  static getPastConnections = maybeTransaction('getPastConnections', async (client, userId: number): Promise<number[]> => {
+    const rows = await client.select({ id: pastConnections.pastUserId }).from(pastConnections)
+      .where(eq(pastConnections.userId, userId)).orderBy(pastConnections.pastUserId);
+    return rows.map(r => r.id);
   })
 
   static collectDraws = maybeTransaction('collectDraws', async (client, userId: number): Promise<{ collected: number; from: number; left: number }> => {
@@ -645,6 +661,13 @@ export class UsersDB {
       }
       await client.execute(sql`UPDATE ${sql.identifier(table)} SET ${sql.identifier(column)} = ${mainUserId} WHERE ${sql.identifier(column)} = ${secondaryUserId}`);
     }
+
+    // main now has what came from those accounts. the secondary's own rows go away with it
+    const connected = secondaryUser.connectionId
+      ? await client.select({ id: users.id }).from(users).where(and(eq(users.connectionId, secondaryUser.connectionId), ne(users.id, secondaryUserId)))
+      : [];
+    const past = await client.select({ id: pastConnections.pastUserId }).from(pastConnections).where(eq(pastConnections.userId, secondaryUserId));
+    await UsersDB.rememberConnections(client, mainUserId, [...new Set([...past, ...connected].map(u => u.id))]);
 
     // main's singular fields already win by construction - just delete what's left of secondary.
     await client.delete(userProfiles).where(eq(userProfiles.userId, secondaryUserId));

@@ -7,6 +7,7 @@ import {
   unique,
   uuid,
   index,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { cards } from "./cards";
@@ -97,4 +98,14 @@ export const linkedAccounts = pgTable("linked_accounts", {
 }, (t) => [
   unique().on(t.platform, t.platformId),
   index("linked_accounts_user_idx").on(t.userId),
+]);
+
+// who an account was connected to with /conectar and no longer is. one row for each side
+export const pastConnections = pgTable("past_connections", {
+  userId: integer().notNull().references(() => users.id, { onDelete: "cascade" }),
+  pastUserId: integer().notNull().references(() => users.id, { onDelete: "cascade" }),
+  endedAt: timestamp().notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.pastUserId] }),
+  index("past_connections_past_user_idx").on(t.pastUserId),
 ]);

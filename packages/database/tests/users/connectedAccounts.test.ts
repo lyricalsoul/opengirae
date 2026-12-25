@@ -3,6 +3,7 @@ import { TestFixtures } from "@girae/tests";
 import { eq } from "drizzle-orm";
 import { db } from "../../index";
 import { users } from "../../schemas/users";
+import { auditLogs } from "../../schemas/audit";
 import { UsersDB } from "../../users";
 import { MAX_CONNECTED_ACCOUNTS } from "../../constants";
 
@@ -57,6 +58,39 @@ describe("connected accounts", () => {
     expect(await idsWith(a)).toEqual([a, b]);
     expect(await UsersDB.disconnectAccount(b, b)).toBe(true);
     expect(await idsWith(a)).toEqual([a]);
+  });
+
+  test("leaving is remembered by both sides, and only with who was there at the time", async () => {
+    const [a, b, c, later] = await accounts(4) as [number, number, number, number];
+    await UsersDB.connectAccounts(a, b);
+    await UsersDB.connectAccounts(a, c);
+    expect(await UsersDB.getPastConnections(a)).toEqual([]);
+
+    await UsersDB.disconnectAccount(a, b);
+    await UsersDB.connectAccounts(a, later);
+    expect(await UsersDB.getPastConnections(b)).toEqual([a, c]);
+    expect(await UsersDB.getPastConnections(a)).toEqual([b]);
+    expect(await UsersDB.getPastConnections(later)).toEqual([]);
+
+    // coming back and leaving again doesn't repeat it
+    await UsersDB.connectAccounts(a, b);
+    await UsersDB.disconnectAccount(b, b);
+    expect(await UsersDB.getPastConnections(b)).toEqual([a, c, later]);
+  });
+
+  test("merging an account keeps who it is and was connected to", async () => {
+    const [main, merged, past, current] = await accounts(4) as [number, number, number, number];
+    fx.onCleanup(async () => { await db.delete(auditLogs).where(eq(auditLogs.actorUserId, main)); });
+    await UsersDB.connectAccounts(merged, past);
+    await UsersDB.disconnectAccount(merged, past);
+    await UsersDB.connectAccounts(merged, main);
+    await UsersDB.disconnectAccount(merged, main);
+    await UsersDB.connectAccounts(merged, current);
+
+    await UsersDB.mergeUsers(main, merged);
+    expect(await UsersDB.getPastConnections(main)).toEqual([past, current]);
+    expect(await UsersDB.getPastConnections(past)).toEqual([main]);
+    expect(await UsersDB.getPastConnections(current)).toEqual([main]);
   });
 
   test("collecting takes every draw from the others, extras included, and skips banned accounts", async () => {
