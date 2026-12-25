@@ -265,8 +265,8 @@ Command code never touches that directly: `telegram-inbound/customEmoji.ts`'s
 `withCustomEmojiTags()` runs during inbound normalization (`telegram-inbound/index.ts`,
 right where `content`/`caption` get read) and rewrites the message text so
 every custom emoji becomes an inline `<tg-emoji emoji-id="...">fallback</tg-emoji>`
-tag — replacements are applied back-to-front by offset so earlier substitutions
-don't shift later ones. By the time a command sees `ctx.args`, any premium
+tag. Bold, italic, strikethrough and code come the same way and are lost from `content`; a command that keeps
+what the player wrote (`/pasta texto`) takes them from `message.formatted`, the same text with the markdown back. By the time a command sees `ctx.args`, any premium
 emoji is already this tag, as one contiguous token (no whitespace inside it).
 `CommandArgumentType.EMOJI` (`/emojicard`'s emoji arg) accepts either that tag
 or a plain Unicode emoji — see `parseEmoji` in `commandArguments.ts`. This is
@@ -324,7 +324,9 @@ page 0's button row separately.
 The handler receives `(arg, page, authorId, platform, chatId)`. Guards are **not** re-checked on a
 page click, so a page with staff-only content checks for itself (see `main/commands.ts`).
 
-A row with one button per category (`/wish`, `/cts`, `/troco`): `categoryButtonRows` in `services/categoryButtons.ts`.
+Turning a page can't take the picture off a message: decide once for all the pages whether there is one (`renderFolder`).
+
+A row with one button per category (`/wish`, `/cts`, `/troco`, `/duplicados`): `categoryButtonRows` in `services/categoryButtons.ts`.
 
 Filters on top of pagination: `@girae/common/utilities/pageFilters`
 (`parseFilterArg`/`buildFilterArg`/`applyFilters`/`filterAdviceText`/

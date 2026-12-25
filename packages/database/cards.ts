@@ -1342,12 +1342,15 @@ export class CardsDB {
   })
 
   static getDuplicateCards = maybeTransaction('getDuplicateCards', async (
-    client, userId: number, opts: { query?: string; limit?: number; offset?: number } = {},
+    client, userId: number, opts: { query?: string; categoryId?: number; limit?: number; offset?: number } = {},
   ) => {
-    const { query, limit = 20, offset = 0 } = opts;
-    const where = query
-      ? and(eq(userCards.userId, userId), gt(userCards.count, 1), ilike(cards.name, `%${query}%`))
-      : and(eq(userCards.userId, userId), gt(userCards.count, 1));
+    const { query, categoryId, limit = 20, offset = 0 } = opts;
+    const where = and(
+      eq(userCards.userId, userId),
+      gt(userCards.count, 1),
+      query ? ilike(cards.name, `%${query}%`) : undefined,
+      categoryId === undefined ? undefined : inArray(userCards.cardId, cardsInCategory(client, categoryId)),
+    );
 
     const [rows, total] = await Promise.all([
       client
@@ -1369,7 +1372,7 @@ export class CardsDB {
         .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
         .leftJoin(categories, eq(categories.id, subcategories.categoryId))
         .where(where)
-        .orderBy(desc(cards.rarityId), cards.id)
+        .orderBy(desc(userCards.count), desc(cards.rarityId), cards.id)
         .limit(limit)
         .offset(offset),
       client
@@ -1381,6 +1384,17 @@ export class CardsDB {
     ]);
 
     return { rows, total };
+  })
+
+  static getDuplicateCategories = maybeTransaction('getDuplicateCategories', async (client, userId: number) => {
+    return await client
+      .select({ categoryId: categories.id, categoryName: categories.name, categoryEmoji: categories.emoji, count: sql<number>`count(*)::int` })
+      .from(userCards)
+      .leftJoin(cardSubcategories, and(eq(cardSubcategories.cardId, userCards.cardId), eq(cardSubcategories.isMain, true)))
+      .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
+      .leftJoin(categories, eq(categories.id, subcategories.categoryId))
+      .where(and(eq(userCards.userId, userId), gt(userCards.count, 1)))
+      .groupBy(categories.id);
   })
 
   static getCativeiroEligibleCards = maybeTransaction('getCativeiroEligibleCards', async (
