@@ -233,7 +233,7 @@ with multiple replicas).
   chat's default/General topic, silently — worth checking first if a
   bot-initiated message into a specific topic seems to be landing in the
   wrong place.
-- `deleteMsg(ctx, messageId)`.
+- `deleteMsg(ctx, messageId)`. On Discord a question asked by a slash command is the command's own reply, and the next `reply()` edits it, so don't delete it when a result follows (see `confirmByAuthor`).
 - `awaitTextReply(cmd, eventName)` — registers the sender's *next* plain
   (non-`/`) message to resume a workflow via `DBOS.recv<{value}>(eventName)`.
   Only useful inside a workflow. The same `eventName` can be reused across

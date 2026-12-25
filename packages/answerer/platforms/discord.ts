@@ -67,6 +67,8 @@ async function buildEmbedAndFile(content?: string, photoUrl?: string, embedColor
   return { embeds, files: attachment ? [attachment.file] : undefined }
 }
 
+const channelOf = async ({ chatId, chatIsUser }: PendingResponse) => chatIsUser ? (await manager.getDmChannel(BigInt(chatId))).id : BigInt(chatId)
+
 function splitInteractionId(callbackQueryId: string): { interactionId: bigint; token: string } {
   const sep = callbackQueryId.indexOf(':')
   return { interactionId: BigInt(callbackQueryId.slice(0, sep)), token: callbackQueryId.slice(sep + 1) }
@@ -78,8 +80,7 @@ export async function sendDiscordAnswer(response: PendingResponse): Promise<Send
     case 'sendPhoto':
     case 'sendAnimation': {
       const { embeds, files } = await buildEmbedAndFile(response.content, response.photoUrl, response.embedColor)
-      const channelId = response.chatIsUser ? (await manager.getDmChannel(BigInt(response.chatId))).id : BigInt(response.chatId)
-      const msg = await manager.sendMessage(channelId, {
+      const msg = await manager.sendMessage(await channelOf(response), {
         embeds,
         files,
         ...(response.replyToMessageId ? {
@@ -102,18 +103,16 @@ export async function sendDiscordAnswer(response: PendingResponse): Promise<Send
         return { messageId: String(msg.id) }
       }
       if (response.callbackQueryId) {
-        const { interactionId, token } = splitInteractionId(response.callbackQueryId)
-        // fails when a retry finds the click already answered, and the edit still works then
-        await manager.sendInteractionResponse(interactionId, token, { type: InteractionResponseTypes.DeferredUpdateMessage }).catch(() => undefined)
-        const edited = await manager.editOriginalInteractionResponse(token, message).catch(() => undefined)
+        // works for 15 minutes after the click is acknowledged, which the page worker does first
+        const edited = await manager.editOriginalInteractionResponse(splitInteractionId(response.callbackQueryId).token, message).catch(() => undefined)
         if (edited) return { messageId: String(edited.id) }
       }
 
-      const msg = await manager.editMessage(BigInt(response.chatId), BigInt(response.messageId!), message)
+      const msg = await manager.editMessage(await channelOf(response), BigInt(response.messageId!), message)
       return { messageId: String(msg.id) }
     }
     case 'deleteMessage':
-      await manager.deleteMessage(BigInt(response.chatId), BigInt(response.messageId!))
+      await manager.deleteMessage(await channelOf(response), BigInt(response.messageId!))
       return
     case 'answerCallbackQuery': {
       const { interactionId, token } = splitInteractionId(response.callbackQueryId!)

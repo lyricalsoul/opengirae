@@ -235,6 +235,7 @@ export const deleteMsg = maybeStep('deleteMsg', async (cmd: IncomingCommand, mes
     await responseQueue.add('sendMessage', {
         method: 'deleteMessage',
         chatId: cmd.message.chat.id,
+        chatIsUser: isDiscordDm(cmd),
         messageId,
         platform: cmd.message.platform,
     } satisfies PendingResponse, responseJobOptions('deleteMessage'))

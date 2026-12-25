@@ -22,10 +22,10 @@ export async function askAuthor(ctx: IncomingCommand, eventName: string, { conte
   return { yes: !!selection?.value, messageId: selection?.messageId ?? sentId }
 }
 
-// the same question, deleted once it's answered or expires
+// the same question, deleted once it's answered or expires. on discord it is the command's own reply, where the result goes after a yes
 export async function confirmByAuthor(ctx: IncomingCommand, eventName: string, prompt: Prompt): Promise<boolean> {
   const { yes, messageId } = await askAuthor(ctx, eventName, prompt)
-  if (messageId) await deleteMsg(ctx, messageId)
+  if (messageId && !(yes && ctx.message.platform === 'discord')) await deleteMsg(ctx, messageId)
   return yes
 }
 
