@@ -32,6 +32,9 @@ any = new Dynamic {
   enabled = new Text.Text { pt = "Ativar ou desativar"; en = "Turn it on or off" }
   amount_raw = new Text.Text { pt = "Quantas moedas, ou * para enviar tudo"; en = "How many coins, or * to send everything" }
   id = new Text.Text { pt = "ID da outra conta"; en = "The other account's ID" }
+  pessoa = new Text.Text { pt = "De quem ver (vazio mostra o seu)"; en = "Whose to see (empty shows yours)" }
+  arquivo = new Text.Text { pt = "Foto 3:4, ou vídeo 9:16 ou 3:4, de até 20 MB"; en = "A 3:4 photo, or a 9:16 or 3:4 video, up to 20 MB" }
+  codigo = new Text.Text { pt = "O código que a outra conta recebeu (vazio cria um)"; en = "The code your other account got (empty makes one)" }
   payload = new Text.Text { pt = "Código de um link da bot"; en = "Code from one of the bot's links" }
 }
 of = new Dynamic {
@@ -39,6 +42,19 @@ of = new Dynamic {
   sticker = new Dynamic { item = new Text.Text { pt = "ID ou nome do sticker"; en = "Sticker ID or name" } }
   disco = new Dynamic { query = new Text.Text { pt = "Nome ou ID do artista"; en = "Artist name or ID" } }
   profile = new Dynamic { target = new Text.Text { pt = "De quem é o perfil (vazio mostra o seu)"; en = "Whose profile (empty shows yours)" } }
+  girarauto = new Dynamic {
+    quantidade = new Text.Text { pt = "Quantos giros, ou * para usar todos"; en = "How many draws, or * to use them all" }
+    categoria = new Text.Text {
+      pt = "Uma categoria, discoteca, álbuns ou singles (vazio usa seus favoritos)"
+      en = "A category, discoteca, albums or singles (empty uses your favorites)"
+    }
+  }
+  quero = new Dynamic {
+    subcategory = new Text.Text { pt = "Nome ou ID da coleção, ou limpar"; en = "Collection name or ID, or limpar to clear them" }
+  }
+  favgenero = new Dynamic {
+    genre = new Text.Text { pt = "Nome ou ID do gênero, ou limpar"; en = "Genre name or ID, or limpar to clear them" }
+  }
   leilao = new Dynamic {
     rest = new Text.Text { pt = "ID do leilão, ou criar, cancelar, lance ou wish e o que vem depois"; en = "Auction ID, or criar, cancelar, lance or wish and what goes after it" }
   }

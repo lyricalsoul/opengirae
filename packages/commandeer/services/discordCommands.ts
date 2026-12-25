@@ -50,48 +50,92 @@ function describeOption(commandName: string, option: string) {
   return describe({ pt: find(optionTexts.pt), en: find(optionTexts.en) })
 }
 
-const OPTION_OVERRIDES: Record<string, () => DiscordOption[]> = {
-  wish: () => [{ name: 'card', ...describeOption('wish', 'card'), type: ApplicationCommandOptionTypes.String, required: false }],
-  // a choice instead of a subcommand, so /girar works on its own. its value reaches the command as the '*' argument
-  girar: () => [{
-    name: 'quantidade',
-    ...describe(descriptionsOf('girar', '*')),
-    type: ApplicationCommandOptionTypes.String,
-    required: false,
-    choices: [{ name: optionTexts.en.all, nameLocalizations: { 'pt-BR': optionTexts.pt.all }, value: '*' }],
-  }],
+// commands that read what was typed by themselves, with no @CommandArgument to take the fields from
+const TYPED_FIELDS: Record<string, { name: string; required?: boolean }[]> = {
+  wish: [{ name: 'card' }],
+  wishdisco: [{ name: 'entry' }],
+  quero: [{ name: 'subcategory' }],
+  favgenero: [{ name: 'genre' }],
+  add: [{ name: 'cards_raw', required: true }],
+  remove: [{ name: 'cards_raw', required: true }],
+  adddisco: [{ name: 'entries_raw', required: true }],
+  removedisco: [{ name: 'entries_raw', required: true }],
+  girarauto: [{ name: 'quantidade', required: true }, { name: 'categoria' }],
+  link: [{ name: 'codigo' }],
 }
+
+// on telegram these are used as a reply, to a person's message or to a file. discord has no such thing for a slash command
+const PERSON = 'pessoa'
+const FILE = 'arquivo'
+const TAKE_PERSON = new Set(['cards', 'wish', 'wishdisco', 'pasta', 'troco', 'naotroco'])
+const TAKE_FILE = new Set(['upload', 'uploaddisco'])
 
 const toOptionName = (name: string) => name.replace(/([A-Z])/g, '_$1').toLowerCase()
 
-function mapSpecsToOptions(commandName: string, specs: CommandArgumentSpec[] | undefined): DiscordOption[] | undefined {
-  if (!specs?.length) return undefined
-  return specs.map(spec => ({
-    name: toOptionName(spec.name),
-    ...describeOption(commandName, toOptionName(spec.name)),
-    type: OPTION_TYPE_MAP[spec.type],
-    required: !spec.nullable,
-    autocomplete: AUTOCOMPLETE_TYPES.has(spec.type) || undefined,
-  }))
+function fieldsOf(commandName: string, methodName: string, specs: CommandArgumentSpec[] = []): DiscordOption[] | undefined {
+  const isMain = methodName === 'execute'
+  // a choice instead of a subcommand, so /girar works on its own. its value reaches the command as the '*' argument
+  if (commandName === 'girar') {
+    return [{
+      name: 'quantidade',
+      ...describe(descriptionsOf('girar', '*')),
+      type: ApplicationCommandOptionTypes.String,
+      required: false,
+      choices: [{ name: optionTexts.en.all, nameLocalizations: { 'pt-BR': optionTexts.pt.all }, value: '*' }],
+    }]
+  }
+
+  const field = (name: string, type = ApplicationCommandOptionTypes.String, required = false): DiscordOption =>
+    ({ name, ...describeOption(commandName, name), type, required })
+  const fields = [
+    ...(isMain && TYPED_FIELDS[commandName] || []).map(f => field(f.name, undefined, f.required)),
+    ...specs.map(spec => ({
+      ...field(toOptionName(spec.name), OPTION_TYPE_MAP[spec.type], !spec.nullable || TAKE_FILE.has(commandName)),
+      autocomplete: AUTOCOMPLETE_TYPES.has(spec.type) || undefined,
+    })),
+    ...(isMain && TAKE_PERSON.has(commandName) ? [field(PERSON, ApplicationCommandOptionTypes.User)] : []),
+    ...(isMain && TAKE_FILE.has(commandName) ? [field(FILE, ApplicationCommandOptionTypes.Attachment, true)] : []),
+  ]
+  return fields.length ? fields : undefined
 }
 
 function optionsFor(commandName: string, module: any): DiscordOption[] | undefined {
-  if (OPTION_OVERRIDES[commandName]) return OPTION_OVERRIDES[commandName]()
-
+  const fields = (methodName: string) => fieldsOf(commandName, methodName, module.commandArguments?.[methodName])
   const subcommands: Record<string, { name: string; methodName: string }> | undefined = module.subcommands
-  if (!subcommands) return mapSpecsToOptions(commandName, module.commandArguments?.['execute'])
+  if (!subcommands || commandName === 'girar') return fields('execute')
 
-  const subcommand = (name: string, methodName: string, texts: Record<Locale, string>): DiscordOption => ({
-    name,
-    ...describe(texts),
-    type: ApplicationCommandOptionTypes.SubCommand,
-    options: mapSpecsToOptions(commandName, module.commandArguments?.[methodName]),
-  })
+  const subcommand = (name: string, methodName: string, texts: Record<Locale, string>): DiscordOption =>
+    ({ name, ...describe(texts), type: ApplicationCommandOptionTypes.SubCommand, options: fields(methodName) })
   const entrypoint = module.info.discordEntrypointName
   return [
     ...(entrypoint ? [subcommand(entrypoint, 'execute', descriptionsOf(commandName))] : []),
     ...[...new Set(Object.values(subcommands))].map(s => subcommand(s.name, s.methodName, descriptionsOf(commandName, s.name))),
   ]
+}
+
+type SentOption = { name: string; type: number; value?: unknown; focused?: boolean; options?: SentOption[] }
+
+export function unwrapSubcommand(options: SentOption[] = []): { subcommandName?: string; options: SentOption[] } {
+  const [first] = options
+  return first?.type === ApplicationCommandOptionTypes.SubCommand ? { subcommandName: first.name, options: first.options ?? [] } : { options }
+}
+
+// what someone filled in, as the arguments they would have typed. discord doesn't promise an order, so ours comes from the command
+export function readOptions(commandName: string, sent?: SentOption[]): { args: string[]; personId?: string; attachmentId?: string } {
+  const { subcommandName, options } = unwrapSubcommand(sent)
+  const module = findCommand(commandName)?.module as any
+  const known = module && optionsFor(commandName, module)
+  const fields = (subcommandName ? known?.find((o: DiscordOption) => o.name === subcommandName)?.options : known) ?? []
+  const position = (name: string) => fields.findIndex((f: DiscordOption) => f.name === name)
+  const valueOf = (name: string) => { const option = options.find(o => o.name === name); return option && String(option.value) }
+  return {
+    args: [
+      ...(subcommandName && subcommandName !== module?.info.discordEntrypointName ? [subcommandName] : []),
+      ...options.filter(o => o.name !== PERSON && o.name !== FILE).sort((a, b) => position(a.name) - position(b.name)).map(o => String(o.value ?? '')),
+    ],
+    personId: valueOf(PERSON),
+    attachmentId: valueOf(FILE),
+  }
 }
 
 export function findArgumentSpec(commandName: string, discordOptionName: string, subcommandName?: string): CommandArgumentSpec | undefined {

@@ -1,6 +1,7 @@
 import { test, expect, describe } from "bun:test";
 import { ApplicationCommandOptionTypes } from "@discordeno/types";
 import { listCommands } from "../../loaders/commands";
+import { helpIn } from "../../services/commandText";
 import { buildApplicationCommands } from "../../services/discordCommands";
 
 // discord subcommand/option names must match ^[-_\p{L}\p{N}]{1,32}$
@@ -72,5 +73,25 @@ describe("the command on its own", () => {
 
   test("/girar draws one, and takes an optional choice that sends the '*' subcommand", () => {
     expect(subs("girar")).toMatchObject([{ type: ApplicationCommandOptionTypes.String, required: false, choices: [{ value: "*" }] }]);
+  });
+
+  test("everything that can be typed after a command has a field on discord", () => {
+    const without = listCommands()
+      .filter(({ module, guards }) => guards.length === 0 && module.info.name !== "unimplemented")
+      .filter(({ module }) => /[[<]/.test(helpIn(module as never).usage) && subs(module.info.name).length === 0)
+      .map(({ module }) => module.info.name);
+    expect(without).toEqual([]);
+  });
+
+  test("required fields come before the optional ones, or discord refuses the list", () => {
+    const wrong = flatten(commands as Described[]).filter(({ options = [] }) => {
+      const required = (options as { required?: boolean }[]).map(o => !!o.required);
+      return required.some((r, i) => r && required.indexOf(false) !== -1 && required.indexOf(false) < i);
+    });
+    expect(wrong.map(w => w.path)).toEqual([]);
+  });
+
+  test("/upload takes the file with it", () => {
+    expect(subs("upload")).toMatchObject([{ name: "card", required: true }, { name: "arquivo", type: ApplicationCommandOptionTypes.Attachment, required: true }]);
   });
 });

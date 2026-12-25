@@ -75,8 +75,11 @@ packages/commandeer/commands/<category>/<name>.ts
   with an accent needs both spellings (`album` with the alias `álbum`).
   **Discord hides the command itself once it has subcommands**: set
   `discordEntrypointName` in `info` (`/procurase ver`) so `execute` stays
-  reachable there, or give the command an optional choice in `OPTION_OVERRIDES`
+  reachable there, or give the command an optional choice in `fieldsOf`
   (`services/discordCommands.ts`), like `/girar`.
+- **A command that reads `ctx.args` itself** has no field on Discord until you add it to
+  `TYPED_FIELDS` in the same file. One that works on whoever is replied to goes in `TAKE_PERSON`,
+  and one that needs a photo or video in `TAKE_FILE`.
 
 ## Command texts, in every language
 
@@ -139,7 +142,7 @@ After deploying, a staff member sends `/sync` to update the command lists on Tel
 |---|---|
 | a language missing or blank, different `{placeholders}`, a long description | `i18n:build`, pointing at the line |
 | a public command or subcommand with no entry | the bot doesn't start (`assertHasText`), nor do the tests |
-| an argument of a public command with no text in `options.pkl`, or a command lost on Discord | `tests/discordCommands` |
+| an argument of a public command with no text in `options.pkl` or no field on Discord, or a command lost there | `tests/discordCommands` |
 | an entry for a command that doesn't exist, or one in two categories | `tests/help` |
 | `commands.json` out of date | `tests/help` |
 
@@ -281,10 +284,8 @@ or a plain Unicode emoji — see `parseEmoji` in `commandArguments.ts`. This is
 also why `/emojicard`'s custom-emoji string is stored in the DB exactly as
 this tag (not decoded further) — Telegram's Bot API natively understands
 `<tg-emoji>` in HTML-parse-mode messages, which is how every reply already
-gets sent, so no extra rendering work is needed there. **Not yet handled**:
-Discord has no equivalent, and nothing currently substitutes a plain fallback
-(👾 was proposed) for a `customEmoji` value that's a `<tg-emoji>` tag when
-rendering on Discord or anywhere else that can't display it.
+gets sent, so no extra rendering work is needed there. Discord has no
+equivalent, so the answerer keeps only the plain emoji inside the tag.
 
 ## Stateless callbacks: `@QuickView` and `@Page`
 
@@ -619,12 +620,14 @@ exactly, don't default to a generic/corporate tone:
   not a bare "not found." A blocked action explains *why*, in the same
   friendly tone, e.g. `"Essa pessoa ativou o modo privado, então não dá para
   ver o perfil dela. 🔒"` — not an HTTP-error-flavored refusal.
-- **`mention(platform, userId, name)`** (`@girae/common/utilities/mention`)
+- **`mention(platform, userId, name, on?)`** (`@girae/common/utilities/mention`)
   builds the platform-correct way to reference another user in running
   text — a Telegram deep-link markdown mention or a Discord `<@id>`. Use it
   instead of hand-building either format, and don't nest it inside another
   markdown link (`[mention(...)](...)`) — that breaks the markdown, since
-  `mention()` itself already returns a link on Telegram.
+  `mention()` itself already returns a link on Telegram. Pass `on` when the
+  message goes to another platform (the staff review of an upload): it then
+  only writes the name.
 - **Confirmation flows use ✅/❌ with `color: 'success' | 'danger'`**
   (Discord-only button coloring, ignored on Telegram) — see any
   `awaitMultiPartyChoice`/button-confirm command.
