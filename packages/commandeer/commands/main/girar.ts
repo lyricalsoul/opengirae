@@ -116,7 +116,8 @@ export default class GirarCommand extends Command {
       const selectedSubcategories = GachaLogic.selectSubcategories(
         allSubcategories,
         category.subcategoriesOnDraw,
-        user.luckModifier
+        user.luckModifier,
+        user,
       );
 
       if (selectedSubcategories.length === 0) {
@@ -160,7 +161,7 @@ export default class GirarCommand extends Command {
       messageId = subcategorySelection.messageId ?? messageId
 
       const cardPool = await GachaLogic.getCardsForDraw(subcategoryId);
-      const drawnCard = GachaLogic.selectCard(cardPool, user.luckModifier);
+      const drawnCard = GachaLogic.selectCard(cardPool, user.luckModifier, user);
 
       if (!drawnCard) {
         await reply(ctx, t.girar.noCards);

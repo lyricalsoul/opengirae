@@ -6,6 +6,7 @@ import { eq, and, sql, inArray } from "drizzle-orm";
 import { CardsDB, type CompletedSubcategory } from "./cards";
 import { DISCOTECA_CATEGORY_ID, DISCOTECA_GENRES_ON_DRAW } from "./constants";
 import { DiscotecaDB, type EntryGain } from "./discoteca";
+import { upgradeEffect } from "./prestigeRules";
 
 export interface SubcategoryForDraw {
   id: number;
@@ -35,6 +36,9 @@ export interface BulkDrawResult {
   // set when it came from the discoteca, whose ids are not card ids
   entryType?: EntryType;
 }
+
+// bought with prestige, straight from the player's row
+export type DrawUpgrades = Pick<typeof users.$inferSelect, 'legendaryLevel' | 'rareLevel' | 'boostLevel' | 'boostedSubcategoryId'>;
 
 type EntryType = 'album' | 'single';
 
@@ -96,7 +100,7 @@ function pickWeighted(weights: number[], totalWeight: number): number {
 }
 
 export class GachaLogic {
-  static selectSubcategories<T extends SubcategoryForDraw>(subs: T[], count: number, luckModifier: number): T[] {
+  static selectSubcategories<T extends SubcategoryForDraw>(subs: T[], count: number, luckModifier: number, upgrades?: DrawUpgrades): T[] {
     const selected: T[] = [];
     const pool = [...subs];
 
@@ -107,6 +111,7 @@ export class GachaLogic {
         if (weight < 100) {
           weight = weight * (luckModifier / 100);
         }
+        if (upgrades && sub.id === upgrades.boostedSubcategoryId) weight *= upgradeEffect('boost', upgrades.boostLevel);
         totalWeight += weight;
         return weight;
       });
@@ -117,17 +122,18 @@ export class GachaLogic {
     return selected;
   }
 
-  static selectCard<T extends CardForDraw>(pool: T[], luckModifier: number): T | undefined {
+  static selectCard<T extends CardForDraw>(pool: T[], luckModifier: number, upgrades?: DrawUpgrades): T | undefined {
     if (pool.length === 0) return undefined;
 
     // dividing by tier size keeps a rarity's total pull-weight fixed regardless of how many cards are catalogued at it.
     const countByRank = new Map<number, number>();
     for (const c of pool) countByRank.set(c.rank, (countByRank.get(c.rank) ?? 0) + 1);
 
+    const byRank = [1, upgradeEffect('rare', upgrades?.rareLevel ?? 0), upgradeEffect('legendary', upgrades?.legendaryLevel ?? 0)];
     let totalWeight = 0;
     const weights = pool.map(card => {
       const tierSize = countByRank.get(card.rank) ?? 1;
-      const weight = (card.rarityWeight / tierSize) * (card.rarityModifier / 100) * Math.pow(luckModifier / 100, card.rank);
+      const weight = (card.rarityWeight / tierSize) * (card.rarityModifier / 100) * Math.pow(luckModifier / 100, card.rank) * (byRank[card.rank] ?? 1);
       totalWeight += weight;
       return weight;
     });
@@ -210,7 +216,8 @@ export class GachaLogic {
     const nothing = { draws: [], countsByCard: [], countsByEntry: [] };
     // locked for the whole draw: the girar claim is per chat, so the same user can be drawing in several at once.
     const [drawingUser] = await client
-      .select({ usedDraws: users.usedDraws, maxDraws: users.maxDraws, makeCardsTradeableByDefault: users.makeCardsTradeableByDefault })
+      .select({ usedDraws: users.usedDraws, maxDraws: users.maxDraws, makeCardsTradeableByDefault: users.makeCardsTradeableByDefault,
+        legendaryLevel: users.legendaryLevel, rareLevel: users.rareLevel, boostLevel: users.boostLevel, boostedSubcategoryId: users.boostedSubcategoryId })
       .from(users)
       .where(eq(users.id, userId))
       .for('update');
@@ -277,7 +284,7 @@ export class GachaLogic {
         const rolled = discoteca.types.flatMap(type =>
           GachaLogic.selectSubcategories(discotecaPools.genres.filter(g => g.type === type), DISCOTECA_GENRES_ON_DRAW, luckModifier));
         const { chosen, isFromFavorite } = choose(rolled, discoteca.favoriteIds);
-        const entry = chosen && GachaLogic.selectCard(discotecaPools.entries.get(chosen.id)!, luckModifier);
+        const entry = chosen && GachaLogic.selectCard(discotecaPools.entries.get(chosen.id)!, luckModifier, drawingUser);
         if (!entry) continue;
         const { artistName, ...card } = entry;
         results.push({
@@ -293,14 +300,14 @@ export class GachaLogic {
       const subcategoriesForDraw = subcategoriesByCategory.get(categoryId) ?? [];
       if (subcategoriesForDraw.length === 0) continue;
 
-      const rolled = GachaLogic.selectSubcategories(subcategoriesForDraw, category.subcategoriesOnDraw, luckModifier);
+      const rolled = GachaLogic.selectSubcategories(subcategoriesForDraw, category.subcategoriesOnDraw, luckModifier, drawingUser);
       if (rolled.length === 0) continue;
 
       const { chosen: chosenSubcategory, isFromFavorite } = choose(rolled, favoriteSubcategoryIds);
       if (!chosenSubcategory) continue;
 
       const cardPool = cardPoolBySubcategory.get(chosenSubcategory.id) ?? [];
-      const drawnCard = GachaLogic.selectCard(cardPool, luckModifier);
+      const drawnCard = GachaLogic.selectCard(cardPool, luckModifier, drawingUser);
       if (!drawnCard) continue;
 
       results.push({

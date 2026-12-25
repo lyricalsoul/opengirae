@@ -1,5 +1,5 @@
 import { DBOS } from '@dbos-inc/dbos-sdk'
-import { GachaLogic } from '@girae/database/gacha'
+import { GachaLogic, type DrawUpgrades } from '@girae/database/gacha'
 import { DiscotecaDB } from '@girae/database/discoteca'
 import { UsersDB } from '@girae/database/users'
 import { DISCOTECA_GENRES_ON_DRAW, DRAW_TIMEOUT_SECONDS } from '@girae/database/constants'
@@ -23,7 +23,7 @@ interface DiscotecaGenreOption {
 
 export async function runDiscotecaDraw(
   ctx: IncomingCommand,
-  user: { id: number; luckModifier: number; notifyDrawsFull: boolean },
+  user: { id: number; luckModifier: number; notifyDrawsFull: boolean } & DrawUpgrades,
   authorId: string,
   chatId: string,
   messageId: string | undefined,
@@ -87,7 +87,7 @@ export async function runDiscotecaDraw(
   const chosenGenre = [...albumOptions, ...singleOptions].find(g => g.id === subcategoryId)
 
   const entryPool = await GachaLogic.getDiscotecaEntriesForDraw(subcategoryId)
-  const drawnEntry = GachaLogic.selectCard(entryPool, user.luckModifier)
+  const drawnEntry = GachaLogic.selectCard(entryPool, user.luckModifier, user)
 
   if (!drawnEntry) {
     await reply(ctx, { content: t.girar.discoteca.noEntries, editMessageId: resultMessageId })

@@ -412,13 +412,13 @@ export class UsersDB {
   // false = no draws left.
   static consumeDraw = maybeTransaction('consumeDraw', (client, userId: number) => UsersDB.tryConsumeDrawAsPenaltyWithClient(client, userId))
 
-  // returns who just got every draw back and asked to be told.
+  // drawRateLevel adds one each. returns who just got every draw back and asked to be told.
   static decrementUsedDraws = maybeTransaction('decrementUsedDraws', (client, amount: number) => UsersDB.decrementUsedDrawsWithClient(client, amount))
 
   static async decrementUsedDrawsWithClient(client: DrizzleClient, amount: number): Promise<number[]> {
     const rows = await client
       .update(users)
-      .set({ usedDraws: sql`GREATEST(${users.usedDraws} - ${amount}, 0)` })
+      .set({ usedDraws: sql`GREATEST(${users.usedDraws} - ${amount} - ${users.drawRateLevel}, 0)` })
       .where(gt(users.usedDraws, 0))
       .returning({ id: users.id, usedDraws: users.usedDraws, notify: users.notifyDrawsFull, isBanned: users.isBanned });
     return rows.filter(u => u.usedDraws === 0 && u.notify && !u.isBanned).map(u => u.id);
