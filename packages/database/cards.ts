@@ -482,12 +482,12 @@ export class CardsDB {
   })
 
   static mergeSubcategory = maybeTransaction('mergeSubcategory', async (client, fromId: number, toId: number) => {
-    const rows = await client.select({ cardId: cardSubcategories.cardId, isMain: cardSubcategories.isMain }).from(cardSubcategories).where(eq(cardSubcategories.subcategoryId, fromId));
+    // deleted first, because a card can't have two main collections even for a moment
+    const rows = await client.delete(cardSubcategories).where(eq(cardSubcategories.subcategoryId, fromId)).returning({ cardId: cardSubcategories.cardId, isMain: cardSubcategories.isMain });
     for (const row of rows) {
       await client.insert(cardSubcategories).values({ cardId: row.cardId, subcategoryId: toId, isMain: row.isMain })
         .onConflictDoUpdate({ target: [cardSubcategories.cardId, cardSubcategories.subcategoryId], set: { isMain: sql`${cardSubcategories.isMain} OR excluded."isMain"` } });
     }
-    await client.delete(cardSubcategories).where(eq(cardSubcategories.subcategoryId, fromId));
     await client.update(cardDrawHistory).set({ subcategoryId: toId }).where(eq(cardDrawHistory.subcategoryId, fromId));
     await client.update(users).set({ boostedSubcategoryId: toId }).where(eq(users.boostedSubcategoryId, fromId));
     await client.delete(subcategories).where(eq(subcategories.id, fromId));
