@@ -1,6 +1,5 @@
-import { PrestigeDB, upgradeLevel } from '@girae/database/prestige'
-import { EDGY_PRICE, UPGRADE_IDS, upgradeEffect, upgradePrice, type UpgradeId } from '@girae/database/prestigeRules'
-import { DRAWS_PER_HOUR } from '@girae/database/constants'
+import { PrestigeDB, upgradeLevels } from '@girae/database/prestige'
+import { EDGY_PRICE, shownEffect, UPGRADE_IDS, upgradePrice, type UpgradeId } from '@girae/database/prestigeRules'
 import { SettingsDB } from '@girae/database/settings'
 import { UsersDB } from '@girae/database/users'
 import type { PageView } from '@girae/common/dbos/messaging'
@@ -14,28 +13,24 @@ type User = NonNullable<Awaited<ReturnType<typeof UsersDB.getUserById>>>
 type View = Pick<PageView, 'content' | 'extraRows'>
 const button = (text: string, arg: string) => ({ text, arg, page: 0 })
 
-// what the player reads: draws an hour, draws stored, how many percent, how many times
-function shown(user: User, id: UpgradeId, level: number): number {
-  const effect = upgradeEffect(id, level)
-  if (id === 'drawRate') return DRAWS_PER_HOUR + effect
-  if (id === 'drawLimit') return user.maxDraws - upgradeEffect(id, upgradeLevel(user, id)) + effect
-  return id === 'boost' ? effect : Math.round((effect - 1) * 100)
+const values = (user: User, id: UpgradeId, level: number) => {
+  const player = { maxDraws: user.maxDraws, levels: upgradeLevels(user) }
+  return { now: shownEffect(id, level - 1, player), next: shownEffect(id, level, player) }
 }
-const values = (user: User, id: UpgradeId, level: number) => ({ now: shown(user, id, level - 1), next: shown(user, id, level) })
 
 export async function shopView({ t }: Replies, user: User): Promise<View> {
   const { shop, upgrades, edgy } = t.prestige
   const ownsEdgy = await PrestigeDB.ownsEdgy(user.id)
   const lines = UPGRADE_IDS.map(id => {
     const { emoji, name, line } = upgrades[id]
-    const level = upgradeLevel(user, id)
+    const level = upgradeLevels(user)[id]
     const price = upgradePrice(id, level)
     return price === undefined ? `${emoji} **${name}**\n${shop.last}`
       : `${emoji} **${name}**: ${fill(line, values(user, id, level + 1))}\n${fill(shop.price, { price })}`
   })
   lines.push(`🎁 **${edgy.name}**\n${ownsEdgy ? shop.owned : fill(shop.price, { price: EDGY_PRICE })}`)
   const buttons = [
-    ...UPGRADE_IDS.filter(id => upgradePrice(id, upgradeLevel(user, id)) !== undefined).map(id => button(`${upgrades[id].emoji} ${upgrades[id].button}`, `o-${id}`)),
+    ...UPGRADE_IDS.filter(id => upgradePrice(id, upgradeLevels(user)[id]) !== undefined).map(id => button(`${upgrades[id].emoji} ${upgrades[id].button}`, `o-${id}`)),
     ...(ownsEdgy ? [] : [button(`🎁 ${edgy.button}`, `o-${EDGY}`)]),
   ]
   return {
@@ -72,7 +67,7 @@ export async function shopAction(say: Replies, user: User, arg: string): Promise
   const id = UPGRADE_IDS.find(u => u === what)
   if (!id) return shopView(say, user)
   const { emoji, name, ask, bought: boughtText } = upgrades[id]
-  const level = action === 'b' ? Number(seen) : upgradeLevel(user, id)
+  const level = action === 'b' ? Number(seen) : upgradeLevels(user)[id]
   const price = upgradePrice(id, level)
   if (!Number.isInteger(level) || level < 0 || price === undefined) return { content: fill(shop.atLast, { name }) }
   if (action !== 'b') return question(`${emoji} ${fill(shop.level, { name, level: level + 1 })}`, fill(ask, values(user, id, level + 1)), price, `b-${id}-${level}`)

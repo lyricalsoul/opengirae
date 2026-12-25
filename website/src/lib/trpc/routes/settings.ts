@@ -13,4 +13,8 @@ export const settingsRouter = t.router({
 	setTradeMarketEnabled: adminProcedure
 		.input(z.object({ enabled: z.boolean() }))
 		.mutation(({ input }) => SettingsDB.setTradeMarketEnabled(input.enabled)),
+
+	setPrestigeEnabled: adminProcedure
+		.input(z.object({ enabled: z.boolean() }))
+		.mutation(({ input }) => SettingsDB.setPrestigeEnabled(input.enabled)),
 });

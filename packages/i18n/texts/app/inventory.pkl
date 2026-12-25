@@ -9,7 +9,10 @@ bioHint = new Text.Text { pt = "Fale um pouco sobre você..."; en = "Say somethi
 color = new Text.Text { pt = "Cor favorita"; en = "Favorite color" }
 cardColor = new Text.Text { pt = "Cor do card favorito"; en = "Favorite card color" }
 clearCardColor = new Text.Text { pt = "Limpar cor do card favorito"; en = "Clear favorite card color" }
-backgroundColor = new Text.Text { pt = "Cor do fundo"; en = "Background color" }
+design = new Text.Text { pt = "Visual"; en = "Design" }
+standard = new Text.Text { pt = "Padrão"; en = "Standard" }
+edgy = new Text.Text { pt = "Edgy"; en = "Edgy" }
+backgroundColor = new Text.Text { pt = "Cor de fundo"; en = "Background color" }
 clearBackgroundColor = new Text.Text { pt = "Voltar para o fundo branco"; en = "Back to a white background" }
 colorTip = new Text.Text {
   pt = "Dica: toque no quadrado colorido pra mais opções de cor"

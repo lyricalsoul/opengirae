@@ -134,7 +134,7 @@ export async function generateWishlistImage(cards: DittoWishlistCard[], colors?:
 export async function renderProfile(
   platform: Platform,
   telegramId: string,
-  overrides?: { backgroundId?: number; stickerId?: number | null; bio?: string; favoriteColor?: string; favoriteCardColor?: string | null; backgroundColor?: string | null; hideEmojis?: boolean; favorites?: Favorites; video?: boolean },
+  overrides?: { backgroundId?: number; stickerId?: number | null; bio?: string; favoriteColor?: string; favoriteCardColor?: string | null; backgroundColor?: string | null; hideEmojis?: boolean; theme?: DittoProfileData['theme'] | null; favorites?: Favorites; video?: boolean },
 ): Promise<{ url: string } | null> {
   const [background, sticker] = await Promise.all([
     overrides?.backgroundId ? VanitiesDB.getStoreItemById(overrides.backgroundId) : null,
@@ -149,6 +149,7 @@ export async function renderProfile(
     ...(overrides?.favoriteCardColor !== undefined ? { favoriteCardColor: overrides.favoriteCardColor } : {}),
     ...(overrides?.backgroundColor !== undefined ? { backgroundColor: overrides.backgroundColor } : {}),
     ...(overrides?.hideEmojis !== undefined ? { hideEmojis: overrides.hideEmojis } : {}),
+    ...(overrides?.theme !== undefined ? { theme: overrides.theme } : {}),
   })
   if (!profileData) return null
 

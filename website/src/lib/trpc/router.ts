@@ -15,6 +15,7 @@ import { telegramInventoryRouter } from '$lib/trpc/routes/telegram/inventory';
 import { telegramStorefrontRouter } from '$lib/trpc/routes/telegram/storefront';
 import { telegramWantedRouter } from '$lib/trpc/routes/telegram/wanted';
 import { telegramTradesRouter } from '$lib/trpc/routes/telegram/trades';
+import { telegramPrestigeRouter } from '$lib/trpc/routes/telegram/prestige';
 
 import { promoCodesRouter } from '$lib/trpc/routes/promoCodes';
 import { economyRouter } from '$lib/trpc/routes/economy';
@@ -41,6 +42,7 @@ export const router = t.router({
 		wanted: telegramWantedRouter,
 		auctions: telegramAuctionsRouter,
 		trades: telegramTradesRouter,
+		prestige: telegramPrestigeRouter,
 	}),
 });
 

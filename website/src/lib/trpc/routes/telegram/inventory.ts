@@ -12,6 +12,9 @@ import { warn } from '@girae/common/logger';
 const typeInput = z.enum(['background', 'sticker']);
 export const hexColorInput = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Cor inválida');
 
+// null is the standard design
+const themeInput = z.enum(['flip3d_profile']).nullable().optional();
+
 const favoriteInput = z.number().int().positive().nullable().optional();
 
 // undefined keeps what is saved, null removes it
@@ -79,6 +82,7 @@ export const telegramInventoryRouter = t.router({
 			favoriteColor: profileRow?.user_profiles?.favoriteColor ?? '#000000',
 			favoriteCardColor: profileRow?.user_profiles?.favoriteCardColor ?? null,
 			hideEmojis: profileRow?.user_profiles?.hideProfileEmojis ?? false,
+			ownsEdgy: profileRow?.user_profiles?.ownsEdgy ?? false,
 			profileTheme: profileRow?.user_profiles?.profileTheme ?? null,
 			backgroundColor: profileRow?.user_profiles?.profileBackgroundColor ?? null,
 			replaceStickerWithCover: profileRow?.user_profiles?.replaceStickerWithCover ?? false,
@@ -93,6 +97,7 @@ export const telegramInventoryRouter = t.router({
 			favoriteColor: hexColorInput.optional(),
 			favoriteCardColor: hexColorInput.nullable().optional(),
 			backgroundColor: hexColorInput.nullable().optional(),
+			theme: themeInput,
 			hideEmojis: z.boolean().optional(),
 			favoriteAlbumId: favoriteInput,
 			favoriteSongId: favoriteInput,
@@ -126,6 +131,7 @@ export const telegramInventoryRouter = t.router({
 			favoriteColor: hexColorInput.optional(),
 			favoriteCardColor: hexColorInput.nullable().optional(),
 			backgroundColor: hexColorInput.nullable().optional(),
+			theme: themeInput,
 			hideEmojis: z.boolean().optional(),
 			favoriteAlbumId: favoriteInput,
 			favoriteSongId: favoriteInput,
@@ -134,12 +140,14 @@ export const telegramInventoryRouter = t.router({
 		.mutation(async ({ ctx, input }) => {
 			const telegramId = ctx.tgUser.id.toString();
 			const user = await requireUser(telegramId);
-			const { hideEmojis, backgroundColor, favoriteAlbumId, favoriteSongId, ...rest } = input;
+			const { hideEmojis, backgroundColor, theme, favoriteAlbumId, favoriteSongId, ...rest } = input;
 			const { saved, favorites } = await resolveFavorites(telegramId, { favoriteAlbumId, favoriteSongId, replaceStickerWithCover: rest.replaceStickerWithCover });
+			if (theme && !saved.ownsEdgy) throw new TRPCError({ code: 'BAD_REQUEST', message: 'not_owned' });
 			await UsersDB.updateUserProfile(user.id, {
 				...rest,
 				...(hideEmojis !== undefined ? { hideProfileEmojis: hideEmojis } : {}),
 				...(backgroundColor !== undefined ? { profileBackgroundColor: backgroundColor } : {}),
+				...(theme !== undefined ? { profileTheme: theme } : {}),
 				...(favoriteAlbumId !== undefined ? { favoriteDiscotecaAlbumId: favorites.favoriteDiscotecaAlbumId } : {}),
 				...(favoriteSongId !== undefined ? { favoriteDiscotecaSingleId: favorites.favoriteDiscotecaSingleId } : {}),
 			});
@@ -148,7 +156,7 @@ export const telegramInventoryRouter = t.router({
 				|| (favorites.favoriteDiscotecaSingleId && favorites.favoriteDiscotecaSingleId !== saved.favoriteDiscotecaSingleId)
 				|| (favorites.replaceStickerWithCover && !saved.replaceStickerWithCover && favorites.favoriteDiscotecaAlbumId);
 			// a new moving cover takes the generator seconds, so get it ready before the next /profile
-			if (picked && !saved.profileTheme) void renderProfile('telegram', telegramId, { favorites, video: true }).catch((e) => warn('profile', `could not prepare the cover: ${e}`));
+			if (picked && !(theme === undefined ? saved.profileTheme : theme)) void renderProfile('telegram', telegramId, { favorites, video: true }).catch((e) => warn('profile', `could not prepare the cover: ${e}`));
 			return { ok: true };
 		}),
 });

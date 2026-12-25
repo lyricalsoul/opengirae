@@ -1,3 +1,5 @@
+import { DRAWS_PER_HOUR } from "./constants";
+
 // what ascending pays and what it buys, with no db imports, so the website can use it too
 export const POINTS_FOR_FIRST = 35_000;
 export const ASCENSION_WAIT_DAYS = 30;
@@ -26,3 +28,13 @@ export const upgradePrice = (id: UpgradeId, level: number): number | undefined =
 // the ones that add start from 0, and the ones that multiply from 1
 export const upgradeEffect = (id: UpgradeId, level: number): number =>
   UPGRADES[id].levels[level - 1] ?? (id === 'drawRate' || id === 'drawLimit' ? 0 : 1);
+
+export type UpgradeLevels = Record<UpgradeId, number>;
+
+// what the player reads: draws an hour, draws stored, how many percent more, how many times more
+export function shownEffect(id: UpgradeId, level: number, player: { maxDraws: number; levels: Pick<UpgradeLevels, 'drawLimit'> }): number {
+  const effect = upgradeEffect(id, level);
+  if (id === 'drawRate') return DRAWS_PER_HOUR + effect;
+  if (id === 'drawLimit') return player.maxDraws - upgradeEffect(id, player.levels.drawLimit) + effect;
+  return id === 'boost' ? effect : Math.round((effect - 1) * 100);
+}

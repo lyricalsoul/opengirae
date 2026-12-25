@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { bgImage } from '$lib/css';
-	import { Page, Navbar, Block, BlockFooter, SegmentedButton, Preloader, Toolbar, Button, List, ListItem, ListInput, Toggle } from 'konsta/svelte';
+	import { Page, Navbar, Block, BlockFooter, BlockTitle, SegmentedButton, Preloader, Toolbar, Button, List, ListItem, ListInput, Toggle } from 'konsta/svelte';
 	import ColorInput from './ColorInput.svelte';
 	import Segments from './Segments.svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
@@ -35,8 +35,11 @@
 	let bio = $state('');
 	let favoriteColor = $state('#000000');
 	let favoriteCardColor = $state<string | null>(null);
-	// only the flip 3d design draws it
-	let hasBackgroundColor = $state(false);
+	type Theme = 'flip3d_profile' | null;
+	let ownsEdgy = $state(false);
+	let savedTheme = $state<Theme>(null);
+	let theme = $state<Theme>(null);
+	// only edgy draws it
 	let backgroundColor = $state<string | null>(null);
 	let showEmojis = $state(true);
 	let coverForSticker = $state(false);
@@ -62,6 +65,7 @@
 		|| favoriteColor !== savedFavoriteColor
 		|| favoriteCardColor !== savedFavoriteCardColor
 		|| backgroundColor !== savedBackgroundColor
+		|| theme !== savedTheme
 		|| showEmojis !== savedShowEmojis
 		|| coverForSticker !== savedCoverForSticker
 		|| favoriteAlbum?.id !== savedAlbum?.id
@@ -93,7 +97,9 @@
 		bio = profile.bio;
 		favoriteColor = profile.favoriteColor;
 		favoriteCardColor = profile.favoriteCardColor;
-		hasBackgroundColor = profile.profileTheme === 'flip3d_profile';
+		ownsEdgy = profile.ownsEdgy;
+		savedTheme = profile.profileTheme;
+		theme = profile.profileTheme;
 		savedBackgroundColor = profile.backgroundColor;
 		backgroundColor = profile.backgroundColor;
 		backgroundHexDraft = profile.backgroundColor ?? '#ffffff';
@@ -125,6 +131,7 @@
 				favoriteColor,
 				favoriteCardColor,
 				backgroundColor,
+				theme,
 				hideEmojis: !showEmojis,
 				...(previewMusic ? { favoriteAlbumId: favoriteAlbum?.id ?? null, favoriteSongId: favoriteSong?.id ?? null, replaceStickerWithCover: coverForSticker } : {}),
 			});
@@ -151,6 +158,7 @@
 		favoriteColor;
 		favoriteCardColor;
 		backgroundColor;
+		theme;
 		showEmojis;
 		coverForSticker;
 		previewMusic;
@@ -212,7 +220,7 @@
 					: null,
 				profileDirty
 					? telegramTrpc.telegram.inventory.saveProfile.mutate({
-						bio, favoriteColor, favoriteCardColor, backgroundColor, hideEmojis: !showEmojis,
+						bio, favoriteColor, favoriteCardColor, backgroundColor, theme, hideEmojis: !showEmojis,
 						favoriteAlbumId: album?.id ?? null, favoriteSongId: song?.id ?? null, replaceStickerWithCover: cover,
 					})
 					: null,
@@ -223,6 +231,7 @@
 			savedFavoriteColor = favoriteColor;
 			savedFavoriteCardColor = favoriteCardColor;
 			savedBackgroundColor = backgroundColor;
+			savedTheme = theme;
 			savedShowEmojis = showEmojis;
 			savedCoverForSticker = cover;
 			savedAlbum = album;
@@ -299,6 +308,20 @@
 	{/if}
 
 	{#if section === 'profile'}
+		{#if ownsEdgy}
+			<BlockTitle>{t.inventory.design}</BlockTitle>
+			<div class="p-4">
+				<Segments>
+					<SegmentedButton active={!theme} onClick={() => (theme = null)}>{t.inventory.standard}</SegmentedButton>
+					<SegmentedButton active={!!theme} onClick={() => (theme = 'flip3d_profile')}>{t.inventory.edgy}</SegmentedButton>
+				</Segments>
+			</div>
+			{#if theme}
+				<Block strong outline>
+					<ColorInput label={t.inventory.backgroundColor} value={backgroundHexDraft} onInput={setBackgroundColor} clear={{ label: t.inventory.clearBackgroundColor, active: !!backgroundColor, onclick: clearBackgroundColor }} />
+				</Block>
+			{/if}
+		{/if}
 		<Block strong outline>
 			<ListInput
 				component="div"
@@ -312,9 +335,6 @@
 			<p class="mt-1 text-right text-xs text-black/45 dark:text-white/45">{bio.length}/{MAX_BIO_LENGTH}</p>
 			<ColorInput label={t.inventory.color} value={hexDraft} onInput={setColor} />
 			<ColorInput label={t.inventory.cardColor} value={cardHexDraft} onInput={setCardColor} clear={{ label: t.inventory.clearCardColor, active: !!favoriteCardColor, onclick: clearCardColor }} />
-			{#if hasBackgroundColor}
-				<ColorInput label={t.inventory.backgroundColor} value={backgroundHexDraft} onInput={setBackgroundColor} clear={{ label: t.inventory.clearBackgroundColor, active: !!backgroundColor, onclick: clearBackgroundColor }} />
-			{/if}
 			<div class="mt-4 flex items-center justify-between">
 				<span class="text-sm text-black dark:text-white">{t.inventory.showEmojis}</span>
 				<Toggle bind:checked={showEmojis} />

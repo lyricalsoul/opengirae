@@ -1,0 +1,59 @@
+// the Prestígio section of the store
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Prestígio"; en = "Prestige" }
+howToGet = new Text.Text { pt = "Para ganhar 🌀, use /ascender no privado da bot."; en = "To get 🌀, use /ascender in a private chat with the bot." }
+kept = new Text.Text { pt = "Você não perde as melhorias quando ascende de novo."; en = "You keep your upgrades when you ascend again." }
+level = new Text.Text { pt = "Nível {level}"; en = "Level {level}" }
+last = new Text.Text { pt = "Máximo"; en = "Max" }
+buyLevel = new Text.Text { pt = "Comprar nível {level} por {price} de prestígio"; en = "Buy level {level} for {price} prestige" }
+buy = new Text.Text { pt = "Comprar por {price} de prestígio"; en = "Buy for {price} prestige" }
+noUndo = new Text.Text { pt = "Não será possível desfazer a compra."; en = "This purchase can't be undone." }
+missing = new Text.Text { pt = "Faltam {count} 🌀"; en = "{count} 🌀 short" }
+pickAnother = new Text.Text { pt = "Escolher coleção"; en = "Pick a collection" }
+chosen = new Text.Text { pt = "Escolhida"; en = "Picked" }
+searchCollection = new Text.Text { pt = "Buscar coleção"; en = "Search collections" }
+showsUp = new Text.Text { pt = "Ela aparece {times} vezes mais nos seus giros."; en = "It shows up {times} times more in your draws." }
+cards = new Text.Plural {
+  one { pt = "{count} card"; en = "{count} card" }
+  other { pt = "{count} cards"; en = "{count} cards" }
+}
+edgy = new Text.Text { pt = "Perfil Edgy"; en = "Edgy profile" }
+edgyLine = new Text.Text { pt = "Outro visual para o seu /ppc"; en = "Another look for your /ppc" }
+edgyVideo = new Text.Text { pt = "Seu /ppc em vídeo, com esse visual."; en = "Your /ppc as a video, with this look." }
+edgyKeeps = new Text.Text { pt = "Seu fundo, sticker, card favorito e cores continuam."; en = "Your background, sticker, favorite card and colors stay." }
+edgyBought = new Text.Text { pt = "O Edgy já está no seu /ppc."; en = "Edgy is already on your /ppc." }
+
+// `none` is before the first level, `now` opens the screen of each one
+upgrades = new Dynamic {
+  drawRate = new Dynamic {
+    name = new Text.Text { pt = "Giros por hora"; en = "Draws per hour" }
+    none = new Text.Text { pt = "{value} por hora"; en = "{value} per hour" }
+    value = new Text.Text { pt = "{value} por hora"; en = "{value} per hour" }
+    now = new Text.Text { pt = "Você recebe {value} giros por hora."; en = "You get {value} draws per hour." }
+  }
+  drawLimit = new Dynamic {
+    name = new Text.Text { pt = "Limite de giros"; en = "Draw limit" }
+    none = new Text.Text { pt = "Até {value} giros"; en = "Up to {value} draws" }
+    value = new Text.Text { pt = "Até {value} giros"; en = "Up to {value} draws" }
+    now = new Text.Text { pt = "Você guarda até {value} giros."; en = "You can store up to {value} draws." }
+  }
+  legendary = new Dynamic {
+    name = new Text.Text { pt = "Cards lendários"; en = "Legendary cards" }
+    none = new Text.Text { pt = "Chance normal"; en = "Normal odds" }
+    value = new Text.Text { pt = "{value}% mais chance"; en = "{value}% more likely" }
+    now = new Text.Text { pt = "Os cards lendários têm {value}% mais chance nos seus giros."; en = "Legendary cards are {value}% more likely in your draws." }
+  }
+  rare = new Dynamic {
+    name = new Text.Text { pt = "Cards raros"; en = "Rare cards" }
+    none = new Text.Text { pt = "Chance normal"; en = "Normal odds" }
+    value = new Text.Text { pt = "{value}% mais chance"; en = "{value}% more likely" }
+    now = new Text.Text { pt = "Os cards raros têm {value}% mais chance nos seus giros."; en = "Rare cards are {value}% more likely in your draws." }
+  }
+  boost = new Dynamic {
+    name = new Text.Text { pt = "Coleção preferida"; en = "Favorite collection" }
+    none = new Text.Text { pt = "Nenhuma escolhida"; en = "None picked" }
+    value = new Text.Text { pt = "Aparece {value} vezes mais"; en = "Shows up {value} times more" }
+    now = new Text.Text { pt = "Sua coleção preferida aparece {value} vezes mais."; en = "Your favorite collection shows up {value} times more." }
+  }
+}

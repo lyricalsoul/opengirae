@@ -28,6 +28,14 @@
 			save: (enabled: boolean) => trpc().settings.setTradeMarketEnabled.mutate({ enabled }),
 			on: 'Troca universal ativada',
 			off: 'Troca universal desativada'
+		},
+		{
+			title: 'Ativar Prestígio',
+			help: 'Abre /ascender, /prestigio e a seção Prestígio da Loja. Quando desativado, as melhorias já compradas continuam valendo.',
+			enabled: data.state.enablePrestige,
+			save: (enabled: boolean) => trpc().settings.setPrestigeEnabled.mutate({ enabled }),
+			on: 'Prestígio ativado',
+			off: 'Prestígio desativado'
 		}
 	]);
 

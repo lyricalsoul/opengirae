@@ -1,8 +1,8 @@
 import { and, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { CARD_DISCARD_REWARDS } from "./constants";
 import { maybeTransaction, type DrizzleClient } from "./decorators";
-import { ASCENSION_ANSWER_HOURS, ASCENSION_WAIT_DAYS, EDGY_PRICE, prestigeFor, upgradeEffect, upgradePrice, type UpgradeId } from "./prestigeRules";
-import { auctions, cardCustomizationSubmissions, cards, hipotecaSessions, rarities, subcategories, subcategoryCompletionRewards, userCards } from "./schemas/cards";
+import { ASCENSION_ANSWER_HOURS, ASCENSION_WAIT_DAYS, EDGY_PRICE, prestigeFor, upgradeEffect, upgradePrice, type UpgradeId, type UpgradeLevels } from "./prestigeRules";
+import { auctions, cardCustomizationSubmissions, cardSubcategories, categories, cards, hipotecaSessions, rarities, subcategories, subcategoryCompletionRewards, userCards } from "./schemas/cards";
 import { discotecaEntries, userDiscoteca } from "./schemas/discoteca";
 import { ascensionAccounts, ascensions } from "./schemas/prestige";
 import { pastConnections, userProfiles, users } from "./schemas/users";
@@ -28,7 +28,8 @@ export type Ascension = typeof ascensions.$inferSelect;
 
 export const accountPoints = (a: AscensionAccount) => a.cards.points + a.entries.points + a.collections.points + a.coins;
 const LEVEL = { drawRate: 'drawRateLevel', drawLimit: 'drawLimitLevel', legendary: 'legendaryLevel', rare: 'rareLevel', boost: 'boostLevel' } as const satisfies Record<UpgradeId, keyof typeof users.$inferSelect>;
-export const upgradeLevel = (user: Record<(typeof LEVEL)[UpgradeId], number>, id: UpgradeId) => user[LEVEL[id]];
+export const upgradeLevels = (user: Record<(typeof LEVEL)[UpgradeId], number>): UpgradeLevels =>
+  ({ drawRate: user.drawRateLevel, drawLimit: user.drawLimitLevel, legendary: user.legendaryLevel, rare: user.rareLevel, boost: user.boostLevel });
 
 const open = () => and(eq(ascensions.status, 'waiting'), gt(ascensions.expiresAt, new Date()));
 
@@ -219,6 +220,15 @@ export class PrestigeDB {
     await client.update(users).set({ prestige: user.prestige - EDGY_PRICE }).where(eq(users.id, userId));
     await client.update(userProfiles).set({ ownsEdgy: true, profileTheme: 'flip3d_profile' }).where(eq(userProfiles.userId, userId));
     return { ok: true, prestige: user.prestige - EDGY_PRICE };
+  })
+
+  static listBoostable = maybeTransaction('listBoostable', async (client, { query, limit = 20, offset = 0 }: { query?: string; limit?: number; offset?: number }) => {
+    const where = and(eq(subcategories.isSecondary, false), query ? sql`immutable_unaccent(${subcategories.name}) ilike immutable_unaccent(${`%${query}%`})` : undefined);
+    const cardCount = sql<number>`(SELECT count(*)::int FROM ${cardSubcategories} WHERE ${cardSubcategories.subcategoryId} = ${subcategories.id})`;
+    const rows = await client.select({ id: subcategories.id, name: subcategories.name, imageUrl: subcategories.imageUrl, categoryName: categories.name, cardCount })
+      .from(subcategories).innerJoin(categories, eq(categories.id, subcategories.categoryId))
+      .where(where).orderBy(subcategories.name, subcategories.id).limit(limit).offset(offset);
+    return { rows, total: await client.$count(subcategories, where) };
   })
 
   // secondary collections are tags, never drawn

@@ -5,6 +5,11 @@
 	import StoreItemCard from './StoreItemCard.svelte';
 	import StoreItemDetailView from './StoreItemDetailView.svelte';
 	import StorefrontCardDetailView from './StorefrontCardDetailView.svelte';
+	import PrestigeShop, { type Shop } from './prestige/PrestigeShop.svelte';
+	import UpgradeView from './prestige/UpgradeView.svelte';
+	import CollectionView from './prestige/CollectionView.svelte';
+	import EdgyView from './prestige/EdgyView.svelte';
+	import type { UpgradeId } from '@girae/database/prestigeRules';
 	import WantedCard from './WantedCard.svelte';
 	import LoadError from './LoadError.svelte';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
@@ -20,7 +25,30 @@
 	const PAGE_SIZE = 20;
 
 	let type = $state<'background' | 'sticker'>('background');
-	let mode = $state<'store' | 'cards'>('store');
+	let mode = $state<'store' | 'cards' | 'prestige'>('store');
+
+	let prestigeOpen = $state(false);
+	let shop = $state<Shop>();
+	let shopFailed = $state(false);
+	let buying = $state<UpgradeId | 'edgy' | 'collection'>();
+	telegramTrpc.telegram.prestige.enabled.query().then((open) => (prestigeOpen = open)).catch(() => {});
+
+	async function loadShop() {
+		shopFailed = false;
+		try {
+			shop = await telegramTrpc.telegram.prestige.shop.query();
+		} catch {
+			shopFailed = true;
+		}
+	}
+	function openPrestige() {
+		mode = 'prestige';
+		loadShop();
+	}
+	async function onBought(next?: 'collection') {
+		await loadShop();
+		buying = next;
+	}
 
 	type GiroTier = { tierIndex: number; exhausted: boolean; giros: number | null; price: number | null; resetsAt: string };
 	let giroTier = $state<GiroTier | null>(null);
@@ -209,6 +237,14 @@
 	</div>
 {/snippet}
 
+{#snippet searchbar()}
+	<Searchbar value={searchQuery} onInput={(e: Event) => (searchQuery = (e.target as HTMLInputElement).value)} onClear={() => (searchQuery = '')} placeholder={t.common.search} />
+{/snippet}
+
+{#snippet segment(label: string, active: boolean, onClick: () => void)}
+	<SegmentedButton class={prestigeOpen ? 'px-0.5! text-[13px]! whitespace-nowrap' : ''} {active} {onClick}>{label}</SegmentedButton>
+{/snippet}
+
 {#if selectedItem}
 	<StoreItemDetailView
 		item={selectedItem}
@@ -217,27 +253,41 @@
 		onBack={() => (selectedItem = undefined)}
 		onChanged={loadHome}
 	/>
+{:else if shop && buying}
+	{#if buying === 'edgy'}
+		<EdgyView prestige={shop.prestige} onBack={() => (buying = undefined)} onBought={() => onBought()} />
+	{:else if buying === 'collection'}
+		<CollectionView {shop} onBack={() => (buying = undefined)} onPicked={() => onBought()} />
+	{:else}
+		<UpgradeView id={buying} {shop} onBack={() => (buying = undefined)} {onBought} onPickCollection={() => (buying = 'collection')} />
+	{/if}
 {:else}
 <Page class="pb-safe-24">
-	<Navbar title={t.store.title}>
+	<Navbar title={t.store.title} subnavbar={mode === 'store' ? searchbar : undefined}>
 		{#snippet right()}
-			{#if homeLoadedOnce}<div class="p-4 text-sm">💰 <b>{num(balance)}</b></div>{/if}
-		{/snippet}
-		{#snippet subnavbar()}
-			{#if mode === 'store'}
-				<Searchbar value={searchQuery} onInput={(e: Event) => (searchQuery = (e.target as HTMLInputElement).value)} onClear={() => (searchQuery = '')} placeholder={t.common.search} />
-			{/if}
+			{#if mode === 'prestige'}
+				{#if shop}<div class="p-4 text-sm"><b>{num(shop.prestige)}</b> 🌀</div>{/if}
+			{:else if homeLoadedOnce}<div class="p-4 text-sm">💰 <b>{num(balance)}</b></div>{/if}
 		{/snippet}
 	</Navbar>
 	<div class="p-4">
 		<Segments>
-			<SegmentedButton active={mode === 'store' && type === 'background'} onClick={() => { mode = 'store'; type = 'background'; }}>{t.store.backgrounds}</SegmentedButton>
-			<SegmentedButton active={mode === 'store' && type === 'sticker'} onClick={() => { mode = 'store'; type = 'sticker'; }}>{t.store.stickers}</SegmentedButton>
-			<SegmentedButton active={mode === 'cards'} onClick={() => (mode = 'cards')}>{t.store.cards}</SegmentedButton>
+			{@render segment(t.store.backgrounds, mode === 'store' && type === 'background', () => { mode = 'store'; type = 'background'; })}
+			{@render segment(t.store.stickers, mode === 'store' && type === 'sticker', () => { mode = 'store'; type = 'sticker'; })}
+			{@render segment(t.store.cards, mode === 'cards', () => (mode = 'cards'))}
+			{#if prestigeOpen}{@render segment(t.prestige.title, mode === 'prestige', openPrestige)}{/if}
 		</Segments>
 	</div>
 
-	{#if mode === 'cards'}
+	{#if mode === 'prestige'}
+		{#if shopFailed}
+			<LoadError onRetry={loadShop} />
+		{:else if !shop}
+			<div class="flex justify-center p-8"><Preloader /></div>
+		{:else}
+			<PrestigeShop {shop} onOpen={(what) => (buying = what)} />
+		{/if}
+	{:else if mode === 'cards'}
 		<WantedCard onHandedIn={loadHome} />
 
 		<BlockTitle>{t.store.buyDraws}</BlockTitle>
