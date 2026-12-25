@@ -11,6 +11,12 @@ const ackCallback = (platform: Platform, callbackQueryId: string, content: strin
     platform,
   } satisfies PendingResponse)
 
+// cmd:name:arg1,arg2 simulates the clicker typing `/name arg1 arg2`
+export function parseCommandButton(callbackData: string): { name: string; args: string[] } | undefined {
+  const [, name, args = ''] = /^cmd:([^:]+)(?::(.*))?$/s.exec(callbackData) ?? []
+  return name ? { name, args: args.split(',').filter(Boolean) } : undefined
+}
+
 export async function processCallback(
   callbackData: string,
   clickerUserId: string,
@@ -19,14 +25,14 @@ export async function processCallback(
   chatId?: string,
   messageId?: string,
   clickerName?: string,
-) {
-  // cmd:name:arg1,arg2 simulates the clicker typing `/name arg1 arg2`
+): Promise<unknown> {
+  // a click we don't understand comes from an old message. every click needs an answer, or the app shows it as loading and then failed
+  const expired = async () => ackCallback(platform, callbackQueryId, (await repliesFor(platform, clickerUserId)).t.common.actionExpired)
+
   if (callbackData.startsWith('cmd:')) {
-    const rest = callbackData.slice(4)
-    const sep = rest.indexOf(':')
-    const name = sep === -1 ? rest : rest.slice(0, sep)
-    const args = sep === -1 ? [] : rest.slice(sep + 1).split(',').filter(Boolean)
-    if (!name || !chatId) return
+    const command = parseCommandButton(callbackData)
+    if (!command || !chatId) return expired()
+    const { name, args } = command
 
     const message: Message = {
       id: messageId ?? Bun.randomUUIDv7(),
@@ -51,10 +57,10 @@ export async function processCallback(
   if (callbackData.startsWith('qv:')) {
     const rest = callbackData.slice(3)
     const sep = rest.indexOf(':')
-    if (sep === -1) return
+    if (sep === -1) return expired()
     const handler = rest.slice(0, sep)
     const arg = rest.slice(sep + 1)
-    if (!handler) return
+    if (!handler) return expired()
 
     await quickViewQueue.add('quickview', { handler, arg, callbackQueryId, clickerUserId, chatId, platform })
     return
@@ -66,7 +72,7 @@ export async function processCallback(
     const [handler, pageStr, authorId, ...argParts] = parts
     const page = parseInt(pageStr ?? '', 10)
     const arg = argParts.join(':')
-    if (!handler || isNaN(page) || !authorId || !chatId || !messageId) return
+    if (!handler || isNaN(page) || !authorId || !chatId || !messageId) return expired()
 
     await pageQueue.add('page', { handler, page, authorId, arg, clickerUserId, chatId, messageId, callbackQueryId, platform })
     return
@@ -74,21 +80,18 @@ export async function processCallback(
 
   const dotIndex = callbackData.indexOf('.')
   const lastDot = callbackData.lastIndexOf('.')
-  if (dotIndex === -1 || dotIndex === lastDot) return
+  if (dotIndex === -1 || dotIndex === lastDot) return expired()
 
   const workflowID = callbackData.slice(0, dotIndex)
   const eventName = callbackData.slice(dotIndex + 1, lastDot)
   const optionIndex = callbackData.slice(lastDot + 1)
 
-  if (!workflowID || !eventName || !optionIndex) return
+  if (!workflowID || !eventName || !optionIndex) return expired()
 
   const redisKey = `workflow:${workflowID}`
   const raw = await rawClient.hGet(redisKey, eventName)
 
-  if (!raw) {
-    await ackCallback(platform, callbackQueryId, (await repliesFor(platform, clickerUserId)).t.common.actionExpired)
-    return
-  }
+  if (!raw) return expired()
 
   const step: StoredStep = JSON.parse(raw)
 

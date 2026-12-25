@@ -49,9 +49,7 @@ export const quickViewWorker = new Worker(QUICKVIEW_QUEUE_NAME, async (job) => {
 
   const { handler, arg, callbackQueryId, clickerUserId, chatId, platform } = job.data
   const entry = findQuickView(handler)
-  if (!entry) return
-
-  const text: string = await (entry.module as any)[entry.methodName](arg, clickerUserId, platform, chatId) ?? ''
+  const text: string = !entry ? (await repliesFor(platform, clickerUserId)).t.common.actionExpired : await (entry.module as any)[entry.methodName](arg, clickerUserId, platform, chatId) ?? ''
 
   await responseQueue.add('answerCallbackQuery', {
     method: 'answerCallbackQuery',
@@ -87,7 +85,10 @@ export const pageWorker = new Worker(PAGE_QUEUE_NAME, async (job) => {
 
   const { handler, page, authorId, arg, clickerUserId, chatId, messageId, callbackQueryId, platform } = job.data
   const entry = findPage(handler)
-  if (!entry) return
+  if (!entry) {
+    await ackPageCallback(platform, callbackQueryId, (await repliesFor(platform, clickerUserId)).t.common.actionExpired)
+    return
+  }
   if (!(await mayTurnPage(entry, authorId, clickerUserId, platform))) {
     await ackPageCallback(platform, callbackQueryId, (await repliesFor(platform, clickerUserId)).t.common.notYourAction)
     return
