@@ -14,6 +14,8 @@ export interface MessageChat {
   title: string;
   // Telegram forum topic id, when the message was posted inside one.
   threadId?: string;
+  // discord server, missing in DMs
+  guildId?: string;
 }
 
 export interface Message {

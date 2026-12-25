@@ -2,7 +2,7 @@ import { DBOS } from '@dbos-inc/dbos-sdk'
 import { UsersDB } from '@girae/database/users'
 import { DEFAULT_AVATAR_URL, MAX_ITEMS_PER_TRADE_SIDE, TRADE_TIMEOUT_SECONDS } from '@girae/database/constants'
 import { rawClient } from '@girae/common/queue'
-import { reply, deleteMsg, awaitMultiPartyChoice } from '@girae/common/dbos/messaging'
+import { reply, deleteMsg, awaitMultiPartyChoice, type ButtonSpec } from '@girae/common/dbos/messaging'
 import { maybeStep } from '@girae/common/dbos/maybeStep'
 import { fill } from '@girae/i18n'
 import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
@@ -92,7 +92,8 @@ export async function renderTradeImage(scope: string, what: ItemKind['what'], pa
   return image?.url ?? FALLBACK_TRADE_IMAGE
 }
 
-function groupMessageLink(chatId: string, messageId: string): string {
+function groupMessageLink({ message: { platform, chat: { id: chatId, guildId } } }: IncomingCommand, messageId: string): string {
+  if (platform === 'discord') return `https://discord.com/channels/${guildId ?? '@me'}/${chatId}/${messageId}`
   const idNum = Number(chatId)
   if (isNaN(idNum)) return `https://t.me/${chatId.replace('@', '')}/${messageId}`
   const stripped = chatId.startsWith('-100') ? chatId.slice(4) : chatId.replace('-', '')
@@ -351,7 +352,9 @@ export function createTrade(kind: TradeKind) {
 
       if (!invite.messageId) return // clicks always carry a messageId
       const groupMessageId = invite.messageId
-      const startButton = [{ text: t.trade.start, url: `https://t.me/${await getBotUsername()}?start=${prefix}` }]
+      const startButton: ButtonSpec[] = [ctx.message.platform === 'discord'
+        ? { text: t.trade.start, runCommand: { name: 'start', args: [prefix] }, color: 'success' }
+        : { text: t.trade.start, url: `https://t.me/${await getBotUsername()}?start=${prefix}` }]
 
       // opened before the button is shown, or a fast click finds no trade
       await openState(workflowID, proposerTelegramId, targetTelegramId)
@@ -417,7 +420,7 @@ export function createTrade(kind: TradeKind) {
         if (!chatId) continue
         await reply(sideCtx(ctx, parties[side].telegramId, parties[side].name, chatId), {
           content: sayTo[side].t.trade.backToChat,
-          buttons: [{ text: sayTo[side].t.trade.backButton, url: groupMessageLink(ctx.message.chat.id, groupMessageId) }],
+          buttons: [{ text: sayTo[side].t.trade.backButton, url: groupMessageLink(ctx, groupMessageId) }],
         })
       }
 

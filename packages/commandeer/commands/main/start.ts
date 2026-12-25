@@ -11,6 +11,7 @@ import { commandText } from '../../services/commandText'
 export default class StartCommand extends Command {
   static override info = {
     name: 'start',
+    ephemeral: true,
     ...commandText('start'),
   }
 
@@ -22,7 +23,10 @@ export default class StartCommand extends Command {
 
     const trade = tradeByStartPayload.get(payload)
     if (trade) {
-      if (!(await trade.openDm(author.id, chat.id))) await reply(ctx, t.start.tradeGone)
+      // on discord the button is clicked in the server, and a person's own id stands for their DM
+      const onDiscord = platform === 'discord'
+      if (!(await trade.openDm(author.id, onDiscord ? author.id : chat.id))) await reply(ctx, t.start.tradeGone)
+      else if (onDiscord) await reply(ctx, t.trade.dmSent)
       return
     }
 
