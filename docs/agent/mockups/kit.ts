@@ -32,6 +32,9 @@ export const intro = (text: string, small: string) => `<div class="desc"><p>${te
 export const list = (...rows: string[]) => `<div class="list">${rows.join('')}</div>`
 export const row = (title: string, subtitle: string, images: string[] = [], square = false) =>
   `<div class="li">${images.length ? `<div class="stk ${square ? 'sq' : ''}">${images.map(u => `<i ${image(u)}></i>`).join('')}</div>` : ''}<div><b>${title}</b><small>${subtitle}</small></div><em>›</em></div>`
+// what a setting or a shop item is set to, or costs, on the right
+export const valueRow = (title: string, subtitle: string, value: string) =>
+  `<div class="li"><div><b>${title}</b><small>${subtitle}</small></div><span class="val">${value}</span></div>`
 export const dangerRow = (text: string) => `<div class="li c red">${text}</div>`
 export const colorRow = (label: string, color: string) => `<div class="li"><i class="cb" style="background:${color}"></i><div><small>${label}</small><b>${color}</b></div></div>`
 export const swatches = (active: string, options: [name: string, background: string][]) =>
