@@ -25,7 +25,7 @@ export default class ProfileCommand extends Command {
     discordEntrypointName: 'view',
   }
 
-  @CommandArgument([{ name: 'target', type: CommandArgumentType.USER_MENTION, nullable: true, description: 'Usuário para ver o perfil' }])
+  @CommandArgument([{ name: 'target', type: CommandArgumentType.USER_MENTION, nullable: true }])
   static override async execute(ctx: IncomingCommand, args: { target?: string }) {
     const { t, num, pick } = repliesIn(ctx.locale)
     const texts = t.profile
@@ -93,7 +93,7 @@ export default class ProfileCommand extends Command {
   }
 
   @Subcommand({ name: 'emo', description: subText('profile', 'emo'), aliases: ['emoji', 'emojis'] })
-  @CommandArgument([{ name: 'enabled', type: CommandArgumentType.BOOLEAN, description: 'Ativar ou desativar' }])
+  @CommandArgument([{ name: 'enabled', type: CommandArgumentType.BOOLEAN }])
   static async toggleEmojis(ctx: IncomingCommand, args: { enabled: boolean }) {
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
@@ -104,7 +104,7 @@ export default class ProfileCommand extends Command {
   }
 
   @Subcommand({ name: 'album', description: subText('profile', 'album'), aliases: ['álbum'] })
-  @CommandArgument([{ name: 'enabled', type: CommandArgumentType.BOOLEAN, description: 'Ativar ou desativar' }])
+  @CommandArgument([{ name: 'enabled', type: CommandArgumentType.BOOLEAN }])
   static async toggleAlbumCover(ctx: IncomingCommand, args: { enabled: boolean }) {
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return

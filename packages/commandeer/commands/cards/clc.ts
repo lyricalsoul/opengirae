@@ -34,7 +34,7 @@ export default class CollectionCommand extends Command {
     aliases: ['sub', 'colec', 'collec', 'col'],
   }
 
-  @CommandArgument([{ name: 'subcategory', type: CommandArgumentType.SUBCATEGORY, description: 'ID ou nome da subcategoria' }])
+  @CommandArgument([{ name: 'subcategory', type: CommandArgumentType.SUBCATEGORY }])
   static override async execute(ctx: IncomingCommand, args: { subcategory: NonNullable<Awaited<ReturnType<typeof CardsDB.getSubcategory>>> }) {
     await showCollection(ctx, 'clc', args.subcategory.id, renderPage)
   }

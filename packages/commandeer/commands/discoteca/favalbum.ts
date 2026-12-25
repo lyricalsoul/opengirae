@@ -13,7 +13,7 @@ export default class FavAlbumCommand extends Command {
     aliases: ['favalb'],
   }
 
-  @CommandArgument([{ name: 'album', type: CommandArgumentType.DISCOTECA_ENTRY, entryType: 'album', description: 'ID ou nome do álbum' }])
+  @CommandArgument([{ name: 'album', type: CommandArgumentType.DISCOTECA_ENTRY, entryType: 'album' }])
   static override async execute(ctx: IncomingCommand, args: { album: EntryDetails }) {
     const { album } = args
     const saved = await setFavorite(ctx, {

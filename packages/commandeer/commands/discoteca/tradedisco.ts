@@ -13,7 +13,7 @@ export default class TradeDiscoCommand extends Command {
   }
 
   @DBOS.workflow()
-  @CommandArgument([{ name: 'target', type: CommandArgumentType.USER_MENTION, description: 'Usuário para trocar itens' }])
+  @CommandArgument([{ name: 'target', type: CommandArgumentType.USER_MENTION }])
   static override async execute(ctx: IncomingCommand, args: { target: string }) {
     await discotecaTrade.run(ctx, args.target)
   }

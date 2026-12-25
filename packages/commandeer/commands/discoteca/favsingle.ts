@@ -12,7 +12,7 @@ export default class FavSingleCommand extends Command {
     aliases: ['favsgl'],
   }
 
-  @CommandArgument([{ name: 'single', type: CommandArgumentType.DISCOTECA_ENTRY, entryType: 'single', description: 'ID ou nome do single' }])
+  @CommandArgument([{ name: 'single', type: CommandArgumentType.DISCOTECA_ENTRY, entryType: 'single' }])
   static override async execute(ctx: IncomingCommand, args: { single: EntryDetails }) {
     const { single } = args
     await setFavorite(ctx, {

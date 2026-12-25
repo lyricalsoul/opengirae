@@ -73,6 +73,10 @@ packages/commandeer/commands/<category>/<name>.ts
   handler. `@CommandArgument` stacks on a `@Subcommand` method exactly like
   it does on `execute`. Names are matched exactly, so a name people may type
   with an accent needs both spellings (`album` with the alias `álbum`).
+  **Discord hides the command itself once it has subcommands**: set
+  `discordEntrypointName` in `info` (`/procurase ver`) so `execute` stays
+  reachable there, or give the command an optional choice in `OPTION_OVERRIDES`
+  (`services/discordCommands.ts`), like `/girar`.
 
 ## Command texts, in every language
 
@@ -117,6 +121,9 @@ static override info = { name: 'emojicard', ...commandText('emojicard') }
 @Subcommand({ name: 'remover', description: subText('emojicard', 'remover') })
 ```
 
+An argument's description only shows on Discord, which gets every description in English, plus Portuguese for people
+using Discord in it. It comes from `packages/i18n/texts/replies/options.pkl`, by the argument's name in snake case.
+
 **3. Regenerate** what comes from the texts and the commands:
 
 ```sh
@@ -132,6 +139,7 @@ After deploying, a staff member sends `/sync` to update the command lists on Tel
 |---|---|
 | a language missing or blank, different `{placeholders}`, a long description | `i18n:build`, pointing at the line |
 | a public command or subcommand with no entry | the bot doesn't start (`assertHasText`), nor do the tests |
+| an argument of a public command with no text in `options.pkl`, or a command lost on Discord | `tests/discordCommands` |
 | an entry for a command that doesn't exist, or one in two categories | `tests/help` |
 | `commands.json` out of date | `tests/help` |
 

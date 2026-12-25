@@ -1,0 +1,46 @@
+// What Discord shows about each field of a slash command, at most 100 characters.
+// `any` goes by the field's name, `of` is for a command whose field means something else.
+import "../../types/Text.pkl"
+
+any = new Dynamic {
+  target = new Text.Text { pt = "A outra pessoa"; en = "The other person" }
+  card = new Text.Text { pt = "ID ou nome do card"; en = "Card ID or name" }
+  my_card = new Text.Text { pt = "ID ou nome do seu card"; en = "ID or name of your card" }
+  their_card = new Text.Text { pt = "ID ou nome do card da outra pessoa"; en = "ID or name of the other person's card" }
+  cards_raw = new Text.Text { pt = "ID ou nome do card, ou vários IDs separados por espaço"; en = "Card ID or name, or several IDs separated by spaces" }
+  ids = new Text.Text { pt = "IDs separados por espaço (ID:15 para 15 cópias)"; en = "IDs separated by spaces (ID:15 for 15 copies)" }
+  category = new Text.Text { pt = "Nome ou ID da categoria"; en = "Category name or ID" }
+  subcategory = new Text.Text { pt = "Nome ou ID da coleção"; en = "Collection name or ID" }
+  colecao = new Text.Text { pt = "Nome ou ID da coleção"; en = "Collection name or ID" }
+  entry = new Text.Text { pt = "ID ou nome do álbum ou single"; en = "Album or single ID or name" }
+  my_entry = new Text.Text { pt = "ID ou nome do seu álbum ou single"; en = "ID or name of your album or single" }
+  their_entry = new Text.Text { pt = "ID ou nome do álbum ou single da outra pessoa"; en = "ID or name of the other person's album or single" }
+  entries_raw = new Text.Text { pt = "ID ou nome do álbum ou single, ou vários IDs separados por espaço"; en = "Album or single ID or name, or several IDs separated by spaces" }
+  album = new Text.Text { pt = "ID ou nome do álbum"; en = "Album ID or name" }
+  single = new Text.Text { pt = "ID ou nome do single"; en = "Single ID or name" }
+  artist = new Text.Text { pt = "Nome ou ID do artista"; en = "Artist name or ID" }
+  genre = new Text.Text { pt = "Nome ou ID do gênero"; en = "Genre name or ID" }
+  query = new Text.Text { pt = "O que buscar"; en = "What to search for" }
+  emoji = new Text.Text { pt = "O emoji"; en = "The emoji" }
+  item_id = new Text.Text { pt = "ID do item"; en = "Item ID" }
+  color = new Text.Text { pt = "Cor em HEX, como #ff0000"; en = "HEX color, like #ff0000" }
+  bio = new Text.Text { pt = "Sua nova biografia"; en = "Your new bio" }
+  pasta = new Text.Text { pt = "Nome ou ID da pasta"; en = "Folder name or ID" }
+  nome = new Text.Text { pt = "Nome da pasta"; en = "Folder name" }
+  itens = new Text.Text { pt = "ID ou nome, ou vários IDs separados por espaço"; en = "ID or name, or several IDs separated by spaces" }
+  texto = new Text.Text { pt = "O novo texto, ou nada para ficar sem"; en = "The new text, or nothing to leave it without one" }
+  enabled = new Text.Text { pt = "Ativar ou desativar"; en = "Turn it on or off" }
+  amount_raw = new Text.Text { pt = "Quantas moedas, ou * para enviar tudo"; en = "How many coins, or * to send everything" }
+  id = new Text.Text { pt = "ID da outra conta"; en = "The other account's ID" }
+  payload = new Text.Text { pt = "Código de um link da bot"; en = "Code from one of the bot's links" }
+}
+of = new Dynamic {
+  bg = new Dynamic { item = new Text.Text { pt = "ID ou nome do papel de parede"; en = "Wallpaper ID or name" } }
+  sticker = new Dynamic { item = new Text.Text { pt = "ID ou nome do sticker"; en = "Sticker ID or name" } }
+  disco = new Dynamic { query = new Text.Text { pt = "Nome ou ID do artista"; en = "Artist name or ID" } }
+  profile = new Dynamic { target = new Text.Text { pt = "De quem é o perfil (vazio mostra o seu)"; en = "Whose profile (empty shows yours)" } }
+  leilao = new Dynamic {
+    rest = new Text.Text { pt = "ID do leilão, ou criar, cancelar, lance ou wish e o que vem depois"; en = "Auction ID, or criar, cancelar, lance or wish and what goes after it" }
+  }
+}
+all = new Text.Text { pt = "tudo"; en = "all" }

@@ -12,7 +12,7 @@ export default class TrocoCommand extends Command {
     ...commandText('troco'),
   }
 
-  @CommandArgument([{ name: 'cardsRaw', type: CommandArgumentType.STRING, nullable: true, description: 'ID(s) ou nome do card' }])
+  @CommandArgument([{ name: 'cardsRaw', type: CommandArgumentType.STRING, nullable: true }])
   static override async execute(ctx: IncomingCommand, args: { cardsRaw?: string }) {
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return

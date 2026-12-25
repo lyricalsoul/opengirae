@@ -19,7 +19,7 @@ export default class DoacaoCancelarDiscoCommand extends Command {
   }
 
   @DBOS.workflow()
-  @CommandArgument([{ name: 'auditLogId', type: CommandArgumentType.NUMBER, description: 'ID do log de auditoria da doação' }])
+  @CommandArgument([{ name: 'auditLogId', type: CommandArgumentType.NUMBER }])
   static override async execute(ctx: IncomingCommand, args: { auditLogId: number }) {
     await undoDonation(ctx, discotecaItems, CONFIRM_EVENT, args.auditLogId, async adminId => {
       const result = await AuditDB.revertDiscotecaDonation(args.auditLogId, adminId)

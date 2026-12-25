@@ -14,7 +14,7 @@ export default class VenderDiscoCommand extends Command {
   }
 
   @DBOS.workflow()
-  @CommandArgument([{ name: 'ids', type: CommandArgumentType.STRING, description: 'IDs dos itens separados por espaço' }])
+  @CommandArgument([{ name: 'ids', type: CommandArgumentType.STRING }])
   static override async execute(ctx: IncomingCommand, args: { ids: string }) {
     await sellItems(ctx, discotecaItems, VenderDiscoCommand.info, args.ids)
   }

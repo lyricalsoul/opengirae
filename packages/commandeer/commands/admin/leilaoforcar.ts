@@ -12,7 +12,7 @@ export default class LeilaoForcarCommand extends Command {
     usage: '/leilaoforcar <ID do leilão>',
   }
 
-  @CommandArgument([{ name: 'auctionId', type: CommandArgumentType.NUMBER, description: 'ID do leilão' }])
+  @CommandArgument([{ name: 'auctionId', type: CommandArgumentType.NUMBER }])
   static override async execute(ctx: IncomingCommand, args: { auctionId: number }) {
     const result = await AuctionsDB.forceCloseAuction(args.auctionId)
     if (!result.ok) { await reply(ctx, '🔍 Não encontrei um leilão ativo com esse ID.'); return }

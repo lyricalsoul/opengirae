@@ -30,6 +30,10 @@ export function subText(name: string, sub: string): string {
   return text
 }
 
+// a public command's description, or its subcommand's, in every language
+export const descriptionsOf = (name: string, sub?: string): Record<Locale, string> =>
+  sub ? { pt: subText(name, sub), en: texts.en[name]!.subs[sub]! } : { pt: find(name).description, en: texts.en[name]!.description }
+
 export function categoryText(id: keyof typeof pt, locale: Locale) {
   const { title, description } = { pt, en }[locale][id]
   return { title, description }

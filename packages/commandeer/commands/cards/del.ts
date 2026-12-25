@@ -14,7 +14,7 @@ export default class DelCommand extends Command {
   }
 
   @DBOS.workflow()
-  @CommandArgument([{ name: 'ids', type: CommandArgumentType.STRING, description: 'IDs dos cards separados por espaço' }])
+  @CommandArgument([{ name: 'ids', type: CommandArgumentType.STRING }])
   static override async execute(ctx: IncomingCommand, args: { ids: string }) {
     await sellItems(ctx, cardItems, DelCommand.info, args.ids)
   }

@@ -22,8 +22,8 @@ export default class MergeArtistsCommand extends Command {
 
   @DBOS.workflow()
   @CommandArgument([
-    { name: 'source', type: CommandArgumentType.DISCOTECA_ARTIST, description: 'ID do artista duplicado (será removido)' },
-    { name: 'target', type: CommandArgumentType.DISCOTECA_ARTIST, description: 'ID do artista a manter' },
+    { name: 'source', type: CommandArgumentType.DISCOTECA_ARTIST },
+    { name: 'target', type: CommandArgumentType.DISCOTECA_ARTIST },
   ])
   static override async execute(ctx: IncomingCommand, args: { source: { id: number; name: string }; target: { id: number; name: string } }) {
     if (args.source.id === args.target.id) {

@@ -11,7 +11,7 @@ export default class TrocoDiscoCommand extends Command {
     ...commandText('trocodisco'),
   }
 
-  @CommandArgument([{ name: 'entriesRaw', type: CommandArgumentType.STRING, description: 'ID(s) ou nome do álbum/single' }])
+  @CommandArgument([{ name: 'entriesRaw', type: CommandArgumentType.STRING }])
   static override async execute(ctx: IncomingCommand, args: { entriesRaw: string }) {
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (user) await markTradable(ctx, discotecaItems, this.info, user.id, args.entriesRaw, true)

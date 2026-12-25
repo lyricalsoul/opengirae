@@ -16,7 +16,7 @@ export default class BioCommand extends Command {
   }
 
   @CommandArgument([{
-    name: 'bio', type: CommandArgumentType.STRING, description: 'Sua nova biografia',
+    name: 'bio', type: CommandArgumentType.STRING,
     guard: (v: string, ctx: IncomingCommand) => v.length <= MAX_BIO_LENGTH || fill(repliesIn(ctx.locale).t.profile.bioTooLong, { max: MAX_BIO_LENGTH }),
   }])
   static override async execute(ctx: IncomingCommand, args: { bio: string }) {

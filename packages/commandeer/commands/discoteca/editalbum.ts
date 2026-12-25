@@ -14,7 +14,7 @@ export default class EditAlbumCommand extends Command {
   }
 
   @DBOS.workflow()
-  @CommandArgument([{ name: 'entry', type: CommandArgumentType.DISCOTECA_ENTRY, entryType: 'album', description: 'ID ou nome do álbum' }])
+  @CommandArgument([{ name: 'entry', type: CommandArgumentType.DISCOTECA_ENTRY, entryType: 'album' }])
   static override async execute(ctx: IncomingCommand, args: { entry: EntryDetails }) {
     await runEditFlow(ctx, args.entry.id, 'album')
   }

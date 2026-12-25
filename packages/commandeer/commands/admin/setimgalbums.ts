@@ -12,7 +12,7 @@ export default class SetImgAlbumsCommand extends Command {
     usage: '/setimgalbums <ID ou nome do gênero>',
   }
 
-  @CommandArgument([{ name: 'subcategory', type: CommandArgumentType.DISCOTECA_SUBCATEGORY, subcategoryType: 'album', description: 'ID ou nome da subcategoria de álbuns' }])
+  @CommandArgument([{ name: 'subcategory', type: CommandArgumentType.DISCOTECA_SUBCATEGORY, subcategoryType: 'album' }])
   static override async execute(ctx: IncomingCommand, args: { subcategory: { id: number; name: string } }) {
     await updateImage(ctx, {
       upload: 'discoteca-subcategories',

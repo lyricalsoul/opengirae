@@ -17,7 +17,7 @@ export default class DoacoesDiscoCommand extends Command {
   @CommandArgument([
     { name: 'target', type: CommandArgumentType.USER_MENTION },
     { name: 'target2', type: CommandArgumentType.USER_MENTION, nullable: true },
-    { name: 'page', type: CommandArgumentType.NUMBER, nullable: true, description: 'página (só junto com o segundo usuário)' },
+    { name: 'page', type: CommandArgumentType.NUMBER, nullable: true },
   ])
   static override async execute(ctx: IncomingCommand, args: { target: string; target2?: string; page?: number }) {
     await showDonationHistory(ctx, {

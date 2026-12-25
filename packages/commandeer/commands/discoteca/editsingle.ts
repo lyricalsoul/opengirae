@@ -14,7 +14,7 @@ export default class EditSingleCommand extends Command {
   }
 
   @DBOS.workflow()
-  @CommandArgument([{ name: 'entry', type: CommandArgumentType.DISCOTECA_ENTRY, entryType: 'single', description: 'ID ou nome do single' }])
+  @CommandArgument([{ name: 'entry', type: CommandArgumentType.DISCOTECA_ENTRY, entryType: 'single' }])
   static override async execute(ctx: IncomingCommand, args: { entry: EntryDetails }) {
     await runEditFlow(ctx, args.entry.id, 'single')
   }

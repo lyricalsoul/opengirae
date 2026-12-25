@@ -13,7 +13,7 @@ export default class SetImgGenreCommand extends Command {
     aliases: ['setimggenero'],
   }
 
-  @CommandArgument([{ name: 'genre', type: CommandArgumentType.DISCOTECA_GENRE, description: 'ID ou nome do gênero' }])
+  @CommandArgument([{ name: 'genre', type: CommandArgumentType.DISCOTECA_GENRE }])
   static override async execute(ctx: IncomingCommand, args: { genre: { id: number; name: string } }) {
     await updateImage(ctx, {
       upload: 'discoteca-genres',

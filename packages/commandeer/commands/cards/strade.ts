@@ -15,9 +15,9 @@ export default class SimpleTradeCommand extends Command {
 
   @DBOS.workflow()
   @CommandArgument([
-    { name: 'target', type: CommandArgumentType.USER_MENTION, description: 'Usuário para trocar cartas' },
-    { name: 'myCard', type: CommandArgumentType.CARD, description: 'ID ou nome do seu personagem' },
-    { name: 'theirCard', type: CommandArgumentType.CARD, description: 'ID ou nome do personagem dele' },
+    { name: 'target', type: CommandArgumentType.USER_MENTION },
+    { name: 'myCard', type: CommandArgumentType.CARD },
+    { name: 'theirCard', type: CommandArgumentType.CARD },
   ])
   static override async execute(ctx: IncomingCommand, args: { target: string; myCard: { id: number }; theirCard: { id: number } }) {
     await tradeOneForOne(ctx, cardTrade, SimpleTradeCommand.info, args.target, args.myCard.id, args.theirCard.id)

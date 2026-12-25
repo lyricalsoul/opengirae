@@ -14,7 +14,7 @@ export default class FavCardCommand extends Command {
     aliases: ['fav', 'favorito', 'favorite'],
   }
 
-  @CommandArgument([{ name: 'card', type: CommandArgumentType.CARD, description: 'ID ou nome do personagem' }])
+  @CommandArgument([{ name: 'card', type: CommandArgumentType.CARD }])
   static override async execute(ctx: IncomingCommand, args: { card: CardDetails }) {
     const { card } = args
     await setFavorite(ctx, {

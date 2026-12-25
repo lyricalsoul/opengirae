@@ -22,8 +22,8 @@ const [TEXT, ...textAliases] = FOLDER_ACTIONS.text
 const [DELETE, ...deleteAliases] = FOLDER_ACTIONS.delete
 
 // these give discord its options. what was typed is read whole, because a pasta's name can have spaces
-const FOLDER = { name: 'pasta', type: CommandArgumentType.STRING, description: 'Nome ou ID da pasta' } as const
-const ITEMS = { name: 'itens', type: CommandArgumentType.STRING, description: 'IDs ou nome do que entra ou sai', nullable: true } as const
+const FOLDER = { name: 'pasta', type: CommandArgumentType.STRING } as const
+const ITEMS = { name: 'itens', type: CommandArgumentType.STRING, nullable: true } as const
 
 const ids = (list: number[]) => list.map(id => `\`${id}\``).join(', ')
 
@@ -83,7 +83,7 @@ export default class PastaCommand extends Command {
     })
   }
 
-  @CommandArgument([{ name: 'nome', type: CommandArgumentType.STRING, description: 'Nome da pasta' }])
+  @CommandArgument([{ name: 'nome', type: CommandArgumentType.STRING }])
   @Subcommand({ name: CREATE, aliases: createAliases, description: subText('pasta', CREATE) })
   static async create(ctx: IncomingCommand) {
     const { t } = repliesIn(ctx.locale)
@@ -143,7 +143,7 @@ export default class PastaCommand extends Command {
       : `📁 **${name}**\n\n${t.folder.removedMany}\n${items.map(item => item.label).join('\n')}`)
   }
 
-  @CommandArgument([FOLDER, { name: 'texto', type: CommandArgumentType.STRING, description: 'O novo texto, ou nada para ficar sem', nullable: true }])
+  @CommandArgument([FOLDER, { name: 'texto', type: CommandArgumentType.STRING, nullable: true }])
   @Subcommand({ name: TEXT, aliases: textAliases, description: subText('pasta', TEXT) })
   static async setText(ctx: IncomingCommand) {
     const found = await ownFolder(ctx)

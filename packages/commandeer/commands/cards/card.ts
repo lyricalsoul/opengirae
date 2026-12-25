@@ -78,7 +78,7 @@ export default class CardCommand extends Command {
     aliases: ['view', 'ver'],
   }
 
-  @CommandArgument([{ name: 'card', type: CommandArgumentType.CARD, paginatedAmbiguous: true, description: 'ID ou nome do personagem' }])
+  @CommandArgument([{ name: 'card', type: CommandArgumentType.CARD, paginatedAmbiguous: true }])
   static override async execute(ctx: IncomingCommand, args: { card: CardDetails }) {
     await showCard(ctx, args.card)
   }

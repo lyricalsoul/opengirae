@@ -1,5 +1,7 @@
 import { test, expect, describe } from "bun:test";
-import { buildApplicationCommands, fromDiscordSubcommandName } from "../../services/discordCommands";
+import { ApplicationCommandOptionTypes } from "@discordeno/types";
+import { listCommands } from "../../loaders/commands";
+import { buildApplicationCommands } from "../../services/discordCommands";
 
 // discord subcommand/option names must match ^[-_\p{L}\p{N}]{1,32}$
 const DISCORD_NAME_RE = /^[-_\p{L}\p{N}]{1,32}$/u;
@@ -34,19 +36,41 @@ describe("buildApplicationCommands", () => {
   });
 });
 
+type Described = { name: string; description: string; descriptionLocalizations?: { "pt-BR"?: string }; options?: Described[] };
+
+const flatten = (items: Described[] = [], path = ""): (Described & { path: string })[] =>
+  items.flatMap(i => [{ ...i, path: `${path}/${i.name}` }, ...flatten(i.options, `${path}/${i.name}`)]);
+
 // one description over the limit and discord refuses the whole list, so no command gets registered
-test("every description has 1 to 100 characters", () => {
-  const descriptions = (items: any[] = [], path = ""): [string, number][] =>
-    items.flatMap(i => [[`${path}/${i.name}`, i.description.length] as [string, number], ...descriptions(i.options, `${path}/${i.name}`)]);
-  expect(descriptions(buildApplicationCommands()).filter(([, length]) => length < 1 || length > 100)).toEqual([]);
+test("every description has 1 to 100 characters, in both languages", () => {
+  const wrong = flatten(buildApplicationCommands() as Described[])
+    .filter(i => [i.description, i.descriptionLocalizations?.["pt-BR"] ?? ""].some(d => d.length < 1 || d.length > 100));
+  expect(wrong.map(i => i.path)).toEqual([]);
 });
 
-describe("fromDiscordSubcommandName", () => {
-  test("maps girar's discord-safe subcommand name back to the internal '*' name", () => {
-    expect(fromDiscordSubcommandName("tudo")).toBe("*");
+test("descriptions are in english, and in portuguese for whoever uses discord in it", () => {
+  const all = flatten(buildApplicationCommands() as Described[]);
+  const at = (path: string) => all.find(i => i.path === path);
+  expect(at("/girar")).toMatchObject({ description: "Try your luck and draw a card!", descriptionLocalizations: { "pt-BR": "Tente a sorte e puxe um card!" } });
+  expect(at("/emojicard/remover")).toMatchObject({ description: "Removes the custom emoji from a card", descriptionLocalizations: { "pt-BR": "Remove o emoji personalizado de um card" } });
+  expect(at("/clc/subcategory")).toMatchObject({ description: "Collection name or ID", descriptionLocalizations: { "pt-BR": "Nome ou ID da coleção" } });
+});
+
+describe("the command on its own", () => {
+  const commands = buildApplicationCommands();
+  const subs = (name: string) => (commands.find(c => c.name === name) as { options?: { name: string; type: number }[] }).options ?? [];
+
+  // discord hides a command's own action once it has subcommands. /rank alone only explains how to use it
+  test("is still there on discord when it has subcommands", () => {
+    const lost = listCommands()
+      .filter(({ module, guards }) => guards.length === 0 && module.info.name !== "rank")
+      .filter(({ module }) => subs(module.info.name).some(o => o.type === ApplicationCommandOptionTypes.SubCommand))
+      .filter(({ module }) => !module.info.discordEntrypointName)
+      .map(({ module }) => module.info.name);
+    expect(lost).toEqual([]);
   });
 
-  test("passes through names with no override", () => {
-    expect(fromDiscordSubcommandName("edit")).toBe("edit");
+  test("/girar draws one, and takes an optional choice that sends the '*' subcommand", () => {
+    expect(subs("girar")).toMatchObject([{ type: ApplicationCommandOptionTypes.String, required: false, choices: [{ value: "*" }] }]);
   });
 });

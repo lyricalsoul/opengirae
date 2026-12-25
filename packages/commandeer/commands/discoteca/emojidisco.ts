@@ -7,6 +7,7 @@ export default class EmojidiscoCommand extends Command {
   static override info = {
     name: 'emojidisco',
     ...commandText('emojidisco'),
+    discordEntrypointName: 'mudar',
   }
 
   @CommandArgument([

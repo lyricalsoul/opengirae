@@ -35,7 +35,7 @@ export default class CollectionImageCommand extends Command {
     aliases: ['subimg', 'colecimg'],
   }
 
-  @CommandArgument([{ name: 'subcategory', type: CommandArgumentType.SUBCATEGORY, description: 'ID ou nome da subcategoria' }])
+  @CommandArgument([{ name: 'subcategory', type: CommandArgumentType.SUBCATEGORY }])
   static override async execute(ctx: IncomingCommand, args: { subcategory: NonNullable<Awaited<ReturnType<typeof CardsDB.getSubcategory>>> }) {
     await showCollection(ctx, 'clcimg', args.subcategory.id, renderPage)
   }

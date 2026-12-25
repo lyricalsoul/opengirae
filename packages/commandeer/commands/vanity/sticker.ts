@@ -10,7 +10,7 @@ export default class StickerCommand extends Command {
     aliases: ['figurinha'],
   }
 
-  @CommandArgument([{ name: 'item', type: CommandArgumentType.VANITY_ITEM, vanityType: 'sticker', nullable: true, description: 'ID ou nome da figurinha' }])
+  @CommandArgument([{ name: 'item', type: CommandArgumentType.VANITY_ITEM, vanityType: 'sticker', nullable: true }])
   static override async execute(ctx: IncomingCommand, args: { item?: VanityItem }) {
     await showVanity(ctx, 'sticker', args.item)
   }

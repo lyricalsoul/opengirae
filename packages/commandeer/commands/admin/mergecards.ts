@@ -24,8 +24,8 @@ export default class MergeCardsCommand extends Command {
 
   @DBOS.workflow()
   @CommandArgument([
-    { name: 'source', type: CommandArgumentType.CARD, description: 'ID do card duplicado (será removido)' },
-    { name: 'target', type: CommandArgumentType.CARD, description: 'ID do card a manter' },
+    { name: 'source', type: CommandArgumentType.CARD },
+    { name: 'target', type: CommandArgumentType.CARD },
   ])
   static override async execute(ctx: IncomingCommand, args: { source: CardDetails; target: CardDetails }) {
     if (args.source.id === args.target.id) {

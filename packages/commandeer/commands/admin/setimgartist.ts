@@ -12,7 +12,7 @@ export default class SetImgArtistCommand extends Command {
     usage: '/setimgartist <ID ou nome do artista>',
   }
 
-  @CommandArgument([{ name: 'artist', type: CommandArgumentType.DISCOTECA_ARTIST, description: 'ID ou nome do artista' }])
+  @CommandArgument([{ name: 'artist', type: CommandArgumentType.DISCOTECA_ARTIST }])
   static override async execute(ctx: IncomingCommand, args: { artist: { id: number; name: string } }) {
     await updateImage(ctx, {
       upload: 'discoteca-artists',

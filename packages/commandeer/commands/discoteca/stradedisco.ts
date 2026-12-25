@@ -15,9 +15,9 @@ export default class SimpleTradeDiscoCommand extends Command {
 
   @DBOS.workflow()
   @CommandArgument([
-    { name: 'target', type: CommandArgumentType.USER_MENTION, description: 'Usuário para trocar itens' },
-    { name: 'myEntry', type: CommandArgumentType.DISCOTECA_ENTRY, description: 'ID ou nome do seu álbum/single' },
-    { name: 'theirEntry', type: CommandArgumentType.DISCOTECA_ENTRY, description: 'ID ou nome do álbum/single dele' },
+    { name: 'target', type: CommandArgumentType.USER_MENTION },
+    { name: 'myEntry', type: CommandArgumentType.DISCOTECA_ENTRY },
+    { name: 'theirEntry', type: CommandArgumentType.DISCOTECA_ENTRY },
   ])
   static override async execute(ctx: IncomingCommand, args: { target: string; myEntry: { id: number }; theirEntry: { id: number } }) {
     await tradeOneForOne(ctx, discotecaTrade, SimpleTradeDiscoCommand.info, args.target, args.myEntry.id, args.theirEntry.id)

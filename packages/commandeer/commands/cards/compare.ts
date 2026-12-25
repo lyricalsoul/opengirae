@@ -56,7 +56,7 @@ export default class CompareCommand extends Command {
     aliases: ['comparar'],
   }
 
-  @CommandArgument([{ name: 'target', type: CommandArgumentType.USER_MENTION, description: 'Usuário para comparar' }])
+  @CommandArgument([{ name: 'target', type: CommandArgumentType.USER_MENTION }])
   static override async execute(ctx: IncomingCommand, args: { target: string }) {
     const say = repliesIn(ctx.locale)
     if (args.target === ctx.message.author.id) {

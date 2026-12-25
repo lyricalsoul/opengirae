@@ -28,8 +28,8 @@ export default class DarCommand extends Command {
 
   @Subcommand({ name: 'moedas', description: 'Dá moedas para um usuário', aliases: ['coins'] })
   @CommandArgument([
-    { name: 'amount', type: CommandArgumentType.NUMBER, description: 'Quantidade de moedas' },
-    { name: 'target', type: CommandArgumentType.USER_MENTION, description: 'Usuário' },
+    { name: 'amount', type: CommandArgumentType.NUMBER },
+    { name: 'target', type: CommandArgumentType.USER_MENTION },
   ])
   static async giveCoins(ctx: IncomingCommand, args: { amount: number; target: string }) {
     const resolved = await resolveGrant(ctx, '💸', args)
@@ -46,8 +46,8 @@ export default class DarCommand extends Command {
 
   @Subcommand({ name: 'giros', description: 'Dá giros para um usuário', aliases: ['spins'] })
   @CommandArgument([
-    { name: 'amount', type: CommandArgumentType.NUMBER, description: 'Quantidade de giros' },
-    { name: 'target', type: CommandArgumentType.USER_MENTION, description: 'Usuário' },
+    { name: 'amount', type: CommandArgumentType.NUMBER },
+    { name: 'target', type: CommandArgumentType.USER_MENTION },
   ])
   static async giveGiros(ctx: IncomingCommand, args: { amount: number; target: string }) {
     const resolved = await resolveGrant(ctx, '🎲', args)
@@ -64,9 +64,9 @@ export default class DarCommand extends Command {
 
   @Subcommand({ name: 'card', description: 'Dá cópias de um card para um usuário', aliases: ['carta'] })
   @CommandArgument([
-    { name: 'amount', type: CommandArgumentType.NUMBER, description: 'Quantidade de cópias' },
-    { name: 'card', type: CommandArgumentType.CARD, description: 'ID do card' },
-    { name: 'target', type: CommandArgumentType.USER_MENTION, description: 'Usuário' },
+    { name: 'amount', type: CommandArgumentType.NUMBER },
+    { name: 'card', type: CommandArgumentType.CARD },
+    { name: 'target', type: CommandArgumentType.USER_MENTION },
   ])
   static async giveCard(ctx: IncomingCommand, args: {
     amount: number

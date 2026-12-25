@@ -22,7 +22,7 @@ export default class ComprarCommand extends Command {
   }
 
   @DBOS.workflow()
-  @CommandArgument([{ name: 'itemId', type: CommandArgumentType.NUMBER, description: 'ID do item na loja' }])
+  @CommandArgument([{ name: 'itemId', type: CommandArgumentType.NUMBER }])
   static override async execute(ctx: IncomingCommand, args: { itemId: number }) {
     const { t, num } = repliesIn(ctx.locale)
     const texts = t.store

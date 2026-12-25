@@ -27,6 +27,7 @@ export default class ProcuraSeCommand extends Command {
     name: 'procurase',
     ...commandText('procurase'),
     aliases: ['procurado', 'xerife', 'wanted', 'sheriff'],
+    discordEntrypointName: 'ver',
   }
 
   static override async execute(ctx: IncomingCommand) {

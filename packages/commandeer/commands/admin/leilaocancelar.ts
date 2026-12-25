@@ -13,7 +13,7 @@ export default class LeilaoCancelarCommand extends Command {
     usage: '/leilaocancelar <ID do leilão>',
   }
 
-  @CommandArgument([{ name: 'auctionId', type: CommandArgumentType.NUMBER, description: 'ID do leilão' }])
+  @CommandArgument([{ name: 'auctionId', type: CommandArgumentType.NUMBER }])
   static override async execute(ctx: IncomingCommand, args: { auctionId: number }) {
     const admin = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!admin) return

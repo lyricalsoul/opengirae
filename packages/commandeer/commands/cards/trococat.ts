@@ -10,7 +10,7 @@ export default class TrocoCatCommand extends Command {
     aliases: ['trococol'],
   }
 
-  @CommandArgument([{ name: 'subcategory', type: CommandArgumentType.SUBCATEGORY, description: 'ID ou nome da coleção' }])
+  @CommandArgument([{ name: 'subcategory', type: CommandArgumentType.SUBCATEGORY }])
   static override async execute(ctx: IncomingCommand, args: { subcategory: { id: number; name: string } }) {
     await markCollectionTradable(ctx, args.subcategory, true)
   }

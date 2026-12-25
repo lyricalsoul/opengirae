@@ -21,7 +21,7 @@ export default class UnlinkCommand extends Command {
   }
 
   @DBOS.workflow()
-  @CommandArgument([{ name: 'target', type: CommandArgumentType.USER_MENTION, description: 'Usuário' }])
+  @CommandArgument([{ name: 'target', type: CommandArgumentType.USER_MENTION }])
   static override async execute(ctx: IncomingCommand, args: { target: string }) {
     const resolved = await resolveStaffAndTarget(ctx, args.target)
     if (!resolved) return

@@ -14,7 +14,7 @@ export default class StartCommand extends Command {
     ...commandText('start'),
   }
 
-  @CommandArgument([{ name: 'payload', type: CommandArgumentType.STRING, nullable: true, description: 'Parâmetro de inicialização' }])
+  @CommandArgument([{ name: 'payload', type: CommandArgumentType.STRING, nullable: true }])
   static override async execute(ctx: IncomingCommand, args: { payload?: string }) {
     const { t, num } = repliesIn(ctx.locale)
     const { platform, author, chat } = ctx.message

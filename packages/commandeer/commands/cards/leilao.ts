@@ -108,7 +108,7 @@ export default class LeilaoCommand extends Command {
   }
 
   @DBOS.workflow()
-  @CommandArgument([{ name: 'rest', type: CommandArgumentType.STRING, nullable: true, description: 'ID do leilão, ou "criar"/"cancelar"/"lance"/"wish" + argumentos' }])
+  @CommandArgument([{ name: 'rest', type: CommandArgumentType.STRING, nullable: true }])
   static override async execute(ctx: IncomingCommand, args: { rest?: string }) {
     const tokens = (args.rest ?? '').split(/\s+/).filter(Boolean)
     const first = tokens[0]?.toLowerCase()

@@ -14,7 +14,7 @@ export default class RepCommand extends Command {
     aliases: ['reputacao', 'reputação'],
   }
 
-  @CommandArgument([{ name: 'target', type: CommandArgumentType.USER_MENTION, description: 'Usuário para dar reputação' }])
+  @CommandArgument([{ name: 'target', type: CommandArgumentType.USER_MENTION }])
   static override async execute(ctx: IncomingCommand, args: { target: string }) {
     const { t } = repliesIn(ctx.locale)
     const targetPlatformId = args.target

@@ -27,7 +27,7 @@ export default class ReembolsarCommand extends Command {
   }
 
   @DBOS.workflow()
-  @CommandArgument([{ name: 'itemId', type: CommandArgumentType.NUMBER, nullable: true, description: 'ID do item comprado' }])
+  @CommandArgument([{ name: 'itemId', type: CommandArgumentType.NUMBER, nullable: true }])
   static override async execute(ctx: IncomingCommand, args: { itemId?: number }) {
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (!user) return
