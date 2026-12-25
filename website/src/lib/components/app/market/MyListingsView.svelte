@@ -2,7 +2,7 @@
 	import { Page, Navbar, NavbarBackLink, Link, Button, Block, Preloader, Dialog, DialogButton } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { toast } from '$lib/stores/toast.svelte';
-	import { joined, namesOf, type Screen, type Trades } from '$lib/app/market.svelte';
+	import { joined, namesOf, type Screen, type Trades, rowKey } from '$lib/app/market.svelte';
 	import { fill, num, pick, t } from '$lib/app/texts';
 	import LoadError from '../LoadError.svelte';
 	import TradeSides from './TradeSides.svelte';
@@ -32,7 +32,7 @@
 		? { items: shelf!.troco.items, label: `${t.market.troco}: ${fill(pick(t.market.itemCount, shelf!.troco.total ?? 0), { count: num(shelf!.troco.total ?? 0) })}` }
 		: { items: l.give, label: namesOf(l.give) });
 	const wantOf = (l: Listing) => ({
-		items: l.options.length ? l.options.flat().slice(0, 3) : shelf!.wishlist.items,
+		items: l.options.length ? l.options.flat().filter((a, i, all) => all.findIndex((b) => rowKey(b) === rowKey(a)) === i).slice(0, 3) : shelf!.wishlist.items,
 		label: joined([...(l.wantsWishlist ? [t.market.yourWishlist] : []), ...l.options.map(namesOf)], t.market.or),
 	});
 	const daysLeft = (expiresAt: string | Date) => Math.max(1, Math.ceil((new Date(expiresAt).getTime() - Date.now()) / DAY_MS));

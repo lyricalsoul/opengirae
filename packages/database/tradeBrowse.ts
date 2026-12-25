@@ -40,7 +40,9 @@ async function withPreviews(client: DrizzleClient, userId: number, rows: MarketR
   for (const { id, userId: owner, ...terms } of listings) {
     const mine = (await client.execute<TradeItem & { option: number; position: number }>(answersFrom({ id, userId: owner, ...terms }, sql`SELECT ${userId}::int AS "userId"`))).rows;
     // the sets it asks for come before the wishlist
-    answers.set(id, mine.sort((a, b) => Number(a.option === 0) - Number(b.option === 0) || a.option - b.option || a.position - b.position));
+    mine.sort((a, b) => Number(a.option === 0) - Number(b.option === 0) || a.option - b.option || a.position - b.position);
+    // one that fits two of the options is still one picture
+    answers.set(id, mine.filter((a, i) => mine.findIndex(b => itemKey(b) === itemKey(a)) === i));
   }
   const describe = await describer(client, [...listings.flatMap(l => l.give), ...[...answers.values()].flatMap(a => a.slice(0, SHOWN))]);
   return rows.flatMap(row => {

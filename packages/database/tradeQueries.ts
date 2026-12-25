@@ -80,7 +80,8 @@ export const answersFrom = ({ id, userId, wantsWishlist }: Terms, people: SQL) =
   ${wantsWishlist ? sql`UNION ALL ${eachKind(k => sql`
     SELECT c."userId", 0, ${k.ids}, 1, r.weight, w.position FROM ${k.wish} w
     JOIN ${k.own} c ON c.${k.id} = w.${k.id} AND c.tradable JOIN (${people}) p ON p."userId" = c."userId"
-    JOIN ${k.item} k ON k.id = w.${k.id} JOIN rarities r ON r.id = k."rarityId" WHERE w."userId" = ${userId}`)}` : sql``}`;
+    JOIN ${k.item} k ON k.id = w.${k.id} JOIN rarities r ON r.id = k."rarityId" WHERE w."userId" = ${userId}
+      AND NOT EXISTS (SELECT 1 FROM trade_listing_items g WHERE g."listingId" = ${id} AND g.option = 0 AND g.${k.id} = w.${k.id})`)}` : sql``}`;
 
 // what each of them wants, in their wishlist or their own listings, that this one gives
 export const wantedBy = ({ id, userId, givesTroco }: Terms, people: SQL) => eachKind(k => sql`

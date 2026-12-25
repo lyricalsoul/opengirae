@@ -171,6 +171,14 @@ describe("the market", () => {
       expect(await TradeMarketDB.createMatches(await list(me))).toBe(0);
     });
 
+    test("never the same card on both sides", async () => {
+      await want(me, theirWish);
+      await own(ana, theirWish);
+      await db.delete(userCards).where(eq(userCards.cardId, wish));
+      await list(ana);
+      expect(await TradeMarketDB.createMatches(await list(me, { givesTroco: false, wantsWishlist: true, give: [c(theirWish)] }))).toBe(0);
+    });
+
     test("a set, and items of the listing's own", async () => {
       const other = await card();
       await own(ana, other);
