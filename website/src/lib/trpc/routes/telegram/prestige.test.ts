@@ -58,8 +58,12 @@ describe("prestige on the mini app", () => {
 	});
 
 	test("edgy can only be put on by who owns it", async () => {
-		const { caller, inventory } = await player({ prestige: 5 });
+		const { caller, inventory, id } = await player({ prestige: 5 });
 		expect(await failure(inventory.saveProfile({ theme: 'flip3d_profile' }))).toBe('not_owned');
+		// one that wears it anyway can still save the rest, and take it off
+		await UsersDB.updateUserProfile(id, { profileTheme: 'flip3d_profile' });
+		await inventory.saveProfile({ bio: 'oi', theme: 'flip3d_profile' });
+		await inventory.saveProfile({ theme: null });
 		expect(await caller.buyEdgy()).toEqual({ ok: true, prestige: 0 });
 		expect(await inventory.myProfile()).toMatchObject({ ownsEdgy: true, profileTheme: 'flip3d_profile' });
 		await inventory.saveProfile({ theme: null });

@@ -142,7 +142,7 @@ export const telegramInventoryRouter = t.router({
 			const user = await requireUser(telegramId);
 			const { hideEmojis, backgroundColor, theme, favoriteAlbumId, favoriteSongId, ...rest } = input;
 			const { saved, favorites } = await resolveFavorites(telegramId, { favoriteAlbumId, favoriteSongId, replaceStickerWithCover: rest.replaceStickerWithCover });
-			if (theme && !saved.ownsEdgy) throw new TRPCError({ code: 'BAD_REQUEST', message: 'not_owned' });
+			if (theme && theme !== saved.profileTheme && !saved.ownsEdgy) throw new TRPCError({ code: 'BAD_REQUEST', message: 'not_owned' });
 			await UsersDB.updateUserProfile(user.id, {
 				...rest,
 				...(hideEmojis !== undefined ? { hideProfileEmojis: hideEmojis } : {}),
