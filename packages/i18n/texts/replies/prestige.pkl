@@ -1,0 +1,202 @@
+// /ascender, /prestigio and the messages about an ascension. `account` is "`12`. **name**".
+import "../../types/Text.pkl"
+
+closed = new Text.Text { pt = "🌀 O prestígio ainda não abriu."; en = "🌀 Prestige isn't open yet." }
+onlyPrivate = new Text.Text {
+  pt = "🔒 O `/ascender` só funciona no privado. Me chame lá e tente de novo."
+  en = "🔒 `/ascender` only works in a private chat. Message me there and try again."
+}
+
+cards = new Text.Plural {
+  one { pt = "{count} card"; en = "{count} card" }
+  other { pt = "{count} cards"; en = "{count} cards" }
+}
+collections = new Text.Plural {
+  one { pt = "{count} coleção completa"; en = "{count} complete collection" }
+  other { pt = "{count} coleções completas"; en = "{count} complete collections" }
+}
+entries = new Text.Plural {
+  one { pt = "{count} item da Discoteca"; en = "{count} Discoteca item" }
+  other { pt = "{count} itens da Discoteca"; en = "{count} Discoteca items" }
+}
+coins = new Text.Plural {
+  one { pt = "{count} moeda"; en = "{count} coin" }
+  other { pt = "{count} moedas"; en = "{count} coins" }
+}
+
+title = new Text.Text { pt = "🔆 **Ascensão**"; en = "🔆 **Ascension**" }
+worth = new Text.Text {
+  pt = "Se você ascender agora, vai receber **{prestige}** 🌀."
+  en = "If you ascend now, you'll get **{prestige}** 🌀."
+}
+line = new Text.Text { pt = "{what}: **{points}** pts"; en = "{what}: **{points}** pts" }
+coinsLine = new Text.Text { pt = "Moedas"; en = "Coins" }
+totalLine = new Text.Text {
+  pt = "📊 Total: **{points}** pts. Faltam {missing} para {next} 🌀."
+  en = "📊 Total: **{points}** pts. {missing} more for {next} 🌀."
+}
+whichAccounts = new Text.Text { pt = "👥 **Contas que voltam ao zero**"; en = "👥 **Accounts that go back to zero**" }
+whatGoes = new Text.Plural {
+  one {
+    pt = "Você vai perder todos os cards, cativeiros, itens da Discoteca, coleções completas e moedas. Perfil, papéis de parede, stickers, reputação, pastas e lista de desejos ficam."
+    en = "You'll lose every card, cativeiro, Discoteca item, complete collection and coin. Your profile, backgrounds, stickers, reputation, folders and wishlist stay."
+  }
+  other {
+    pt = "Essas contas vão perder todos os cards, cativeiros, itens da Discoteca, coleções completas e moedas. Perfil, papéis de parede, stickers, reputação, pastas e lista de desejos ficam."
+    en = "These accounts will lose every card, cativeiro, Discoteca item, complete collection and coin. Profiles, backgrounds, stickers, reputation, folders and wishlists stay."
+  }
+}
+howToConfirm = new Text.Text { pt = "👀 Para ascender, use `/ascender confirmar`."; en = "👀 To ascend, use `/ascender confirmar`." }
+
+ask = new Text.Text { pt = "🔆 Ascender agora e receber **{prestige}** 🌀?"; en = "🔆 Ascend now and get **{prestige}** 🌀?" }
+willLose = new Text.Plural {
+  one { pt = "Você vai perder {what}."; en = "You'll lose {what}." }
+  other { pt = "{count} contas vão perder {what}."; en = "{count} accounts will lose {what}." }
+}
+and = new Text.Text { pt = "{first} e {last}"; en = "{first} and {last}" }
+noUndo = new Text.Text { pt = "Não será possível desfazer esta ação."; en = "This can't be undone." }
+ascend = new Text.Text { pt = "✅ Ascender"; en = "✅ Ascend" }
+cancelled = new Text.Text {
+  pt = "A ascensão foi cancelada. Nada mudou nas suas contas."
+  en = "The ascension was cancelled. Nothing changed on your accounts."
+}
+
+waiting = new Text.Text {
+  pt = "🔆 Falta aceitar nas outras contas, em até 24 horas."
+  en = "🔆 Your other accounts still have to accept, within 24 hours."
+}
+emptyAccount = new Text.Text { pt = "{account} está vazia e não precisa aceitar"; en = "{account} is empty and doesn't need to accept" }
+askOther = new Text.Text {
+  pt = "🔆 {account} quer ascender, e esta conta vai voltar ao zero junto porque as duas já foram conectadas."
+  en = "🔆 {account} wants to ascend, and this account will go back to zero too because the two have been connected."
+}
+whoGets = new Text.Text { pt = "Os 🌀 ficam com **{name}**."; en = "**{name}** gets the 🌀." }
+onlyYours = new Text.Text {
+  pt = "⚠️ Aceite só se as duas contas forem suas."
+  en = "⚠️ Only accept if both accounts are yours."
+}
+accept = new Text.Text { pt = "✅ Aceitar"; en = "✅ Accept" }
+refuse = new Text.Text { pt = "❌ Recusar"; en = "❌ Refuse" }
+accepted = new Text.Text { pt = "✅ Você aceitou a ascensão de {account}."; en = "✅ You accepted {account}'s ascension." }
+youRefused = new Text.Text { pt = "❌ Você recusou. Nada mudou nesta conta."; en = "❌ You refused. Nothing changed on this account." }
+gone = new Text.Text { pt = "Esse pedido não está mais aberto."; en = "This request isn't open anymore." }
+
+done = new Text.Text { pt = "🔆 Você ascendeu e recebeu **{prestige}** 🌀."; en = "🔆 You ascended and got **{prestige}** 🌀." }
+backToZero = new Text.Plural {
+  one { pt = "Sua conta voltou ao zero."; en = "Your account went back to zero." }
+  other { pt = "Suas contas voltaram ao zero."; en = "Your accounts went back to zero." }
+}
+afterwards = new Text.Text {
+  pt = "👀 Veja o que comprar em /prestigio.\n📅 Você pode ascender de novo em **{date}**."
+  en = "👀 See what to buy with /prestigio.\n📅 You can ascend again on **{date}**."
+}
+refused = new Text.Text {
+  pt = "❌ {account} recusou. A ascensão foi cancelada, e nada mudou nas suas contas."
+  en = "❌ {account} refused. The ascension was cancelled, and nothing changed on your accounts."
+}
+expired = new Text.Text {
+  pt = "⏱ {account} não respondeu em 24 horas. A ascensão foi cancelada, e nada mudou nas suas contas."
+  en = "⏱ {account} didn't answer within 24 hours. The ascension was cancelled, and nothing changed on your accounts."
+}
+worthLess = new Text.Text {
+  pt = "Suas contas mudaram, e agora você receberia **{now}** 🌀 em vez de **{before}**. Use `/ascender confirmar` de novo se quiser continuar."
+  en = "Your accounts changed, and now you'd get **{now}** 🌀 instead of **{before}**. Use `/ascender confirmar` again if you want to go on."
+}
+changed = new Text.Text {
+  pt = "Suas contas mudaram depois do pedido, e a ascensão foi cancelada. Use `/ascender confirmar` de novo se quiser continuar."
+  en = "Your accounts changed after you asked, so the ascension was cancelled. Use `/ascender confirmar` again if you want to go on."
+}
+
+poor = new Text.Text {
+  pt = "Você tem **{points}** pts, e o primeiro 🌀 pede **{first}**. Gire mais um pouco antes de jogar tudo fora. 😅"
+  en = "You have **{points}** pts, and the first 🌀 takes **{first}**. Draw a little more before throwing it all away. 😅"
+}
+recent = new Dynamic {
+  mine = new Text.Text { pt = "Você ascendeu há pouco tempo. Tente de novo em **{date}**."; en = "You ascended a short while ago. Try again on **{date}**." }
+  other = new Text.Text { pt = "A conta {account} ascendeu há pouco tempo. Tente de novo em **{date}**."; en = "{account} ascended a short while ago. Try again on **{date}**." }
+}
+auction = new Dynamic {
+  mine = new Text.Text { pt = "Você tem um leilão em andamento. Espere ele acabar para ascender."; en = "You're in an auction right now. Wait for it to end to ascend." }
+  other = new Text.Text { pt = "A conta {account} tem um leilão em andamento. Espere ele acabar para ascender."; en = "{account} is in an auction right now. Wait for it to end to ascend." }
+}
+hipoteca = new Dynamic {
+  mine = new Text.Text { pt = "Sua conta está hipotecada. Espere a hipoteca acabar para ascender."; en = "Your account is mortgaged. Wait for that to end to ascend." }
+  other = new Text.Text { pt = "A conta {account} está hipotecada. Espere a hipoteca acabar para ascender."; en = "{account} is mortgaged. Wait for that to end to ascend." }
+}
+busy = new Dynamic {
+  mine = new Text.Text { pt = "Sua conta já está em um pedido de ascensão. Espere ele terminar."; en = "Your account is already in an ascension request. Wait for it to end." }
+  other = new Text.Text { pt = "A conta {account} já está em um pedido de ascensão. Espere ele terminar."; en = "{account} is already in an ascension request. Wait for it to end." }
+}
+unreachable = new Text.Text {
+  pt = "Não foi possível falar com {account}. Mande /start para mim no privado dela e tente de novo."
+  en = "I couldn't message {account}. Send me /start from that account and try again."
+}
+
+shop = new Dynamic {
+  title = new Text.Text { pt = "🌀 **Prestígio**"; en = "🌀 **Prestige**" }
+  balance = new Text.Text { pt = "Você tem **{prestige}** 🌀."; en = "You have **{prestige}** 🌀." }
+  none = new Text.Text { pt = "Você não tem 🌀. Para ganhar, use /ascender no meu privado."; en = "You don't have any 🌀. To get some, use /ascender in our private chat." }
+  price = new Text.Text { pt = "💸 {price} 🌀"; en = "💸 {price} 🌀" }
+  last = new Text.Text { pt = "✅ Nível máximo"; en = "✅ Highest level" }
+  owned = new Text.Text { pt = "✅ Já é seu"; en = "✅ Already yours" }
+  level = new Text.Text { pt = "**{name}, nível {level}**"; en = "**{name}, level {level}**" }
+  cost = new Text.Text { pt = "💸 Custa **{price}** 🌀. Você fica com {left}."; en = "💸 It costs **{price}** 🌀. You'll have {left} left." }
+  buy = new Text.Text { pt = "✅ Comprar"; en = "✅ Buy" }
+  poor = new Text.Text { pt = "Isso custa **{price}** 🌀, e você tem **{prestige}**. 😔"; en = "This costs **{price}** 🌀, and you have **{prestige}**. 😔" }
+  atLast = new Text.Text { pt = "Você já tem o nível máximo de **{name}**."; en = "You already have the highest level of **{name}**." }
+}
+upgrades = new Dynamic {
+  drawRate = new Dynamic {
+    emoji = "🎨"
+    name = new Text.Text { pt = "Giros por hora"; en = "Draws per hour" }
+    button = new Text.Text { pt = "Giros"; en = "Draws" }
+    line = new Text.Text { pt = "{next} em vez de {now}"; en = "{next} instead of {now}" }
+    ask = new Text.Text { pt = "Você vai receber **{next}** giros por hora, em vez de {now}."; en = "You'll get **{next}** draws per hour, instead of {now}." }
+    bought = new Text.Text { pt = "Agora você recebe **{next}** giros por hora."; en = "You now get **{next}** draws per hour." }
+  }
+  drawLimit = new Dynamic {
+    emoji = "🎲"
+    name = new Text.Text { pt = "Limite de giros"; en = "Draw limit" }
+    button = new Text.Text { pt = "Limite"; en = "Limit" }
+    line = new Text.Text { pt = "{next} em vez de {now}"; en = "{next} instead of {now}" }
+    ask = new Text.Text { pt = "Você vai poder guardar **{next}** giros, em vez de {now}."; en = "You'll be able to store **{next}** draws, instead of {now}." }
+    bought = new Text.Text { pt = "Agora você pode guardar até **{next}** giros."; en = "You can now store up to **{next}** draws." }
+  }
+  legendary = new Dynamic {
+    emoji = "🥇"
+    name = new Text.Text { pt = "Cards lendários"; en = "Legendary cards" }
+    button = new Text.Text { pt = "Lendários"; en = "Legendary" }
+    line = new Text.Text { pt = "{next}% mais chance"; en = "{next}% more likely" }
+    ask = new Text.Text { pt = "Os cards lendários vão ter **{next}%** mais chance nos seus giros."; en = "Legendary cards will be **{next}%** more likely in your draws." }
+    bought = new Text.Text { pt = "Os cards lendários agora têm **{next}%** mais chance nos seus giros."; en = "Legendary cards are now **{next}%** more likely in your draws." }
+  }
+  rare = new Dynamic {
+    emoji = "🥈"
+    name = new Text.Text { pt = "Cards raros"; en = "Rare cards" }
+    button = new Text.Text { pt = "Raros"; en = "Rare" }
+    line = new Text.Text { pt = "{next}% mais chance"; en = "{next}% more likely" }
+    ask = new Text.Text { pt = "Os cards raros vão ter **{next}%** mais chance nos seus giros."; en = "Rare cards will be **{next}%** more likely in your draws." }
+    bought = new Text.Text { pt = "Os cards raros agora têm **{next}%** mais chance nos seus giros."; en = "Rare cards are now **{next}%** more likely in your draws." }
+  }
+  boost = new Dynamic {
+    emoji = "💝"
+    name = new Text.Text { pt = "Coleção preferida"; en = "Favorite collection" }
+    button = new Text.Text { pt = "Coleção"; en = "Collection" }
+    line = new Text.Text { pt = "aparece {next} vezes mais"; en = "shows up {next} times more" }
+    ask = new Text.Text { pt = "A coleção que você escolher vai aparecer **{next}** vezes mais nos seus giros."; en = "The collection you pick will show up **{next}** times more in your draws." }
+    bought = new Text.Text { pt = "Sua coleção preferida agora aparece **{next}** vezes mais nos seus giros."; en = "Your favorite collection now shows up **{next}** times more in your draws." }
+  }
+}
+edgy = new Dynamic {
+  name = new Text.Text { pt = "Perfil Edgy"; en = "Edgy profile" }
+  button = new Text.Text { pt = "Edgy"; en = "Edgy" }
+  ask = new Text.Text { pt = "Seu /ppc em vídeo, com outro visual. Seu fundo, sticker, card favorito e cores continuam."; en = "Your /ppc as a video, with another look. Your background, sticker, favorite card and colors stay." }
+  bought = new Text.Text { pt = "O Edgy já está no seu /ppc. Para mudar o visual ou a cor de fundo, use o app."; en = "Edgy is already on your /ppc. To change the look or the background color, use the app." }
+  owned = new Text.Text { pt = "O **Perfil Edgy** já é seu."; en = "The **Edgy profile** is already yours." }
+}
+collection = new Dynamic {
+  howTo = new Text.Text { pt = "Comprado. Para escolher a coleção, use `/prestigio coleção id ou nome`."; en = "Bought. To pick the collection, use `/prestigio collection ID or name`." }
+  picked = new Text.Text { pt = "💝 **{name}** agora aparece {times} vezes mais nos seus giros."; en = "💝 **{name}** now shows up {times} times more in your draws." }
+  locked = new Text.Text { pt = "Para escolher uma coleção, compre a **Coleção preferida** em /prestigio primeiro."; en = "To pick a collection, buy the **Favorite collection** in /prestigio first." }
+  notDrawn = new Text.Text { pt = "**{name}** não aparece nos giros. Escolha outra coleção."; en = "**{name}** doesn't show up in draws. Pick another collection." }
+}

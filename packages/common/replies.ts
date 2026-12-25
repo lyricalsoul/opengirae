@@ -15,6 +15,7 @@ export const repliesIn = (locale: Locale = 'pt') => ({
   pageOf: (page: number, total: number, before = '', after = '') =>
     total > 1 ? `${before}📃 ${fill(TEXTS[locale].common.page, { page: page + 1, total })}${after}` : '',
   num: (value: number) => value.toLocaleString(NUMBERS[locale]),
+  date: (value: Date) => value.toLocaleDateString(NUMBERS[locale], { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }),
   pick: <T>(forms: { one: T; other: T }, count: number) => plural(locale, forms, count),
 })
 

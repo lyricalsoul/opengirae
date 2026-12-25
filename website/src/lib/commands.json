@@ -391,6 +391,27 @@
     "id": "loja",
     "commands": [
       {
+        "name": "prestigio",
+        "aliases": [
+          "prestígio",
+          "prestige"
+        ],
+        "subs": [
+          "colecao"
+        ]
+      },
+      {
+        "name": "ascender",
+        "aliases": [
+          "ascensao",
+          "ascensão",
+          "ascend"
+        ],
+        "subs": [
+          "confirmar"
+        ]
+      },
+      {
         "name": "loja",
         "aliases": [],
         "subs": []

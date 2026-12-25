@@ -1,0 +1,148 @@
+import { PrestigeDB, type Ascension, type AscensionAccount, type AscensionPreview, type AscensionRefusal } from '@girae/database/prestige'
+import { ASCENSION_WAIT_DAYS, POINTS_FOR_FIRST, pointsFor } from '@girae/database/prestigeRules'
+import { SettingsDB } from '@girae/database/settings'
+import { UsersDB } from '@girae/database/users'
+import { reply, type PageView } from '@girae/common/dbos/messaging'
+import type { Replies } from '@girae/common/replies'
+import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { fill } from '@girae/i18n'
+import { accountLabel } from '../users/accounts'
+import { dmCtx } from '../users/dm'
+
+export const ASCENSION_PAGE = 'ascender'
+const QUESTION_MINUTES = 60
+const minutesNow = () => Math.floor(Date.now() / 60_000)
+
+type View = Pick<PageView, 'content' | 'extraRows'>
+type Row = NonNullable<PageView['extraRows']>[number]
+const button = (text: string, arg: string): Row[number] => ({ text, arg, page: 0 })
+
+const counted = ({ t, num, pick }: Replies, what: 'cards' | 'collections' | 'entries' | 'coins', count: number, bold = false) =>
+  fill(pick(t.prestige[what], count), { count: bold ? `**${num(count)}**` : num(count) })
+
+// "9.337 cards e 1.472.312 moedas", without what there is none of
+function losses(say: Replies, accounts: AscensionAccount[]): string {
+  const sum = (of: (a: AscensionAccount) => number) => accounts.reduce((total, a) => total + of(a), 0)
+  const all = ([['cards', sum(a => a.cards.count)], ['entries', sum(a => a.entries.count)], ['coins', sum(a => a.coins)]] as const)
+    .filter(([, count]) => count > 0).map(([what, count]) => counted(say, what, count, true))
+  const last = all.pop() ?? ''
+  return all.length ? fill(say.t.prestige.and, { first: all.join(', '), last }) : last
+}
+
+export function refusalText(say: Replies, userId: number, { points, accounts }: AscensionPreview, refusal: AscensionRefusal): string {
+  const { t, num, date } = say
+  if (refusal.reason === 'poor') return fill(t.prestige.poor, { points: num(points), first: num(POINTS_FOR_FIRST) })
+  const texts = t.prestige[refusal.reason]
+  const account = accounts.find(a => a.id === refusal.userId)!
+  return fill(account.id === userId ? texts.mine : texts.other, { account: accountLabel(account), date: refusal.reason === 'recent' ? date(refusal.until) : '' })
+}
+
+export function previewText(say: Replies, { accounts, points, prestige }: AscensionPreview): string {
+  const { t, num, pick } = say
+  const total = (pile: 'cards' | 'collections' | 'entries') => accounts.reduce((sum, a) => ({ count: sum.count + a[pile].count, points: sum.points + a[pile].points }), { count: 0, points: 0 })
+  const lines = ([['🃏', 'cards'], ['📂', 'collections'], ['💽', 'entries']] as const).flatMap(([emoji, what]) => {
+    const { count, points } = total(what)
+    return count ? `${emoji} ${fill(t.prestige.line, { what: counted(say, what, count), points: num(points) })}` : []
+  })
+  const coins = accounts.reduce((sum, a) => sum + a.coins, 0)
+  if (coins) lines.push(`💰 ${fill(t.prestige.line, { what: t.prestige.coinsLine, points: num(coins) })}`)
+  const has = (a: AscensionAccount) => a.cards.count ? `: ${counted(say, 'cards', a.cards.count)}` : a.coins ? `: ${counted(say, 'coins', a.coins)}` : ''
+  return [
+    `${t.prestige.title}\n\n${fill(t.prestige.worth, { prestige })}`,
+    lines.join('\n'),
+    fill(t.prestige.totalLine, { points: num(points), missing: num(pointsFor(prestige + 1) - points), next: prestige + 1 }),
+    accounts.length > 1 ? `${t.prestige.whichAccounts}\n${accounts.map(a => `${accountLabel(a)}${has(a)}`).join('\n')}` : '',
+    pick(t.prestige.whatGoes, accounts.length),
+    t.prestige.howToConfirm,
+  ].filter(Boolean).join('\n\n')
+}
+
+// the button carries what was promised and when, because an old question shows old numbers
+export function question(say: Replies, { accounts, prestige }: AscensionPreview): View {
+  const { t, pick } = say
+  return {
+    content: [
+      fill(t.prestige.ask, { prestige }),
+      fill(pick(t.prestige.willLose, accounts.length), { count: accounts.length, what: losses(say, accounts) }),
+      t.prestige.noUndo,
+    ].join('\n\n'),
+    extraRows: [[button(t.prestige.ascend, `y${prestige}-${minutesNow()}`), button(t.common.cancel, 'n')]],
+  }
+}
+
+export async function waitingView({ t }: Replies, { id }: Ascension): Promise<View> {
+  const lines = (await PrestigeDB.getMembers(id)).map(m => `${m.acceptedAt ? '✅' : '⏳'} ${m.asked ? accountLabel(m) : fill(t.prestige.emptyAccount, { account: accountLabel(m) })}`)
+  return { content: `${t.prestige.waiting}\n\n${lines.join('\n')}`, extraRows: [[button(t.common.cancel, `c${id}`)]] }
+}
+
+// how it ended, for the player who asked
+async function endedText({ t, date, pick }: Replies, { id, status, promised, received, refusedBy }: Ascension): Promise<string | undefined> {
+  const members = await PrestigeDB.getMembers(id)
+  const who = members.find(m => status === 'refused' ? m.id === refusedBy : !m.acceptedAt)
+  const account = who ? accountLabel(who) : '?'
+  if (status === 'refused' || status === 'expired') return fill(t.prestige[status], { account })
+  if (status === 'changed') return received === null ? t.prestige.changed : fill(t.prestige.worthLess, { now: received, before: promised })
+  if (status !== 'done') return
+  const again = new Date(Date.now() + ASCENSION_WAIT_DAYS * 24 * 60 * 60 * 1000)
+  return `${fill(t.prestige.done, { prestige: received ?? 0 })}\n\n${pick(t.prestige.backToZero, members.length)}\n${fill(t.prestige.afterwards, { date: date(again) })}`
+}
+
+async function start(say: Replies, userId: number, promised: number): Promise<View> {
+  const { t } = say
+  const result = await PrestigeDB.request(userId, promised)
+  if (!result.ok) {
+    const { refusal, prestige } = result.preview
+    return { content: refusal ? refusalText(say, userId, result.preview, refusal) : fill(t.prestige.worthLess, { now: prestige, before: promised }) }
+  }
+  const { ascension, accounts } = result
+  if (ascension.status !== 'waiting') return { content: (await endedText(say, ascension))! }
+
+  const me = accounts.find(a => a.id === userId)!
+  for (const account of accounts.filter(a => a.asked && a.id !== userId)) {
+    const dm = await dmCtx(account.id)
+    const theirs = dm?.say.t
+    const sent = dm && theirs && await reply(dm.ctx, {
+      sound: true,
+      content: [
+        fill(theirs.prestige.askOther, { account: accountLabel(me) }),
+        `${fill(theirs.prestige.willLose.one, { what: losses(dm.say, [account]) })} ${fill(theirs.prestige.whoGets, { name: escapeMarkdown(me.displayName) })}`,
+        `${theirs.prestige.onlyYours}\n${theirs.prestige.noUndo}`,
+      ].join('\n\n'),
+      buttons: ([['accept', 'a', 'success'], ['refuse', 'd', 'danger']] as const)
+        .map(([text, action, color]) => ({ text: theirs.prestige[text], color, page: { handler: ASCENSION_PAGE, arg: `${action}${ascension.id}`, page: 0 } })),
+    })
+    if (!sent) {
+      await PrestigeDB.cancel(userId, ascension.id)
+      return { content: fill(t.prestige.unreachable, { account: accountLabel(account) }) }
+    }
+  }
+  return waitingView(say, ascension)
+}
+
+// what the message turns into after a click. userId is whoever clicked
+export async function answerAscension(say: Replies, userId: number, arg: string): Promise<View> {
+  const { t } = say
+  if (!await SettingsDB.isPrestigeEnabled()) return { content: t.prestige.closed }
+  if (arg === 'n') return { content: t.prestige.cancelled }
+  const [, promised, asked] = /^y(\d{1,6})-(\d{1,9})$/.exec(arg) ?? []
+  if (promised) return minutesNow() - Number(asked) > QUESTION_MINUTES ? { content: t.common.actionExpired } : start(say, userId, Number(promised))
+
+  const [, action, digits] = /^([acd])(\d{1,9})$/.exec(arg) ?? []
+  const id = Number(digits)
+  if (action === 'c' && await PrestigeDB.cancel(userId, id)) return { content: t.prestige.cancelled }
+  const answered = action === 'a' ? await PrestigeDB.accept(userId, id) : action === 'd' ? await PrestigeDB.refuse(userId, id) : undefined
+  if (!answered) return { content: t.prestige.gone }
+  await drainAscensions()
+  if (action === 'd') return { content: t.prestige.youRefused }
+  return { content: fill(t.prestige.accepted, { account: accountLabel((await UsersDB.getUserById(answered.userId))!) }) }
+}
+
+export async function drainAscensions(): Promise<void> {
+  if (!await SettingsDB.isPrestigeEnabled()) return
+  await PrestigeDB.expireOld()
+  for (const ascension of await PrestigeDB.claimEnded()) {
+    const dm = await dmCtx(ascension.userId)
+    const content = dm && await endedText(dm.say, ascension)
+    if (content) await reply(dm.ctx, { sound: true, content })
+  }
+}

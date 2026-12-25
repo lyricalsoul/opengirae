@@ -16,7 +16,7 @@ export type AscensionAccount = { id: number; displayName: string; cards: Pile; e
 export type AscensionRefusal =
   | { reason: 'poor' }
   | { reason: 'recent'; userId: number; until: Date }
-  | { reason: 'auction' | 'hipoteca' | 'open'; userId: number };
+  | { reason: 'auction' | 'hipoteca' | 'busy'; userId: number };
 export type AscensionPreview = {
   // whoever is ascending comes first
   accounts: AscensionAccount[];
@@ -83,7 +83,7 @@ async function look(client: DrizzleClient, userId: number, ignoring?: number): P
     if (recent) return { reason: 'recent', userId: recent.id, until: new Date(recent.ascendedAt!.getTime() + ASCENSION_WAIT_DAYS * DAY_MS) };
     const waiting = first(await client.select({ userId: ascensionAccounts.userId }).from(ascensionAccounts).innerJoin(ascensions, eq(ascensions.id, ascensionAccounts.ascensionId))
       .where(and(open(), inArray(ascensionAccounts.userId, ids), ignoring === undefined ? undefined : ne(ascensions.id, ignoring))));
-    if (waiting) return { reason: 'open', userId: waiting };
+    if (waiting) return { reason: 'busy', userId: waiting };
     // the card or the coins in it would come back after the reset
     const active = await client.select({ sellerId: auctions.sellerId, bidderId: auctions.currentBidderId }).from(auctions)
       .where(and(eq(auctions.status, 'active'), or(inArray(auctions.sellerId, ids), inArray(auctions.currentBidderId, ids))));
@@ -139,8 +139,11 @@ export class PrestigeDB {
     const [ascension] = await client.insert(ascensions).values({ userId, promised, expiresAt: new Date(Date.now() + ASCENSION_ANSWER_HOURS * 60 * 60 * 1000) }).returning();
     const accounts = preview.accounts.map(a => ({ ...a, asked: a.id === userId || !isEmpty(a) }));
     await client.insert(ascensionAccounts).values(accounts.map(({ id, asked }) => ({ ascensionId: ascension!.id, userId: id, asked, acceptedAt: asked && id !== userId ? null : new Date() })));
-    const alone = accounts.every(a => !a.asked || a.id === userId);
-    return { ok: true, ascension: alone ? await finish(client, ascension!) : ascension!, accounts };
+    if (accounts.some(a => a.asked && a.id !== userId)) return { ok: true, ascension: ascension!, accounts };
+    await finish(client, ascension!);
+    // answered right there, so there is nothing to tell them later
+    const [done] = await client.update(ascensions).set({ notifiedAt: new Date() }).where(eq(ascensions.id, ascension!.id)).returning();
+    return { ok: true, ascension: done!, accounts };
   })
 
   // undefined when it isn't waiting for this account
@@ -175,6 +178,9 @@ export class PrestigeDB {
       .from(ascensionAccounts).innerJoin(users, eq(users.id, ascensionAccounts.userId))
       .where(eq(ascensionAccounts.ascensionId, id)).orderBy(users.id))
 
+  static getWaiting = maybeTransaction('getWaitingAscension', async (client, userId: number): Promise<Ascension | undefined> =>
+    client.select().from(ascensions).where(and(eq(ascensions.userId, userId), open())).then(rows => rows[0]))
+
   static getAscension = maybeTransaction('getAscension', async (client, id: number): Promise<Ascension | undefined> =>
     client.select().from(ascensions).where(eq(ascensions.id, id)).then(rows => rows[0]))
 
@@ -200,6 +206,9 @@ export class PrestigeDB {
     const [user] = await client.select({ prestige: users.prestige }).from(users).where(eq(users.id, userId));
     return { ok: false, reason: (user?.prestige ?? 0) < price ? 'poor' : 'changed' };
   })
+
+  static ownsEdgy = maybeTransaction('ownsEdgy', async (client, userId: number): Promise<boolean> =>
+    client.select({ owned: userProfiles.ownsEdgy }).from(userProfiles).where(eq(userProfiles.userId, userId)).then(rows => rows[0]?.owned ?? false))
 
   // it is put on right away
   static buyEdgy = maybeTransaction('buyEdgy', async (client, userId: number): Promise<{ ok: true; prestige: number } | { ok: false; reason: 'owned' | 'poor' }> => {

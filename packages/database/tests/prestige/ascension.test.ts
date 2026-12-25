@@ -202,8 +202,8 @@ describe("ascending", () => {
 
     const [asked, askedAlt] = await pair();
     expect(await PrestigeDB.request(asked, 1)).toMatchObject({ ok: true });
-    expect(await refusal(askedAlt)).toEqual({ reason: 'open', userId: askedAlt });
-    expect(await PrestigeDB.request(asked, 1)).toMatchObject({ ok: false, preview: { refusal: { reason: 'open' } } });
+    expect(await refusal(askedAlt)).toEqual({ reason: 'busy', userId: askedAlt });
+    expect(await PrestigeDB.request(asked, 1)).toMatchObject({ ok: false, preview: { refusal: { reason: 'busy' } } });
   });
 
   test("linking adds the prestige up, keeps the best upgrades and ends an open request", async () => {

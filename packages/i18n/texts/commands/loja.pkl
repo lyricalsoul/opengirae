@@ -7,6 +7,24 @@ description {
 }
 
 commands {
+  ["prestigio"] {
+    description {
+      pt = "Mostra seus 🌀 e as melhorias que você pode comprar com eles"
+      en = "Shows your 🌀 and the upgrades you can buy with them"
+    }
+    subs {
+      ["colecao"] { pt = "Escolhe a coleção que aparece mais nos seus giros"; en = "Picks the collection that shows up more in your draws" }
+    }
+  }
+  ["ascender"] {
+    description {
+      pt = "Mostra quanto você recebe de 🌀 se trocar tudo o que tem por prestígio"
+      en = "Shows how much 🌀 you get for trading everything you have for prestige"
+    }
+    subs {
+      ["confirmar"] { pt = "Apaga seus cards, itens da Discoteca e moedas em troca de 🌀"; en = "Deletes your cards, Discoteca items and coins in exchange for 🌀" }
+    }
+  }
   ["loja"] {
     description {
       pt = "Abre a loja no mini app"

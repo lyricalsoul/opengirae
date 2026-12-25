@@ -22,4 +22,12 @@ export class SettingsDB {
   static setTradeMarketEnabled = maybeTransaction('setTradeMarketEnabled', async (client, enabled: boolean) => {
     return await client.update(settings).set({ enableTradeMarket: enabled }).returning().then(rows => rows[0]);
   })
+
+  static isPrestigeEnabled = async (): Promise<boolean> => {
+    return (await SettingsDB.getState()).enablePrestige;
+  }
+
+  static setPrestigeEnabled = maybeTransaction('setPrestigeEnabled', async (client, enabled: boolean) => {
+    return await client.update(settings).set({ enablePrestige: enabled }).returning().then(rows => rows[0]);
+  })
 }
