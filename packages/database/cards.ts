@@ -489,6 +489,7 @@ export class CardsDB {
     }
     await client.delete(cardSubcategories).where(eq(cardSubcategories.subcategoryId, fromId));
     await client.update(cardDrawHistory).set({ subcategoryId: toId }).where(eq(cardDrawHistory.subcategoryId, fromId));
+    await client.update(users).set({ boostedSubcategoryId: toId }).where(eq(users.boostedSubcategoryId, fromId));
     await client.delete(subcategories).where(eq(subcategories.id, fromId));
     return rows.length;
   })

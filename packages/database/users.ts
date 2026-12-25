@@ -2,6 +2,8 @@ import { toLocale, type Locale } from '@girae/i18n';
 import { users, userProfiles, linkedAccounts, pastConnections } from "./schemas/users";
 import { userCards, wishlist, cardDrawHistory, trades } from "./schemas/cards";
 import { boughtItems } from "./schemas/vanities";
+import { ascensions } from "./schemas/prestige";
+import { upgradeEffect } from "./prestigeRules";
 import { auditLogs } from "./schemas/audit";
 import { EconomyDB } from "./economy";
 import { economy } from "./schemas/economy";
@@ -66,6 +68,7 @@ export const MERGE_KEYED_TABLES: ReadonlyArray<{ table: string; keys: readonly s
   { table: 'auction_watches', keys: ['cardId'] },
   { table: 'hipoteca_sessions', keys: [] },
   { table: 'wanted_claims', keys: ['wantedId'] },
+  { table: 'ascension_accounts', keys: ['ascensionId'] },
 ];
 export const MERGE_PLAIN_REFS: ReadonlyArray<{ table: string; column: string }> = [
   { table: 'auctions', column: 'sellerId' },
@@ -79,6 +82,8 @@ export const MERGE_PLAIN_REFS: ReadonlyArray<{ table: string; column: string }> 
   { table: 'trade_offers', column: 'fromUserId' },
   { table: 'trade_offers', column: 'toUserId' },
   { table: 'folders', column: 'userId' },
+  { table: 'ascensions', column: 'userId' },
+  { table: 'ascensions', column: 'refusedBy' },
 ];
 
 export class UsersDB {
@@ -592,7 +597,22 @@ export class UsersDB {
 
     await client.update(linkedAccounts).set({ userId: mainUserId }).where(eq(linkedAccounts.userId, secondaryUserId));
 
-    await client.update(users).set({ coins: sql`${users.coins} + ${secondaryUser?.coins ?? 0}` }).where(eq(users.id, mainUserId));
+    const main = lockedUsers.find(u => u.id === mainUserId)!;
+    const better = (level: 'drawRateLevel' | 'drawLimitLevel' | 'legendaryLevel' | 'rareLevel' | 'boostLevel') => Math.max(main[level], secondaryUser[level]);
+    const drawLimitLevel = better('drawLimitLevel');
+    await client.update(users).set({
+      coins: main.coins + secondaryUser.coins,
+      prestige: main.prestige + secondaryUser.prestige,
+      drawRateLevel: better('drawRateLevel'), drawLimitLevel, legendaryLevel: better('legendaryLevel'), rareLevel: better('rareLevel'), boostLevel: better('boostLevel'),
+      maxDraws: main.maxDraws + upgradeEffect('drawLimit', drawLimitLevel) - upgradeEffect('drawLimit', main.drawLimitLevel),
+      boostedSubcategoryId: main.boostedSubcategoryId ?? secondaryUser.boostedSubcategoryId,
+      // the later one, or linking a fresh account would skip the wait
+      ascendedAt: [main.ascendedAt, secondaryUser.ascendedAt].filter(d => d !== null).sort((a, b) => b.getTime() - a.getTime())[0] ?? null,
+    }).where(eq(users.id, mainUserId));
+    if (secondaryProfile?.ownsEdgy) await client.update(userProfiles).set({ ownsEdgy: true }).where(eq(userProfiles.userId, mainUserId));
+    // what was agreed was about two accounts
+    await client.update(ascensions).set({ status: 'changed' }).where(and(eq(ascensions.status, 'waiting'),
+      sql`EXISTS (SELECT 1 FROM ascension_accounts a WHERE a."ascensionId" = ${ascensions.id} AND a."userId" IN (${mainUserId}, ${secondaryUserId}))`));
     await client.update(userProfiles).set({ reputation: sql`${userProfiles.reputation} + ${secondaryProfile?.reputation ?? 0}` }).where(eq(userProfiles.userId, mainUserId));
 
     // sql.identifier() avoids hand-typed column names, which INSERT/ON CONFLICT require unqualified.
@@ -718,23 +738,27 @@ export class UsersDB {
     const snap = claimed.metadata as MergeSnapshot;
     const { mainUserId: snapMainId, secondaryUserId, secondaryUser, secondaryProfile } = snap;
 
-    const { id: _oldId, createdAt, updatedAt: _updatedAt, avatarUpdatedAt, supportChannelCheckedAt, coins: secondaryCoins, ...secondaryUserRest } = secondaryUser;
+    const { id: _oldId, createdAt, updatedAt: _updatedAt, avatarUpdatedAt, supportChannelCheckedAt, ascendedAt, coins: secondaryCoins, prestige: secondaryPrestige = 0, ...secondaryUserRest } = secondaryUser;
 
     // FOR UPDATE: the clamp below reads main's balance and then subtracts it, so main can't spend in between
-    const [mainUserRow] = await client.select({ coins: users.coins }).from(users).where(eq(users.id, snapMainId)).for('update');
+    const [mainUserRow] = await client.select({ coins: users.coins, prestige: users.prestige }).from(users).where(eq(users.id, snapMainId)).for('update');
     const coinsReturned = Math.min(secondaryCoins, mainUserRow?.coins ?? 0);
     const coinsShortfall = secondaryCoins - coinsReturned;
+    const prestigeReturned = Math.min(secondaryPrestige, mainUserRow?.prestige ?? 0);
 
     const [newSecondary] = await client.insert(users).values({
       ...secondaryUserRest,
       createdAt: new Date(createdAt),
       avatarUpdatedAt: avatarUpdatedAt ? new Date(avatarUpdatedAt) : null,
       supportChannelCheckedAt: supportChannelCheckedAt ? new Date(supportChannelCheckedAt) : null,
+      ascendedAt: ascendedAt ? new Date(ascendedAt) : null,
       coins: coinsReturned,
+      prestige: prestigeReturned,
+      boostedSubcategoryId: null, // it may be gone, and picking it again is free
       connectionId: null, // its old group may be full by now
     }).returning();
     const newSecondaryId = newSecondary!.id;
-    await client.update(users).set({ coins: sql`${users.coins} - ${coinsReturned}` }).where(eq(users.id, snapMainId));
+    await client.update(users).set({ coins: sql`${users.coins} - ${coinsReturned}`, prestige: sql`${users.prestige} - ${prestigeReturned}` }).where(eq(users.id, snapMainId));
 
     let reputationReturned = 0;
     let reputationShortfall = 0;

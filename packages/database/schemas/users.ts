@@ -7,10 +7,12 @@ import {
   unique,
   uuid,
   index,
+  check,
   primaryKey,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { cards } from "./cards";
+import { cards, subcategories } from "./cards";
 import { storeItems } from "./vanities";
 import { discotecaEntries } from "./discoteca";
 import { STARTING_DRAWS } from "../constants";
@@ -41,6 +43,15 @@ export const users = pgTable("users", {
   maxDraws: integer().notNull().default(STARTING_DRAWS),
   usedDraws: integer().notNull().default(0),
   connectionId: uuid(), // shared by the accounts connected with /conectar
+  // see prestigeRules.ts. drawLimitLevel is already added to maxDraws
+  prestige: integer().notNull().default(0),
+  drawRateLevel: integer().notNull().default(0),
+  drawLimitLevel: integer().notNull().default(0),
+  legendaryLevel: integer().notNull().default(0),
+  rareLevel: integer().notNull().default(0),
+  boostLevel: integer().notNull().default(0),
+  boostedSubcategoryId: integer().references((): AnyPgColumn => subcategories.id, { onDelete: "set null" }),
+  ascendedAt: timestamp(), // the last time it went back to zero, for its own ascension or a connected account's
   giroPackagesBoughtToday: integer().notNull().default(0),
   hasGottenDaily: boolean().notNull().default(false),
   dailyStreak: integer().notNull().default(0),
@@ -53,6 +64,8 @@ export const users = pgTable("users", {
     .references(() => cards.id)
 }, (t) => [
   index("users_username_lower_idx").on(sql`lower(${t.username})`),
+  index("users_boosted_subcategory_idx").on(t.boostedSubcategoryId).where(sql`${t.boostedSubcategoryId} IS NOT NULL`),
+  check("users_prestige_not_negative", sql`${t.prestige} >= 0`),
   index("users_connection_idx").on(t.connectionId).where(sql`${t.connectionId} IS NOT NULL`),
 ]);
 
@@ -82,6 +95,7 @@ export const userProfiles = pgTable("user_profiles", {
   // a design from the generator. null is the default one
   profileTheme: text({ enum: ['flip3d_profile'] }),
   profileBackgroundColor: text(),
+  ownsEdgy: boolean().notNull().default(false), // the flip3d_profile design
 
   equipedBackgroundId: integer().references(() => storeItems.id, { onDelete: "set null" }),
   equipedStickerId: integer().references(() => storeItems.id, { onDelete: "set null" }),
