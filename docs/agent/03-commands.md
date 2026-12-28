@@ -695,7 +695,7 @@ Before the first step, the command's replies were approved as pictures, see
    `bun run commands:export`. See "Command texts" and "Replies, in every language".
 6. Reuse `EMOJI`/`cativeiroEmoji` from `constants.ts`.
 7. Write the DB-method test(s) and the command E2E test(s) — see "Testing"
-   above. Don't treat this as optional.
+   above. Don't treat this as optional. Then play it in the playground, see `05-debugging.md`.
 8. Staff mutation? Call `AuditDB.log(userId, action, metadata)`,
    `action` as `'{noun}.{verb}'` (`card.create`, `category.imageUpdate`).
    Skip this only when the `*DB` method itself already writes the audit row

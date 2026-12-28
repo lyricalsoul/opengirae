@@ -169,6 +169,9 @@ Beyond "it works when I tried it once":
 - **Every write path that touches money, ownership, or a one-time
   action goes through the TOCTOU discipline above**, not just "looked
   correct in a manual test."
+- **It was played in the playground**, in the scenarios `05-debugging.md`
+  lists: tests check what you thought of, the playground shows the messages
+  a player gets.
 - **A test exists** for the new/changed DB method and for the command's
   actual decision logic, not just a manual click-through — see
   `03-commands.md`'s testing section for exactly what "a test" means here

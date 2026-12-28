@@ -61,6 +61,31 @@ It does not run the cron jobs, Discord formatting or anything
 History is kept in memory and is gone on restart, and `--watch` restarts it on
 every code change.
 
+### Playing a change before it is done
+
+Every new or changed command goes through this, after its tests pass. Read each reply as a player would, and check what
+the database kept (draws, coins, cards), not only the text.
+
+- It works: every branch that answers differently, in Portuguese and in English, by id and by name.
+- It is refused: someone else clicks the button, no draws or coins left, a missing argument or photo, a name that doesn't
+  exist, a player using a staff command, a group when it needs a private chat.
+- Things change in the middle: what the message offered ends, sells out or is deleted before the click. Say in the reply what
+  happened to the player's draw or coins.
+- The same button is clicked several times at once: only one may count.
+- What must stay hidden: ask for it as a player by id, by name and in the lists.
+- The other commands that touch the same thing: `/clc`, `/card`, `/doar`, `/trade`, `/leilao`, `/del`, `/girar *`, `/ascender`.
+
+To leave your own data alone, run it on a copy of the local database, and drop the copy when done:
+
+```sh
+docker exec opengirae-postgres-1 sh -c 'createdb -U girae girae_play && pg_dump -U girae girae | psql -q -U girae girae_play'
+DATABASE_URL=<the one in .env, ending in /girae_play> PLAYGROUND_PORT=4555 bun packages/tests/playground/index.ts
+```
+
+A script can do what the page does, with JSON: `POST /send` `{user, chat, text, file}` (`user` is a Telegram id, `chat` is `group`,
+`dm` or `staff`, `file` is what `POST /upload` answered), `POST /click` `{user, message, data}`, and `GET /state` for the messages and
+their buttons. Both POSTs answer before the bot does, so wait until `/state` stops changing. Seed players and rows with `psql`.
+
 ## Logging
 
 `packages/common/logger.ts` — `info`/`warn`/`error`/`debug(namespace,
