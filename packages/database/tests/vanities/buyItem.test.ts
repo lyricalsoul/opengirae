@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll, beforeEach } from "bun:test";
-import { TestFixtures } from "@girae/tests";
+import { TestFixtures, designId } from "@girae/tests";
 import { db } from "../../index";
 import { users } from "../../schemas/users";
 import { boughtItems } from "../../schemas/vanities";
@@ -47,6 +47,16 @@ describe("VanitiesDB.buyItem", () => {
 
     const after = await EconomyDB.getState();
     expect(after.treasuryBalance - before.treasuryBalance).toBe(100);
+  });
+
+  test("buys a design with coins, but not one that costs prestige", async () => {
+    await db.update(users).set({ coins: 25000 }).where(eq(users.id, userId));
+    const ficha = await designId('ficha_profile');
+    expect((await VanitiesDB.buyItem(userId, ficha)).ok).toBe(true);
+    await db.delete(boughtItems).where(eq(boughtItems.itemId, ficha));
+
+    const { id } = await fx.storeItem({ title: `Test Prestige Design ${Date.now()}`, type: 'profile', price: 0, prestigePrice: 3 });
+    expect(await VanitiesDB.buyItem(userId, id)).toEqual({ ok: false, reason: 'not_found' });
   });
 
   test("fails with insufficient_funds and takes no coins if the price exceeds balance", async () => {

@@ -3,8 +3,8 @@ amends "../../types/Guide.pkl"
 title { pt = "Montar o perfil"; en = "Setting up your profile" }
 before {
   new {
-    pt = "/profile mostra o seu perfil, ou o de quem você responder. Mude a cor com /favcolor, o texto com /bio e o card em destaque com /favcard. O papel de parede e o sticker vêm da /loja."
-    en = "/profile shows your profile, or that of whoever you reply to. Change the color with /favcolor, the text with /bio and the featured card with /favcard. Wallpapers and stickers come from /loja."
+    pt = "/profile mostra o seu perfil, ou o de quem você responder. Mude a cor com /favcolor, o texto com /bio e o card em destaque com /favcard. O papel de parede, o sticker e outros visuais vêm da /loja. Para trocar o visual ou voltar ao padrão, use /profile design."
+    en = "/profile shows your profile, or that of whoever you reply to. Change the color with /favcolor, the text with /bio and the featured card with /favcard. Wallpapers, stickers and other designs come from /loja. To change the design or go back to the standard one, use /profile design."
   }
   new {
     pt = "Quando tirar um single na categoria 💽 Discoteca do /girar, marque ele com /favsingle. O perfil vira um vídeo com a música tocando."

@@ -25,6 +25,7 @@ draws = new Text.Plural {
   one { pt = "🎲 **Giros** - _{count} giro sobrando_"; en = "🎲 **Draws** - _{count} draw left_" }
   other { pt = "🎲 **Giros** - _{count} giros sobrando_"; en = "🎲 **Draws** - _{count} draws left_" }
 }
+prestige = new Text.Text { pt = "🌀 **Prestígio** - _{count}_"; en = "🌀 **Prestige** - _{count}_" }
 song = new Text.Text {
   pt = "🎵 **Tocando** - **{name}** por **{artist}**"
   en = "🎵 **Now playing** - **{name}** by **{artist}**"
@@ -38,8 +39,15 @@ editHint = new Text.Text {
   en = "*want to change your profile? use `/profile edit` to see how*"
 }
 howToEdit = new Text.Text {
-  pt = "🖼 **Como editar o perfil?**\n\n/bio - define sua biografia (exemplo: `/bio eu amo a ningning`)\n/favcolor - define a cor do seu perfil (exemplo: `/favcolor #ff0000`)\n/profile emoji off - esconde os emojis do seu perfil\n/profile emoji on - mostra os emojis de novo\n/fav - define seu card favorito (exemplo: `/fav Karol Conká`)\n/favalbum e /favsingle - definem o álbum e a música que aparecem no seu perfil\n/profile album on - mostra a capa do álbum favorito no lugar do sticker\n/profile album off - volta a mostrar o sticker\n/bg e /sticker - mostram os papéis de parede e stickers da loja\n/privacy - liga ou desliga o modo privado, que esconde seu perfil, cards e lista de desejos"
-  en = "🖼 **How do I change my profile?**\n\n/bio - sets your bio (example: `/bio i love ningning`)\n/favcolor - sets your profile's color (example: `/favcolor #ff0000`)\n/profile emoji off - hides the emojis on your profile\n/profile emoji on - shows the emojis again\n/fav - sets your favorite card (example: `/fav Karol Conká`)\n/favalbum and /favsingle - set the album and song shown on your profile\n/profile album on - shows your favorite album's cover instead of the sticker\n/profile album off - goes back to the sticker\n/bg and /sticker - show the wallpapers and stickers in the store\n/privacy - turns private mode on or off, which hides your profile, cards and wish list"
+  pt = "🖼 **Como editar o perfil?**\n\n/bio - define sua biografia (exemplo: `/bio eu amo a ningning`)\n/favcolor - define a cor do seu perfil (exemplo: `/favcolor #ff0000`)\n/profile emoji off - esconde os emojis do seu perfil\n/profile emoji on - mostra os emojis de novo\n/fav - define seu card favorito (exemplo: `/fav Karol Conká`)\n/favalbum e /favsingle - definem o álbum e a música que aparecem no seu perfil\n/profile album on - mostra a capa do álbum favorito no lugar do sticker\n/profile album off - volta a mostrar o sticker\n/profile design - troca o visual do perfil ou volta para o padrão\n/bg e /sticker - mostram os papéis de parede e stickers da loja\n/privacy - liga ou desliga o modo privado, que esconde seu perfil, cards e lista de desejos"
+  en = "🖼 **How do I change my profile?**\n\n/bio - sets your bio (example: `/bio i love ningning`)\n/favcolor - sets your profile's color (example: `/favcolor #ff0000`)\n/profile emoji off - hides the emojis on your profile\n/profile emoji on - shows the emojis again\n/fav - sets your favorite card (example: `/fav Karol Conká`)\n/favalbum and /favsingle - set the album and song shown on your profile\n/profile album on - shows your favorite album's cover instead of the sticker\n/profile album off - goes back to the sticker\n/profile design - changes your profile's design or goes back to the standard one\n/bg and /sticker - show the wallpapers and stickers in the store\n/privacy - turns private mode on or off, which hides your profile, cards and wish list"
+}
+design = new Dynamic {
+  ask = new Text.Text { pt = "🎨 Escolha o visual do seu perfil:"; en = "🎨 Pick your profile's design:" }
+  standard = new Text.Text { pt = "Padrão"; en = "Standard" }
+  more = new Text.Text { pt = "Você encontra outros visuais na /loja."; en = "You can find more designs in /loja." }
+  backToStandard = new Text.Text { pt = "Seu perfil voltou para o visual padrão."; en = "Your profile is back to the standard design." }
+  howToGoBack = new Text.Text { pt = "Para voltar ao visual padrão, use /profile design."; en = "To go back to the standard design, use /profile design." }
 }
 emojisOff = new Text.Text {
   pt = "Os emojis do seu perfil estão escondidos. 🎨"

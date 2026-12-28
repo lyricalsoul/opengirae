@@ -8,9 +8,10 @@ import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, lt, sql } from "
 
 type StoreItemType = (typeof storeItemTypes.enumValues)[number]
 
+const EQUIPPED = { background: 'equipedBackgroundId', sticker: 'equipedStickerId', profile: 'equipedProfileId' } as const satisfies Record<StoreItemType, keyof typeof userProfiles.$inferSelect>;
 
 const onSale = (type: StoreItemType, query?: string) =>
-  and(eq(storeItems.type, type), eq(storeItems.isAvailable, true), query ? ilike(storeItems.title, `%${query}%`) : undefined);
+  and(eq(storeItems.type, type), eq(storeItems.isAvailable, true), isNull(storeItems.prestigePrice), query ? ilike(storeItems.title, `%${query}%`) : undefined);
 
 export class VanitiesDB {
   static listAllStoreItems = maybeTransaction('listAllStoreItems', async (client) => {
@@ -130,7 +131,7 @@ export class VanitiesDB {
     const rows = await client
       .select({
         id: storeItems.id, title: storeItems.title, description: storeItems.description,
-        price: storeItems.price, itemURL: storeItems.itemURL, type: storeItems.type,
+        price: storeItems.price, itemURL: storeItems.itemURL, type: storeItems.type, theme: storeItems.theme,
       })
       .from(boughtItems)
       .innerJoin(storeItems, eq(storeItems.id, boughtItems.itemId))
@@ -170,7 +171,7 @@ export class VanitiesDB {
     { ok: true; chargedPrice: number } | { ok: false; reason: 'not_found' | 'insufficient_funds' | 'already_owned' }
   > => {
     const item = await VanitiesDB.getStoreItemById(itemId);
-    if (!item || !item.isAvailable || item.type === 'profile') return { ok: false, reason: 'not_found' };
+    if (!item || !item.isAvailable || item.prestigePrice !== null) return { ok: false, reason: 'not_found' };
     if (await VanitiesDB.hasBought(userId, itemId)) return { ok: false, reason: 'already_owned' };
 
     const chargedPrice = await EconomyDB.applyInflation(item.price);
@@ -182,19 +183,28 @@ export class VanitiesDB {
     return { ok: true, chargedPrice };
   }
 
-  static equipItem = maybeTransaction('equipItem', async (client, userId: number, type: 'background' | 'sticker', itemId: number): Promise<
+  static equipItem = maybeTransaction('equipItem', async (client, userId: number, type: StoreItemType, itemId: number): Promise<
     { ok: true; title: string } | { ok: false; reason: 'not_owned' | 'not_found' }
   > => {
-    const owned = await client.select().from(boughtItems).where(and(eq(boughtItems.userId, userId), eq(boughtItems.itemId, itemId))).limit(1).then(a => !!a[0]);
+    // locked, or a refund at the same moment would give the coins back and leave it on
+    const owned = await client.select().from(boughtItems).where(and(eq(boughtItems.userId, userId), eq(boughtItems.itemId, itemId))).limit(1).for('update').then(a => !!a[0]);
     if (!owned) return { ok: false, reason: 'not_owned' };
 
     const [item] = await client.select().from(storeItems).where(eq(storeItems.id, itemId)).limit(1);
     if (item?.type !== type) return { ok: false, reason: 'not_found' };
 
-    const field = type === 'background' ? 'equipedBackgroundId' : 'equipedStickerId';
-    await client.update(userProfiles).set({ [field]: itemId }).where(eq(userProfiles.userId, userId));
+    await client.update(userProfiles).set({ [EQUIPPED[type]]: itemId }).where(eq(userProfiles.userId, userId));
     return { ok: true, title: item.title };
   })
+
+  // back to the default design, which isn't an item
+  static unequipDesign = maybeTransaction('unequipDesign', async (client, userId: number): Promise<void> => {
+    await client.update(userProfiles).set({ equipedProfileId: null }).where(eq(userProfiles.userId, userId));
+  })
+
+  static listOwnedDesigns = maybeTransaction('listOwnedDesigns', async (client, userId: number) =>
+    client.select({ id: storeItems.id, title: storeItems.title }).from(boughtItems).innerJoin(storeItems, eq(storeItems.id, boughtItems.itemId))
+      .where(and(eq(boughtItems.userId, userId), eq(storeItems.type, 'profile'))).orderBy(storeItems.id))
 
   // items bought within REFUND_WINDOW_MS with a known pricePaid - older rows never have one, so aren't refundable
   static getRefundableItems = maybeTransaction('getRefundableItems', async (client, userId: number) => {
@@ -216,7 +226,7 @@ export class VanitiesDB {
   > => {
     // read the item first: bailing out after the delete would commit the removal without a refund
     const [item] = await client.select().from(storeItems).where(eq(storeItems.id, itemId)).limit(1);
-    if (!item || (item.type !== 'background' && item.type !== 'sticker')) return { ok: false, reason: 'not_refundable' };
+    if (!item) return { ok: false, reason: 'not_refundable' };
 
     const cutoff = new Date(Date.now() - REFUND_WINDOW_MS);
     const [deleted] = await client
@@ -232,11 +242,8 @@ export class VanitiesDB {
 
     await EconomyDB.refundCoinsFromTreasury(client, userId, deleted.pricePaid);
 
-    if (item.type === 'background') {
-      await client.update(userProfiles).set({ equipedBackgroundId: null }).where(and(eq(userProfiles.userId, userId), eq(userProfiles.equipedBackgroundId, itemId)));
-    } else {
-      await client.update(userProfiles).set({ equipedStickerId: null }).where(and(eq(userProfiles.userId, userId), eq(userProfiles.equipedStickerId, itemId)));
-    }
+    const field = EQUIPPED[item.type];
+    await client.update(userProfiles).set({ [field]: null }).where(and(eq(userProfiles.userId, userId), eq(userProfiles[field], itemId)));
 
     return { ok: true, title: item.title, refundedPrice: deleted.pricePaid };
   })

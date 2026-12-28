@@ -1,8 +1,9 @@
 import "../../types/Text.pkl"
 
 title = new Text.Text { pt = "Loja"; en = "Store" }
-backgrounds = new Text.Text { pt = "Backgrounds"; en = "Wallpapers" }
+backgrounds = new Text.Text { pt = "Fundos"; en = "Wallpapers" }
 stickers = new Text.Text { pt = "Stickers"; en = "Stickers" }
+designs = new Text.Text { pt = "Visuais"; en = "Designs" }
 cards = new Text.Text { pt = "Cards"; en = "Cards" }
 popular = new Text.Text { pt = "Mais comprados"; en = "Most bought" }
 recent = new Text.Text { pt = "Recentemente adicionados"; en = "Recently added" }
@@ -46,6 +47,10 @@ equipTitle = new Text.Text { pt = "Equipar agora?"; en = "Equip it now?" }
 equipNow = new Text.Text {
   pt = "Você comprou {name}. Quer equipar agora?"
   en = "You bought {name}. Equip it now?"
+}
+backToStandard = new Text.Text {
+  pt = "Para voltar ao padrão, abra Visuais no Inventário."
+  en = "To go back to the standard one, open Designs in your Inventory."
 }
 yes = new Text.Text { pt = "Sim"; en = "Yes" }
 no = new Text.Text { pt = "Não"; en = "No" }

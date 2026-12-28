@@ -187,12 +187,10 @@ upgrades = new Dynamic {
     bought = new Text.Text { pt = "Sua coleção preferida agora aparece **{next}** vezes mais nos seus giros."; en = "Your favorite collection now shows up **{next}** times more in your draws." }
   }
 }
-edgy = new Dynamic {
-  name = new Text.Text { pt = "Perfil Edgy"; en = "Edgy profile" }
-  button = new Text.Text { pt = "Edgy"; en = "Edgy" }
-  ask = new Text.Text { pt = "Seu /ppc em vídeo, com outro visual. Seu fundo, sticker, card favorito e cores continuam."; en = "Your /ppc as a video, with another look. Your background, sticker, favorite card and colors stay." }
-  bought = new Text.Text { pt = "O Edgy já está no seu /ppc. Para mudar o visual ou a cor de fundo, use o app."; en = "Edgy is already on your /ppc. To change the look or the background color, use the app." }
-  owned = new Text.Text { pt = "O **Perfil Edgy** já é seu."; en = "The **Edgy profile** is already yours." }
+designs = new Dynamic {
+  ask = new Text.Text { pt = "Seu fundo, sticker, card favorito e cor continuam."; en = "Your background, sticker, favorite card and color stay." }
+  bought = new Text.Text { pt = "**{title}** já está no seu /ppc."; en = "**{title}** is already on your /ppc." }
+  owned = new Text.Text { pt = "**{title}** já é seu. Para usar, mande /profile design."; en = "**{title}** is already yours. To use it, send /profile design." }
 }
 collection = new Dynamic {
   howTo = new Text.Text { pt = "Comprado. Para escolher a coleção, use `/prestigio coleção id ou nome`."; en = "Bought. To pick the collection, use `/prestigio collection ID or name`." }

@@ -36,6 +36,13 @@ maiscat = new Dynamic {
     other { pt = "{count} cativeiros"; en = "{count} cativeiros" }
   }
 }
+prestigio = new Dynamic {
+  title = new Text.Text { pt = "Ranking de Prestígio"; en = "Most Prestige" }
+  value = new Text.Plural {
+    one { pt = "{count} de prestígio"; en = "{count} prestige" }
+    other { pt = "{count} de prestígio"; en = "{count} prestige" }
+  }
+}
 position = new Text.Text {
   pt = "Você está em **#{rank}** de {total}, com {value}."
   en = "You're **#{rank}** of {total}, with {value}."

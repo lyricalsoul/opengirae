@@ -9,14 +9,16 @@ import { resolveDisplayEmoji } from './utilities/customEmoji'
 export async function buildProfileData(
   platform: Platform,
   telegramId: string,
-  overrides?: Partial<Pick<DittoProfileData, 'avatarURL' | 'backgroundURL' | 'bio' | 'favoriteColor' | 'hideEmojis'>> & { favoriteCardColor?: string | null; stickerURL?: string | null; backgroundColor?: string | null; theme?: DittoProfileData['theme'] | null }
+  overrides?: Partial<Pick<DittoProfileData, 'avatarURL' | 'backgroundURL' | 'bio' | 'favoriteColor' | 'hideEmojis'>> & { favoriteCardColor?: string | null; stickerURL?: string | null; backgroundColor?: string | null; designId?: number | null }
 ): Promise<DittoProfileData | null> {
   const profileRow = await UsersDB.getUserProfileByPlatformAccount(platform, telegramId)
   const user = profileRow?.users
   const profile = profileRow?.user_profiles
   if (!user || !profile) return null
 
-  const equippedIds = [profile.equipedBackgroundId, profile.equipedStickerId]
+  // null is the default design
+  const designId = overrides?.designId !== undefined ? overrides.designId : profile.equipedProfileId
+  const equippedIds = [profile.equipedBackgroundId, profile.equipedStickerId, designId]
     .filter((id): id is number => id != null)
 
   const [favoriteCard, favoriteUserCard, vanities, cardsCount] = await Promise.all([
@@ -47,7 +49,7 @@ export async function buildProfileData(
     favoriteCardColor: (overrides?.favoriteCardColor !== undefined ? overrides.favoriteCardColor : profile.favoriteCardColor) ?? undefined,
     totalCards: cardsCount,
     hideEmojis: overrides?.hideEmojis ?? profile.hideProfileEmojis,
-    theme: (overrides?.theme !== undefined ? overrides.theme : profile.profileTheme) ?? undefined,
+    theme: vanities.find(v => v.id === designId)?.theme ?? undefined,
     backgroundColor: (overrides?.backgroundColor !== undefined ? overrides.backgroundColor : profile.profileBackgroundColor) ?? undefined,
   }
 

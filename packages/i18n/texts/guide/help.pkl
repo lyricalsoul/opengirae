@@ -11,7 +11,7 @@ before {
     en = "After picking a category, you have {drawMinutes} minutes to pick the collection. After that, or if you send /clear before picking, the draw is lost."
   }
   new {
-    pt = "Se você comprar o papel de parede ou o sticker errado, /reembolsar devolve as moedas até {refundMinutes} minutos depois da compra."
-    en = "If you bought the wrong wallpaper or sticker, /reembolsar gives your coins back up to {refundMinutes} minutes after the purchase."
+    pt = "Se você comprar o papel de parede, o sticker ou o visual errado, /reembolsar devolve as moedas até {refundMinutes} minutos depois da compra."
+    en = "If you bought the wrong wallpaper, sticker or design, /reembolsar gives your coins back up to {refundMinutes} minutes after the purchase."
   }
 }

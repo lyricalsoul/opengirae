@@ -1,6 +1,6 @@
 import type { Platform } from './commands/types'
 import { error, warn } from "./logger"
-import { DEFAULT_BACKGROUND_URL } from "@girae/database/constants"
+import { DEFAULT_BACKGROUND_URL, type ProfileTheme } from "@girae/database/constants"
 import { VanitiesDB } from "@girae/database/vanities"
 import { buildProfileData } from "./profileData"
 import { pickProfileMusic, type Favorites } from "./profileMusic"
@@ -53,7 +53,7 @@ export interface DittoProfileData {
   hideEmojis?: boolean
   music?: DittoMusic
   // goes at the top of the request, not with the rest. the default design without it
-  theme?: 'flip3d_profile'
+  theme?: ProfileTheme
   // only drawn by flip3d_profile, white without it
   backgroundColor?: string
 }
@@ -67,6 +67,8 @@ interface GenerateOptions {
   overlays?: Overlay[]
   // always a picture, even from a design that moves
   still?: boolean
+  // no default design in place of the one that failed, for previews of what is being bought
+  exact?: boolean
 }
 
 async function generate(caller: string, theme: string, data: unknown, { overlays, still }: GenerateOptions = {}): Promise<{ url: string } | null> {
@@ -94,10 +96,18 @@ async function generate(caller: string, theme: string, data: unknown, { overlays
   }
 }
 
+// from 18h to 6h in brasília, since we don't know where players are
+export function isNight(now = new Date()): boolean {
+  const hour = Number(now.toLocaleString('en', { timeZone: 'America/Sao_Paulo', hour: '2-digit', hourCycle: 'h23' }))
+  return hour < 6 || hour >= 18
+}
+
 export async function generateProfileImage({ theme, ...profile }: DittoProfileData, options?: GenerateOptions): Promise<{ url: string } | null> {
   const data = { ...profile, position: 1 }
-  return (theme && await generate('generateProfileImage', theme, data, options))
-    || generate('generateProfileImage', 'default_profile', data, options)
+  // in the data because ditto reuses the video of an equal request
+  const themeData = theme === 'estrada_profile' ? { ...data, night: isNight() } : data
+  return (theme && await generate('generateProfileImage', theme, themeData, options))
+    || (theme && options?.exact ? null : generate('generateProfileImage', 'default_profile', data, options))
 }
 
 export interface DittoTradeSide {
@@ -134,7 +144,7 @@ export async function generateWishlistImage(cards: DittoWishlistCard[], colors?:
 export async function renderProfile(
   platform: Platform,
   telegramId: string,
-  overrides?: { backgroundId?: number; stickerId?: number | null; bio?: string; favoriteColor?: string; favoriteCardColor?: string | null; backgroundColor?: string | null; hideEmojis?: boolean; theme?: DittoProfileData['theme'] | null; favorites?: Favorites; video?: boolean },
+  overrides?: { backgroundId?: number; stickerId?: number | null; bio?: string; favoriteColor?: string; favoriteCardColor?: string | null; backgroundColor?: string | null; hideEmojis?: boolean; designId?: number | null; favorites?: Favorites; video?: boolean },
 ): Promise<{ url: string } | null> {
   const [background, sticker] = await Promise.all([
     overrides?.backgroundId ? VanitiesDB.getStoreItemById(overrides.backgroundId) : null,
@@ -149,21 +159,21 @@ export async function renderProfile(
     ...(overrides?.favoriteCardColor !== undefined ? { favoriteCardColor: overrides.favoriteCardColor } : {}),
     ...(overrides?.backgroundColor !== undefined ? { backgroundColor: overrides.backgroundColor } : {}),
     ...(overrides?.hideEmojis !== undefined ? { hideEmojis: overrides.hideEmojis } : {}),
-    ...(overrides?.theme !== undefined ? { theme: overrides.theme } : {}),
+    ...(overrides?.designId !== undefined ? { designId: overrides.designId } : {}),
   })
   if (!profileData) return null
 
   const music = overrides?.favorites && (await pickProfileMusic(overrides.favorites))?.music
-  return generateProfileImage({ ...profileData, music: music && { ...music, video: overrides?.video ?? false } }, { still: !overrides?.video })
+  return generateProfileImage({ ...profileData, music: music && { ...music, video: overrides?.video ?? false } }, { still: !overrides?.video, exact: !!overrides?.designId })
 }
 
 export async function previewItem(platform: Platform, telegramId: string, itemId: number): Promise<{ url: string } | null> {
   const item = await VanitiesDB.getStoreItemById(itemId)
-  if (!item || item.type === 'profile') return null
+  if (!item) return null
 
-  const overrides = item.type === 'background' ? { backgroundURL: item.itemURL } : { stickerURL: item.itemURL }
+  const overrides = item.type === 'background' ? { backgroundURL: item.itemURL } : item.type === 'sticker' ? { stickerURL: item.itemURL } : { designId: item.id }
   const profileData = await buildProfileData(platform, telegramId, overrides)
   if (!profileData) return null
 
-  return generateProfileImage(profileData, { overlays: ['preview'] })
+  return generateProfileImage(profileData, { overlays: ['preview'], exact: item.type === 'profile' })
 }

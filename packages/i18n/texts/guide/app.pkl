@@ -20,16 +20,16 @@ tabs {
     command = "cols"
     name { pt = "Coleções"; en = "Collections" }
     text {
-      pt = "Quanto falta em cada coleção. Próximas mostra as que você está mais perto de fechar. Em Discoteca, elas são por gênero ou artista."
-      en = "How far along you are in each collection. Closest shows the ones you're closest to finishing. In Discoteca, they go by genre or artist."
+      pt = "Quanto falta em cada coleção. Próximas mostra as que você está mais perto de fechar. Abra uma e toque em Selecionar para descartar vários cards dela. Em Discoteca, elas são por gênero ou artista."
+      en = "How far along you are in each collection. Closest shows the ones you're closest to finishing. Open one and tap Select to discard several of its cards. In Discoteca, they go by genre or artist."
     }
   }
   new {
     command = "loja"
     name { pt = "Loja"; en = "Store" }
     text {
-      pt = "Giros extras, papéis de parede e stickers. Também tem 6 cards e 3 álbuns ou singles lendários, que mudam a cada 6 horas."
-      en = "Extra draws, wallpapers and stickers. There are also 6 legendary cards and 3 legendary albums or singles, which change every 6 hours."
+      pt = "Giros extras, papéis de parede, stickers e visuais de perfil. Também tem 6 cards e 3 álbuns ou singles lendários, que mudam a cada 6 horas."
+      en = "Extra draws, wallpapers, stickers and profile designs. There are also 6 legendary cards and 3 legendary albums or singles, which change every 6 hours."
     }
   }
   new {
@@ -52,8 +52,8 @@ tabs {
     command = "inv"
     name { pt = "Inventário"; en = "Inventory" }
     text {
-      pt = "O que você comprou na loja. Troque papel de parede, sticker, cor, biografia, álbum e música, e veja o perfil antes de salvar."
-      en = "What you bought in the store. Change your wallpaper, sticker, color, bio, album and song, and preview the profile before saving."
+      pt = "O que você comprou na loja. Troque papel de parede, sticker, visual, cor, biografia, álbum e música, e veja o perfil antes de salvar."
+      en = "What you bought in the store. Change your wallpaper, sticker, design, color, bio, album and song, and preview the profile before saving."
     }
   }
 }

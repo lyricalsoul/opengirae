@@ -10,7 +10,6 @@ import { reply } from '@girae/common/dbos/messaging'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { confirmByAuthor } from '../../services/prompts'
-import type { VanityType } from '../../services/vanity/vanityBrowser'
 import { commandText } from '../../services/commandText'
 
 function minutesLeft(boughtAt: Date): number {
@@ -34,8 +33,8 @@ export default class ReembolsarCommand extends Command {
 
     const { t, num } = repliesIn(ctx.locale)
     const texts = t.store.refund
-    const typeOf = (i: { type: string }) => t.store[i.type as VanityType].one
     const refundable = await VanitiesDB.getRefundableItems(user.id)
+    const typeOf = (i: typeof refundable[number]) => t.store[i.type].one
 
     if (args.itemId === undefined) {
       const list = refundable.map(i =>

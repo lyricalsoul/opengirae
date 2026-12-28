@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll, beforeEach } from "bun:test";
-import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures, awaitRecv, designId, lastReply, sentMessages } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { REFUND_WINDOW_MS } from "@girae/database/constants";
 import { VanitiesDB } from "@girae/database/vanities";
@@ -56,6 +56,13 @@ describe("/reembolsar refunds a store purchase made within the last 1h", () => {
 
     const owned = await db.select().from(boughtItems).where(eq(boughtItems.itemId, itemId));
     expect(owned).toHaveLength(0);
+  });
+
+  test("a design shows up by its own name", async () => {
+    await db.insert(boughtItems).values({ userId, itemId: await designId('ficha_profile'), pricePaid: 100 });
+    sentMessages.length = 0;
+    await ReembolsarCommand.execute(runCtx([], Bun.randomUUIDv7()), {});
+    expect(JSON.stringify(await lastReply(sentMessages))).toMatch(/Ficha.*\(visual\)/);
   });
 
   test("cancelling leaves the purchase untouched", async () => {

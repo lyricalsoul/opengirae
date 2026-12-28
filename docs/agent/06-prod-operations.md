@@ -192,7 +192,8 @@ have very different safety properties:
   secondary's own `linked_accounts` rows, and any marriage the merge dissolved
   (restored only if the old partner hasn't remarried since — checked against
   live state, not the snapshot). Pastas go back with the names they had, and
-  the main account loses the Edgy, the past connections and the ascension wait
+  the main account keeps the store items it already had
+  before the merge, and loses the past connections and the ascension wait
   that only came from the other one; merges from before the new year's update
   don't have these in the snapshot, so there they stay on the main account.
   **What it does *not* restore**: everything `mergeUsers` moves through

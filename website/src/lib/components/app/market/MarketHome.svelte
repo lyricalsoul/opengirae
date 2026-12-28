@@ -93,7 +93,7 @@
 				{@render rows(wished.items)}
 				<InfiniteScrollSentinel list={wished} />
 			{:else if others.items.length > 0}
-				<BlockFooter>{t.market.nobodyHas}</BlockFooter>
+				<BlockFooter class="mt-0!">{t.market.nobodyHas}</BlockFooter>
 			{/if}
 			{#if showOthers}
 				{#if others.items.length > 0}

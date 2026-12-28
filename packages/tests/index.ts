@@ -1,7 +1,7 @@
 export { sentMessages } from "./engine/telegram"
 export type { SentMessage } from "./engine/telegram"
 export { bootstrapCommandeerWorkers } from "./bootstrapWorkers"
-export { TestFixtures, anyRarityId } from "./fixtures"
+export { TestFixtures, anyRarityId, designId } from "./fixtures"
 export type { TestUser } from "./fixtures"
 export { fakeCtx } from "./fakeCtx"
 export type { FakeCtxOptions } from "./fakeCtx"

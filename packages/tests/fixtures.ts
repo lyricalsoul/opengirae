@@ -21,6 +21,7 @@ import { EconomyDB } from "@girae/database/economy";
 import { VanitiesDB } from "@girae/database/vanities";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import type { Platform } from "@girae/common/commands/types";
+import type { ProfileTheme } from "@girae/database/constants";
 import { deleteById } from "./cascadeDelete";
 
 let cachedRarityId: number | undefined;
@@ -182,6 +183,7 @@ export class TestFixtures {
     price?: number;
     itemURL?: string;
     description?: string;
+    prestigePrice?: number;
   }): Promise<{ id: number }> {
     const row = await VanitiesDB.createStoreItem({
       title: opts.title,
@@ -189,6 +191,7 @@ export class TestFixtures {
       price: opts.price ?? 0,
       itemURL: opts.itemURL ?? 'https://example.com/x.png',
       description: opts.description ?? 'test',
+      prestigePrice: opts.prestigePrice,
     });
     const id = row!.id;
     this.onCleanup(async () => { await deleteById("store_items", id); });
@@ -216,4 +219,10 @@ export class TestFixtures {
       console.error(`TestFixtures.cleanup(): ${errors.length} cleanup step(s) failed (see below) - check for orphaned rows`, errors);
     }
   }
+}
+
+/** The store item of a design, which the migrations put there. */
+export async function designId(theme: ProfileTheme): Promise<number> {
+  const [row] = await db.select({ id: storeItems.id }).from(storeItems).where(eq(storeItems.theme, theme));
+  return row!.id;
 }

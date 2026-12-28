@@ -66,6 +66,21 @@ export class RankDB {
     return result.rows
   })
 
+  // what they have now, so it goes down when they spend it
+  static getTopByPrestige = maybeTransaction('getTopByPrestige', async (client, platform: string, limit: number, offset: number): Promise<RankEntry[]> => {
+    const result = await client.execute<RankEntry>(sql`
+      WITH ${primaryLinkCte(platform)}
+      SELECT u.id AS "userId", u."displayName", u."privacyMode", pl."platformId", u.prestige AS value,
+             CAST(COUNT(*) OVER () AS INTEGER) AS total
+      FROM users u
+      LEFT JOIN primary_link pl ON pl."userId" = u.id
+      WHERE u.prestige > 0
+      ORDER BY u.prestige DESC, u.id ASC
+      LIMIT ${limit} OFFSET ${offset}
+    `)
+    return result.rows
+  })
+
   static getTopByCardCount = maybeTransaction('getTopByCardCount', async (client, platform: string, limit: number, offset: number): Promise<RankEntry[]> => {
     const result = await client.execute<RankEntry>(sql`
       WITH ${primaryLinkCte(platform)},
@@ -147,6 +162,20 @@ export class RankDB {
                CAST(RANK() OVER (ORDER BY coins DESC) AS INTEGER) AS rank,
                CAST(COUNT(*) OVER () AS INTEGER) AS total
         FROM users
+      )
+      SELECT rank, value, total FROM ranked WHERE "userId" = ${userId}
+    `)
+    return result.rows[0]
+  })
+
+  // undefined for a user without any
+  static getPrestigePosition = maybeTransaction('getPrestigePosition', async (client, userId: number): Promise<RankPosition | undefined> => {
+    const result = await client.execute<RankPosition>(sql`
+      WITH ranked AS (
+        SELECT id AS "userId", prestige AS value,
+               CAST(RANK() OVER (ORDER BY prestige DESC) AS INTEGER) AS rank,
+               CAST(COUNT(*) OVER () AS INTEGER) AS total
+        FROM users WHERE prestige > 0
       )
       SELECT rank, value, total FROM ranked WHERE "userId" = ${userId}
     `)

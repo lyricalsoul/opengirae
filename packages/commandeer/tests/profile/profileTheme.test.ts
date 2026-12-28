@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, beforeEach, afterAll } from "bun:test";
-import { mockAppleMusic, fakeCtx, TestFixtures } from "@girae/tests";
+import { mockAppleMusic, designId, fakeCtx, TestFixtures } from "@girae/tests";
 import { eq } from "drizzle-orm";
 import { db } from "@girae/database/index";
 import { discotecaEntries } from "@girae/database/schemas/discoteca";
@@ -18,7 +18,7 @@ describe("the flip 3d profile", () => {
   const failing = new Set<string>();
   let generator: ReturnType<typeof Bun.serve>;
   const previous = { url: process.env.DITTO_URL, key: process.env.DITTO_API_KEY };
-  let userIds: number[];
+  let userIds: number[], edgy: number;
 
   const wear = (data: Parameters<typeof UsersDB.updateUserProfile>[1]) => Promise.all(userIds.map(id => UsersDB.updateUserProfile(id, data)));
   const profile = (platform: 'telegram' | 'discord') => ProfileCommand.execute(fakeCtx({ name: 'perfil', authorId: ids[platform], platform }), {});
@@ -36,6 +36,7 @@ describe("the flip 3d profile", () => {
     });
     process.env.DITTO_URL = `http://localhost:${generator.port}`;
     process.env.DITTO_API_KEY = "test";
+    edgy = await designId('flip3d_profile');
     userIds = [
       (await fx.user({ displayName: "Test Theme", platform: 'telegram', platformId: ids.telegram })).id,
       (await fx.user({ displayName: "Test Theme", platform: 'discord', platformId: ids.discord })).id,
@@ -44,7 +45,7 @@ describe("the flip 3d profile", () => {
 
   beforeEach(async () => {
     failing.clear();
-    await wear({ profileTheme: 'flip3d_profile', profileBackgroundColor: '#FFB9DC' });
+    await wear({ equipedProfileId: edgy, profileBackgroundColor: '#FFB9DC' });
     requests.length = 0;
   });
 
@@ -68,8 +69,18 @@ describe("the flip 3d profile", () => {
     expect(requests[0]).toMatchObject({ theme: 'flip3d_profile', still: true });
   });
 
+  test("a minimalist design is asked for by its name, and the store previews one nobody wears yet", async () => {
+    await wear({ equipedProfileId: await designId('letreiro_profile') });
+    await profile('telegram');
+    expect(requests.at(-1).theme).toBe('letreiro_profile');
+    await previewItem('telegram', ids.telegram, await designId('indice_profile'));
+    expect(requests.at(-1)).toMatchObject({ theme: 'indice_profile', overlays: ['preview'] });
+    await renderProfile('telegram', ids.telegram, { designId: null });
+    expect(requests.at(-1).theme).toBe('default_profile');
+  });
+
   test("everyone else keeps the default one", async () => {
-    await wear({ profileTheme: null, profileBackgroundColor: null });
+    await wear({ equipedProfileId: null, profileBackgroundColor: null });
     await profile('telegram');
     expect(requests).toHaveLength(1);
     expect(requests[0].theme).toBe('default_profile');
@@ -88,6 +99,14 @@ describe("the flip 3d profile", () => {
     expect(requests.map(r => r.theme)).toEqual(['flip3d_profile', 'default_profile']);
   });
 
+  test("a design that can't be drawn isn't previewed as another one", async () => {
+    failing.add('indice_profile');
+    const indice = await designId('indice_profile');
+    expect(await previewItem('telegram', ids.telegram, indice)).toBeNull();
+    expect(await renderProfile('telegram', ids.telegram, { designId: indice })).toBeNull();
+    expect(requests.map(r => r.theme)).toEqual(['indice_profile', 'indice_profile']);
+  });
+
   test("the app and the store preview it as a picture", async () => {
     await renderProfile('telegram', ids.telegram, { bio: "oi" });
     expect(requests.at(-1)).toMatchObject({ theme: 'flip3d_profile', still: true });
@@ -104,7 +123,7 @@ describe("the flip 3d profile", () => {
     try {
       await prepareProfileCover('telegram', ids.telegram);
       expect(requests).toHaveLength(0);
-      await wear({ profileTheme: null });
+      await wear({ equipedProfileId: null });
       await prepareProfileCover('telegram', ids.telegram);
       expect(requests).toHaveLength(1);
     } finally {

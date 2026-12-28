@@ -249,14 +249,6 @@ describe("the prestige shop", () => {
     expect((await UsersDB.getUserById(id))!.maxDraws).toBe(38);
   });
 
-  test("edgy is bought once and put on", async () => {
-    const id = await player({ prestige: 9 });
-    expect(await PrestigeDB.buyEdgy(id)).toEqual({ ok: true, prestige: 4 });
-    expect(await PrestigeDB.buyEdgy(id)).toEqual({ ok: false, reason: 'owned' });
-    expect((await db.select().from(userProfiles).where(eq(userProfiles.userId, id)))[0]).toMatchObject({ ownsEdgy: true, profileTheme: 'flip3d_profile' });
-    expect(await PrestigeDB.buyEdgy(await player({ prestige: 4 }))).toEqual({ ok: false, reason: 'poor' });
-  });
-
   test("the collection can only be picked with the upgrade, and follows a merge", async () => {
     const id = await player({});
     const { id: categoryId } = await fx.category();

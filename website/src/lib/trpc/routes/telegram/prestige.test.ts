@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { sign } from "@tma.js/init-data-node";
 import { eq } from "drizzle-orm";
-import { TestFixtures } from "../../../../../../packages/tests";
+import { TestFixtures, designId } from "../../../../../../packages/tests";
 import { db } from "@girae/database/index";
 import { subcategories } from "@girae/database/schemas/cards";
-import { users } from "@girae/database/schemas/users";
+import { userProfiles, users } from "@girae/database/schemas/users";
 import { SettingsDB } from "@girae/database/settings";
 import { UsersDB } from "@girae/database/users";
 
@@ -38,7 +38,7 @@ describe("prestige on the mini app", () => {
 		const { caller } = await player({ prestige: 13, maxDraws: 24 });
 		expect(await caller.buy({ id: 'drawLimit', level: 0 })).toEqual({ ok: true, prestige: 9 });
 		expect(await caller.buy({ id: 'drawLimit', level: 0 })).toEqual({ ok: false, reason: 'changed' });
-		expect(await caller.shop()).toEqual({ prestige: 9, maxDraws: 30, levels: { drawRate: 0, drawLimit: 1, legendary: 0, rare: 0, boost: 0 }, ownsEdgy: false, boosted: null });
+		expect(await caller.shop()).toEqual({ prestige: 9, maxDraws: 30, levels: { drawRate: 0, drawLimit: 1, legendary: 0, rare: 0, boost: 0 }, designs: expect.any(Array), boosted: null });
 	});
 
 	test("the collection list leaves out what is never drawn", async () => {
@@ -57,20 +57,24 @@ describe("prestige on the mini app", () => {
 		await db.update(users).set({ boostedSubcategoryId: null }).where(eq(users.id, id));
 	});
 
-	test("edgy can only be put on by who owns it", async () => {
+	test("a design can only be put on by who owns it, and taken off by anyone", async () => {
 		const { caller, inventory, id } = await player({ prestige: 5 });
-		expect(await failure(inventory.saveProfile({ theme: 'flip3d_profile' }))).toBe('not_owned');
-		// one that wears it anyway can still save the rest, and take it off
-		await UsersDB.updateUserProfile(id, { profileTheme: 'flip3d_profile' });
-		await inventory.saveProfile({ bio: 'oi', theme: 'flip3d_profile' });
-		await inventory.saveProfile({ theme: null });
-		expect(await caller.buyEdgy()).toEqual({ ok: true, prestige: 0 });
-		expect(await inventory.myProfile()).toMatchObject({ ownsEdgy: true, profileTheme: 'flip3d_profile' });
-		await inventory.saveProfile({ theme: null });
-		await inventory.saveProfile({ bio: 'oi' });
-		expect(await inventory.myProfile()).toMatchObject({ ownsEdgy: true, profileTheme: null });
-		await inventory.saveProfile({ theme: 'flip3d_profile' });
-		expect((await inventory.myProfile()).profileTheme).toBe('flip3d_profile');
+		const letreiro = await designId('letreiro_profile');
+		const worn = async () => (await db.select().from(userProfiles).where(eq(userProfiles.userId, id)))[0]!.equipedProfileId;
+		expect(await failure(inventory.save({ designId: letreiro }))).toBe('not_owned');
+		expect(await caller.buyDesign({ id: await designId('indice_profile'), price: 3 })).toEqual({ ok: false, reason: 'not_found' });
+		expect(await caller.buyDesign({ id: letreiro, price: 2 })).toEqual({ ok: false, reason: 'changed' });
+		expect(await caller.buyDesign({ id: letreiro, price: 3 })).toEqual({ ok: true, prestige: 2, title: 'Letreiro' });
+		expect((await caller.shop()).designs.map((d) => [d.title, d.price, d.owned])).toEqual([['Edgy', 5, false], ['Estrada', 5, false], ['Ausente', 4, false], ['Letreiro', 3, true], ['Frase', 3, false]]);
+		expect(await worn()).toBe(letreiro);
+		await inventory.save({ designId: null });
+		expect(await worn()).toBeNull();
+		await inventory.save({ designId: letreiro });
+		// a tab from before the update still sends the theme
+		await inventory.saveProfile({ bio: 'oi', theme: null } as never);
+		await inventory.save({});
+		expect(await worn()).toBe(letreiro);
+		expect((await inventory.myItems({ type: 'profile' })).rows).toMatchObject([{ id: letreiro, theme: 'letreiro_profile' }]);
 	});
 
 	test("nothing works while it is off", async () => {
@@ -78,7 +82,7 @@ describe("prestige on the mini app", () => {
 		await SettingsDB.setPrestigeEnabled(false);
 		expect(await caller.enabled()).toBe(false);
 		expect(await failure(caller.buy({ id: 'rare', level: 0 }))).toBe('FORBIDDEN');
-		expect(await failure(caller.buyEdgy())).toBe('FORBIDDEN');
+		expect(await failure(caller.buyDesign({ id: await designId('letreiro_profile'), price: 3 }))).toBe('FORBIDDEN');
 		await SettingsDB.setPrestigeEnabled(true);
 		expect((await UsersDB.getUserById(id))!.prestige).toBe(20);
 	});

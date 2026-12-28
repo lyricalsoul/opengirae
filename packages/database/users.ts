@@ -1,7 +1,7 @@
 import { toLocale, type Locale } from '@girae/i18n';
 import { users, userProfiles, linkedAccounts, pastConnections } from "./schemas/users";
 import { userCards, wishlist, cardDrawHistory, trades } from "./schemas/cards";
-import { boughtItems } from "./schemas/vanities";
+import { boughtItems, storeItems } from "./schemas/vanities";
 import { ascensions } from "./schemas/prestige";
 import { folders } from "./schemas/folders";
 import { auditLogs } from "./schemas/audit";
@@ -39,7 +39,8 @@ type MergeSnapshot = {
   // these are missing in merges from before the new year's update
   folders?: Array<{ id: number; name: string }>
   connections?: { theirs: number[]; newToMain: number[] }
-  mainBefore?: { ascendedAt: Date | null; ownsEdgy: boolean }
+  // the ones from before designs were store items have ownsEdgy and no itemIds
+  mainBefore?: { ascendedAt: Date | null; ownsEdgy?: boolean; itemIds?: number[] }
 }
 
 export type ConnectResult = 'ok' | 'already' | 'elsewhere' | 'full'
@@ -348,10 +349,11 @@ export class UsersDB {
       .then(a => a?.[0])
   })
 
-  static getEquippedItemIds(profile?: { equipedBackgroundId: number | null; equipedStickerId: number | null }): { background: number | null; sticker: number | null } {
+  static getEquippedItemIds(profile?: { equipedBackgroundId: number | null; equipedStickerId: number | null; equipedProfileId: number | null }): { background: number | null; sticker: number | null; profile: number | null } {
     return {
       background: profile?.equipedBackgroundId ?? null,
       sticker: profile?.equipedStickerId ?? null,
+      profile: profile?.equipedProfileId ?? null,
     };
   }
 
@@ -585,6 +587,7 @@ export class UsersDB {
     const secondaryCardsSnapshot = await client.select({ cardId: userCards.cardId, count: userCards.count, tradable: userCards.tradable }).from(userCards).where(eq(userCards.userId, secondaryUserId)).for('update');
     const secondaryWishlistSnapshot = await client.select({ cardId: wishlist.cardId, position: wishlist.position }).from(wishlist).where(eq(wishlist.userId, secondaryUserId));
     const secondaryBoughtSnapshot = await client.select({ itemId: boughtItems.itemId, boughtAt: boughtItems.boughtAt }).from(boughtItems).where(eq(boughtItems.userId, secondaryUserId));
+    const mainBought = await client.select({ itemId: boughtItems.itemId }).from(boughtItems).where(eq(boughtItems.userId, mainUserId));
     const secondaryDrawHistoryIds = (await client.select({ id: cardDrawHistory.id }).from(cardDrawHistory).where(eq(cardDrawHistory.userId, secondaryUserId))).map(r => r.id);
     const secondaryAuditLogIds = (await client.select({ id: auditLogs.id }).from(auditLogs).where(eq(auditLogs.actorUserId, secondaryUserId))).map(r => r.id);
     const tradesAsUser1Ids = (await client.select({ id: trades.id }).from(trades).where(eq(trades.user1Id, secondaryUserId))).map(r => r.id);
@@ -610,7 +613,6 @@ export class UsersDB {
       // the later one, or linking a fresh account would skip the wait
       ascendedAt: [main.ascendedAt, secondaryUser.ascendedAt].filter(d => d !== null).sort((a, b) => b.getTime() - a.getTime())[0] ?? null,
     }).where(eq(users.id, mainUserId));
-    if (secondaryProfile?.ownsEdgy) await client.update(userProfiles).set({ ownsEdgy: true }).where(eq(userProfiles.userId, mainUserId));
     // what was agreed was about two accounts
     await client.update(ascensions).set({ status: 'changed' }).where(and(eq(ascensions.status, 'waiting'),
       sql`EXISTS (SELECT 1 FROM ascension_accounts a WHERE a."ascensionId" = ${ascensions.id} AND a."userId" IN (${mainUserId}, ${secondaryUserId}))`));
@@ -711,7 +713,7 @@ export class UsersDB {
       linkedAccounts: secondaryLinkedAccounts,
       folders: secondaryFolders,
       connections: { theirs, newToMain: theirs.filter(id => id !== mainUserId && !ofMain.includes(id)) },
-      mainBefore: { ascendedAt: main.ascendedAt, ownsEdgy: mainProfile?.ownsEdgy ?? false },
+      mainBefore: { ascendedAt: main.ascendedAt, itemIds: mainBought.map(b => b.itemId) },
     };
     await client.insert(auditLogs).values({ actorUserId: mainUserId, action: 'users.merge', metadata: snapshot });
     return 'ok';
@@ -794,7 +796,6 @@ export class UsersDB {
       if (ascendedAt && mainUserRow?.ascendedAt?.getTime() === new Date(ascendedAt).getTime()) {
         await client.update(users).set({ ascendedAt: snap.mainBefore.ascendedAt && new Date(snap.mainBefore.ascendedAt) }).where(eq(users.id, snapMainId));
       }
-      if (secondaryProfile?.ownsEdgy && !snap.mainBefore.ownsEdgy) await client.update(userProfiles).set({ ownsEdgy: false, profileTheme: null }).where(eq(userProfiles.userId, snapMainId));
     }
     for (const { id, name } of snap.folders ?? []) {
       await client.update(folders).set({ userId: newSecondaryId, name }).where(and(eq(folders.id, id), eq(folders.userId, snapMainId)));
@@ -856,12 +857,30 @@ export class UsersDB {
       await client.delete(wishlist).where(and(eq(wishlist.userId, snapMainId), eq(wishlist.cardId, w.cardId)));
       await client.insert(wishlist).values({ userId: newSecondaryId, cardId: w.cardId, position: w.position }).onConflictDoNothing();
     }
-    for (const b of snap.boughtItems) {
+    const bought = [...snap.boughtItems];
+    const mainHad = [...(snap.mainBefore?.itemIds ?? [])];
+    const [edgy] = snap.mainBefore && !snap.mainBefore.itemIds && secondaryProfile?.ownsEdgy
+      ? await client.select({ id: storeItems.id }).from(storeItems).where(eq(storeItems.theme, 'flip3d_profile'))
+      : [];
+    if (edgy) {
+      bought.push({ itemId: edgy.id, boughtAt: new Date() });
+      if (snap.mainBefore?.ownsEdgy) mainHad.push(edgy.id);
+    }
+    for (const b of bought) {
       const [row] = await client.select().from(boughtItems).where(and(eq(boughtItems.userId, snapMainId), eq(boughtItems.itemId, b.itemId)));
       if (!row) continue;
-      await client.delete(boughtItems).where(and(eq(boughtItems.userId, snapMainId), eq(boughtItems.itemId, b.itemId)));
+      if (!mainHad.includes(b.itemId)) {
+        await client.delete(boughtItems).where(and(eq(boughtItems.userId, snapMainId), eq(boughtItems.itemId, b.itemId)));
+        await client.update(userProfiles).set({
+          equipedProfileId: sql`nullif(${userProfiles.equipedProfileId}, ${b.itemId})`,
+          equipedBackgroundId: sql`nullif(${userProfiles.equipedBackgroundId}, ${b.itemId})`,
+          equipedStickerId: sql`nullif(${userProfiles.equipedStickerId}, ${b.itemId})`,
+        }).where(eq(userProfiles.userId, snapMainId));
+      }
       await client.insert(boughtItems).values({ userId: newSecondaryId, itemId: b.itemId, boughtAt: new Date(b.boughtAt) }).onConflictDoNothing();
     }
+
+    if (edgy && secondaryProfile?.profileTheme) await client.update(userProfiles).set({ equipedProfileId: edgy.id }).where(eq(userProfiles.userId, newSecondaryId));
 
     // history/log/trade rows are row-id based, not amount-based - repoint exactly what was
     // captured, only if still attributed to main (never touch rows main generated on its own).

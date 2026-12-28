@@ -1,13 +1,14 @@
 import { PrestigeDB, upgradeLevels } from '@girae/database/prestige'
-import { EDGY_PRICE, shownEffect, UPGRADE_IDS, upgradePrice, type UpgradeId } from '@girae/database/prestigeRules'
+import { shownEffect, UPGRADE_IDS, upgradePrice, type UpgradeId } from '@girae/database/prestigeRules'
 import { SettingsDB } from '@girae/database/settings'
 import { UsersDB } from '@girae/database/users'
+import { VanitiesDB } from '@girae/database/vanities'
 import type { PageView } from '@girae/common/dbos/messaging'
 import type { Replies } from '@girae/common/replies'
 import { fill } from '@girae/i18n'
+import { escapeMarkdown } from '@girae/common/utilities/markdown'
 
 export const PRESTIGE_PAGE = 'prestigio'
-const EDGY = 'edgy'
 
 type User = NonNullable<Awaited<ReturnType<typeof UsersDB.getUserById>>>
 type View = Pick<PageView, 'content' | 'extraRows'>
@@ -19,8 +20,8 @@ const values = (user: User, id: UpgradeId, level: number) => {
 }
 
 export async function shopView({ t }: Replies, user: User): Promise<View> {
-  const { shop, upgrades, edgy } = t.prestige
-  const ownsEdgy = await PrestigeDB.ownsEdgy(user.id)
+  const { shop, upgrades } = t.prestige
+  const [designs, owned] = await Promise.all([PrestigeDB.listDesigns(), VanitiesDB.getBoughtItemIds(user.id)])
   const lines = UPGRADE_IDS.map(id => {
     const { emoji, name, line } = upgrades[id]
     const level = upgradeLevels(user)[id]
@@ -28,10 +29,10 @@ export async function shopView({ t }: Replies, user: User): Promise<View> {
     return price === undefined ? `${emoji} **${name}**\n${shop.last}`
       : `${emoji} **${name}**: ${fill(line, values(user, id, level + 1))}\n${fill(shop.price, { price })}`
   })
-  lines.push(`🎁 **${edgy.name}**\n${ownsEdgy ? shop.owned : fill(shop.price, { price: EDGY_PRICE })}`)
+  lines.push(...designs.map(d => `🎁 **${escapeMarkdown(d.title)}**: ${escapeMarkdown(d.description)}\n${owned.includes(d.id) ? shop.owned : fill(shop.price, { price: d.prestigePrice! })}`))
   const buttons = [
     ...UPGRADE_IDS.filter(id => upgradePrice(id, upgradeLevels(user)[id]) !== undefined).map(id => button(`${upgrades[id].emoji} ${upgrades[id].button}`, `o-${id}`)),
-    ...(ownsEdgy ? [] : [button(`🎁 ${edgy.button}`, `o-${EDGY}`)]),
+    ...designs.filter(d => !owned.includes(d.id)).map(d => button(`🎁 ${d.title}`, `o-d${d.id}`)),
   ]
   return {
     content: [shop.title, user.prestige ? fill(shop.balance, { prestige: user.prestige }) : shop.none, ...lines].join('\n\n'),
@@ -42,10 +43,10 @@ export async function shopView({ t }: Replies, user: User): Promise<View> {
 const withBalance = ({ t }: Replies, content: string, prestige: number): View =>
   ({ content: `${content}\n${prestige ? fill(t.prestige.shop.balance, { prestige }) : t.prestige.shop.none}` })
 
-// o-<what> asks, b-<what>-<level> buys the level after that one, x goes back
+// o-<what> asks, b-<what>-<level> buys the level after that one, x goes back. d<id> is a design, bought with b-d<id>-<price>
 export async function shopAction(say: Replies, user: User, arg: string): Promise<View> {
   const { t } = say
-  const { shop, upgrades, edgy } = t.prestige
+  const { shop, upgrades, designs } = t.prestige
   if (!await SettingsDB.isPrestigeEnabled()) return { content: t.prestige.closed }
   const [action, what, seen] = arg.split('-')
   const poor = (price: number, prestige = user.prestige): View => ({ content: fill(shop.poor, { price, prestige }) })
@@ -54,14 +55,18 @@ export async function shopAction(say: Replies, user: User, arg: string): Promise
     extraRows: [[button(shop.buy, buy), button(t.common.cancel, 'x')]],
   }
 
-  if (what === EDGY) {
+  const design = what?.startsWith('d') ? (await PrestigeDB.listDesigns()).find(d => `d${d.id}` === what) : undefined
+  if (design) {
+    const title = escapeMarkdown(design.title)
+    const price = design.prestigePrice!
+    const owned = { content: fill(designs.owned, { title }) }
     if (action === 'b') {
-      const bought = await PrestigeDB.buyEdgy(user.id)
-      if (bought.ok) return withBalance(say, `🎁 ${edgy.bought}`, bought.prestige)
-      return bought.reason === 'owned' ? { content: edgy.owned } : poor(EDGY_PRICE)
+      const bought = await PrestigeDB.buyDesign(user.id, design.id, Number(seen))
+      if (bought.ok) return withBalance(say, `🎁 ${fill(designs.bought, { title })}\n${t.profile.design.howToGoBack}`, bought.prestige)
+      return bought.reason === 'poor' ? poor(price) : bought.reason === 'owned' ? owned : shopView(say, user)
     }
-    if (await PrestigeDB.ownsEdgy(user.id)) return { content: edgy.owned }
-    return question(`🎁 **${edgy.name}**`, edgy.ask, EDGY_PRICE, `b-${EDGY}`)
+    if (await VanitiesDB.hasBought(user.id, design.id)) return owned
+    return question(`🎁 **${title}**`, `${escapeMarkdown(design.description)} ${designs.ask}`, price, `b-d${design.id}-${price}`)
   }
 
   const id = UPGRADE_IDS.find(u => u === what)

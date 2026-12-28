@@ -20,6 +20,11 @@ sticker = new Dynamic {
   }
   askBuy = new Text.Text { pt = "Comprar este sticker?"; en = "Buy this sticker?" }
 }
+// a design of the profile. it has no command to browse them, so no other texts
+profile = new Dynamic {
+  one = new Text.Text { pt = "visual"; en = "design" }
+  askBuy = new Text.Text { pt = "Comprar este visual?"; en = "Buy this design?" }
+}
 total = new Text.Plural {
   one { pt = "`{count}` item no total."; en = "Items in total: `{count}`." }
   other { pt = "`{count}` itens no total."; en = "Items in total: `{count}`." }

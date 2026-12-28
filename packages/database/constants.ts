@@ -2,6 +2,10 @@ export const DEFAULT_BACKGROUND_URL = "https://i.pinimg.com/1200x/af/91/1b/af911
 
 export const DEFAULT_AVATAR_URL = "https://www.gravatar.com/avatar/000000000000000000000000000000?d=mp&s=400";
 
+// the generator's names. the default design isn't one of them
+export const PROFILE_THEMES = ['flip3d_profile', 'letreiro_profile', 'frase_profile', 'ficha_profile', 'indice_profile', 'galeria_profile', 'ausente_profile', 'online_profile', 'conversa_profile', 'estrada_profile'] as const;
+export type ProfileTheme = (typeof PROFILE_THEMES)[number];
+
 export const MAX_BIO_LENGTH = 100;
 
 // the player guide on the website shows these numbers too

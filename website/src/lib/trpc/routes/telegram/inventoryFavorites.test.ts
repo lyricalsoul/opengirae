@@ -1,7 +1,7 @@
 import { test, expect, describe, mock, beforeAll, beforeEach, afterAll } from "bun:test";
 import { sign } from "@tma.js/init-data-node";
 import { eq } from "drizzle-orm";
-import { TestFixtures } from "../../../../../../packages/tests";
+import { TestFixtures, designId } from "../../../../../../packages/tests";
 import { db } from "@girae/database/index";
 import { userDiscoteca } from "@girae/database/schemas/discoteca";
 import { DiscotecaDB } from "@girae/database/discoteca";
@@ -124,8 +124,8 @@ describe("favorite album and song on the mini app", () => {
 	});
 
 	test("the background color of a design that has one", async () => {
-		await UsersDB.updateUserProfile(userId, { profileTheme: "flip3d_profile" });
-		expect(await caller.myProfile()).toMatchObject({ profileTheme: "flip3d_profile", backgroundColor: null });
+		await UsersDB.updateUserProfile(userId, { equipedProfileId: await designId("flip3d_profile") });
+		expect((await caller.myProfile()).backgroundColor).toBeNull();
 		await caller.render({ backgroundColor: "#ffb9dc" });
 		expect(requests.at(-1)).toMatchObject({ theme: "flip3d_profile", still: true, data: { backgroundColor: "#ffb9dc" } });
 		expect((await caller.myProfile()).backgroundColor).toBeNull();
@@ -135,6 +135,8 @@ describe("favorite album and song on the mini app", () => {
 		expect((await caller.myProfile()).backgroundColor).toBe("#ffb9dc");
 		await caller.render({ backgroundColor: null });
 		expect(requests.at(-1).data.backgroundColor).toBeUndefined();
+		await caller.render({ designId: null });
+		expect(requests.at(-1).theme).toBe("default_profile");
 		await caller.saveProfile({ backgroundColor: null });
 		expect((await caller.myProfile()).backgroundColor).toBeNull();
 		await expect(caller.saveProfile({ backgroundColor: "red" })).rejects.toThrow();

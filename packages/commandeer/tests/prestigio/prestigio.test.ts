@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { bootstrapCommandeerWorkers, fakeCtx, sentMessages, TestFixtures, waitFor } from "@girae/tests";
+import { bootstrapCommandeerWorkers, fakeCtx, sentMessages, TestFixtures, waitFor, designId } from "@girae/tests";
 import { eq } from "drizzle-orm";
 import { db } from "@girae/database/index";
 import { PrestigeDB } from "@girae/database/prestige";
@@ -8,6 +8,8 @@ import { ascensionAccounts, ascensions } from "@girae/database/schemas/prestige"
 import { users } from "@girae/database/schemas/users";
 import { SettingsDB } from "@girae/database/settings";
 import { UsersDB } from "@girae/database/users";
+import ProfileCommand from "../../commands/users/profile";
+import RankCommand from "../../commands/users/rank";
 import AscenderCommand from "../../commands/main/ascender";
 import PrestigioCommand from "../../commands/main/prestigio";
 import { drainAscensions } from "../../services/prestige/ascension";
@@ -173,7 +175,7 @@ describe("/ascender and /prestigio", () => {
     const me = await player("Test loja", { prestige: 9, drawLimitLevel: 1, maxDraws: 32, legendaryLevel: 3 });
     await PrestigioCommand.execute(ctx(me));
     const text = textOf(await said(me.platformId, 'Prestígio'));
-    for (const part of ['Você tem **9** 🌀', '**Giros por hora**: 3 em vez de 2\n💸 8 🌀', '**Limite de giros**: 38 em vez de 32\n💸 8 🌀', '**Cards lendários**\n✅ Nível máximo', '**Cards raros**: 10% mais chance', 'aparece 3 vezes mais', '**Perfil Edgy**\n💸 5 🌀']) expect(text).toContain(part);
+    for (const part of ['Você tem **9** 🌀', '**Giros por hora**: 3 em vez de 2\n💸 8 🌀', '**Limite de giros**: 38 em vez de 32\n💸 8 🌀', '**Cards lendários**\n✅ Nível máximo', '**Cards raros**: 10% mais chance', 'aparece 3 vezes mais', '🎁 **Edgy**: Seu perfil em vídeo, desenhado à mão.\n💸 5 🌀', '🎁 **Letreiro**', '🎁 **Frase**']) expect(text).toContain(part);
     await PrestigioCommand.execute(ctx(me, me.platformId, 'en'));
     await said(me.platformId, '3 instead of 2');
   });
@@ -189,9 +191,22 @@ describe("/ascender and /prestigio", () => {
     expect(await UsersDB.getUserById(me.id)).toMatchObject({ prestige: 5, maxDraws: 30, drawLimitLevel: 1 });
     expect((await shop(me, 'o-drawLimit'))!.content).toContain('Isso custa **8** 🌀, e você tem **5**');
     for (const arg of ['b-drawLimit-9', 'b-drawLimit--1', 'b-drawLimit-x', 'b-nada-0', 'b-', '']) await shop(me, arg);
-    expect((await shop(me, 'b-edgy'))!.content).toContain('já está no seu /ppc');
-    expect((await shop(me, 'b-edgy'))!.content).toContain('já é seu');
-    expect((await UsersDB.getUserById(me.id))!.prestige).toBe(0);
+  });
+
+  test("a design asks first, is charged once and says how to go back", async () => {
+    const me = await player("Test visual", { prestige: 5 });
+    const id = await designId('letreiro_profile');
+    // buttons from before there was more than one
+    for (const arg of ['o-edgy', 'b-edgy', 'b-d1', `b-d${await designId('ficha_profile')}`]) expect((await shop(me, arg))!.content).toContain('🎁 **Letreiro**');
+    const question = (await shop(me, `o-d${id}`))!;
+    expect(question.content).toContain('Você fica com 2');
+    // a button from when it had another price shows the shop again
+    expect((await shop(me, `b-d${id}-2`))!.content).toContain('Você tem **5** 🌀');
+    const bought = (await shop(me, argOf(question)))!.content;
+    for (const part of ['**Letreiro** já está no seu /ppc', '/profile design', 'Você tem **2** 🌀']) expect(bought).toContain(part);
+    expect((await shop(me, argOf(question)))!.content).toContain('já é seu');
+    expect((await shop(me, 'x'))!.content).toContain('favorito.\n✅ Já é seu');
+    expect((await UsersDB.getUserById(me.id))!.prestige).toBe(2);
   });
 
   test("the collection is picked with the command, after buying it", async () => {
@@ -208,6 +223,32 @@ describe("/ascender and /prestigio", () => {
     expect((await UsersDB.getUserById(me.id))!.boostedSubcategoryId).toBe(id);
   });
 
+  test("/profile and /rank show it, but only while it is on", async () => {
+    const me = await player("Test ranking", { prestige: 888_888_888 });
+    const view = async () => {
+      sentMessages.length = 0;
+      await ProfileCommand.execute(ctx(me), {});
+      await waitFor(() => sentMessages.length > 0);
+      const sent = sentMessages[0]!;
+      return { profile: String(sent.caption ?? sent.text), rank: (await RankCommand.rankPage('prestigio', 0, ctx(me).message.author.id, 'telegram'))!.content };
+    };
+    const on = await view();
+    expect(on.profile).toContain('<strong>Prestígio</strong> - <em>888.888.888</em>');
+    expect(on.rank).toContain('**Ranking de Prestígio**');
+    expect(on.rank).toContain('Você está em **#1**');
+    expect(on.rank).toContain('com 888.888.888 de prestígio.');
+
+    await SettingsDB.setPrestigeEnabled(false);
+    try {
+      const off = await view();
+      expect(off.profile).toContain('<strong>Giros</strong>');
+      expect(off.profile).not.toContain('Prestígio');
+      expect(off.rank).toContain('ainda não abriu');
+    } finally {
+      await SettingsDB.setPrestigeEnabled(true);
+    }
+  });
+
   test("closed until it is turned on", async () => {
     const me = await player("Test fechado", { coins: 40_000, prestige: 9 });
     const yes = await ask(me);
@@ -219,7 +260,7 @@ describe("/ascender and /prestigio", () => {
         await said(me.platformId, 'ainda não abriu');
       }
       expect((await press(me, yes)).content).toContain('ainda não abriu');
-      expect((await shop(me, 'b-edgy'))!.content).toContain('ainda não abriu');
+      expect((await shop(me, 'b-drawLimit-0'))!.content).toContain('ainda não abriu');
       expect(await UsersDB.getUserById(me.id)).toMatchObject({ coins: 40_000, prestige: 9 });
     } finally {
       await SettingsDB.setPrestigeEnabled(true);

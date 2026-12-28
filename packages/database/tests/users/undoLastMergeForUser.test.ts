@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeEach, afterEach } from "bun:test";
-import { TestFixtures, anyRarityId } from "@girae/tests";
+import { TestFixtures, anyRarityId, designId } from "@girae/tests";
 import { db } from "../../index";
 import { users, userProfiles, linkedAccounts } from "../../schemas/users";
 import { userCards, wishlist } from "../../schemas/cards";
@@ -9,6 +9,7 @@ import { eq, and } from "drizzle-orm";
 import { FoldersDB } from "../../folders";
 import { folders } from "../../schemas/folders";
 import { UsersDB } from "../../users";
+import { VanitiesDB } from "../../vanities";
 
 // UsersDB.undoLastMergeForUser reverses UsersDB.mergeUsers using the snapshot mergeUsers now
 // stores in an audit_logs row (action 'users.merge') - see docs/agent/03-commands.md. These
@@ -257,11 +258,63 @@ describe("UsersDB.undoLastMergeForUser", () => {
     expect(revertedLog!.revertedByAdminId).toBe(adminId);
   });
 
+  const own = async (userId: number, itemId: number) => {
+    await db.insert(boughtItems).values({ userId, itemId });
+    await db.update(userProfiles).set({ equipedProfileId: itemId }).where(eq(userProfiles.userId, userId));
+  };
+  const designsOf = async (id: number) => ({
+    owned: (await VanitiesDB.listOwnedDesigns(id)).map(d => d.id),
+    worn: (await db.select().from(userProfiles).where(eq(userProfiles.userId, id)))[0]!.equipedProfileId,
+  });
+
+  test("main keeps the designs it already had", async () => {
+    const [letreiro, frase] = [await designId('letreiro_profile'), await designId('frase_profile')];
+    await own(secondaryId, frase);
+    for (const id of [mainId, secondaryId]) await own(id, letreiro);
+    await UsersDB.mergeUsers(mainId, secondaryId);
+    await db.update(userProfiles).set({ equipedProfileId: frase }).where(eq(userProfiles.userId, mainId));
+
+    const result = await UsersDB.undoLastMergeForUser(mainId, adminId);
+    if (!result.ok) throw new Error(result.reason);
+    trackResurrected(result.newSecondaryUserId);
+    expect(await designsOf(mainId)).toEqual({ owned: [letreiro], worn: null });
+    expect(await designsOf(result.newSecondaryUserId)).toEqual({ owned: [letreiro, frase], worn: letreiro });
+  });
+
+  test("main doesn't keep wearing a background or a sticker that goes back", async () => {
+    const [background, sticker] = [await fx.storeItem({ title: `Test Undo Bg ${Date.now()}`, type: 'background' }), await fx.storeItem({ title: `Test Undo St ${Date.now()}`, type: 'sticker' })];
+    await db.insert(boughtItems).values([background, sticker].map(({ id }) => ({ userId: secondaryId, itemId: id })));
+    await UsersDB.mergeUsers(mainId, secondaryId);
+    await db.update(userProfiles).set({ equipedBackgroundId: background.id, equipedStickerId: sticker.id }).where(eq(userProfiles.userId, mainId));
+
+    const result = await UsersDB.undoLastMergeForUser(mainId, adminId);
+    if (!result.ok) throw new Error(result.reason);
+    trackResurrected(result.newSecondaryUserId);
+    const [profile] = await db.select().from(userProfiles).where(eq(userProfiles.userId, mainId));
+    expect([profile!.equipedBackgroundId, profile!.equipedStickerId]).toEqual([null, null]);
+  });
+
+  test("undoes a merge from before designs were items", async () => {
+    const edgy = await designId('flip3d_profile');
+    await db.update(userProfiles).set({ ownsEdgy: true, profileTheme: 'flip3d_profile' }).where(eq(userProfiles.userId, secondaryId));
+    await UsersDB.mergeUsers(mainId, secondaryId);
+    const log = and(eq(auditLogs.action, 'users.merge'), eq(auditLogs.actorUserId, mainId));
+    const metadata = (await db.select().from(auditLogs).where(log))[0]!.metadata as object;
+    await db.update(auditLogs).set({ metadata: { ...metadata, mainBefore: { ascendedAt: null, ownsEdgy: false } } }).where(log);
+    await own(mainId, edgy); // the migration did this
+
+    const result = await UsersDB.undoLastMergeForUser(mainId, adminId);
+    if (!result.ok) throw new Error(result.reason);
+    trackResurrected(result.newSecondaryUserId);
+    expect([await designsOf(mainId), await designsOf(result.newSecondaryUserId)]).toEqual([{ owned: [], worn: null }, { owned: [edgy], worn: edgy }]);
+  });
+
   test("gives back the pastas, Edgy, the past connections and the wait", async () => {
     const [friend, older] = [(await fx.user({ displayName: "Friend" })).id, (await fx.user({ displayName: "Older" })).id];
     const at = new Date(Date.now() - 1000);
     await db.update(users).set({ ascendedAt: at }).where(eq(users.id, secondaryId));
-    await db.update(userProfiles).set({ ownsEdgy: true }).where(eq(userProfiles.userId, secondaryId));
+    const edgy = await designId('flip3d_profile');
+    await own(secondaryId, edgy);
     for (const [who, other] of [[secondaryId, friend], [secondaryId, older], [mainId, older]] as const) {
       await UsersDB.connectAccounts(who, other);
       await UsersDB.disconnectAccount(who, other);
@@ -280,8 +333,7 @@ describe("UsersDB.undoLastMergeForUser", () => {
     fx.onCleanup(async () => { await db.delete(folders).where(eq(folders.userId, back)); });
 
     for (const id of [mainId, back]) expect((await FoldersDB.list(id)).map(f => f.name)).toEqual(['favoritos']);
-    const ownsEdgy = async (id: number) => (await db.select().from(userProfiles).where(eq(userProfiles.userId, id)))[0]!.ownsEdgy;
-    expect([await ownsEdgy(mainId), await ownsEdgy(back)]).toEqual([false, true]);
+    expect([await designsOf(mainId), await designsOf(back)]).toEqual([{ owned: [], worn: null }, { owned: [edgy], worn: edgy }]);
     expect(await UsersDB.getPastConnections(mainId)).toEqual([older]);
     expect((await UsersDB.getPastConnections(back)).toSorted()).toEqual([friend, older].toSorted());
     expect([(await UsersDB.getUserById(mainId))!.ascendedAt, (await UsersDB.getUserById(back))!.ascendedAt]).toEqual([null, at]);

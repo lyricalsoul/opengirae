@@ -7,11 +7,11 @@ import { EconomyDB } from '@girae/database/economy'
 import { fill } from '@girae/i18n'
 import { repliesFor, repliesIn } from '@girae/common/replies'
 import { reply } from '@girae/common/dbos/messaging'
-import { buildProfileData } from '@girae/common/profileData'
-import { generateProfileImage } from '@girae/common/ditto'
+import { previewItem } from '@girae/common/ditto'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { confirmByAuthor } from '../../services/prompts'
+import { toId } from '../../services/commandArguments'
 import { commandText } from '../../services/commandText'
 
 export default class ComprarCommand extends Command {
@@ -27,7 +27,7 @@ export default class ComprarCommand extends Command {
     const { t, num } = repliesIn(ctx.locale)
     const texts = t.store
     const item = await VanitiesDB.getStoreItemById(args.itemId)
-    if (!item || !item.isAvailable || item.type === 'profile') {
+    if (!item || !item.isAvailable || item.prestigePrice !== null) {
       await reply(ctx, texts.notFound)
       return
     }
@@ -46,9 +46,7 @@ export default class ComprarCommand extends Command {
       return
     }
 
-    const overrides = item.type === 'background' ? { backgroundURL: item.itemURL } : { stickerURL: item.itemURL }
-    const profileData = await buildProfileData(ctx.message.platform, ctx.message.author.id, overrides)
-    const preview = profileData ? await generateProfileImage(profileData, { overlays: ['preview'] }) : null
+    const preview = await previewItem(ctx.message.platform, ctx.message.author.id, item.id)
     const confirmed = await confirmByAuthor(ctx, 'comprar:confirm', {
       content: `**${title}** — ${escapeMarkdown(item.description)}\n💸 ${fill(texts.price, { price: num(price) })}\n\n${texts[item.type].askBuy}`,
       photoUrl: preview?.url ?? item.itemURL,
@@ -63,7 +61,7 @@ export default class ComprarCommand extends Command {
 
     await AuditDB.log(user.id, 'vanity.purchase', { itemId: item.id, title: item.title, price: result.chargedPrice, type: item.type })
     await reply(ctx, {
-      content: fill(texts.bought, { title, price: num(result.chargedPrice) }),
+      content: fill(texts.bought, { title, price: num(result.chargedPrice) }) + (item.type === 'profile' ? `\n\n${t.profile.design.howToGoBack}` : ''),
       photoUrl: item.itemURL,
       buttons: [{ text: texts.equipNow, quickView: { handler: 'equip', arg: `${item.type}:${item.id}` }, color: 'success' }],
     })
@@ -72,10 +70,16 @@ export default class ComprarCommand extends Command {
   @QuickView({ name: 'equip' })
   static async equip(arg: string, clickerUserId: string, platform: Platform): Promise<string> {
     const { t } = await repliesFor(platform, clickerUserId)
-    const [type, itemIdStr] = arg.split(':') as ['background' | 'sticker', string]
-    const itemId = parseInt(itemIdStr ?? '', 10)
+    const [type, itemIdStr] = arg.split(':')
+    const itemId = toId(itemIdStr ?? '')
     const user = await UsersDB.getUserByPlatformAccount(platform, clickerUserId)
-    if ((type !== 'background' && type !== 'sticker') || isNaN(itemId) || !user) return t.store.equipFailed
+    if ((type !== 'background' && type !== 'sticker' && type !== 'profile') || isNaN(itemId) || !user) return t.store.equipFailed
+
+    // /profile design's button for the default one
+    if (type === 'profile' && itemId === 0) {
+      await VanitiesDB.unequipDesign(user.id)
+      return t.profile.design.backToStandard
+    }
 
     const result = await VanitiesDB.equipItem(user.id, type, itemId)
     if (!result.ok) return result.reason === 'not_owned' ? t.store.notOwned : t.store.notFound

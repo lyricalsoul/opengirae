@@ -18,11 +18,9 @@ cards = new Text.Plural {
   one { pt = "{count} card"; en = "{count} card" }
   other { pt = "{count} cards"; en = "{count} cards" }
 }
-edgy = new Text.Text { pt = "Perfil Edgy"; en = "Edgy profile" }
-edgyLine = new Text.Text { pt = "Outro visual para o seu /ppc"; en = "Another look for your /ppc" }
-edgyVideo = new Text.Text { pt = "Seu /ppc em vídeo, com esse visual."; en = "Your /ppc as a video, with this look." }
-edgyKeeps = new Text.Text { pt = "Seu fundo, sticker, card favorito e cores continuam."; en = "Your background, sticker, favorite card and colors stay." }
-edgyBought = new Text.Text { pt = "O Edgy já está no seu /ppc."; en = "Edgy is already on your /ppc." }
+designs = new Text.Text { pt = "Visuais para o seu /ppc"; en = "Designs for your /ppc" }
+designKeeps = new Text.Text { pt = "Seu fundo, sticker, card favorito e cor continuam."; en = "Your background, sticker, favorite card and color stay." }
+designBought = new Text.Text { pt = "{name} já está no seu /ppc."; en = "{name} is already on your /ppc." }
 
 // `none` is before the first level, `now` opens the screen of each one
 upgrades = new Dynamic {

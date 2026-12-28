@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { bgImage } from '$lib/css';
-	import { Page, Navbar, Block, BlockFooter, BlockTitle, SegmentedButton, Preloader, Toolbar, Button, List, ListItem, ListInput, Toggle } from 'konsta/svelte';
+	import { Page, Navbar, Block, BlockFooter, SegmentedButton, Preloader, Toolbar, Button, List, ListItem, ListInput, Toggle } from 'konsta/svelte';
 	import ColorInput from './ColorInput.svelte';
 	import Segments from './Segments.svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
@@ -12,8 +12,9 @@
 	import FavoritePicker, { type FavoriteEntry, type FavoriteType } from './FavoritePicker.svelte';
 	import { t } from '$lib/app/texts';
 
-	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' };
-	type Section = 'background' | 'sticker' | 'profile';
+	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' | 'profile'; theme: string | null };
+	// what the player writes and picks is in 'about', the designs are the items of type 'profile'
+	type Section = Item['type'] | 'about';
 
 	let section = $state<Section>('background');
 	const items = createPaginatedList<Item, { rows: Item[]; total: number }>(
@@ -23,8 +24,11 @@
 
 	let equippedBackgroundId = $state<number | null>(null);
 	let equippedStickerId = $state<number | null>(null);
+	let equippedDesignId = $state<number | null>(null);
 	let selectedBackgroundId = $state<number | null>(null);
 	let selectedStickerId = $state<number | null>(null);
+	// null is the standard one
+	let selectedDesignId = $state<number | null>(null);
 
 	let savedBio = $state('');
 	let savedFavoriteColor = $state('#000000');
@@ -35,11 +39,6 @@
 	let bio = $state('');
 	let favoriteColor = $state('#000000');
 	let favoriteCardColor = $state<string | null>(null);
-	type Theme = 'flip3d_profile' | null;
-	let ownsEdgy = $state(false);
-	let savedTheme = $state<Theme>(null);
-	let theme = $state<Theme>(null);
-	// only edgy draws it
 	let backgroundColor = $state<string | null>(null);
 	let showEmojis = $state(true);
 	let coverForSticker = $state(false);
@@ -59,13 +58,14 @@
 	let ready = $state(false);
 	let initFailed = $state(false);
 
-	let itemsDirty = $derived(selectedBackgroundId !== equippedBackgroundId || selectedStickerId !== equippedStickerId);
+	let itemsDirty = $derived(selectedBackgroundId !== equippedBackgroundId || selectedStickerId !== equippedStickerId || selectedDesignId !== equippedDesignId);
+	// the only design that draws the background color
+	let edgySelected = $derived(items.items.find((item) => item.id === selectedDesignId)?.theme === 'flip3d_profile');
 	let profileDirty = $derived(
 		bio !== savedBio
 		|| favoriteColor !== savedFavoriteColor
 		|| favoriteCardColor !== savedFavoriteCardColor
 		|| backgroundColor !== savedBackgroundColor
-		|| theme !== savedTheme
 		|| showEmojis !== savedShowEmojis
 		|| coverForSticker !== savedCoverForSticker
 		|| favoriteAlbum?.id !== savedAlbum?.id
@@ -73,7 +73,7 @@
 	);
 	let dirty = $derived(itemsDirty || profileDirty);
 	// left out on the other sections, where the cover could hide the sticker being picked, unless it takes the sticker's place
-	let previewMusic = $derived((section === 'profile' || coverForSticker) && !!(favoriteAlbum || favoriteSong));
+	let previewMusic = $derived((section === 'about' || coverForSticker) && !!(favoriteAlbum || favoriteSong));
 
 	async function init() {
 		const [equipped, profile] = await Promise.all([
@@ -82,8 +82,10 @@
 		]);
 		equippedBackgroundId = equipped.background;
 		equippedStickerId = equipped.sticker;
+		equippedDesignId = equipped.profile;
 		selectedBackgroundId = equipped.background;
 		selectedStickerId = equipped.sticker;
+		selectedDesignId = equipped.profile;
 		savedBio = profile.bio;
 		savedFavoriteColor = profile.favoriteColor;
 		savedFavoriteCardColor = profile.favoriteCardColor;
@@ -97,9 +99,6 @@
 		bio = profile.bio;
 		favoriteColor = profile.favoriteColor;
 		favoriteCardColor = profile.favoriteCardColor;
-		ownsEdgy = profile.ownsEdgy;
-		savedTheme = profile.profileTheme;
-		theme = profile.profileTheme;
 		savedBackgroundColor = profile.backgroundColor;
 		backgroundColor = profile.backgroundColor;
 		backgroundHexDraft = profile.backgroundColor ?? '#ffffff';
@@ -127,11 +126,11 @@
 			const result = await telegramTrpc.telegram.inventory.render.query({
 				backgroundId: selectedBackgroundId ?? undefined,
 				stickerId: selectedStickerId,
+				designId: selectedDesignId,
 				bio,
 				favoriteColor,
 				favoriteCardColor,
 				backgroundColor,
-				theme,
 				hideEmojis: !showEmojis,
 				...(previewMusic ? { favoriteAlbumId: favoriteAlbum?.id ?? null, favoriteSongId: favoriteSong?.id ?? null, replaceStickerWithCover: coverForSticker } : {}),
 			});
@@ -146,7 +145,7 @@
 	}
 
 	$effect(() => {
-		if (section !== 'profile') items.reset();
+		if (section !== 'about') items.reset();
 	});
 
 	// debounced: bio is typed continuously, unlike picking a background/sticker
@@ -154,11 +153,11 @@
 	$effect(() => {
 		selectedBackgroundId;
 		selectedStickerId;
+		selectedDesignId;
 		bio;
 		favoriteColor;
 		favoriteCardColor;
 		backgroundColor;
-		theme;
 		showEmojis;
 		coverForSticker;
 		previewMusic;
@@ -210,28 +209,31 @@
 		const album = favoriteAlbum;
 		const song = favoriteSong;
 		const cover = coverForSticker;
+		const [backgroundId, stickerId, designId] = [selectedBackgroundId, selectedStickerId, selectedDesignId];
 		try {
 			await Promise.all([
 				itemsDirty
 					? telegramTrpc.telegram.inventory.save.mutate({
-						backgroundId: selectedBackgroundId ?? undefined,
-						stickerId: selectedStickerId,
+						// only what changed, or an open tab would undo what was equipped in the chat
+						backgroundId: backgroundId === equippedBackgroundId ? undefined : backgroundId ?? undefined,
+						stickerId: stickerId === equippedStickerId ? undefined : stickerId,
+						designId: designId === equippedDesignId ? undefined : designId,
 					})
 					: null,
 				profileDirty
 					? telegramTrpc.telegram.inventory.saveProfile.mutate({
-						bio, favoriteColor, favoriteCardColor, backgroundColor, theme, hideEmojis: !showEmojis,
+						bio, favoriteColor, favoriteCardColor, backgroundColor, hideEmojis: !showEmojis,
 						favoriteAlbumId: album?.id ?? null, favoriteSongId: song?.id ?? null, replaceStickerWithCover: cover,
 					})
 					: null,
 			]);
-			equippedBackgroundId = selectedBackgroundId;
-			equippedStickerId = selectedStickerId;
+			equippedBackgroundId = backgroundId;
+			equippedStickerId = stickerId;
+			equippedDesignId = designId;
 			savedBio = bio;
 			savedFavoriteColor = favoriteColor;
 			savedFavoriteCardColor = favoriteCardColor;
 			savedBackgroundColor = backgroundColor;
-			savedTheme = theme;
 			savedShowEmojis = showEmojis;
 			savedCoverForSticker = cover;
 			savedAlbum = album;
@@ -266,11 +268,16 @@
 
 	<div class="p-4 pt-0">
 		<Segments>
-			<SegmentedButton active={section === 'background'} onClick={() => (section = 'background')}>{t.store.backgrounds}</SegmentedButton>
-			<SegmentedButton active={section === 'sticker'} onClick={() => (section = 'sticker')}>{t.store.stickers}</SegmentedButton>
-			<SegmentedButton active={section === 'profile'} onClick={() => (section = 'profile')}>{t.inventory.profile}</SegmentedButton>
+			{@render segment(t.store.backgrounds, 'background')}
+			{@render segment(t.store.stickers, 'sticker')}
+			{@render segment(t.store.designs, 'profile')}
+			{@render segment(t.inventory.profile, 'about')}
 		</Segments>
 	</div>
+
+	{#snippet segment(label: string, value: Section)}
+		<SegmentedButton class="px-0.5! text-[13px]! whitespace-nowrap" active={section === value} onClick={() => (section = value)}>{label}</SegmentedButton>
+	{/snippet}
 
 	{#snippet favoriteRow(label: string, type: FavoriteType, entry: FavoriteEntry | null)}
 		<ListItem link header={label} title={entry?.name ?? t.inventory.choose} subtitle={entry?.artistName ?? ''} onClick={() => (picking = type)}>
@@ -284,10 +291,10 @@
 		<button
 			type="button"
 			{onclick}
-			class="ios:rounded-2xl material:rounded-xl relative overflow-hidden border-2 bg-black/5 text-left transition-colors dark:bg-white/5 {selected ? 'border-primary' : 'border-transparent'}"
+			class="ios:rounded-2xl material:rounded-xl relative flex flex-col overflow-hidden border-2 bg-black/5 text-left transition-colors dark:bg-white/5 {selected ? 'border-primary' : 'border-transparent'}"
 		>
-			<div class="aspect-3/1 bg-cover bg-center" style={imageUrl ? bgImage(imageUrl) : ''}></div>
-			<div class="p-2">
+			<div class="{section === 'profile' ? 'aspect-3/2' : 'aspect-3/1'} w-full bg-cover bg-center" style={imageUrl ? bgImage(imageUrl) : ''}></div>
+			<div class="min-w-0 p-2">
 				<div class="truncate text-sm font-bold text-black dark:text-white">{title}</div>
 				{#if equipped}
 					<div class="text-xs text-black/55 dark:text-white/55">{t.store.equipped}</div>
@@ -307,21 +314,13 @@
 		<BlockFooter class="mt-2! mb-0!">{favoriteAlbum ? t.inventory.coverHint : t.inventory.coverNeedsAlbum}</BlockFooter>
 	{/if}
 
-	{#if section === 'profile'}
-		{#if ownsEdgy}
-			<BlockTitle>{t.inventory.design}</BlockTitle>
-			<div class="p-4">
-				<Segments>
-					<SegmentedButton active={!theme} onClick={() => (theme = null)}>{t.inventory.standard}</SegmentedButton>
-					<SegmentedButton active={!!theme} onClick={() => (theme = 'flip3d_profile')}>{t.inventory.edgy}</SegmentedButton>
-				</Segments>
-			</div>
-			{#if theme}
-				<Block strong outline>
-					<ColorInput label={t.inventory.backgroundColor} value={backgroundHexDraft} onInput={setBackgroundColor} clear={{ label: t.inventory.clearBackgroundColor, active: !!backgroundColor, onclick: clearBackgroundColor }} />
-				</Block>
-			{/if}
-		{/if}
+	{#if section === 'profile' && edgySelected}
+		<Block strong outline class="my-0!">
+			<ColorInput label={t.inventory.backgroundColor} value={backgroundHexDraft} onInput={setBackgroundColor} clear={{ label: t.inventory.clearBackgroundColor, active: !!backgroundColor, onclick: clearBackgroundColor }} />
+		</Block>
+	{/if}
+
+	{#if section === 'about'}
 		<Block strong outline>
 			<ListInput
 				component="div"
@@ -353,9 +352,13 @@
 		<div class="grid grid-cols-2 gap-4 p-4">
 			{#if section === 'sticker'}
 				{@render tile(t.inventory.noSticker, undefined, selectedStickerId === null, equippedStickerId === null, () => pickSticker(null))}
+			{:else if section === 'profile'}
+				{@render tile(t.inventory.standard, '/designs/default_profile.jpg', selectedDesignId === null, equippedDesignId === null, () => (selectedDesignId = null))}
 			{/if}
 			{#each items.items as item (item.id)}
-				{#if item.type === 'background'}
+				{#if item.type === 'profile'}
+					{@render tile(item.title, item.itemURL, selectedDesignId === item.id, equippedDesignId === item.id, () => (selectedDesignId = item.id))}
+				{:else if item.type === 'background'}
 					{@render tile(item.title, item.itemURL, selectedBackgroundId === item.id, equippedBackgroundId === item.id, () => (selectedBackgroundId = item.id))}
 				{:else}
 					{@render tile(item.title, item.itemURL, selectedStickerId === item.id, equippedStickerId === item.id, () => pickSticker(item.id))}

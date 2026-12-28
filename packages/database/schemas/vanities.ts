@@ -11,6 +11,7 @@ import {
 import {
     users
 } from './users'
+import { PROFILE_THEMES } from '../constants'
 
 export const storeItemTypes = pgEnum("store_item_types", ["background", "sticker", "profile"])
 export const storeItems = pgTable("store_items", {
@@ -20,6 +21,10 @@ export const storeItems = pgTable("store_items", {
     type: storeItemTypes("type").notNull(),
     price: integer().notNull(),
     itemURL: text().notNull(),
+    // only for profile designs: how the generator draws it
+    theme: text({ enum: PROFILE_THEMES }).unique(),
+    // sold for prestige instead of coins
+    prestigePrice: integer(),
 
     createdAt: timestamp().notNull().defaultNow(),
     // set to the cron's schedTime once claimed - also doubles as the announcement's batch key

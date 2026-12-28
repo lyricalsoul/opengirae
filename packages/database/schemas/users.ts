@@ -92,13 +92,14 @@ export const userProfiles = pgTable("user_profiles", {
 
   hideProfileEmojis: boolean().notNull().default(false),
   replaceStickerWithCover: boolean().notNull().default(false),
-  // a design from the generator. null is the default one
+  // unused since designs are store items, to be dropped with ownsEdgy
   profileTheme: text({ enum: ['flip3d_profile'] }),
   profileBackgroundColor: text(),
-  ownsEdgy: boolean().notNull().default(false), // the flip3d_profile design
+  ownsEdgy: boolean().notNull().default(false),
 
   equipedBackgroundId: integer().references(() => storeItems.id, { onDelete: "set null" }),
   equipedStickerId: integer().references(() => storeItems.id, { onDelete: "set null" }),
+  // null is the default design
   equipedProfileId: integer().references(() => storeItems.id, { onDelete: "set null" })
 });
 

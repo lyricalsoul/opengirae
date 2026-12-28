@@ -2,6 +2,7 @@ import { Command, Subcommand, Page } from '@girae/common/commands'
 import { replyPage } from '@girae/common/dbos/messaging'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { UsersDB } from '@girae/database/users'
+import { SettingsDB } from '@girae/database/settings'
 import { RankDB, type RankPosition } from '@girae/database/rank'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
@@ -18,6 +19,7 @@ const RANKS = {
   rep: { emoji: '🌠', top: RankDB.getTopByReputation, position: RankDB.getReputationPosition },
   dinheiro: { emoji: '💰', top: RankDB.getTopByCoins, position: RankDB.getCoinsPosition },
   cards: { emoji: '🃏', top: RankDB.getTopByCardCount, position: RankDB.getCardCountPosition },
+  prestigio: { emoji: '🌀', top: RankDB.getTopByPrestige, position: RankDB.getPrestigePosition },
   maiscat: { emoji: '👑', top: RankDB.getTopByCativeiroCount, position: RankDB.getCativeiroCountPosition },
 } satisfies Record<string, RankFetchers>
 
@@ -35,6 +37,7 @@ function nameFor(row: PrivacyRow, viewerId: number, platform: Platform): string 
 async function renderPage(type: RankType, page: number, viewerPlatformId: string, platform: Platform, { t, num, pick, pageOf }: Replies) {
   const viewer = await UsersDB.getUserByPlatformAccount(platform, viewerPlatformId)
   if (!viewer) return null
+  if (type === 'prestigio' && !await SettingsDB.isPrestigeEnabled()) return { content: t.prestige.closed, hasNext: false, totalPages: 1 }
 
   const offset = page * PAGE_SIZE
   const texts = t.rank[type]
@@ -103,6 +106,11 @@ export default class RankCommand extends Command {
   @Subcommand({ name: 'maiscat', description: subText('rank', 'maiscat') })
   static async maiscat(ctx: IncomingCommand) {
     await RankCommand.showPage('maiscat', ctx)
+  }
+
+  @Subcommand({ name: 'prestigio', description: subText('rank', 'prestigio'), aliases: ['prestígio', 'prestige'] })
+  static async prestigio(ctx: IncomingCommand) {
+    await RankCommand.showPage('prestigio', ctx)
   }
 
   static async showPage(type: RankType, ctx: IncomingCommand) {

@@ -8,17 +8,18 @@
 	let { data } = $props();
 
 	// svelte-ignore state_referenced_locally -- loaded once, then edited here
-	let items = $state(data.items.filter((item) => item.type !== 'profile'));
+	let items = $state(data.items);
 
 	let query = $state('');
-	let typeFilter = $state<'all' | 'background' | 'sticker'>('all');
+	let typeFilter = $state<'all' | 'background' | 'sticker' | 'profile'>('all');
 	let requestedPage = $state(1);
 	const pageSize = 24;
 
 	const typeTabs = [
 		{ value: 'all', label: 'Todos' },
 		{ value: 'background', label: 'Fundos' },
-		{ value: 'sticker', label: 'Figurinhas' }
+		{ value: 'sticker', label: 'Figurinhas' },
+		{ value: 'profile', label: 'Visuais' }
 	] as const;
 
 	let filtered = $derived(
@@ -35,6 +36,7 @@
 	let paged = $derived(filtered.slice((page - 1) * pageSize, page * pageSize));
 
 	let backgrounds = $derived(paged.filter((item) => item.type === 'background'));
+	let designs = $derived(paged.filter((item) => item.type === 'profile'));
 	let squareItems = $derived(paged.filter((item) => item.type === 'sticker'));
 
 	$effect(() => {
@@ -65,12 +67,14 @@
 	let editDescription = $state('');
 	let editPrice = $state(0);
 	let editItemURL = $state('');
+	let editInPrestige = $state(false);
 
 	function openEdit(item: Item) {
 		editId = item.id;
 		editTitle = item.title;
 		editDescription = item.description;
-		editPrice = item.price;
+		editInPrestige = item.prestigePrice !== null;
+		editPrice = item.prestigePrice ?? item.price;
 		editItemURL = item.itemURL;
 		editDialogOpen = true;
 	}
@@ -81,7 +85,7 @@
 		const idx = items.findIndex((i) => i.id === editId);
 		if (idx === -1) return;
 		const prev = items[idx];
-		const patch = { title: editTitle, description: editDescription, price: editPrice, itemURL: editItemURL };
+		const patch = { title: editTitle, description: editDescription, ...(editInPrestige ? { prestigePrice: editPrice } : { price: editPrice }), itemURL: editItemURL };
 		items[idx] = { ...prev, ...patch };
 		editDialogOpen = false;
 		try {
@@ -119,8 +123,10 @@
 
 	const actionsOf = (item: Parameters<typeof openEdit>[0]) => [
 		{ label: 'Editar', onSelect: () => openEdit(item) },
-		{ label: item.isAvailable ? 'Ocultar' : 'Ativar', onSelect: () => toggleAvailable(item.id, item.isAvailable) },
-		{ label: 'Excluir', onSelect: () => openDelete(item), danger: true }
+		// what costs prestige isn't in the coin store, so there is nothing to hide
+		...(item.prestigePrice === null ? [{ label: item.isAvailable ? 'Ocultar' : 'Ativar', onSelect: () => toggleAvailable(item.id, item.isAvailable) }] : []),
+		// deleting a design would take it from everyone who bought it, and the generator still draws it
+		...(item.type === 'profile' ? [] : [{ label: 'Excluir', onSelect: () => openDelete(item), danger: true }])
 	];
 </script>
 
@@ -160,6 +166,28 @@
 						<p class="text-ink truncate text-sm font-medium">{item.title}<span class="text-ink-dim font-normal"> · {item.id}</span></p>
 						<p class="text-ink-dim text-xs">
 							{item.price} moedas
+							{#if !item.isAvailable}· oculto{/if}
+						</p>
+					</div>
+					<ActionsMenu actions={actionsOf(item)} />
+				</div>
+			</div>
+		{/each}
+	</div>
+{/if}
+
+{#if designs.length > 0}
+	<div class="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+		{#each designs as item (item.id)}
+			<div class="border-line bg-panel overflow-hidden rounded-xl border">
+				<div class="bg-bg-soft aspect-3/2">
+					<img src={item.itemURL} alt={item.title} class="h-full w-full object-cover" loading="lazy" />
+				</div>
+				<div class="flex items-center justify-between gap-3 p-3">
+					<div class="min-w-0">
+						<p class="text-ink truncate text-sm font-medium">{item.title}<span class="text-ink-dim font-normal"> · {item.id}</span></p>
+						<p class="text-ink-dim text-xs">
+							{item.prestigePrice === null ? `${item.price} moedas` : `${item.prestigePrice} 🌀`}
 							{#if !item.isAvailable}· oculto{/if}
 						</p>
 					</div>
@@ -215,7 +243,7 @@
 			<textarea bind:value={editDescription} rows="3" class="field mt-1"></textarea>
 		</label>
 		<label class="text-ink-dim text-xs">
-			Preço
+			Preço{editInPrestige ? ' em 🌀' : ''}
 			<input type="number" bind:value={editPrice} class="field mt-1" />
 		</label>
 		<div class="mt-2 flex justify-end gap-2">

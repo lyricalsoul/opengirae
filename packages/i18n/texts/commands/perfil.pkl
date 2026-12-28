@@ -20,6 +20,7 @@ commands {
       ["edit"] { pt = "Mostra como editar seu perfil"; en = "Shows how to edit your profile" }
       ["emo"] { pt = "Ativa ou desativa os emojis do seu perfil"; en = "Turns your profile's emojis on or off" }
       ["album"] { pt = "Mostra a capa do seu álbum favorito no lugar do sticker"; en = "Shows your favorite album's cover instead of the sticker" }
+      ["design"] { pt = "Troca o visual do seu perfil ou volta para o padrão"; en = "Changes your profile's design or goes back to the standard one" }
       ["privacidade"] { pt = "Ativa ou desativa o modo privado"; en = "Turns private mode on or off" }
     }
   }
@@ -89,8 +90,8 @@ commands {
       en = "Shows Giraê's rankings"
     }
     usage {
-      pt = "/rank <rep|dinheiro|cards|cativeiros|maiscat>"
-      en = "/rank <rep|dinheiro|cards|cativeiros|maiscat>"
+      pt = "/rank <rep|dinheiro|cards|cativeiros|maiscat|prestigio>"
+      en = "/rank <rep|dinheiro|cards|cativeiros|maiscat|prestigio>"
     }
     subs {
       ["rep"] { pt = "Ranking de reputação"; en = "Reputation ranking" }
@@ -98,6 +99,7 @@ commands {
       ["cards"] { pt = "Ranking de cards"; en = "Cards ranking" }
       ["cativeiros"] { pt = "Ranking de cards mais repetidos"; en = "Ranking of the most repeated cards" }
       ["maiscat"] { pt = "Ranking de quantidade de cativeiros"; en = "Ranking of who has the most cativeiros" }
+      ["prestigio"] { pt = "Ranking de prestígio"; en = "Prestige ranking" }
     }
   }
   ["privacy"] {

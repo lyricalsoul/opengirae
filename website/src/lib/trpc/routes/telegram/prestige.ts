@@ -2,10 +2,10 @@ import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { t } from '$lib/trpc/t';
 import { telegramProcedure } from '$lib/trpc/middleware/telegramAuth';
-import { renderProfile } from '@girae/common/ditto';
 import { CardsDB } from '@girae/database/cards';
 import { PrestigeDB, upgradeLevels } from '@girae/database/prestige';
 import { UPGRADE_IDS, UPGRADES, type UpgradeId } from '@girae/database/prestigeRules';
+import { VanitiesDB } from '@girae/database/vanities';
 import { SettingsDB } from '@girae/database/settings';
 import { idInput, listInput, me } from './shelf';
 
@@ -18,12 +18,12 @@ export const telegramPrestigeRouter = t.router({
 	enabled: telegramProcedure.query(() => SettingsDB.isPrestigeEnabled()),
 
 	shop: prestigeProcedure.query(async ({ ctx: { user } }) => {
-		const [ownsEdgy, boosted] = await Promise.all([PrestigeDB.ownsEdgy(user.id), user.boostedSubcategoryId ? CardsDB.getSubcategory(user.boostedSubcategoryId) : undefined]);
+		const [designs, owned, boosted] = await Promise.all([PrestigeDB.listDesigns(), VanitiesDB.getBoughtItemIds(user.id), user.boostedSubcategoryId ? CardsDB.getSubcategory(user.boostedSubcategoryId) : undefined]);
 		return {
 			prestige: user.prestige,
 			maxDraws: user.maxDraws,
 			levels: upgradeLevels(user),
-			ownsEdgy,
+			designs: designs.map(({ id, title, description, itemURL, prestigePrice }) => ({ id, title, description, itemURL, price: prestigePrice!, owned: owned.includes(id) })),
 			boosted: boosted ? { id: boosted.id, name: boosted.name, imageUrl: boosted.imageUrl } : null,
 		};
 	}),
@@ -33,9 +33,8 @@ export const telegramPrestigeRouter = t.router({
 		.input(z.object({ id: z.enum(UPGRADE_IDS as [UpgradeId, ...UpgradeId[]]), level: z.number().int().min(0).max(Math.max(...Object.values(UPGRADES).map((u) => u.levels.length))) }))
 		.mutation(({ ctx, input }) => PrestigeDB.buy(ctx.user.id, input.id, input.level)),
 
-	previewEdgy: prestigeProcedure.query(({ ctx }) => renderProfile('telegram', ctx.tgUser.id.toString(), { theme: 'flip3d_profile' })),
-
-	buyEdgy: prestigeProcedure.mutation(({ ctx }) => PrestigeDB.buyEdgy(ctx.user.id)),
+	// price is the one the player saw
+	buyDesign: prestigeProcedure.input(idInput.extend({ price: z.number().int().positive() })).mutation(({ ctx, input }) => PrestigeDB.buyDesign(ctx.user.id, input.id, input.price)),
 
 	collections: prestigeProcedure.input(listInput).query(({ input }) => PrestigeDB.listBoostable(input)),
 

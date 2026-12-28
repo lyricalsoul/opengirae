@@ -16,6 +16,7 @@ export const itemsRouter = t.router({
 				description: z.string().optional(),
 				type: storeItemType.optional(),
 				price: z.number().int().nonnegative().optional(),
+				prestigePrice: z.number().int().positive().optional(),
 				itemURL: z.string().optional(),
 				isAvailable: z.boolean().optional(),
 				isSearchable: z.boolean().optional()

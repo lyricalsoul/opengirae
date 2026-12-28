@@ -1,12 +1,12 @@
-import { and, count, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { CARD_DISCARD_REWARDS } from "./constants";
 import { maybeTransaction, type DrizzleClient } from "./decorators";
-import { ASCENSION_ANSWER_HOURS, ASCENSION_WAIT_DAYS, EDGY_PRICE, prestigeFor, upgradeEffect, upgradePrice, type UpgradeId, type UpgradeLevels } from "./prestigeRules";
+import { ASCENSION_ANSWER_HOURS, ASCENSION_WAIT_DAYS, prestigeFor, upgradeEffect, upgradePrice, type UpgradeId, type UpgradeLevels } from "./prestigeRules";
 import { auctions, cardCustomizationSubmissions, cardSubcategories, categories, cards, hipotecaSessions, rarities, subcategories, subcategoryCompletionRewards, userCards } from "./schemas/cards";
 import { discotecaEntries, userDiscoteca } from "./schemas/discoteca";
 import { ascensionAccounts, ascensions } from "./schemas/prestige";
 import { pastConnections, userProfiles, users } from "./schemas/users";
-import { boughtItems } from "./schemas/vanities";
+import { boughtItems, storeItems } from "./schemas/vanities";
 import { closeForUsers } from "./tradeCleanup";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -213,18 +213,25 @@ export class PrestigeDB {
     return { ok: false, reason: (user?.prestige ?? 0) < price ? 'poor' : 'changed' };
   })
 
-  static ownsEdgy = maybeTransaction('ownsEdgy', async (client, userId: number): Promise<boolean> =>
-    client.select({ owned: userProfiles.ownsEdgy }).from(userProfiles).where(eq(userProfiles.userId, userId)).then(rows => rows[0]?.owned ?? false))
+  // the ones sold for prestige, from the dearest
+  static listDesigns = maybeTransaction('listPrestigeDesigns', async (client) =>
+    client.select().from(storeItems).where(and(eq(storeItems.type, 'profile'), isNotNull(storeItems.prestigePrice))).orderBy(desc(storeItems.prestigePrice), storeItems.id))
 
-  // it is put on right away
-  static buyEdgy = maybeTransaction('buyEdgy', async (client, userId: number): Promise<{ ok: true; prestige: number } | { ok: false; reason: 'owned' | 'poor' }> => {
+  // it is put on right away. seenPrice is the one the player accepted, since staff can change it
+  static buyDesign = maybeTransaction('buyDesign', async (client, userId: number, itemId: number, seenPrice: number): Promise<{ ok: true; prestige: number; title: string } | { ok: false; reason: 'owned' | 'changed' | 'poor' | 'not_found' }> => {
     const [user] = await client.select({ prestige: users.prestige }).from(users).where(eq(users.id, userId)).for('update');
-    const [profile] = await client.select({ owned: userProfiles.ownsEdgy }).from(userProfiles).where(eq(userProfiles.userId, userId));
-    if (!user || !profile || profile.owned) return { ok: false, reason: 'owned' };
-    if (user.prestige < EDGY_PRICE) return { ok: false, reason: 'poor' };
-    await client.update(users).set({ prestige: user.prestige - EDGY_PRICE }).where(eq(users.id, userId));
-    await client.update(userProfiles).set({ ownsEdgy: true, profileTheme: 'flip3d_profile' }).where(eq(userProfiles.userId, userId));
-    return { ok: true, prestige: user.prestige - EDGY_PRICE };
+    const [item] = await client.select().from(storeItems).where(and(eq(storeItems.id, itemId), eq(storeItems.type, 'profile')));
+    if (!user || !item || item.prestigePrice === null) return { ok: false, reason: 'not_found' };
+    const [owned] = await client.select({ id: boughtItems.id }).from(boughtItems).where(and(eq(boughtItems.userId, userId), eq(boughtItems.itemId, itemId)));
+    if (owned) return { ok: false, reason: 'owned' };
+    if (item.prestigePrice !== seenPrice) return { ok: false, reason: 'changed' };
+    if (user.prestige < item.prestigePrice) return { ok: false, reason: 'poor' };
+    const prestige = user.prestige - item.prestigePrice;
+    await client.update(users).set({ prestige }).where(eq(users.id, userId));
+    // without pricePaid, or it could be refunded for coins
+    await client.insert(boughtItems).values({ userId, itemId });
+    await client.update(userProfiles).set({ equipedProfileId: itemId }).where(eq(userProfiles.userId, userId));
+    return { ok: true, prestige, title: item.title };
   })
 
   static listBoostable = maybeTransaction('listBoostable', async (client, { query, limit = 20, offset = 0 }: { query?: string; limit?: number; offset?: number }) => {

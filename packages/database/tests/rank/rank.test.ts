@@ -17,7 +17,7 @@ describe("RankDB", () => {
     highId = high.id;
     lowId = low.id;
 
-    await db.update(users).set({ coins: 999999999 }).where(eq(users.id, highId));
+    await db.update(users).set({ coins: 999999999, prestige: 999999999 }).where(eq(users.id, highId));
     await db.update(users).set({ coins: 0 }).where(eq(users.id, lowId));
     await db.update(userProfiles).set({ reputation: 999999999 }).where(eq(userProfiles.userId, highId));
     await db.update(userProfiles).set({ reputation: 0 }).where(eq(userProfiles.userId, lowId));
@@ -51,6 +51,13 @@ describe("RankDB", () => {
     expect(top?.platformId).toBe(highPlatformId);
     expect(top?.value).toBe(999999999);
     expect(top!.total).toBeGreaterThan(1);
+  });
+
+  test("prestige ranks the extreme-value user first and leaves out who has none", async () => {
+    const [top] = await RankDB.getTopByPrestige("telegram", 1, 0);
+    expect(top).toMatchObject({ userId: highId, platformId: highPlatformId, value: 999999999 });
+    expect(await RankDB.getPrestigePosition(highId)).toMatchObject({ rank: 1, value: 999999999, total: top!.total });
+    expect(await RankDB.getPrestigePosition(lowId)).toBeUndefined();
   });
 
   test("getTopByCoins puts the extreme-value user first", async () => {

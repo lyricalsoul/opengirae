@@ -7,7 +7,7 @@ import { UsersDB } from '@girae/database/users';
 import { EconomyDB } from '@girae/database/economy';
 import { previewItem } from '@girae/common/ditto';
 
-const typeInput = z.enum(['background', 'sticker']);
+const typeInput = z.enum(['background', 'sticker', 'profile']);
 const pageInput = z.object({
 	type: typeInput,
 	query: z.string().max(100).optional(),

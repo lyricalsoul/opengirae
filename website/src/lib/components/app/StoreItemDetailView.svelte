@@ -4,7 +4,7 @@
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { fill, num, t } from '$lib/app/texts';
 
-	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' };
+	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' | 'profile' };
 
 	let {
 		item,
@@ -99,6 +99,7 @@
 <Dialog opened={showEquipPrompt}>
 	{#snippet title()}{t.store.equipTitle}{/snippet}
 	{fill(t.store.equipNow, { name: item.title })}
+	{#if item.type === 'profile'}{t.store.backToStandard}{/if}
 	{#snippet buttons()}
 		<DialogButton onClick={() => { showEquipPrompt = false; onBack(); }}>{t.store.no}</DialogButton>
 		<DialogButton strong onClick={equip}>{t.store.yes}</DialogButton>

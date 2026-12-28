@@ -3,6 +3,8 @@ import { reply } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import { CardsDB } from '@girae/database/cards'
 import { DiscotecaDB } from '@girae/database/discoteca'
+import { SettingsDB } from '@girae/database/settings'
+import { VanitiesDB } from '@girae/database/vanities'
 import { DEFAULT_AVATAR_URL } from '@girae/database/constants'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { generateProfileImage } from '@girae/common/ditto'
@@ -54,11 +56,12 @@ export default class ProfileCommand extends Command {
     const avatarUrl = refreshedUser?.avatarUrl || user.avatarUrl || DEFAULT_AVATAR_URL
 
     const { favoriteDiscotecaSingleId: songId, favoriteDiscotecaAlbumId: albumId } = profile
-    const [profileData, music, song, album] = await Promise.all([
+    const [profileData, music, song, album, showPrestige] = await Promise.all([
       buildProfileData(ctx.message.platform, targetTelegramId, { avatarURL: avatarUrl }),
       buildProfileMusic(profile, ctx.message.platform),
       songId ? DiscotecaDB.getEntryWithDetails(songId) : undefined,
       albumId ? DiscotecaDB.getEntryWithDetails(albumId) : undefined,
+      SettingsDB.isPrestigeEnabled(),
     ])
     const image = profileData ? await generateProfileImage({ ...profileData, music }, { still: ctx.message.platform !== 'telegram' }) : null
 
@@ -74,7 +77,8 @@ export default class ProfileCommand extends Command {
         fill(pick(texts.cards, cardsCount), { count: num(cardsCount) }),
         fill(pick(texts.coins, user.coins), { count: num(user.coins) }),
         fill(pick(texts.draws, drawsLeft), { count: num(drawsLeft) }),
-      ].join('\n'),
+        showPrestige && fill(texts.prestige, { count: num(user.prestige) }),
+      ].filter(Boolean).join('\n'),
       favoriteCard && `${cardLabel({ ...favoriteCard, rarityEmoji: profileData?.favoriteCardEmoji ?? favoriteCard.rarityEmoji })}\n${favoriteCard.categoryEmoji ?? ''} _${escapeMarkdown(favoriteCard.subcategoryName ?? '')}_`,
       [song && byArtist(texts.song, song), album && byArtist(texts.album, album)].filter(Boolean).join('\n'),
       texts.editHint,
@@ -115,6 +119,20 @@ export default class ProfileCommand extends Command {
     const texts = repliesIn(ctx.locale).t.profile
     const hint = args.enabled && !profile?.favoriteDiscotecaAlbumId ? `\n${texts.noFavoriteAlbum}` : ''
     await reply(ctx, `${args.enabled ? texts.coverOn : texts.coverOff}${hint}`)
+  }
+
+  @Subcommand({ name: 'design', description: subText('profile', 'design'), aliases: ['visual', 'visuais', 'designs'] })
+  static async design(ctx: IncomingCommand) {
+    const row = await UsersDB.getUserProfileByPlatformAccount(ctx.message.platform, ctx.message.author.id)
+    if (!row) return
+
+    const texts = repliesIn(ctx.locale).t.profile.design
+    const worn = row.user_profiles.equipedProfileId ?? 0
+    const designs = [{ id: 0, title: texts.standard }, ...await VanitiesDB.listOwnedDesigns(row.users.id)]
+    await reply(ctx, {
+      content: `${texts.ask}\n\n${texts.more}`,
+      buttonRows: designs.map(d => [{ text: `${d.id === worn ? '✅ ' : ''}${d.title}`, quickView: { handler: 'equip', arg: `profile:${d.id}` } }]),
+    })
   }
 
   @Subcommand({ name: 'privacidade', description: subText('profile', 'privacidade'), aliases: ['privacy'] })

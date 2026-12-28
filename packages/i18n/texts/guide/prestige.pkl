@@ -4,8 +4,8 @@ import "../../types/Text.pkl"
 title { pt = "Ascender e ganhar prestígio"; en = "Ascending for prestige" }
 before {
   new {
-    pt = "Se você cansou da sua coleção, pode recomeçar do zero e levar 🌀 em troca. Com 🌀 você compra melhorias que ficam para sempre, na aba Loja do mini app ou com /prestigio."
-    en = "If you're tired of your collection, you can start over and get 🌀 for it. 🌀 buys upgrades you keep forever, in the web app's Store tab or with /prestigio."
+    pt = "Se você cansou da sua coleção, pode recomeçar do zero e levar 🌀 em troca. Com 🌀 você compra melhorias e visuais de perfil que ficam para sempre, na aba Loja do mini app ou com /prestigio."
+    en = "If you're tired of your collection, you can start over and get 🌀 for it. 🌀 buys upgrades and profile designs you keep forever, in the web app's Store tab or with /prestigio."
   }
 }
 steps {
@@ -44,8 +44,8 @@ chat {
 }
 after {
   new {
-    pt = "Você perde os cards, os cativeiros, os itens da Discoteca, as coleções completas e as moedas. Perfil, papéis de parede, stickers, reputação, pastas e lista de desejos ficam, e as melhorias também."
-    en = "You lose your cards, cativeiros, Discoteca items, complete collections and coins. Your profile, wallpapers, stickers, reputation, folders and wish list stay, and so do your upgrades."
+    pt = "Você perde os cards, os cativeiros, os itens da Discoteca, as coleções completas e as moedas. Perfil, visuais, papéis de parede, stickers, reputação, pastas e lista de desejos ficam, e as melhorias também."
+    en = "You lose your cards, cativeiros, Discoteca items, complete collections and coins. Your profile, designs, wallpapers, stickers, reputation, folders and wish list stay, and so do your upgrades."
   }
   new {
     pt = "Cards, itens da Discoteca, coleções completas e moedas valem pontos. O primeiro 🌀 pede {firstPoints} pontos, e cada um pede mais que o anterior. Depois de ascender, espere {waitDays} dias para fazer isso de novo."

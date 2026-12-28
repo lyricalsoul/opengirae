@@ -5,10 +5,10 @@
 	import StoreItemCard from './StoreItemCard.svelte';
 	import StoreItemDetailView from './StoreItemDetailView.svelte';
 	import StorefrontCardDetailView from './StorefrontCardDetailView.svelte';
-	import PrestigeShop, { type Shop } from './prestige/PrestigeShop.svelte';
+	import PrestigeShop, { type Design, type Shop } from './prestige/PrestigeShop.svelte';
 	import UpgradeView from './prestige/UpgradeView.svelte';
 	import CollectionView from './prestige/CollectionView.svelte';
-	import EdgyView from './prestige/EdgyView.svelte';
+	import DesignView from './prestige/DesignView.svelte';
 	import type { UpgradeId } from '@girae/database/prestigeRules';
 	import WantedCard from './WantedCard.svelte';
 	import LoadError from './LoadError.svelte';
@@ -19,18 +19,18 @@
 	import { shapeOf, type StorefrontItem } from '$lib/app/shelf.svelte';
 	import { coins, fill, locale, num, t } from '$lib/app/texts';
 
-	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' };
+	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' | 'profile' };
 	type Section = 'popular' | 'recent' | 'cheapest';
 
 	const PAGE_SIZE = 20;
 
-	let type = $state<'background' | 'sticker'>('background');
+	let type = $state<Item['type']>('background');
 	let mode = $state<'store' | 'cards' | 'prestige'>('store');
 
 	let prestigeOpen = $state(false);
 	let shop = $state<Shop>();
 	let shopFailed = $state(false);
-	let buying = $state<UpgradeId | 'edgy' | 'collection'>();
+	let buying = $state<UpgradeId | Design | 'collection'>();
 	telegramTrpc.telegram.prestige.enabled.query().then((open) => (prestigeOpen = open)).catch(() => {});
 
 	async function loadShop() {
@@ -66,7 +66,7 @@
 	let searchQuery = $state('');
 	const search = debounced(() => searchQuery.trim());
 	let ownedIds = $state<number[]>([]);
-	let equippedIds = $state<{ background: number | null; sticker: number | null }>({ background: null, sticker: null });
+	let equippedIds = $state<{ background: number | null; sticker: number | null; profile: number | null }>({ background: null, sticker: null, profile: null });
 	let balance = $state(0);
 	let homeFailed = $state(false);
 	let homeLoadedOnce = $state(false);
@@ -213,7 +213,7 @@
 	}
 
 	function isEquipped(item: Item) {
-		return item.type === 'background' ? equippedIds.background === item.id : equippedIds.sticker === item.id;
+		return equippedIds[item.type] === item.id;
 	}
 </script>
 
@@ -242,7 +242,7 @@
 {/snippet}
 
 {#snippet segment(label: string, active: boolean, onClick: () => void)}
-	<SegmentedButton class={prestigeOpen ? 'px-0.5! text-[13px]! whitespace-nowrap' : ''} {active} {onClick}>{label}</SegmentedButton>
+	<SegmentedButton class="px-0! {prestigeOpen ? 'text-xs! tracking-tight!' : 'text-[13px]!'} whitespace-nowrap" {active} {onClick}>{label}</SegmentedButton>
 {/snippet}
 
 {#if selectedItem}
@@ -254,8 +254,8 @@
 		onChanged={loadHome}
 	/>
 {:else if shop && buying}
-	{#if buying === 'edgy'}
-		<EdgyView prestige={shop.prestige} onBack={() => (buying = undefined)} onBought={() => onBought()} />
+	{#if typeof buying === 'object'}
+		<DesignView design={buying} prestige={shop.prestige} onBack={() => (buying = undefined)} onBought={() => onBought()} />
 	{:else if buying === 'collection'}
 		<CollectionView {shop} onBack={() => (buying = undefined)} onPicked={() => onBought()} />
 	{:else}
@@ -274,6 +274,7 @@
 		<Segments>
 			{@render segment(t.store.backgrounds, mode === 'store' && type === 'background', () => { mode = 'store'; type = 'background'; })}
 			{@render segment(t.store.stickers, mode === 'store' && type === 'sticker', () => { mode = 'store'; type = 'sticker'; })}
+			{@render segment(t.store.designs, mode === 'store' && type === 'profile', () => { mode = 'store'; type = 'profile'; })}
 			{@render segment(t.store.cards, mode === 'cards', () => (mode = 'cards'))}
 			{#if prestigeOpen}{@render segment(t.prestige.title, mode === 'prestige', openPrestige)}{/if}
 		</Segments>

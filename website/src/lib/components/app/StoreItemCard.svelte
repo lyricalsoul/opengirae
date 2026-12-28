@@ -3,7 +3,7 @@
 	import { Card } from 'konsta/svelte';
 	import { coins, t } from '$lib/app/texts';
 
-	type Item = { id: number; title: string; description: string; price: number; itemURL: string };
+	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: string };
 
 	let {
 		item,
@@ -18,7 +18,7 @@
 <Card outline class="m-0!" onclick={() => onOpen(item)}>
 	{#snippet header()}
 		<div
-			class="ios:-mx-4 ios:-mt-4 ios:-mb-4 material:rounded-xl aspect-3/1 bg-cover bg-center"
+			class="ios:-mx-4 ios:-mt-4 ios:-mb-4 material:rounded-xl {item.type === 'profile' ? 'aspect-3/2' : 'aspect-3/1'} bg-cover bg-center"
 			style={bgImage(item.itemURL)}
 		></div>
 	{/snippet}

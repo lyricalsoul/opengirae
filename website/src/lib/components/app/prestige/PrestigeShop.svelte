@@ -1,15 +1,17 @@
 <script lang="ts" module>
 	import type { UpgradeLevels } from '@girae/database/prestigeRules';
 
-	export type Shop = { prestige: number; maxDraws: number; levels: UpgradeLevels; ownsEdgy: boolean; boosted: { id: number; name: string; imageUrl: string | null } | null };
+	export type Design = { id: number; title: string; description: string; itemURL: string; price: number; owned: boolean };
+	export type Shop = { prestige: number; maxDraws: number; levels: UpgradeLevels; designs: Design[]; boosted: { id: number; name: string; imageUrl: string | null } | null };
 </script>
 
 <script lang="ts">
-	import { BlockFooter, List, ListItem } from 'konsta/svelte';
-	import { EDGY_PRICE, shownEffect, UPGRADE_IDS, upgradePrice, type UpgradeId } from '@girae/database/prestigeRules';
+	import { BlockFooter, BlockTitle, List, ListItem } from 'konsta/svelte';
+	import { shownEffect, UPGRADE_IDS, upgradePrice, type UpgradeId } from '@girae/database/prestigeRules';
 	import { fill, t } from '$lib/app/texts';
+	import { bgImage } from '$lib/css';
 
-	let { shop, onOpen }: { shop: Shop; onOpen: (what: UpgradeId | 'edgy') => void } = $props();
+	let { shop, onOpen }: { shop: Shop; onOpen: (what: UpgradeId | Design) => void } = $props();
 
 	function status(id: UpgradeId) {
 		const level = shop.levels[id];
@@ -29,12 +31,17 @@
 		<ListItem link title={t.prestige.upgrades[id].name} subtitle={status(id)} after={price(id)} onClick={() => onOpen(id)} />
 	{/each}
 </List>
+<BlockTitle>{t.prestige.designs}</BlockTitle>
 <List strong outline>
-	<ListItem
-		link={!shop.ownsEdgy}
-		title={t.prestige.edgy}
-		subtitle={t.prestige.edgyLine}
-		after={shop.ownsEdgy ? t.store.owned : `${EDGY_PRICE} 🌀`}
-		onClick={() => { if (!shop.ownsEdgy) onOpen('edgy'); }}
-	/>
+	{#each shop.designs as design (design.id)}
+		<ListItem
+			link={!design.owned}
+			title={design.title}
+			subtitle={design.description}
+			after={design.owned ? t.store.owned : `${design.price} 🌀`}
+			onClick={() => { if (!design.owned) onOpen(design); }}
+		>
+			{#snippet media()}<div class="aspect-3/2 w-24 rounded-lg bg-cover bg-center" style={bgImage(design.itemURL)}></div>{/snippet}
+		</ListItem>
+	{/each}
 </List>

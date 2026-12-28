@@ -4,7 +4,6 @@ import { DRAWS_PER_HOUR } from "./constants";
 export const POINTS_FOR_FIRST = 35_000;
 export const ASCENSION_WAIT_DAYS = 30;
 export const ASCENSION_ANSWER_HOURS = 24;
-export const EDGY_PRICE = 5;
 
 // the square root is what keeps the biggest collections from buying the whole shop at once
 export const prestigeFor = (points: number) => Math.floor(Math.sqrt(points / POINTS_FOR_FIRST));
