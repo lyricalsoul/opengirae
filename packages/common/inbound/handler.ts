@@ -1,4 +1,5 @@
 import type { Message, IncomingCommand } from "../commands/types";
+import { UsersDB } from "@girae/database/users"
 import { commandQueue, resumeQueue, rawClient } from "../queue"
 
 export const processCommand = async (msg: Message) => {
@@ -27,6 +28,9 @@ export const hasPendingText = async (chatId: string, authorId: string) => await 
 
 const processPendingTextInput = async (msg: Message) => {
   const key = pendingTextKey(msg.chat.id, msg.author.id);
+  if (!(await rawClient.exists(key))) return;
+  // a typed answer is a click by other means. left where it is, like a refused click leaves the prompt
+  if ((await UsersDB.findAccount(msg.platform, msg.author.id))?.isBanned) return;
   const raw = await rawClient.getDel(key);
   if (!raw) return;
 

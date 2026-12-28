@@ -87,7 +87,8 @@ describe("GachaLogic.runBulkDraws", () => {
   });
 
   test("with no favorites passed, falls back to plain weighted pick (isFromFavorite: false)", async () => {
-    const { draws: results } = await GachaLogic.runBulkDraws(userId, [categoryId, categoryId, categoryId], 100, 1);
+    // one in four lands on the empty subcategory and is skipped: with 3 draws, one run in 64 had none left to look at
+    const { draws: results } = await GachaLogic.runBulkDraws(userId, Array(50).fill(categoryId), 100, 1);
     expect(results.every(r => r.isFromFavorite === false)).toBe(true);
     expect(results.length).toBeGreaterThan(0);
 

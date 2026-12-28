@@ -313,6 +313,10 @@ the 4th parameter of a `@QuickView`. A staff button checks `chatId` against the 
 not `isAdmin`: most reviewers don't have that flag. A page about the player loads them from `authorId` with
 `restricted: true`, never from an id in `arg`.
 
+**A banned player's clicks stop in `processCallback`** (`packages/common/inbound/callback.ts`), before any queue, so a
+handler doesn't check and the prompt isn't used up. What they type for `awaitTextReply` stops in `inbound/handler.ts`.
+`cmd:` buttons are refused by `executeCommand`, like typed commands: all but `/start`. A new kind of button has to go below that check.
+
 **`@Page({ name, restricted? })`** — in-place pagination:
 
 ```ts
@@ -573,6 +577,8 @@ instead of trusting a diff by eye.
     `user_discoteca`/trade/auction row through a real `*DB` method no longer
     orphans fixtures when it forgets its own cleanup — don't rely on that for
     rows that outlive the fixture, though.
+  - **`/girar *` picks from every category in the db**, and a draw that lands on an empty one isn't spent. A test that
+    counts its draws narrows `CardsDB.getCategories` with `spyOn` and restores it, like `girarDrawLimit.test.ts`.
   - **Never assert on global state of a shared db** (the global top-1 of a
     ranking, "the fresh row lands on the last page", "the draw offers my fixture
     genre"): a populated db breaks all three. Look your own fixtures up by id.

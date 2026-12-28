@@ -1,5 +1,6 @@
 import type { StoredStep, Message, IncomingCommand, PendingResponse, Platform } from '../commands/types'
 import { repliesFor } from '../replies'
+import { UsersDB } from '@girae/database/users'
 import { rawClient, resumeQueue, quickViewQueue, pageQueue, commandQueue, responseQueue } from '../queue'
 
 const ackCallback = (platform: Platform, callbackQueryId: string, content: string) =>
@@ -10,6 +11,9 @@ const ackCallback = (platform: Platform, callbackQueryId: string, content: strin
     chatId: '',
     platform,
   } satisfies PendingResponse)
+
+// telegram refuses a longer alert, and the click would spin forever
+const MAX_ALERT_LENGTH = 200
 
 // cmd:name:arg1,arg2 simulates the clicker typing `/name arg1 arg2`
 export function parseCommandButton(callbackData: string): { name: string; args: string[] } | undefined {
@@ -51,6 +55,14 @@ export async function processCallback(
     } satisfies IncomingCommand)
     await ackCallback(platform, callbackQueryId, '')
     return
+  }
+
+  // executeCommand refuses the cmd: ones above (all but /start, as when typed), and nothing after the queues checks.
+  // here and not in the workers, so a refused click doesn't use up the prompt
+  const clicker = await UsersDB.findAccount(platform, clickerUserId)
+  if (clicker?.isBanned) {
+    const text = clicker.banMessage || (await repliesFor(platform, clickerUserId)).t.common.banned
+    return ackCallback(platform, callbackQueryId, text.slice(0, MAX_ALERT_LENGTH))
   }
 
   // quick views (qv:handler:arg) answer directly via answerCallbackQuery w no workflow needed

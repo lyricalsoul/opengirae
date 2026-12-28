@@ -9,6 +9,7 @@ import { EconomyDB } from "./economy";
 import { economy } from "./schemas/economy";
 import { MAX_CONNECTED_ACCOUNTS } from "./constants";
 import { maybeTransaction } from "./decorators";
+import { db } from "./index";
 import { closeForMerge } from "./tradeCleanup";
 import { renameClashingFolders } from "./folders";
 import type { DrizzleClient } from "./decorators";
@@ -167,6 +168,17 @@ export class UsersDB {
       .limit(1)
       .then(rows => rows[0]?.users);
   })
+
+  // getUserByPlatformAccount as a plain read: the mini app and every button click ask, and nothing is decided in the same transaction
+  static async findAccount(platform: Platform, platformId: string) {
+    const [row] = await db
+      .select({ user: users })
+      .from(linkedAccounts)
+      .innerJoin(users, eq(linkedAccounts.userId, users.id))
+      .where(and(eq(linkedAccounts.platform, platform), eq(linkedAccounts.platformId, platformId)))
+      .limit(1);
+    return row?.user;
+  }
 
   // the language this person reads: their /idioma choice, or what their app reports
   static getLocale = maybeTransaction('getLocale', async (client, platform: Platform, platformId: string): Promise<Locale> => {

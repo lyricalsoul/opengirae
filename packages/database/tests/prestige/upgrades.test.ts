@@ -8,7 +8,8 @@ import { users } from "../../schemas/users";
 import { UsersDB } from "../../users";
 
 const none = { legendaryLevel: 0, rareLevel: 0, boostLevel: 0, boostedSubcategoryId: null };
-const TRIALS = 40_000;
+// the tolerance is 0.0063: at 40k that was under 3 standard deviations, and failed about 1 run in 100. at 160k it is over 5
+const TRIALS = 160_000;
 const share = (hit: () => boolean) => { let n = 0; for (let i = 0; i < TRIALS; i++) if (hit()) n++; return n / TRIALS; };
 
 describe("what the prestige upgrades change", () => {

@@ -1,10 +1,11 @@
-import { test, expect, describe, beforeAll, beforeEach, afterAll } from "bun:test";
+import { test, expect, describe, spyOn, beforeAll, beforeEach, afterAll } from "bun:test";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { bootstrapCommandeerWorkers, fakeCtx, TestFixtures } from "@girae/tests";
 import { db } from "@girae/database/index";
 import { users } from "@girae/database/schemas/users";
 import { userCards, cardDrawHistory, categories } from "@girae/database/schemas/cards";
 import { eq, sum } from "drizzle-orm";
+import { CardsDB } from "@girae/database/cards";
 import GirarCommand from "../../commands/main/girar";
 
 // the girar claim is per chat, so the same user can legitimately have one running in each of several chats
@@ -43,7 +44,14 @@ describe("/girar in several chats at once never spends more draws than the user 
   test("/girar * in three chats", async () => {
     await db.update(users).set({ maxDraws: 10, usedDraws: 0 }).where(eq(users.id, userId));
 
-    await Promise.all(['a', 'b', 'c'].map(chat => GirarCommand.all(ctxFor(chat))));
+    // it picks among every category, and a draw that lands on another test's empty one isn't spent
+    const mine = (await CardsDB.getCategories()).filter(c => c.id === categoryId);
+    const onlyMine = spyOn(CardsDB, 'getCategories').mockResolvedValue(mine);
+    try {
+      await Promise.all(['a', 'b', 'c'].map(chat => GirarCommand.all(ctxFor(chat))));
+    } finally {
+      onlyMine.mockRestore();
+    }
 
     expect(await outcome()).toEqual({ usedDraws: 10, cards: 10 });
   }, 20000);
