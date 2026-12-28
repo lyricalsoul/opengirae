@@ -197,6 +197,11 @@ cause; don't leave speculative logging behind "just in case."
   again (`packages/discord-inbounder/survive.ts`). It also exits after 3 minutes with
   no connection to Discord, or 10 drops in a minute: the library gives up on some
   closes and reconnects with no pause after others. Its `/health` checks that connection too.
+- **Clicks and commands that sometimes do nothing, with one worker failing on `Command timed out after 5000ms` at once** — found in prod
+  after a deploy. A BullMQ `Queue` keeps the promise of its setup, error included, so when the version check timed out while the
+  commands loaded, every `add` of that process failed with that old error, and `/health` still answered. `queue/index.ts` waits for every queue
+  before anything else loads (`packages/common/tests/queueReady.test.ts`): add a new queue to that list. What the command did is already saved
+  when this happens, only the reply is lost.
 - **A fake Discord gateway in a test needs a `heartbeat_interval` of about 2 seconds or
   more** (`packages/discord-inbounder/tests/watch.ts`). Under that, discordeno allows itself 0
   requests and loops forever, which looks like a bug of ours and can't happen with the real one.

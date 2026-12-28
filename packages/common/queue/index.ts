@@ -13,3 +13,6 @@ export const resumeQueue = new Queue(RESUME_QUEUE_NAME, { connection, defaultJob
 export const quickViewQueue = new Queue(QUICKVIEW_QUEUE_NAME, { connection, defaultJobOptions: DEFAULT_JOB_RETENTION })
 export const pageQueue = new Queue(PAGE_QUEUE_NAME, { connection, defaultJobOptions: DEFAULT_JOB_RETENTION })
 export const uploadQueue = new Queue(UPLOAD_QUEUE_NAME, { connection, defaultJobOptions: DEFAULT_JOB_RETENTION })
+
+// a queue keeps the error of a setup that failed and repeats it forever, and loading the commands blocks for long enough to make it time out
+await Promise.all([commandQueue, responseQueue, resumeQueue, quickViewQueue, pageQueue, uploadQueue].map(q => q.waitUntilReady()))
