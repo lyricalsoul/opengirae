@@ -42,6 +42,10 @@ after {
     en = "To know when all your draws are back, send /avisargiros. The bot tells you in a private chat."
   }
   new {
+    pt = "Durante um evento, ele aparece no /girar acima das categorias, com cards que só saem nele. Metade das vezes o evento não vem, e você escolhe entre coleções das outras categorias. Os cards que você ganhou continuam seus depois que ele acaba."
+    en = "While an event is on, it shows up in /girar above the categories, with cards you can only draw there. Half of the time the event doesn't come up, and you pick from collections of the other categories. The cards you got stay yours after it ends."
+  }
+  new {
     pt = "Card comum tem 🥉, raro tem 🥈 e lendário tem 🥇. De cada 130 giros, uns 5 dão lendário."
     en = "Common cards have a 🥉, rare ones a 🥈 and legendary ones a 🥇. About 5 in every 130 draws are legendary."
   }

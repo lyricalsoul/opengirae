@@ -57,6 +57,10 @@ chat {
 }
 after {
   new {
+    pt = "Se a coleção tem cards de algum evento, eles aparecem depois dos normais. Eles não contam para completar a coleção."
+    en = "If the collection has cards from an event, they come after the normal ones. They don't count towards completing it."
+  }
+  new {
     pt = "Marque as coleções que você quer fechar com /quero. Depois, `/girarauto *` gasta todos os seus giros nas categorias delas e escolhe uma das marcadas sempre que ela for sorteada."
     en = "Mark the collections you want to finish with /quero. Then `/girarauto *` spends all your draws in their categories, and picks a marked collection whenever one comes up."
   }

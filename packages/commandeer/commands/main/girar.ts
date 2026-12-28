@@ -2,6 +2,7 @@ import { Command, Subcommand, Page } from '@girae/common/commands'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { DISCOTECA_CATEGORY_ID, DRAW_TIMEOUT_SECONDS } from '@girae/database/constants'
+import { EventsDB } from '@girae/database/events'
 import { EconomyDB } from '@girae/database/economy'
 import { SettingsDB } from '@girae/database/settings'
 import { GachaLogic } from '@girae/database/gacha'
@@ -68,24 +69,29 @@ export default class GirarCommand extends Command {
     }
 
     try {
+      const events = await EventsDB.getActive()
       const categories = (await CardsDB.getCategories())
-        .filter(c => !c.isHidden)
+        .filter(c => !c.isHidden && !c.eventStartsAt)
         .sort((a, b) => a.id - b.id)
       const remainingDraws = user.maxDraws - user.usedDraws
       const discotecaEnabled = await SettingsDB.isDiscotecaEnabled()
       const categoryOptions = [
-        ...categories.map(c => ({ title: `${c.emoji} ${c.name}`, data: c.id })),
+        ...[...events, ...categories].map(c => ({ title: `${c.emoji} ${c.name}`, data: c.id })),
         ...(discotecaEnabled ? [{ title: '💽 Discoteca', data: DISCOTECA_CATEGORY_ID }] : []),
       ]
-      const categoryRows = [...Array(Math.ceil(categories.length / 2)).fill(2), ...(discotecaEnabled ? [1] : [])]
+      const categoryRows = [...events.map(() => 1), ...Array(Math.ceil(categories.length / 2)).fill(2), ...(discotecaEnabled ? [1] : [])]
       const categoryContent = fill(t.girar.welcome, {
         name: mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name),
         left: remainingDraws,
         max: user.maxDraws,
+        events: events.length === 0 ? '' : `\n\n${events.map(e =>
+          fill(t.girar.event.until, { emoji: e.emoji, name: escapeMarkdown(e.name), day: say.day(e.eventEndsAt), time: say.time(e.eventEndsAt) })).join('\n')}`,
       })
+      const photoUrl = events.find(e => e.drawImageUrl)?.drawImageUrl ?? undefined
 
       await reply(ctx, {
         content: categoryContent,
+        photoUrl,
         eventName: GirarCommand.CATEGORY_SELECTED_EVENT,
         restricted: 'author',
         options: categoryOptions,
@@ -93,6 +99,7 @@ export default class GirarCommand extends Command {
       })
       await updateGirarStep(authorId, chatId, ctx.workflowIDToBeAssigned, {
         content: categoryContent,
+        photoUrl,
         buttons: buildInteractiveButtons(ctx.workflowIDToBeAssigned, GirarCommand.CATEGORY_SELECTED_EVENT, categoryOptions, categoryRows),
       })
 
@@ -112,13 +119,13 @@ export default class GirarCommand extends Command {
       const category = await CardsDB.getCategory(categoryId);
       if (!category) return;
 
-      const allSubcategories = await GachaLogic.getSubcategoriesForDraw(categoryId);
-      const selectedSubcategories = GachaLogic.selectSubcategories(
-        allSubcategories,
-        category.subcategoriesOnDraw,
-        user.luckModifier,
-        user,
-      );
+      const rolled = await GachaLogic.rollOptions(categoryId, user.luckModifier, user);
+      if (rolled?.state === 'over') {
+        await reply(ctx, { content: fill(t.girar.event.over, { emoji: rolled.emoji, name: escapeMarkdown(rolled.name) }), editMessageId: messageId });
+        return;
+      }
+      const missed = rolled?.missed;
+      const selectedSubcategories = rolled?.options ?? [];
 
       if (selectedSubcategories.length === 0) {
         await reply(ctx, t.girar.noCollections);
@@ -132,12 +139,12 @@ export default class GirarCommand extends Command {
       }
 
       const subcategoryList = selectedSubcategories
-        .map((c, i) => `${GirarCommand.NUMBER_EMOJIS[i] ?? `${i + 1}.`} — **${escapeMarkdown(c.name)}**`)
+        .map((c, i) => `${GirarCommand.NUMBER_EMOJIS[i] ?? `${i + 1}.`} — ${missed ? `${c.emoji} ` : ''}**${escapeMarkdown(c.name)}**`)
         .join('\n')
 
       const subcategoryOptions = selectedSubcategories.map((c, i) => ({ title: GirarCommand.NUMBER_EMOJIS[i] ?? `${i + 1}.`, data: c.id }))
       const subcategoryRows = Array(Math.ceil(selectedSubcategories.length / 2)).fill(2)
-      const subcategoryContent = `${fill(t.girar.pickCollection, { category: escapeMarkdown(category.name) })}\n\n${subcategoryList}`
+      const subcategoryContent = `${missed ? t.girar.event.missed : fill(t.girar.pickCollection, { category: escapeMarkdown(category.name) })}\n\n${subcategoryList}`
 
       await reply(ctx, {
         content: subcategoryContent,
@@ -158,6 +165,7 @@ export default class GirarCommand extends Command {
         return
       }
       const subcategoryId = subcategorySelection.value
+      const chosen = selectedSubcategories.find(s => s.id === subcategoryId)!
       messageId = subcategorySelection.messageId ?? messageId
 
       const cardPool = await GachaLogic.getCardsForDraw(subcategoryId);
@@ -171,7 +179,7 @@ export default class GirarCommand extends Command {
       // addCardDrawHistory/getCardWithDetails/getSecondarySubcategoryNames don't depend on the inflation rate or on each other - run alongside the addUserCard chain instead of after it.
       const [userCard, , cardDetails, tags] = await Promise.all([
         EconomyDB.getIncomeInflationRate().then(rate => CardsDB.addUserCard(user.id, drawnCard.id, rate)),
-        CardsDB.addCardDrawHistory(user.id, drawnCard.id, categoryId, subcategoryId),
+        CardsDB.addCardDrawHistory(user.id, drawnCard.id, chosen.categoryId, subcategoryId),
         CardsDB.getCardWithDetails(drawnCard.id),
         CardsDB.getSecondarySubcategoryNames(drawnCard.id),
       ]);
@@ -184,7 +192,7 @@ export default class GirarCommand extends Command {
       const text = `${t.girar.won}
 
 ${drawnCard.rarityEmoji} \`${drawnCard.id}\`. **${escapeMarkdown(drawnCard.name)}**
-${category.emoji} _${subcategoryNames}_
+${chosen.emoji} _${subcategoryNames}_
 
 👾 \`${user.id}\`. ${mention(ctx.message.platform, ctx.message.author.id, ctx.message.author.name)} (\`${count}x\`)${extra ? `\n\n${extra}` : ''}`;
 
@@ -224,7 +232,7 @@ ${category.emoji} _${subcategoryNames}_
 
     try {
       const drawCount = user.maxDraws - user.usedDraws;
-      const categories = (await CardsDB.getCategories()).filter(c => !c.isHidden);
+      const categories = (await CardsDB.getCategories()).filter(c => !c.isHidden && !c.eventStartsAt);
       if (categories.length === 0) {
         await reply(ctx, t.girar.noCategories);
         return;

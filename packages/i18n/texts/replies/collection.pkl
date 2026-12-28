@@ -5,6 +5,7 @@ total = new Text.Text {
   pt = "**{total}** cards no total, `{owned}` na sua coleção."
   en = "`{owned}` of **{total}** cards in your collection."
 }
+eventCards = new Text.Text { pt = "(`{owned}` de **{total}**)"; en = "(`{owned}` of **{total}**)" }
 progress = new Text.Text { pt = "Coleção {percent}% completa"; en = "Collection {percent}% complete" }
 cardOf = new Text.Text { pt = "Card `{page}` de **{total}**"; en = "Card `{page}` of **{total}**" }
 cardDetails = new Text.Text {

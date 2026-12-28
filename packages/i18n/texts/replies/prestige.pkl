@@ -38,12 +38,12 @@ totalLine = new Text.Text {
 whichAccounts = new Text.Text { pt = "👥 **Contas que voltam ao zero**"; en = "👥 **Accounts that go back to zero**" }
 whatGoes = new Text.Plural {
   one {
-    pt = "Você vai perder todos os cards, cativeiros, itens da Discoteca, coleções completas e moedas. Perfil, papéis de parede, stickers, reputação, pastas e lista de desejos ficam."
-    en = "You'll lose every card, cativeiro, Discoteca item, complete collection and coin. Your profile, backgrounds, stickers, reputation, folders and wishlist stay."
+    pt = "Você vai perder todos os cards, cativeiros, itens da Discoteca, coleções completas e moedas. Perfil, papéis de parede, stickers, reputação, pastas, lista de desejos e cards de eventos ficam."
+    en = "You'll lose every card, cativeiro, Discoteca item, complete collection and coin. Your profile, backgrounds, stickers, reputation, folders, wishlist and event cards stay."
   }
   other {
-    pt = "Essas contas vão perder todos os cards, cativeiros, itens da Discoteca, coleções completas e moedas. Perfil, papéis de parede, stickers, reputação, pastas e lista de desejos ficam."
-    en = "These accounts will lose every card, cativeiro, Discoteca item, complete collection and coin. Profiles, backgrounds, stickers, reputation, folders and wishlists stay."
+    pt = "Essas contas vão perder todos os cards, cativeiros, itens da Discoteca, coleções completas e moedas. Perfil, papéis de parede, stickers, reputação, pastas, lista de desejos e cards de eventos ficam."
+    en = "These accounts will lose every card, cativeiro, Discoteca item, complete collection and coin. Profiles, backgrounds, stickers, reputation, folders, wishlists and event cards stay."
   }
 }
 howToConfirm = new Text.Text { pt = "👀 Para ascender, use `/ascender confirmar`."; en = "👀 To ascend, use `/ascender confirmar`." }

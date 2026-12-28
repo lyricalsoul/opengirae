@@ -1,5 +1,6 @@
 import { Command, CommandArgument, CommandArgumentType } from '@girae/common/commands'
 import { CardsDB } from '@girae/database/cards'
+import { eventState } from '@girae/database/eventRules'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
 import { DBOS } from '@dbos-inc/dbos-sdk'
@@ -8,7 +9,7 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { uploadCardImage, isAnimatedCardMedia } from '../../services/cards/cardImage'
 import { uploadFromUrl } from '@girae/common/utilities/storage'
 import { inferCardData, resolveAmbiguousCategory, inferRarityOnly } from '../../services/cards/cardInference'
-import { parseCardListing, parseSubcategoryListing, parseCardNameAndSubcategoryHint, parseCardHeader, extractCardName } from '../../services/cards/cardListingParser'
+import { parseCardListing, parseSubcategoryListing, parseCardNameAndSubcategoryHint, parseCardHeader, extractCardName, takeEvent } from '../../services/cards/cardListingParser'
 import { runCardWizard, finalizeCard } from '../../services/cards/cardWizard'
 import { getAddcardSession, setAddcardSession } from '../../services/cards/addcardSession'
 import type { IncomingCommand } from '@girae/common/commands/types'
@@ -42,12 +43,12 @@ export default class AddCardCommand extends Command {
   @DBOS.workflow()
   @CommandArgument([{ name: 'content', type: CommandArgumentType.STRING, nullable: true }])
   static override async execute(ctx: IncomingCommand, args: { content?: string }) {
-    const sourceText = args.content || ctx.message.replyTo?.content
+    const givenText = args.content || ctx.message.replyTo?.content
     const photoUrl = ctx.message.photoUrl ?? ctx.message.replyTo?.photoUrl
 
     const isAnimated = isAnimatedCardMedia(ctx)
 
-    if (!sourceText) {
+    if (!givenText) {
       await reply(ctx, 'Descreva o card nos argumentos (ex: `/addcard Winter da aespa, era Armageddon`) ou responda a uma mensagem com essa descrição.')
       return
     }
@@ -62,12 +63,15 @@ export default class AddCardCommand extends Command {
       return
     }
 
+    const allCategories = await CardsDB.getCategories()
+    const { event, text: sourceText } = takeEvent(givenText, allCategories.filter(c => ['scheduled', 'active'].includes(eventState(c)!)))
+
     const replyCtx = ctx.message.replyTo
       ? { ...ctx, message: { ...ctx.message, id: ctx.message.replyTo.id } }
       : ctx
 
     const header = parseCardHeader(sourceText)
-    if (header) {
+    if (header && !event) {
       const headerCorrection = await CardsDB.getCorrection(header.name)
       const categoryName = headerCorrection ? undefined : (header.categoryHint === 'ambiguous' ? await resolveAmbiguousCategory(header.name) : header.categoryHint)
       const category = headerCorrection
@@ -103,7 +107,7 @@ export default class AddCardCommand extends Command {
       const categoryId = correction?.categoryId ?? parsed.categoryId
       const subcategoryName = correction?.subcategoryName ?? parsed.subcategory
 
-      const category = await CardsDB.getCategory(categoryId)
+      const category = event ?? await CardsDB.getCategory(categoryId)
       if (!category) {
         await reply(ctx, 'Categoria configurada para esse formato não existe mais.')
         return
@@ -129,7 +133,7 @@ export default class AddCardCommand extends Command {
     }
 
     const subcategoryListing = parseSubcategoryListing(sourceText)
-    if (subcategoryListing) {
+    if (subcategoryListing && !event) {
       const listingCorrection = await CardsDB.getCorrection(subcategoryListing.subcategory)
       const categoryId = listingCorrection?.categoryId ?? subcategoryListing.categoryId
       const subcategoryName = listingCorrection?.subcategoryName ?? subcategoryListing.subcategory
@@ -159,7 +163,7 @@ export default class AddCardCommand extends Command {
     }
 
     const session = await getAddcardSession(ctx.message.chat.id, ctx.message.chat.threadId)
-    if (session) {
+    if (session && !event) {
       const name = extractCardName(sourceText)
 
       const duplicate = await CardsDB.getCardByNameAndSubcategory(name, session.subcategoryId)
@@ -179,7 +183,7 @@ export default class AddCardCommand extends Command {
       return
     }
 
-    const categories = await CardsDB.getCategories()
+    const categories = allCategories.filter(c => !c.eventStartsAt)
 
     const nameSubcategoryHint = parseCardNameAndSubcategoryHint(sourceText)
     const inferred = await inferCardData(
@@ -202,7 +206,7 @@ export default class AddCardCommand extends Command {
     await runCardWizard(replyCtx, {
       cardData: {
         name: inferred.name,
-        category: inferred.category,
+        category: event?.name ?? inferred.category,
         subcategory: inferred.subcategory,
         rarity: inferred.rarity,
         tags: (inferred.tags ?? []).filter(Boolean),

@@ -3,6 +3,7 @@ import { createContext } from '$lib/trpc/context';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
-	const categories = await createCaller(await createContext(event)).categories.list();
+	// events have a page of their own
+	const categories = (await createCaller(await createContext(event)).categories.list()).filter((c) => !c.eventStartsAt);
 	return { categories };
 };

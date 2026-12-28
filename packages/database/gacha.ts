@@ -2,7 +2,8 @@ import { maybeTransaction, type DrizzleClient } from "./decorators";
 import { cards, categories, subcategories, rarities, cardSubcategories, userCards, cardDrawHistory } from "./schemas/cards";
 import { discotecaArtists, discotecaSubcategories, discotecaEntries, discotecaEntrySubcategories } from "./schemas/discoteca";
 import { users } from "./schemas/users";
-import { eq, and, sql, inArray } from "drizzle-orm";
+import { eq, and, or, sql, inArray, isNull } from "drizzle-orm";
+import { eventState } from "./eventRules";
 import { CardsDB, type CompletedSubcategory } from "./cards";
 import { DISCOTECA_CATEGORY_ID, DISCOTECA_GENRES_ON_DRAW } from "./constants";
 import { DiscotecaDB, type EntryGain } from "./discoteca";
@@ -99,7 +100,44 @@ function pickWeighted(weights: number[], totalWeight: number): number {
   return index === -1 ? weights.length - 1 : index;
 }
 
+// what /girar offers after a category is picked. an event fails to come half of the time, and then it's one from each normal category
+export type DrawOption = SubcategoryForDraw & { categoryId: number; emoji: string };
+export type DrawOptions = { state: 'ok'; missed: boolean; options: DrawOption[] } | { state: 'over'; name: string; emoji: string };
+
+const isNormal = () => and(eq(categories.isHidden, false), isNull(categories.eventStartsAt));
+
 export class GachaLogic {
+  private static rollEvent<T extends SubcategoryForDraw>(own: T[], normal: T[][], count: number, luckModifier: number, upgrades?: DrawUpgrades): { missed: boolean; rolled: T[] } {
+    const others = () => normal.flatMap(subs => GachaLogic.selectSubcategories(subs, 1, luckModifier, upgrades));
+    const missed = own.length === 0 || (normal.length > 0 && Math.random() < 0.5);
+    return { missed, rolled: missed ? others() : GachaLogic.selectSubcategories(own, count, luckModifier, upgrades) };
+  }
+
+  // the time and the dice are read in here, so a replayed workflow gets the same answer
+  static rollOptions = maybeTransaction('rollDrawOptions', async (client, categoryId: number, luckModifier: number, upgrades?: DrawUpgrades): Promise<DrawOptions | undefined> => {
+    const [category] = await client.select().from(categories).where(eq(categories.id, categoryId));
+    if (!category) return undefined;
+    const state = eventState(category);
+    if (state && state !== 'active') return { state: 'over', name: category.name, emoji: category.emoji };
+
+    const subs: DrawOption[] = await client
+      .select({ id: subcategories.id, name: subcategories.name, rarityModifier: subcategories.rarityModifier, categoryId: categories.id, emoji: categories.emoji })
+      .from(subcategories)
+      .innerJoin(categories, eq(categories.id, subcategories.categoryId))
+      // secondary subcategories are tags for card lookup/filtering, not real drawable collections - see CardsDB.getSubcategoriesWithCardCounts
+      .where(and(eq(subcategories.isSecondary, false), state ? or(eq(categories.id, categoryId), isNormal()) : eq(categories.id, categoryId),
+        // an empty one would only waste the draw
+        state ? sql`EXISTS (SELECT 1 FROM card_subcategories cs WHERE cs."subcategoryId" = ${subcategories.id})` : undefined))
+      .orderBy(categories.id, subcategories.id);
+    if (!state) return { state: 'ok', missed: false, options: GachaLogic.selectSubcategories(subs, category.subcategoriesOnDraw, luckModifier, upgrades) };
+
+    const byCategory = Map.groupBy(subs, s => s.categoryId);
+    const own = byCategory.get(categoryId) ?? [];
+    byCategory.delete(categoryId);
+    const { missed, rolled } = GachaLogic.rollEvent(own, [...byCategory.values()], category.subcategoriesOnDraw, luckModifier, upgrades);
+    return { state: 'ok', missed, options: rolled };
+  })
+
   static selectSubcategories<T extends SubcategoryForDraw>(subs: T[], count: number, luckModifier: number, upgrades?: DrawUpgrades): T[] {
     const selected: T[] = [];
     const pool = [...subs];
@@ -142,18 +180,6 @@ export class GachaLogic {
 
     return pool[pickWeighted(weights, totalWeight)]!;
   }
-
-  static getSubcategoriesForDraw = maybeTransaction('getSubcategoriesForDraw', async (client, categoryId: number): Promise<SubcategoryForDraw[]> => {
-    return await client
-      .select({
-        id: subcategories.id,
-        name: subcategories.name,
-        rarityModifier: subcategories.rarityModifier
-      })
-      .from(subcategories)
-      // secondary subcategories are tags for card lookup/filtering, not real drawable collections - see CardsDB.getSubcategoriesWithCardCounts
-      .where(and(eq(subcategories.categoryId, categoryId), eq(subcategories.isSecondary, false)));
-  })
 
   static getCardsForDraw = maybeTransaction('getCardsForDraw', async (client, subcategoryId: number): Promise<CardForDraw[]> => {
     return await client
@@ -229,22 +255,20 @@ export class GachaLogic {
     const discotecaPools = discoteca && distinctCategoryIds.includes(DISCOTECA_CATEGORY_ID) ? await loadDiscotecaPools(client, discoteca.types) : undefined;
 
     const categoryRows = await client
-      .select({ id: categories.id, name: categories.name, emoji: categories.emoji, subcategoriesOnDraw: categories.subcategoriesOnDraw })
+      .select({ id: categories.id, name: categories.name, emoji: categories.emoji, subcategoriesOnDraw: categories.subcategoriesOnDraw, eventStartsAt: categories.eventStartsAt, isHidden: categories.isHidden })
       .from(categories)
-      .where(inArray(categories.id, distinctCategoryIds));
+      // when an event doesn't come, the draw is from the normal categories
+      .where(or(inArray(categories.id, distinctCategoryIds), and(isNormal(), sql`EXISTS (
+        SELECT 1 FROM categories c WHERE c."eventStartsAt" IS NOT NULL AND c.id IN (${sql.join(distinctCategoryIds, sql`, `)}))`)))
+      .orderBy(categories.id);
     const categoriesById = new Map(categoryRows.map(c => [c.id, c]));
 
     const subcategoryRows = await client
       .select({ id: subcategories.id, name: subcategories.name, rarityModifier: subcategories.rarityModifier, categoryId: subcategories.categoryId })
       .from(subcategories)
-      // secondary subcategories are tags for card lookup/filtering, not real drawable collections - see getSubcategoriesForDraw
-      .where(and(inArray(subcategories.categoryId, distinctCategoryIds), eq(subcategories.isSecondary, false)));
-    const subcategoriesByCategory = new Map<number, SubcategoryForDraw[]>();
-    for (const { categoryId, ...sub } of subcategoryRows) {
-      const list = subcategoriesByCategory.get(categoryId) ?? [];
-      list.push(sub);
-      subcategoriesByCategory.set(categoryId, list);
-    }
+      // secondary subcategories are tags for card lookup/filtering, not real drawable collections - see rollOptions
+      .where(and(inArray(subcategories.categoryId, [...distinctCategoryIds, ...categoryRows.map(c => c.id)]), eq(subcategories.isSecondary, false)));
+    const subcategoriesByCategory = Map.groupBy(subcategoryRows, s => s.categoryId);
 
     const allSubcategoryIds = subcategoryRows.map(s => s.id);
     const cardRows = allSubcategoryIds.length === 0 ? [] : await client
@@ -268,6 +292,9 @@ export class GachaLogic {
       list.push(card);
       cardPoolBySubcategory.set(subcategoryId, list);
     }
+
+    const withCards = (categoryId: number) => (subcategoriesByCategory.get(categoryId) ?? []).filter(s => cardPoolBySubcategory.has(s.id));
+    const normalSubcategories = categoryRows.filter(c => !c.isHidden && !c.eventStartsAt).map(c => withCards(c.id)).filter(subs => subs.length > 0);
 
     const results: BulkDrawResult[] = [];
 
@@ -300,7 +327,9 @@ export class GachaLogic {
       const subcategoriesForDraw = subcategoriesByCategory.get(categoryId) ?? [];
       if (subcategoriesForDraw.length === 0) continue;
 
-      const rolled = GachaLogic.selectSubcategories(subcategoriesForDraw, category.subcategoriesOnDraw, luckModifier, drawingUser);
+      const rolled = category.eventStartsAt
+        ? GachaLogic.rollEvent(withCards(categoryId), normalSubcategories, category.subcategoriesOnDraw, luckModifier, drawingUser).rolled
+        : GachaLogic.selectSubcategories(subcategoriesForDraw, category.subcategoriesOnDraw, luckModifier, drawingUser);
       if (rolled.length === 0) continue;
 
       const { chosen: chosenSubcategory, isFromFavorite } = choose(rolled, favoriteSubcategoryIds);
@@ -310,11 +339,12 @@ export class GachaLogic {
       const drawnCard = GachaLogic.selectCard(cardPool, luckModifier, drawingUser);
       if (!drawnCard) continue;
 
+      const { id, name, emoji } = categoriesById.get(chosenSubcategory.categoryId)!;
       results.push({
         card: drawnCard,
-        categoryId,
-        categoryName: category.name,
-        categoryEmoji: category.emoji,
+        categoryId: id,
+        categoryName: name,
+        categoryEmoji: emoji,
         subcategoryId: chosenSubcategory.id,
         subcategoryName: chosenSubcategory.name,
         isFromFavorite,

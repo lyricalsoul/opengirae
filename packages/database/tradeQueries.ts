@@ -1,4 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
+import { unrevealedCards } from "./eventQueries";
 
 // the sql behind the market pages and the matches. weight is the rarity's: the lower, the rarer
 
@@ -129,7 +130,7 @@ const itemRows = (source: ItemSource, { wishedBy, onlyWished, query, category }:
     const wished = wishedBy === undefined ? sql`false` : sql`EXISTS (SELECT 1 FROM ${k.wish} m WHERE m."userId" = ${wishedBy} AND m.${k.id} = k.id)`;
     const matches = nameMatches(sql`k.name`, query ?? '');
     const where = [
-      source === 'everything' ? sql`true` : 'troco' in source ? sql`s."userId" = ${source.troco} AND s.tradable` : sql`s."userId" = ${source.wishlist}`,
+      source === 'everything' ? (isCards ? sql`k.id NOT IN ${unrevealedCards()}` : sql`true`) : 'troco' in source ? sql`s."userId" = ${source.troco} AND s.tradable` : sql`s."userId" = ${source.wishlist}`,
       ...(onlyWished ? [wished] : []),
       ...(category === undefined || (category === 'discoteca' && !isCards) ? [] : category === 'discoteca' || !isCards ? [sql`false`]
         : [sql`EXISTS (SELECT 1 FROM card_subcategories cs JOIN subcategories s2 ON s2.id = cs."subcategoryId" WHERE cs."cardId" = k.id AND s2."categoryId" = ${category})`]),

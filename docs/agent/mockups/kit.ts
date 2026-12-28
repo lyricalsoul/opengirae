@@ -59,12 +59,32 @@ export const bot = (text: string, { picture, keyboard = [] }: { picture?: string
     keyboard.map(line => `<div class="kb">${line.map(b => `<div>${escape(b)}</div>`).join('')}</div>`).join('')}`
 export const scenario = (title: string, ...messages: string[]) => `<section class="tg"><h2>${title}</h2>${messages.join('')}</section>`
 
+// ---- staff website. like the mini app, arguments are html
+
+const LINKS = ['Visão Geral', 'Usuários', 'Loja', 'Categorias', 'Subcategorias', 'Cartas', 'Raridades', 'Leilões', 'Códigos Promos', 'Economia', 'Configurações']
+
+// `link` is the lit one in the menu, and is added after Cartas when it's a new page. `modal` goes over the page
+export const desk = (n: number, title: string, note: string, link: string, body: string, modal = '') => {
+  const links = LINKS.includes(link) ? LINKS : LINKS.toSpliced(6, 0, link)
+  return `<section class="dk"><h2>${n}. ${title}</h2><p>${note}</p><div class="site"><aside><b>giraê <i>ADMIN</i></b>${
+    links.map(l => `<span class="${l === link ? 'on' : ''}">${l}</span>`).join('')}</aside><div class="page">${body}</div>${modal && `<div class="veil">${modal}</div>`}</div></section>`
+}
+export const deskHead = (title: string, ...actions: string[]) => `<div class="dh"><h1>${title}</h1><div>${actions.join('')}</div></div>`
+export const deskButton = (text: string, kind: '' | 'ghost' | 'danger' = '') => `<span class="db ${kind}">${text}</span>`
+export const table = (head: string[], ...rows: string[][]) =>
+  `<table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`
+export const badge = (text: string, color: 'on' | 'soon' | 'off') => `<span class="bdg ${color}">${text}</span>`
+export const thumbs = (images: string[]) => `<span class="ths">${images.map(u => `<i ${image(u)}></i>`).join('')}</span>`
+export const modal = (title: string, body: string, ...actions: string[]) => `<div class="md"><b>${title}</b>${body}<div class="ma">${actions.join('')}</div></div>`
+export const input = (label: string, value: string, { placeholder = false, error = '' } = {}) =>
+  `<label>${label}<span class="${placeholder ? 'ph2' : ''} ${error && 'bad'}">${value}</span>${error && `<em>${error}</em>`}</label>`
+
 // ---- pages
 
 export const screens = (...phones: string[]) => `<main>${phones.join('')}</main>`
 export const columns = (...cols: string[][]) => `<main class="cols">${cols.map(c => `<div>${c.join('')}</div>`).join('')}</main>`
 
-// four phones or three chat columns fit across `width`. the page's own height is measured, nothing is cut
+// four phones, three chat columns or two staff pages (1880) fit across `width`. the page's own height is measured, nothing is cut
 export async function save(name: string, body: string, width: number) {
   const css = await Bun.file(join(import.meta.dir, 'kit.css')).text()
   await mkdir(OUT, { recursive: true })

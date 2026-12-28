@@ -3,7 +3,8 @@ import { storefront, storefrontPurchases } from "./schemas/storefront";
 import { cards, rarities } from "./schemas/cards";
 import { discotecaEntries } from "./schemas/discoteca";
 import { db } from "./index";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql, type SQL } from "drizzle-orm";
+import { eventCards } from "./eventQueries";
 import { CardsDB, HIPOTECA_RARITY_NAME } from "./cards";
 import { DiscotecaDB } from "./discoteca";
 import { EconomyDB } from "./economy";
@@ -21,16 +22,16 @@ export class StorefrontUnavailableError extends Error {
 
 export class StorefrontDB {
   static refresh = maybeTransaction('refresh', async (client) => {
-    const legendaries = (table: typeof cards | typeof discotecaEntries, count: number) => client
+    const legendaries = (table: typeof cards | typeof discotecaEntries, count: number, but?: SQL) => client
       .select({ id: table.id })
       .from(table)
       .innerJoin(rarities, eq(rarities.id, table.rarityId))
-      .where(eq(rarities.name, HIPOTECA_RARITY_NAME))
+      .where(and(eq(rarities.name, HIPOTECA_RARITY_NAME), but))
       .orderBy(sql`random()`)
       .limit(count)
       .then(rows => rows.map(row => row.id));
 
-    const cardIds = await legendaries(cards, CARDS_ON_SALE);
+    const cardIds = await legendaries(cards, CARDS_ON_SALE, sql`${cards.id} NOT IN ${eventCards}`);
     const entryIds = await legendaries(discotecaEntries, ENTRIES_ON_SALE);
     await client.update(storefront).set({ cardIds, entryIds, refreshedAt: new Date() });
     await client.delete(storefrontPurchases);

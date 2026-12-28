@@ -45,7 +45,7 @@ export const categoriesRouter = t.router({
 	// powers SubcategoryPicker's search-as-you-type
 	searchSubcategories: adminProcedure
 		.input(z.object({ query: z.string(), limit: z.number().min(1).max(50).default(20) }))
-		.query(({ input }) => CardsDB.searchSubcategoriesByName(input.query, input.limit)),
+		.query(({ input }) => CardsDB.searchSubcategoriesByName(input.query, input.limit, true)),
 
 	// full row, fetched on demand when the edit form opens
 	subcategory: adminProcedure

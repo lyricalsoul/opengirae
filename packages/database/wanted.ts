@@ -25,7 +25,7 @@ const eligible = sql`
   JOIN card_subcategories cs ON cs."cardId" = c.id AND cs."isMain"
   JOIN subcategories s ON s.id = cs."subcategoryId"
   JOIN categories k ON k.id = s."categoryId"
-  WHERE r.weight > 0 AND c."rarityModifier" > 0 AND s."rarityModifier" > 0 AND NOT s."isSecondary" AND NOT k."isHidden"
+  WHERE r.weight > 0 AND c."rarityModifier" > 0 AND s."rarityModifier" > 0 AND NOT s."isSecondary" AND NOT k."isHidden" AND k."eventStartsAt" IS NULL
     AND NOT EXISTS (SELECT 1 FROM wanted_cards w WHERE w."cardId" = c.id)
     AND (SELECT COALESCE(SUM(count), 0) FROM user_cards WHERE "cardId" = c.id)
       + (SELECT COUNT(*) FROM auctions WHERE "cardId" = c.id AND status = 'active')

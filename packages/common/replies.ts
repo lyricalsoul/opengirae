@@ -16,6 +16,8 @@ export const repliesIn = (locale: Locale = 'pt') => ({
     total > 1 ? `${before}📃 ${fill(TEXTS[locale].common.page, { page: page + 1, total })}${after}` : '',
   num: (value: number) => value.toLocaleString(NUMBERS[locale]),
   date: (value: Date) => value.toLocaleDateString(NUMBERS[locale], { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }),
+  day: (value: Date) => value.toLocaleDateString(NUMBERS[locale], { timeZone: 'America/Sao_Paulo', day: '2-digit', month: locale === 'pt' ? '2-digit' : 'short' }),
+  time: (value: Date) => value.toLocaleTimeString(NUMBERS[locale], { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
   pick: <T>(forms: { one: T; other: T }, count: number) => plural(locale, forms, count),
 })
 

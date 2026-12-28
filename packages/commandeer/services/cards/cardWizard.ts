@@ -116,9 +116,9 @@ export async function runCardWizard(
 
   let messageId: string | undefined
   while (true) {
-    const [categoryExists, subcategoryExists, rarityExists] = await Promise.all([
-      CardsDB.getCategoryByName(cardData.category),
-      CardsDB.getSubcategoryByName(cardData.subcategory),
+    const categoryExists = await CardsDB.getCategoryByName(cardData.category)
+    const [subcategoryExists, rarityExists] = await Promise.all([
+      CardsDB.getSubcategoryByName(cardData.subcategory, categoryExists),
       CardsDB.getRarityByName(cardData.rarity),
     ])
     const duplicate = subcategoryExists

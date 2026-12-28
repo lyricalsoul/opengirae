@@ -3,6 +3,7 @@ import { TRPCError } from '@trpc/server';
 import { telegramProcedure } from '$lib/trpc/middleware/telegramAuth';
 import { t } from '$lib/trpc/t';
 import { CardsDB } from '@girae/database/cards';
+import { isUnrevealed } from '@girae/database/eventRules';
 import { UsersDB } from '@girae/database/users';
 import { groupInput, idInput, listInput, me, resolveViewSubject, shelfProcedures, viewingInput } from './shelf';
 
@@ -102,7 +103,7 @@ export const telegramCardsRouter = t.router({
 	categories: telegramProcedure
 		.input(z.object({ of: z.enum(['owned', 'wishlist', 'all']), targetUserId: z.number().int().positive().optional() }))
 		.query(async ({ ctx, input }) => {
-			if (input.of === 'all') return (await CardsDB.getCategories()).filter((c) => !c.isHidden).map(({ id, name, emoji }) => ({ id, name, emoji }));
+			if (input.of === 'all') return (await CardsDB.getCategories()).filter((c) => !c.isHidden && !isUnrevealed(c)).map(({ id, name, emoji }) => ({ id, name, emoji }));
 			const subject = await resolveViewSubject(ctx, input.targetUserId);
 			if (input.of === 'owned') return CardsDB.getOwnedCategories(subject.id);
 			const rows = await CardsDB.getWishlistCategories(subject.id);

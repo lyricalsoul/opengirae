@@ -13,6 +13,7 @@ import {
   pgEnum,
   check,
   uniqueIndex,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 /// The rarity a card can have. Usually Common, Rare, Legendary
@@ -39,6 +40,12 @@ export const categories = pgTable("categories", {
   subcategoriesOnDraw: integer().notNull().default(4),
   isHidden: boolean().notNull().default(false),
   drawImageUrl: text(),
+
+  // only on events, which leave /girar when they end
+  eventStartsAt: timestamp(),
+  eventEndsAt: timestamp(),
+  // its first start: until then nobody can see its cards. one that comes back keeps the old date
+  eventVisibleFrom: timestamp(),
 });
 
 export const subcategories = pgTable(
@@ -55,6 +62,8 @@ export const subcategories = pgTable(
     imageUrl: text(),
     // shown next to cativeiro listings/alerts; falls back to the category's emoji when unset
     emoji: text(),
+    // on a collection of an event: the one whose /clc shows its cards too
+    appearsInId: integer().references((): AnyPgColumn => subcategories.id, { onDelete: "set null" }),
 
     rarityModifier: integer().notNull().default(100),
 
@@ -65,6 +74,7 @@ export const subcategories = pgTable(
   (table) => [
     // every /girar draw filters subcategories by categoryId
     index("subcategories_category_idx").on(table.categoryId),
+    index("subcategories_appears_in_idx").on(table.appearsInId).where(sql`${table.appearsInId} IS NOT NULL`),
     index("subcategories_name_unaccent_trgm_idx").using("gin", sql`immutable_unaccent(${table.name}) gin_trgm_ops`),
   ],
 );

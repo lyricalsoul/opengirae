@@ -575,6 +575,13 @@
       "when": 1798427968505,
       "tag": "0081_store_alert",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798429062967,
+      "tag": "0082_events",
+      "breakpoints": true
     }
   ]
 }

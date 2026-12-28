@@ -80,3 +80,17 @@ export function parseCardNameAndSubcategoryHint(text: string): CardNameSubcatego
   if (!nameMatch || !subcategoryMatch) return null
   return { name: nameMatch[2]!.trim(), subcategoryHint: subcategoryMatch[1]!.trim() }
 }
+
+const plain = (s: string) => s.normalize('NFC').replace(/\p{L}/gu, c => c.normalize('NFD')[0]!)
+
+// '..., categoria Festa de Ano Novo': the event the text names, and the text without it. the rest is read as for any other card
+export function takeEvent<T extends { name: string }>(text: string, events: T[]): { event?: T, text: string } {
+  for (const event of [...events].sort((a, b) => b.name.length - a.name.length)) {
+    const name = plain(event.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const found = new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:categoria|evento)\\s*:?\\s*)?${name}(?![\\p{L}\\p{N}])`, 'iu').exec(plain(text))
+    if (!found) continue
+    const rest = text.normalize('NFC').slice(0, found.index) + text.normalize('NFC').slice(found.index + found[0].length)
+    return { event, text: rest.replace(/[ \t]*,(?:[ \t]*,)+/g, ',').replace(/^[\s,]+|[\s,]+$/g, '') }
+  }
+  return { text }
+}

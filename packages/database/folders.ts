@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { unrevealedCards } from "./eventQueries";
 import { maybeTransaction, type DrizzleClient } from "./decorators";
 import { isUniqueViolation } from "./errors";
 import { MAX_FOLDER_ITEMS, MAX_FOLDER_NAME, MAX_FOLDERS } from "./folderRules";
@@ -80,7 +81,7 @@ export class FoldersDB {
     if (!folder) return { ok: false as const, reason: 'not_found' as const };
     const wanted = [...new Set(ids)];
     const table = folder.kind === 'cards' ? cards : discotecaEntries;
-    const known = new Set((await client.select({ id: table.id }).from(table).where(inArray(table.id, wanted))).map(r => r.id));
+    const known = new Set((await client.select({ id: table.id }).from(table).where(and(inArray(table.id, wanted), folder.kind === 'cards' ? sql`${table.id} NOT IN ${unrevealedCards()}` : undefined))).map(r => r.id));
     const unknown = wanted.filter(i => !known.has(i));
     if (unknown.length > 0) return { ok: false as const, reason: 'unknown' as const, ids: unknown };
 

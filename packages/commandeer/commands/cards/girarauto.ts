@@ -15,6 +15,9 @@ import { claimGirar, releaseGirar } from '../../services/gacha/girarClaim'
 import { sendBulkDraws, bulkDrawPage } from '../../services/gacha/bulkDrawSummary'
 import { resolveCategoryByIdOrName } from '../../services/commandArguments'
 import { repliesIn } from '@girae/common/replies'
+import { fill } from '@girae/i18n'
+import { escapeMarkdown } from '@girae/common/utilities/markdown'
+import { eventState } from '@girae/database/eventRules'
 import { replyUsage, commandText } from '../../services/commandText'
 
 export function parseQuantity(raw: string | undefined, remaining: number): number | null {
@@ -33,6 +36,8 @@ const DISCOTECA_WORDS: [RegExp, ('album' | 'single')[]][] = [
 
 // '/girarauto 10 albuns': the discoteca isn't in the categories table, so its names are here
 export const discotecaTypes = (filter: string) => DISCOTECA_WORDS.find(([word]) => word.test(normalizeText(filter)))?.[1]
+
+const isOver = (category: Parameters<typeof eventState>[0]) => !['active', undefined].includes(eventState(category))
 
 export default class GirarAutoCommand extends Command {
   static override info = {
@@ -83,14 +88,18 @@ export default class GirarAutoCommand extends Command {
         await (outcome.message ? reply(ctx, outcome.message) : replyUsage(ctx, GirarAutoCommand.info));
         return;
       }
-      const category = outcome.value as { id: number; isHidden: boolean };
+      const category = outcome.value as Awaited<ReturnType<typeof CardsDB.getCategories>>[number];
       if (category.isHidden) {
         await reply(ctx, t.girar.categoryUnavailable);
         return;
       }
+      if (isOver(category)) {
+        await reply(ctx, fill(t.girar.event.overBatch, { emoji: category.emoji, name: escapeMarkdown(category.name) }));
+        return;
+      }
       categoryIds = [category.id];
     } else {
-      const hidden = new Set((await CardsDB.getCategories()).filter(c => c.isHidden).map(c => c.id));
+      const hidden = new Set((await CardsDB.getCategories()).filter(c => c.isHidden || isOver(c)).map(c => c.id));
       categoryIds = [...new Set(goals.map(g => g.categoryId))].filter(id => !hidden.has(id));
       if (discotecaEnabled && favoriteGenres.length > 0) categoryIds.push(DISCOTECA_CATEGORY_ID);
       if (categoryIds.length === 0) {

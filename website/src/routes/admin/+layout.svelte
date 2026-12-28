@@ -13,6 +13,7 @@
 		{ href: '/admin/categories', label: 'Categorias' },
 		{ href: '/admin/subcategories', label: 'Subcategorias' },
 		{ href: '/admin/cards', label: 'Cartas' },
+		{ href: '/admin/eventos', label: 'Eventos' },
 		{ href: '/admin/rarities', label: 'Raridades' },
 		{ href: '/admin/leiloes', label: 'Leilões' },
 		{ href: '/admin/promo-codes', label: 'Códigos Promos' },
@@ -38,9 +39,9 @@
 						<a
 							href={link.href}
 							class="rounded-lg px-3 py-2 text-sm font-medium transition-colors"
-							class:bg-bg-soft={page.url.pathname === link.href}
-							class:text-magenta={page.url.pathname === link.href}
-							class:text-ink-dim={page.url.pathname !== link.href}
+							class:bg-bg-soft={page.url.pathname.startsWith(link.href)}
+							class:text-magenta={page.url.pathname.startsWith(link.href)}
+							class:text-ink-dim={!page.url.pathname.startsWith(link.href)}
 						>
 							{link.label}
 						</a>

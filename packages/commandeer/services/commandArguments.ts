@@ -8,6 +8,7 @@ import { UsersDB } from '@girae/database/users'
 import { VanitiesDB } from '@girae/database/vanities'
 import { EconomyDB } from '@girae/database/economy'
 import { DiscotecaDB } from '@girae/database/discoteca'
+import { isUnrevealed } from '@girae/database/eventRules'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { normalizeText } from '@girae/common/utilities/normalizeText'
 import { isEmojiOnly } from './cards/cativeiro'
@@ -132,20 +133,25 @@ export async function resolveDiscotecaEntryByIdOrName(raw: string, locale?: Loca
   return parseDiscotecaEntry(raw, undefined, locale)
 }
 
-async function parseCard(raw: string, locale?: Locale, ctx?: IncomingCommand, opts?: { paginatedAmbiguous?: boolean }): Promise<ParseOutcome> {
+// forStaff: finds what is in an event that hasn't started, which to everybody else doesn't exist yet
+async function parseCard(raw: string, locale?: Locale, ctx?: IncomingCommand, opts?: { paginatedAmbiguous?: boolean; forStaff?: boolean }): Promise<ParseOutcome> {
+  const find = async (id: number) => {
+    const card = await CardsDB.getCardWithDetails(id)
+    return card && (opts?.forStaff || !isUnrevealed(card)) ? card : undefined
+  }
   const asId = parseStrictId(raw)
   if (asId !== undefined) {
-    const card = await CardsDB.getCardWithDetails(asId)
+    const card = await find(asId)
     return card ? { ok: true, value: card } : { ok: false, message: repliesIn(locale).t.arguments.notFound.card.id }
   }
 
   const byAlias = await CardsDB.getCardByAlias(raw)
   if (byAlias) {
-    const card = await CardsDB.getCardWithDetails(byAlias.id)
+    const card = await find(byAlias.id)
     if (card) return { ok: true, value: card }
   }
 
-  const results = await CardsDB.searchCardsByName(raw, 100)
+  const results = await CardsDB.searchCardsByName(raw, 100, opts?.forStaff)
   if (results.length === 0) return { ok: false, message: repliesIn(locale).t.arguments.notFound.card.name }
   if (results.length > 1) {
     // the search goes in the buttons' data, where telegram allows 64 bytes with the handler, the page and the user id
@@ -157,7 +163,7 @@ async function parseCard(raw: string, locale?: Locale, ctx?: IncomingCommand, op
     return { ok: false, message: ambiguousResultsMessage(lines, locale) }
   }
 
-  const card = await CardsDB.getCardWithDetails(results[0]!.id)
+  const card = await find(results[0]!.id)
   return card ? { ok: true, value: card } : { ok: false }
 }
 
@@ -179,8 +185,9 @@ async function parseFromList<T extends { id: number; name: string }>(raw: string
   return { ok: false, message: `${notFound}\n\n${all.slice(0, LISTED_OPTIONS).map(line).join('\n')}${more}` }
 }
 
-async function parseCategory(raw: string, locale?: Locale): Promise<ParseOutcome> {
-  return parseFromList(raw, await CardsDB.getCategories(), c => c.emoji, repliesIn(locale).t.arguments.category, locale)
+async function parseCategory(raw: string, locale?: Locale, forStaff = false): Promise<ParseOutcome> {
+  const all = (await CardsDB.getCategories()).filter(c => forStaff || !isUnrevealed(c))
+  return parseFromList(raw, all, c => c.emoji, repliesIn(locale).t.arguments.category, locale)
 }
 
 async function parseDiscotecaGenre(raw: string, locale?: Locale): Promise<ParseOutcome> {
@@ -281,24 +288,31 @@ function parseBoolean(raw: string): ParseOutcome {
   return { ok: false }
 }
 
-async function parseSubcategory(raw: string, locale?: Locale): Promise<ParseOutcome> {
+async function parseSubcategory(raw: string, locale?: Locale, forStaff = false): Promise<ParseOutcome> {
+  const find = async (id: number) => {
+    const subcategory = await CardsDB.getSubcategory(id)
+    const category = subcategory && await CardsDB.getCategory(subcategory.categoryId)
+    return category && (forStaff || !isUnrevealed(category)) ? subcategory : undefined
+  }
   const asId = parseStrictId(raw)
   if (asId !== undefined) {
-    const subcategory = await CardsDB.getSubcategory(asId)
+    const subcategory = await find(asId)
     return subcategory ? { ok: true, value: subcategory } : { ok: false, message: repliesIn(locale).t.arguments.notFound.subcategory.id }
   }
 
   const byAlias = await CardsDB.getSubcategoryByAlias(raw)
-  if (byAlias) return { ok: true, value: byAlias }
+  if (byAlias && await find(byAlias.id)) return { ok: true, value: byAlias }
 
-  const results = await CardsDB.searchSubcategoriesByName(raw, 100)
+  // a name is the normal collection's. the one of an event with the same name is found by its id
+  const found = await CardsDB.searchSubcategoriesByName(raw, 100, forStaff)
+  const results = found.some(s => !s.isEvent) ? found.filter(s => !s.isEvent) : found
   if (results.length === 0) return { ok: false, message: repliesIn(locale).t.arguments.notFound.subcategory.name }
   if (results.length > 1) {
     const lines = results.map(s => `${s.categoryEmoji} \`${s.id}\`. **${escapeMarkdown(s.name)}**`)
     return { ok: false, message: ambiguousResultsMessage(lines, locale) }
   }
 
-  const subcategory = await CardsDB.getSubcategory(results[0]!.id)
+  const subcategory = await find(results[0]!.id)
   return subcategory ? { ok: true, value: subcategory } : { ok: false }
 }
 
@@ -334,7 +348,7 @@ async function parseUserMention(raw: string | undefined, ctx: IncomingCommand): 
   return { ok: false }
 }
 
-async function parseValue(spec: CommandArgumentSpec, raw: string | undefined, ctx: IncomingCommand): Promise<ParseOutcome> {
+async function parseValue(spec: CommandArgumentSpec, raw: string | undefined, ctx: IncomingCommand, forStaff: boolean): Promise<ParseOutcome> {
   if (spec.type === CommandArgumentType.USER_MENTION) return parseUserMention(raw, ctx)
   if (raw === undefined) return { ok: false }
 
@@ -344,9 +358,9 @@ async function parseValue(spec: CommandArgumentSpec, raw: string | undefined, ct
     case CommandArgumentType.HEX_COLOR: return parseHexColor(raw, ctx.locale)
     case CommandArgumentType.BOOLEAN: return parseBoolean(raw)
     case CommandArgumentType.EMOJI: return parseEmoji(raw, ctx.locale)
-    case CommandArgumentType.CARD: return parseCard(raw, ctx.locale, ctx, { paginatedAmbiguous: spec.paginatedAmbiguous })
-    case CommandArgumentType.CATEGORY: return parseCategory(raw, ctx.locale)
-    case CommandArgumentType.SUBCATEGORY: return parseSubcategory(raw, ctx.locale)
+    case CommandArgumentType.CARD: return parseCard(raw, ctx.locale, ctx, { paginatedAmbiguous: spec.paginatedAmbiguous && !forStaff, forStaff })
+    case CommandArgumentType.CATEGORY: return parseCategory(raw, ctx.locale, forStaff)
+    case CommandArgumentType.SUBCATEGORY: return parseSubcategory(raw, ctx.locale, forStaff)
     case CommandArgumentType.DISCOTECA_GENRE: return parseDiscotecaGenre(raw, ctx.locale)
     case CommandArgumentType.DISCOTECA_SUBCATEGORY: return parseDiscotecaSubcategory(raw, spec.subcategoryType, ctx.locale)
     case CommandArgumentType.DISCOTECA_ENTRY: return parseDiscotecaEntry(raw, spec.entryType, ctx.locale)
@@ -363,6 +377,7 @@ export async function parseCommandArguments(
   specs: CommandArgumentSpec[],
   args: string[],
   ctx: IncomingCommand,
+  forStaff = false,
 ): Promise<CommandArgumentResult> {
   const tokens = splitPositionalTokens(args, specs, ctx)
   const values: Record<string, unknown> = {}
@@ -376,7 +391,7 @@ export async function parseCommandArguments(
       return { ok: false }
     }
 
-    const outcome = await parseValue(spec, raw, ctx)
+    const outcome = await parseValue(spec, raw, ctx, forStaff)
     if (!outcome.ok) {
       if (outcome.message || outcome.handled) return { ok: false, message: outcome.message, handled: outcome.handled }
       if (spec.nullable) { values[spec.name] = undefined; continue }
@@ -398,9 +413,9 @@ export async function parseCommandArguments(
 export async function resolveCommandArguments(
   specs: CommandArgumentSpec[],
   ctx: IncomingCommand,
-  info: { name: string; usage?: string },
+  info: { name: string; usage?: string; guards?: string[] },
 ): Promise<Record<string, unknown> | null> {
-  const result = await parseCommandArguments(specs, ctx.args, ctx)
+  const result = await parseCommandArguments(specs, ctx.args, ctx, !!info.guards?.length)
   if (result.ok) return result.values
 
   if (!result.handled) await (result.message ? reply(ctx, result.message) : replyUsage(ctx, info))

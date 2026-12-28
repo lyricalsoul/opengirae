@@ -1,5 +1,6 @@
 import { CardsDB, InsufficientCardError } from '@girae/database/cards'
 import { DiscotecaDB, InsufficientDiscotecaEntryError } from '@girae/database/discoteca'
+import { isUnrevealed } from '@girae/database/eventRules'
 import { cardLabel, cardLine, entryLabel, entryLine } from './labels'
 import type { Locale } from '@girae/i18n'
 import { resolveCardByIdOrName, resolveDiscotecaEntryByIdOrName, type ParseOutcome } from './commandArguments'
@@ -26,7 +27,7 @@ export const cardItems: ItemKind = {
   what: 'cards',
   emoji: '🃏',
   resolve: resolveCardByIdOrName,
-  byIds: async ids => (await CardsDB.getCardsByIds(ids)).map(c => ({ id: c.id, name: c.name, label: cardLabel(c), line: (owned: number) => cardLine(c, owned), imageUrl: c.imageUrl, rarityName: c.rarityName })),
+  byIds: async ids => (await CardsDB.getCardsByIds(ids)).filter(c => !isUnrevealed(c)).map(c => ({ id: c.id, name: c.name, label: cardLabel(c), line: (owned: number) => cardLine(c, owned), imageUrl: c.imageUrl, rarityName: c.rarityName })),
   owned: async (userId, ids) => new Map((await CardsDB.getOwnedCardQuantities(userId, ids)).map(o => [o.cardId, o.count])),
   allOwned: async userId => new Map((await CardsDB.getAllOwnedCardIds(userId)).map(o => [o.cardId, o.count])),
   setTradable: CardsDB.setCardTradable,

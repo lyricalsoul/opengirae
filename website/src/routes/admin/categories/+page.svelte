@@ -103,7 +103,7 @@
 		if (dialogMode === 'create') {
 			try {
 				const created = await trpc().categories.createCategory.mutate({ name, emoji });
-				if (created) gridApi?.applyTransaction({ add: [created] });
+				if (created) gridApi?.applyTransaction({ add: [{ ...created, eventStartsAt: null, eventEndsAt: null, eventVisibleFrom: null }] });
 				toast.success('Categoria criada');
 			} catch {
 				toast.error('Falha ao criar categoria');

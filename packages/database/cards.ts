@@ -21,7 +21,7 @@ import {
   auctionWatchNotifications,
 } from "./schemas/cards";
 import { users } from "./schemas/users";
-import { eq, and, sql, ilike, desc, gte, gt, inArray, isNull, lt } from "drizzle-orm";
+import { eq, and, sql, ilike, desc, getTableColumns, gte, gt, inArray, isNull, lt, ne } from "drizzle-orm";
 import { CARD_DISCARD_REWARDS, SUBCATEGORY_COMPLETION_BONUS_MULTIPLIER, calculateCardDiscardReward } from "./constants";
 import { EconomyDB } from "./economy";
 import { saveOrder } from "./saveOrder";
@@ -34,6 +34,8 @@ import { storefront, storefrontPurchases } from "./schemas/storefront";
 import { wantedCards } from "./schemas/wanted";
 import { forgetCard, replaceCard } from "./tradeCleanup";
 import { discotecaArtists, discotecaEntries, userDiscoteca } from "./schemas/discoteca";
+import { namesake } from "./events";
+import { unrevealedCards, unrevealedCategories, unrevealedSubcategories } from "./eventQueries";
 
 // what a customization is for
 export type CativeiroTarget = { cardId: number } | { entryId: number };
@@ -84,6 +86,7 @@ const selectCardDetails = (client: DrizzleClient) => client
     subcategoryId: subcategories.id,
     subcategoryName: subcategories.name,
     subcategoryEmoji: sql<string | null>`COALESCE(${subcategories.emoji}, ${categories.emoji})`,
+    eventVisibleFrom: categories.eventVisibleFrom,
   })
   .from(cards)
   .innerJoin(rarities, eq(rarities.id, cards.rarityId))
@@ -100,6 +103,22 @@ const inAuctionBy = (userId: number, cardId: typeof cards.id | typeof cardSubcat
 const cardsInCategory = (client: DrizzleClient, categoryId: number) => client.select({ id: cardSubcategories.cardId }).from(cardSubcategories)
   .innerJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
   .where(and(eq(cardSubcategories.isMain, true), eq(subcategories.categoryId, categoryId)));
+
+// an event has collections with the names of the normal ones: its cards only look inside it, and everybody else only outside
+const findForCard = (client: DrizzleClient, name: string, category?: Pick<typeof categories.$inferSelect, 'id' | 'eventStartsAt'>) => client
+  .select(getTableColumns(subcategories))
+  .from(subcategories)
+  .innerJoin(categories, eq(categories.id, subcategories.categoryId))
+  .where(and(eq(subcategories.name, name), category?.eventStartsAt ? eq(categories.id, category.id) : isNull(categories.eventStartsAt)))
+  .orderBy(subcategories.id)
+  .limit(1)
+  .then(a => a?.[0]);
+
+async function insertSubcategory(client: DrizzleClient, name: string, categoryId: number, imageUrl?: string) {
+  const [category] = await client.select({ eventStartsAt: categories.eventStartsAt }).from(categories).where(eq(categories.id, categoryId));
+  const appearsInId = category?.eventStartsAt ? await namesake(client, name) : null;
+  return await client.insert(subcategories).values({ name, categoryId, imageUrl, appearsInId }).returning().then(a => a?.[0]);
+}
 
 export class CardsDB {
   static getCategory = maybeTransaction('getCategory', async (client, id: number) => {
@@ -163,11 +182,7 @@ export class CardsDB {
   })
 
   static createSubcategory = maybeTransaction('createSubcategory', async (client, name: string, categoryId: number, imageUrl?: string) => {
-    return await client
-      .insert(subcategories)
-      .values({ name, categoryId, imageUrl })
-      .returning()
-      .then(a => a?.[0]);
+    return await insertSubcategory(client, name, categoryId, imageUrl);
   })
 
   static getCategoryByName = maybeTransaction('getCategoryByName', async (client, name: string) => {
@@ -178,7 +193,7 @@ export class CardsDB {
     return await client
       .select({ id: categories.id, name: categories.name, emoji: categories.emoji })
       .from(categories)
-      .where(ilike(categories.name, `%${query}%`))
+      .where(and(ilike(categories.name, `%${query}%`), sql`${categories.id} NOT IN ${unrevealedCategories()}`))
       .limit(limit);
   })
 
@@ -186,8 +201,9 @@ export class CardsDB {
     return await client.select().from(rarities).where(eq(rarities.name, name)).limit(1).then(a => a?.[0]);
   })
 
-  static getSubcategoryByName = maybeTransaction('getSubcategoryByName', async (client, name: string) => {
-    return await client.select().from(subcategories).where(eq(subcategories.name, name)).limit(1).then(a => a?.[0]);
+  // the one a card of this category goes into. without a category, never one of an event
+  static getSubcategoryByName = maybeTransaction('getSubcategoryByName', async (client, name: string, category?: Pick<typeof categories.$inferSelect, 'id' | 'eventStartsAt'>) => {
+    return await findForCard(client, name, category);
   })
 
   static getSubcategoryByAlias = maybeTransaction('getSubcategoryByAlias', async (client, alias: string) => {
@@ -245,9 +261,8 @@ export class CardsDB {
   })
 
   static getOrCreateSubcategory = maybeTransaction('getOrCreateSubcategory', async (client, name: string, categoryId: number) => {
-    const [existing] = await client.select().from(subcategories).where(eq(subcategories.name, name)).limit(1);
-    if (existing) return existing;
-    return await client.insert(subcategories).values({ name, categoryId }).returning().then(a => a?.[0]);
+    const [category] = await client.select().from(categories).where(eq(categories.id, categoryId));
+    return await findForCard(client, name, category) ?? await insertSubcategory(client, name, categoryId);
   })
 
   static getCardByNameAndSubcategory = maybeTransaction('getCardByNameAndSubcategory', async (client, name: string, subcategoryId: number) => {
@@ -490,6 +505,7 @@ export class CardsDB {
     }
     await client.update(cardDrawHistory).set({ subcategoryId: toId }).where(eq(cardDrawHistory.subcategoryId, fromId));
     await client.update(users).set({ boostedSubcategoryId: toId }).where(eq(users.boostedSubcategoryId, fromId));
+    await client.update(subcategories).set({ appearsInId: toId }).where(and(eq(subcategories.appearsInId, fromId), ne(subcategories.id, toId)));
     await client.delete(subcategories).where(eq(subcategories.id, fromId));
     return rows.length;
   })
@@ -556,7 +572,10 @@ export class CardsDB {
       .from(cardSubcategories)
       .innerJoin(cards, eq(cards.id, cardSubcategories.cardId))
       .innerJoin(rarities, eq(rarities.id, cards.rarityId))
-      .where(eq(cardSubcategories.subcategoryId, subcategoryId));
+      .innerJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
+      .innerJoin(categories, eq(categories.id, subcategories.categoryId))
+      // the collections of an event pay nothing
+      .where(and(eq(cardSubcategories.subcategoryId, subcategoryId), isNull(categories.eventStartsAt)));
     if (membership.length === 0) return { ok: false, reason: 'not_complete' };
 
     const baseSum = membership.reduce((sum, row) => sum + (CARD_DISCARD_REWARDS[row.rarityName] ?? 0), 0);
@@ -944,9 +963,10 @@ export class CardsDB {
       .where(eq(subcategories.categoryId, categoryId))
   })
 
-  static searchCardsByName = maybeTransaction('searchCardsByName', async (client, query: string, limit: number = 100) => {
+  // only staff see what is in an event before it starts
+  static searchCardsByName = maybeTransaction('searchCardsByName', async (client, query: string, limit: number = 100, forStaff = false) => {
     return await selectCardDetails(client)
-      .where(sql`immutable_unaccent(${cards.name}) ilike immutable_unaccent(${'%' + query + '%'})`)
+      .where(and(sql`immutable_unaccent(${cards.name}) ilike immutable_unaccent(${'%' + query + '%'})`, forStaff ? undefined : sql`${cards.id} NOT IN ${unrevealedCards()}`))
       .limit(limit);
   })
 
@@ -1042,16 +1062,17 @@ export class CardsDB {
       .then(a => a?.[0]);
   })
 
-  static searchSubcategoriesByName = maybeTransaction('searchSubcategoriesByName', async (client, query: string, limit: number = 100) => {
+  static searchSubcategoriesByName = maybeTransaction('searchSubcategoriesByName', async (client, query: string, limit: number = 100, forStaff = false) => {
     return await client
       .select({
         id: subcategories.id,
         name: subcategories.name,
         categoryEmoji: categories.emoji,
+        isEvent: sql<boolean>`${categories.eventStartsAt} IS NOT NULL`,
       })
       .from(subcategories)
       .innerJoin(categories, eq(categories.id, subcategories.categoryId))
-      .where(sql`immutable_unaccent(${subcategories.name}) ilike immutable_unaccent(${'%' + query + '%'})`)
+      .where(and(sql`immutable_unaccent(${subcategories.name}) ilike immutable_unaccent(${'%' + query + '%'})`, forStaff ? undefined : sql`${categories.id} NOT IN ${unrevealedCategories()}`))
       .limit(limit);
   })
 
@@ -1071,7 +1092,7 @@ export class CardsDB {
 
   // Claims every eligible subcategory and marks its not-yet-announced cards; onlyIds scopes this table-wide UPDATE to a test's own fixtures.
   static claimUnannouncedSubcategories = maybeTransaction('claimUnannouncedSubcategories', async (client, cutoff: Date, onlyIds?: number[]) => {
-    const claimConditions = [isNull(subcategories.announcedAt), lt(subcategories.createdAt, cutoff)];
+    const claimConditions = [isNull(subcategories.announcedAt), lt(subcategories.createdAt, cutoff), sql`${subcategories.categoryId} NOT IN ${unrevealedCategories()}`];
     if (onlyIds) claimConditions.push(inArray(subcategories.id, onlyIds));
 
     const claimedSubcategories = await client
@@ -1137,7 +1158,7 @@ export class CardsDB {
 
   // Claims every eligible card; ones already claimed via claimUnannouncedSubcategories are skipped naturally. onlyIds: see claimUnannouncedSubcategories's note.
   static claimUnannouncedCards = maybeTransaction('claimUnannouncedCards', async (client, cutoff: Date, onlyIds?: number[]) => {
-    const claimConditions = [isNull(cards.announcedAt), lt(cards.createdAt, cutoff)];
+    const claimConditions = [isNull(cards.announcedAt), lt(cards.createdAt, cutoff), sql`${cards.id} NOT IN ${unrevealedCards()}`];
     if (onlyIds) claimConditions.push(inArray(cards.id, onlyIds));
 
     const claimed = await client
@@ -1188,8 +1209,9 @@ export class CardsDB {
       .orderBy(desc(cards.rarityId), cards.id);
   })
 
+  // with several subcategories, the cards of each category stay together
   static getCardsInSubcategoryForUserFiltered = maybeTransaction('getCardsInSubcategoryForUserFiltered', async (
-    client, subcategoryId: number, userId: number,
+    client, subcategoryIds: number | number[], userId: number,
     opts: { ownedFilter?: 'owned' | 'missing'; rarityName?: string; duplicatesOnly?: boolean; limit: number; offset: number },
   ) => {
     // a card the user is currently /leiloar-ing still counts as "owned" here, even though its
@@ -1198,7 +1220,7 @@ export class CardsDB {
     const inAuctionExpr = inAuctionBy(userId);
     const ownedCondition = sql`(COALESCE(${userCards.count}, 0) > 0 OR ${inAuctionExpr})`;
 
-    const conditions = [eq(cardSubcategories.subcategoryId, subcategoryId)];
+    const conditions = [inArray(cardSubcategories.subcategoryId, [subcategoryIds].flat()), sql`${categories.id} NOT IN ${unrevealedCategories()}`];
     if (opts.ownedFilter === 'owned') conditions.push(ownedCondition);
     if (opts.ownedFilter === 'missing') conditions.push(sql`NOT ${ownedCondition}`);
     if (opts.rarityName) conditions.push(eq(rarities.name, opts.rarityName));
@@ -1212,6 +1234,7 @@ export class CardsDB {
         imageUrl: cards.imageUrl,
         rarityName: rarities.name,
         rarityEmoji: rarities.emoji,
+        categoryId: categories.id,
         categoryEmoji: categories.emoji,
         ownedCount: sql<number>`CAST(COALESCE(${userCards.count}, 0) AS INTEGER)`,
         tradable: sql<boolean>`COALESCE(${userCards.tradable}, false)`,
@@ -1224,13 +1247,13 @@ export class CardsDB {
       .innerJoin(categories, eq(categories.id, subcategories.categoryId))
       .leftJoin(userCards, and(eq(userCards.cardId, cards.id), eq(userCards.userId, userId)))
       .where(and(...conditions))
-      .orderBy(desc(cards.rarityId), cards.id)
+      .orderBy(desc(categories.id), desc(cards.rarityId), cards.id)
       .limit(opts.limit)
       .offset(opts.offset);
   })
 
   static getSubcategoryStats = maybeTransaction('getSubcategoryStats', async (
-    client, subcategoryId: number, userId: number,
+    client, subcategoryIds: number | number[], userId: number,
     opts: { ownedFilter?: 'owned' | 'missing'; rarityName?: string; duplicatesOnly?: boolean },
   ) => {
     const inAuctionExpr = inAuctionBy(userId);
@@ -1253,7 +1276,7 @@ export class CardsDB {
       .innerJoin(cards, eq(cards.id, cardSubcategories.cardId))
       .innerJoin(rarities, eq(rarities.id, cards.rarityId))
       .leftJoin(userCards, and(eq(userCards.cardId, cards.id), eq(userCards.userId, userId)))
-      .where(eq(cardSubcategories.subcategoryId, subcategoryId));
+      .where(and(inArray(cardSubcategories.subcategoryId, [subcategoryIds].flat()), sql`${cardSubcategories.subcategoryId} NOT IN ${unrevealedSubcategories()}`));
     return row ?? { total: 0, owned: 0, filteredTotal: 0 };
   })
 
@@ -1587,7 +1610,8 @@ export class CardsDB {
 
   // returns only the cards actually inserted, skipping ones already on the list
   static addToWishlist = maybeTransaction('addToWishlist', async (client, userId: number, ids: number | number[]) => {
-    const cardIds = [ids].flat();
+    if ([ids].flat().length === 0) return [];
+    const cardIds = (await client.select({ id: cards.id }).from(cards).where(and(inArray(cards.id, [ids].flat()), sql`${cards.id} NOT IN ${unrevealedCards()}`))).map(c => c.id);
     if (cardIds.length === 0) return [];
 
     const nextPosition = await client
@@ -1749,20 +1773,20 @@ export class CardsDB {
     return { rows, total };
   })
 
-  static getSubcategoriesByIds = maybeTransaction('getSubcategoriesByIds', async (client, ids: number[]) => {
+  static getSubcategoriesByIds = maybeTransaction('getSubcategoriesByIds', async (client, ids: number[], forStaff = false) => {
     if (ids.length === 0) return [];
     return await client
       .select({ id: subcategories.id, name: subcategories.name, categoryEmoji: categories.emoji })
       .from(subcategories)
       .innerJoin(categories, eq(categories.id, subcategories.categoryId))
-      .where(inArray(subcategories.id, ids));
+      .where(and(inArray(subcategories.id, ids), forStaff ? undefined : sql`${categories.id} NOT IN ${unrevealedCategories()}`));
   })
 
   static searchAllCardsPaginated = maybeTransaction('searchAllCardsPaginated', async (
     client, opts: { query?: string; categoryId?: number; limit?: number; offset?: number } = {},
   ) => {
     const { query, categoryId, limit = 20, offset = 0 } = opts;
-    const where = and(query ? ilike(cards.name, `%${query}%`) : undefined, categoryId === undefined ? undefined : inArray(cards.id, cardsInCategory(client, categoryId)));
+    const where = and(sql`${cards.id} NOT IN ${unrevealedCards()}`, query ? ilike(cards.name, `%${query}%`) : undefined, categoryId === undefined ? undefined : inArray(cards.id, cardsInCategory(client, categoryId)));
 
     const [rows, total] = await Promise.all([
       client
@@ -1988,7 +2012,7 @@ export class CardsDB {
     } = {},
   ) => {
     const { query, categoryId, limit = 20, offset = 0, sortBy = 'default', completionFilter = 'all' } = opts;
-    const where = and(query ? ilike(subcategories.name, `%${query}%`) : undefined, categoryId === undefined ? undefined : eq(subcategories.categoryId, categoryId));
+    const where = and(sql`${categories.id} NOT IN ${unrevealedCategories()}`, query ? ilike(subcategories.name, `%${query}%`) : undefined, categoryId === undefined ? undefined : eq(subcategories.categoryId, categoryId));
     // same reasoning as getUserOwnedCardsBySubcategory - a card still counts as "owned" while auctioned, so a collection doesn't visibly regress just from listing one of its cards.
     const inAuctionExpr = inAuctionBy(userId, cardSubcategories.cardId);
     const ownedExpr = sql`COUNT(DISTINCT CASE WHEN (${userCards.count} > 0 OR ${inAuctionExpr}) THEN ${cardSubcategories.cardId} END)`;
@@ -2044,7 +2068,7 @@ export class CardsDB {
       .from(subcategories)
       .innerJoin(cardSubcategories, eq(cardSubcategories.subcategoryId, subcategories.id))
       .leftJoin(userCards, and(eq(userCards.cardId, cardSubcategories.cardId), eq(userCards.userId, userId)))
-      .where(categoryId === undefined ? undefined : eq(subcategories.categoryId, categoryId))
+      .where(and(sql`${subcategories.id} NOT IN ${unrevealedSubcategories()}`, categoryId === undefined ? undefined : eq(subcategories.categoryId, categoryId)))
       .groupBy(subcategories.id);
 
     return {

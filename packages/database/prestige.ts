@@ -1,4 +1,6 @@
 import { and, count, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { eventCards } from "./eventQueries";
 import { CARD_DISCARD_REWARDS } from "./constants";
 import { maybeTransaction, type DrizzleClient } from "./decorators";
 import { ASCENSION_ANSWER_HOURS, ASCENSION_WAIT_DAYS, prestigeFor, upgradeEffect, upgradePrice, type UpgradeId, type UpgradeLevels } from "./prestigeRules";
@@ -36,12 +38,15 @@ const open = () => and(eq(ascensions.status, 'waiting'), gt(ascensions.expiresAt
 // one at a time for everybody, so two requests or two last answers can't both go through. they are rare
 const takeTurns = (client: DrizzleClient) => client.execute(sql`SELECT pg_advisory_xact_lock(hashtext('ascension'))`);
 
+// cards of an event survive the reset, so they are worth nothing
+const notOfEvent = (cardId: AnyPgColumn) => sql`${cardId} NOT IN ${eventCards}`;
+
 async function piles(client: DrizzleClient, userIds: number[]) {
   const byRarity = { name: rarities.name, count: sql<number>`sum(count)::int` };
   const [ofCards, ofEntries, done] = [
     await client.select({ userId: userCards.userId, ...byRarity }).from(userCards)
       .innerJoin(cards, eq(cards.id, userCards.cardId)).innerJoin(rarities, eq(rarities.id, cards.rarityId))
-      .where(inArray(userCards.userId, userIds)).groupBy(userCards.userId, rarities.name),
+      .where(and(inArray(userCards.userId, userIds), notOfEvent(userCards.cardId))).groupBy(userCards.userId, rarities.name),
     await client.select({ userId: userDiscoteca.userId, ...byRarity }).from(userDiscoteca)
       .innerJoin(discotecaEntries, eq(discotecaEntries.id, userDiscoteca.entryId)).innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId))
       .where(inArray(userDiscoteca.userId, userIds)).groupBy(userDiscoteca.userId, rarities.name),
@@ -98,10 +103,11 @@ async function look(client: DrizzleClient, userId: number, ignoring?: number): P
 }
 
 async function reset(client: DrizzleClient, ids: number[]) {
-  await client.delete(userCards).where(inArray(userCards.userId, ids));
+  await client.delete(userCards).where(and(inArray(userCards.userId, ids), notOfEvent(userCards.cardId)));
   await client.delete(userDiscoteca).where(inArray(userDiscoteca.userId, ids));
   await client.delete(subcategoryCompletionRewards).where(inArray(subcategoryCompletionRewards.userId, ids));
-  await client.delete(cardCustomizationSubmissions).where(and(inArray(cardCustomizationSubmissions.userId, ids), eq(cardCustomizationSubmissions.status, 'pending')));
+  await client.delete(cardCustomizationSubmissions).where(and(inArray(cardCustomizationSubmissions.userId, ids), eq(cardCustomizationSubmissions.status, 'pending'),
+    or(isNull(cardCustomizationSubmissions.cardId), notOfEvent(cardCustomizationSubmissions.cardId))));
   await closeForUsers(client, ids);
   // without a price it can't be refunded, or coins spent just before would come back
   await client.update(boughtItems).set({ pricePaid: null }).where(and(inArray(boughtItems.userId, ids), isNotNull(boughtItems.pricePaid)));
@@ -129,7 +135,7 @@ async function finish(client: DrizzleClient, { id, userId, promised }: Ascension
 }
 
 // secondary collections are tags, never drawn. needs categories joined
-const drawable = and(eq(subcategories.isSecondary, false), eq(categories.isHidden, false), gt(subcategories.rarityModifier, 0),
+const drawable = and(eq(subcategories.isSecondary, false), eq(categories.isHidden, false), isNull(categories.eventStartsAt), gt(subcategories.rarityModifier, 0),
   sql`EXISTS (SELECT 1 FROM card_subcategories cs WHERE cs."subcategoryId" = ${subcategories.id} AND cs."isMain")`);
 
 export class PrestigeDB {

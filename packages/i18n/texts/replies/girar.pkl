@@ -6,8 +6,14 @@ alreadyBatch = new Text.Text {
   en = "You're already drawing a batch. Wait for the message with the summary. 🎰"
 }
 welcome = new Text.Text {
-  pt = "🎲 Olá, **{name}**! Bem-vindo de volta. Pronto para girar?\n🎨 Você tem **{left}** de **{max}** giros restantes.\n\n🕹 Escolha uma categoria:"
-  en = "🎲 Hi, **{name}**! Welcome back. Ready to draw?\n🎨 You have **{left}** of **{max}** draws left.\n\n🕹 Pick a category:"
+  pt = "🎲 Olá, **{name}**! Bem-vindo de volta. Pronto para girar?\n🎨 Você tem **{left}** de **{max}** giros restantes.{events}\n\n🕹 Escolha uma categoria:"
+  en = "🎲 Hi, **{name}**! Welcome back. Ready to draw?\n🎨 You have **{left}** of **{max}** draws left.{events}\n\n🕹 Pick a category:"
+}
+event = new Dynamic {
+  until = new Text.Text { pt = "{emoji} O evento **{name}** vai até **{day} às {time}**."; en = "{emoji} The **{name}** event runs until **{day} at {time}** (Brasília time)." }
+  missed = new Text.Text { pt = "🎰 O evento não veio desta vez. Escolha uma destas coleções:"; en = "🎰 The event didn't come up this time. Pick one of these collections:" }
+  over = new Text.Text { pt = "{emoji} O evento **{name}** acabou. Seu giro não foi gasto. Use /girar para escolher outra categoria."; en = "{emoji} The **{name}** event is over. You still have your draw. Use /girar to pick another category." }
+  overBatch = new Text.Text { pt = "{emoji} O evento **{name}** acabou. Escolha outra categoria."; en = "{emoji} The **{name}** event is over. Pick another category." }
 }
 expired = new Text.Text {
   pt = "⏱ Sua seleção expirou. Use /girar novamente."

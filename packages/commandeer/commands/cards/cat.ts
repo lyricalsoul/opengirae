@@ -1,6 +1,7 @@
 import { Command, Page, CommandArgument, CommandArgumentType } from '@girae/common/commands'
 import { reply, replyPage } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
+import { isUnrevealed } from '@girae/database/eventRules'
 import { SettingsDB } from '@girae/database/settings'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { EMOJI } from '../../constants'
@@ -34,7 +35,7 @@ ${pageOf(page, totalPages, '', '\n')}${EMOJI.browse} ${t.cards.category.howTo}`
 }
 
 async function replyAllCategories(ctx: IncomingCommand) {
-  const categories = await CardsDB.getCategories()
+  const categories = (await CardsDB.getCategories()).filter(c => !isUnrevealed(c))
   const discotecaEnabled = await SettingsDB.isDiscotecaEnabled()
   const lines = categories.map(c => `${c.emoji} \`${c.id}\`. **${escapeMarkdown(c.name)}**`)
   if (discotecaEnabled) lines.push('💽 **Discoteca**')

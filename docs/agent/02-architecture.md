@@ -226,6 +226,22 @@ has the prices, levels and points, pure like `tradeRules.ts`; `PrestigeDB` (`pac
 - `mergeUsers` refuses to take in an account that ascended (`'ascended'`): splitting a collection over new accounts and merging them
   would get around the square root. So a merge never moves 🌀 or upgrades, only the later `ascendedAt`.
 
+## Events
+
+An event is a row of `categories` with `eventStartsAt` and `eventEndsAt`; staff run it from `/admin/eventos`. `eventRules.ts` has
+the state, pure like `tradeRules.ts`; `EventsDB` (`packages/database/events.ts`) does the rest. Its cards come from `/addcard` with
+the event's name in the text: `takeEvent` takes it out, and the rest is read as for a normal card, so the collection gets the name of the normal one.
+
+- **Nobody but staff may see an event's cards before it first starts.** That is `eventVisibleFrom`, not `eventStartsAt`: one that
+  comes back later has cards players already own. A new query that lists or searches cards, collections or categories for players
+  needs `NOT IN ${unrevealedCards()}` (or its siblings in `eventQueries.ts`). Commands with `guards` find them by id and name.
+- **A click on the event brings it half of the time** (`GachaLogic.rollOptions`, and `runBulkDraws` for `/girarauto`), otherwise
+  one collection from each normal category. So the category of a draw is the one of the chosen collection, not the one clicked.
+- **Its collections repeat the names of normal ones.** A name always means the normal one, and `subcategories.appearsInId` says in whose
+  `/clc` its cards show up. It is filled by name when the collection is created. `getSubcategoryByName` takes the category for the same reason.
+- Its cards can be traded, donated and auctioned. They are left out of the store, `/procurase`, `/girar *`, the boost and completion
+  rewards, and ascending keeps them and pays nothing for them: use `eventCards` or `isNull(categories.eventStartsAt)`.
+
 ## Pastas
 
 `FoldersDB` (`packages/database/folders.ts`) keeps players' own lists of cards or discoteca entries. The limits and

@@ -117,7 +117,7 @@ export class AuditDB {
     const { logs, total } = await donationLogs<DoarMeta>(client, DONATION_ACTIONS, userId, opts);
     const [cards, subcats] = await Promise.all([
       CardsDB.getCardsWithDetailsByIds(idsOf(logs.flatMap(l => normalizeDonationCards(l.meta).map(c => c.cardId)))),
-      CardsDB.getSubcategoriesByIds(idsOf(logs.map(l => l.meta.subcategoryId))),
+      CardsDB.getSubcategoriesByIds(idsOf(logs.map(l => l.meta.subcategoryId)), true),
     ]);
     const cardById = new Map(cards.map(c => [c.id, c]));
     const subcategoryNameById = new Map(subcats.map(s => [s.id, s.name]));

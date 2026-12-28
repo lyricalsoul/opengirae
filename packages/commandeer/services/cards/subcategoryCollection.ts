@@ -6,6 +6,7 @@ import { EMOJI, cativeiroEmoji } from '../../constants'
 import { cardLabel } from '../labels'
 import { attemptSubcategoryCompletionReward } from './collectionCompletion'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
+import { EventsDB } from '@girae/database/events'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { buildFilterArg, filterAdviceText, parseFilterArg, type FilterDef } from '@girae/common/utilities/pageFilters'
@@ -23,7 +24,7 @@ export const FILTERS: FilterDef<CardRow>[] = [
 
 const RARITY_NAME_BY_FILTER_ID: Record<string, string> = { '3': 'Comum', '4': 'Raro', '5': 'Lendário' }
 
-export async function loadSubcategoryCollection(rawArg: string, viewerTelegramId: string, platform: Platform, page: number, pageSize: number) {
+export async function loadSubcategoryCollection(rawArg: string, viewerTelegramId: string, platform: Platform, page: number, pageSize: number, withEvents = false) {
   const { active, rest } = parseFilterArg(rawArg)
   const subcategoryId = parseInt(rest, 10)
 
@@ -34,7 +35,7 @@ export async function loadSubcategoryCollection(rawArg: string, viewerTelegramId
     CardsDB.getCategory(subcategory.categoryId),
     UsersDB.getUserByPlatformAccount(platform, viewerTelegramId),
   ])
-  if (!viewer) return { subcategory, category, rows: [] as CardRow[], totalCards: 0, userOwnedCards: 0, pct: 0, filteredTotal: 0, active, rest }
+  if (!viewer) return { subcategory, category, rows: [] as CardRow[], events: [], totalCards: 0, userOwnedCards: 0, pct: 0, filteredTotal: 0, active, rest }
 
   const ownedActive = active.includes('1')
   const missingActive = active.includes('2')
@@ -46,17 +47,27 @@ export async function loadSubcategoryCollection(rawArg: string, viewerTelegramId
   const ownedFilter = ownedActive ? 'owned' as const : missingActive ? 'missing' as const : undefined
   const rarityName = rarityFilterIds[0] ? RARITY_NAME_BY_FILTER_ID[rarityFilterIds[0]] : undefined
 
-  const [stats, rows] = await Promise.all([
-    CardsDB.getSubcategoryStats(subcategoryId, viewer.id, { ownedFilter, rarityName, duplicatesOnly }),
-    impossible ? Promise.resolve([]) : CardsDB.getCardsInSubcategoryForUserFiltered(subcategoryId, viewer.id, { ownedFilter, rarityName, duplicatesOnly, limit: pageSize, offset: page * pageSize }),
+  const filters = { ownedFilter, rarityName, duplicatesOnly }
+  const cardsOf = async (ids: number | number[], limit: number, offset: number) =>
+    impossible || limit <= 0 ? [] : CardsDB.getCardsInSubcategoryForUserFiltered(ids, viewer.id, { ...filters, limit, offset })
+  const [stats, rows, shown] = await Promise.all([
+    CardsDB.getSubcategoryStats(subcategoryId, viewer.id, filters),
+    cardsOf(subcategoryId, pageSize, page * pageSize),
+    withEvents ? EventsDB.getShownIn(subcategoryId) : [],
   ])
+
+  // the cards of events come after its own, on the same pages, and don't count towards the collection
+  const eventStats = await Promise.all(shown.map(e => CardsDB.getSubcategoryStats(e.subcategoryIds, viewer.id, filters)))
+  const eventRows = shown.length === 0 ? [] : await cardsOf(shown.flatMap(e => e.subcategoryIds), pageSize - rows.length, Math.max(0, page * pageSize - stats.filteredTotal))
+  const events = shown.map((e, i) => ({ ...e, ...eventStats[i]!, rows: eventRows.filter(r => r.categoryId === e.id) })).filter(e => e.rows.length > 0)
 
   return {
     subcategory, category, rows,
     totalCards: stats.total,
     userOwnedCards: stats.owned,
     pct: stats.total > 0 ? Math.round((stats.owned / stats.total) * 100) : 0,
-    filteredTotal: impossible ? 0 : stats.filteredTotal,
+    filteredTotal: impossible ? 0 : eventStats.reduce((sum, s) => sum + s.filteredTotal, stats.filteredTotal),
+    events,
     active, rest,
   }
 }
@@ -78,6 +89,9 @@ ${EMOJI.dice} ${fill(collection.total, { total: totalCards, owned: userOwnedCard
 ${EMOJI.progress} ${fill(collection.progress, { percent: pct })}
 ${filterAdviceText(FILTERS, active, filteredTotal, 'cards', say)}`
 }
+
+export const eventCards = ({ events }: Loaded, { t }: Replies) => events.map(e =>
+  `${e.emoji} **${escapeMarkdown(e.name)}** ${fill(t.collection.eventCards, { owned: e.owned, total: e.total })}\n${e.rows.map(collectionCard).join('\n')}`)
 
 type RenderPage = (arg: string, page: number, viewerPlatformId: string, platform: Platform, say: Replies) => Promise<PageView | null>
 

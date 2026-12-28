@@ -44,8 +44,8 @@ chat {
 }
 after {
   new {
-    pt = "Você perde os cards, os cativeiros, os itens da Discoteca, as coleções completas e as moedas. Perfil, visuais, papéis de parede, stickers, reputação, pastas e lista de desejos ficam, e as melhorias também."
-    en = "You lose your cards, cativeiros, Discoteca items, complete collections and coins. Your profile, designs, wallpapers, stickers, reputation, folders and wish list stay, and so do your upgrades."
+    pt = "Você perde os cards, os cativeiros, os itens da Discoteca, as coleções completas e as moedas. Perfil, visuais, papéis de parede, stickers, reputação, pastas, lista de desejos e cards de eventos ficam, e as melhorias também."
+    en = "You lose your cards, cativeiros, Discoteca items, complete collections and coins. Your profile, designs, wallpapers, stickers, reputation, folders, wish list and event cards stay, and so do your upgrades."
   }
   new {
     pt = "Cards, itens da Discoteca, coleções completas e moedas valem pontos. O primeiro 🌀 pede {firstPoints} pontos, e cada um pede mais que o anterior. Depois de ascender, espere {waitDays} dias para fazer isso de novo."

@@ -38,7 +38,7 @@ export const collectionGoals: GoalKind = {
     const { rows, total } = await CardsDB.getGoals(userId, page)
     return { rows: rows.map(r => ({ id: r.subcategoryId, name: r.subcategoryName, emoji: r.categoryEmoji, imageUrl: r.imageUrl })), total }
   },
-  byIds: CardsDB.getSubcategoriesByIds,
+  byIds: ids => CardsDB.getSubcategoriesByIds(ids),
   mine: async userId => (await CardsDB.getGoalSubcategoryIdsForUser(userId)).map(g => g.subcategoryId),
   add: CardsDB.addToGoals,
   remove: CardsDB.removeFromGoals,

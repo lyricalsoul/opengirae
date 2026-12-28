@@ -4,6 +4,7 @@ import { itemsRouter } from '$lib/trpc/routes/items';
 import { statsRouter } from '$lib/trpc/routes/stats';
 import { categoriesRouter } from '$lib/trpc/routes/categories';
 import { cardsRouter } from '$lib/trpc/routes/cards';
+import { eventsRouter } from '$lib/trpc/routes/events';
 import { raritiesRouter } from '$lib/trpc/routes/rarities';
 import { auctionsRouter } from '$lib/trpc/routes/auctions';
 import { telegramAuctionsRouter } from '$lib/trpc/routes/telegram/auctions';
@@ -27,6 +28,7 @@ export const router = t.router({
 	stats: statsRouter,
 	categories: categoriesRouter,
 	cards: cardsRouter,
+	events: eventsRouter,
 	rarities: raritiesRouter,
 	auctions: auctionsRouter,
 	promoCodes: promoCodesRouter,
