@@ -1,5 +1,5 @@
 <h1>Privacy Policy</h1>
-<p><strong>Last updated:</strong> December 23, 2026</p>
+<p><strong>Last updated:</strong> December 28, 2026</p>
 <p>This Privacy Policy explains what data Giraê (&quot;we,&quot; &quot;us,&quot; &quot;the bot,&quot; &quot;the platform&quot;) collects when you use our Telegram/Discord bot and related services, how we use it, and what choices you have.</p>
 <p>Giraê is a card-collecting game bot. Playing requires interacting with it through Telegram or Discord, and some data collection is unavoidable to make the game work (tracking your cards, trades, currency, and similar gameplay state).</p>
 <h2>1. Data We Collect</h2>
@@ -9,9 +9,10 @@
 	<li><strong>Profile information:</strong> Anything you choose to add to your profile (display name, avatar, bio, preferences, cosmetic choices, and similar customization), plus any status tied to your account, such as administrator or moderation status.</li>
 	<li><strong>Gameplay data:</strong> Records needed to run the game itself — things like your collection, currency, trades, wishlists, goals, and a history of in-game actions (e.g., draws, trades, purchases, promo code redemptions).</li>
 	<li><strong>Administrative logs:</strong> If you are staff, actions you take through admin tools are logged for accountability.</li>
+	<li><strong>Player sign-in:</strong> If you sign in from a browser or from Discord, we keep that sign-in for up to 30 days. We store a scrambled copy of the sign-in code and the account it belongs to. We don't keep anything else Telegram or Discord sends us when you sign in.</li>
 	<li><strong>Staff login data:</strong> Administrators who access our internal admin panel (not regular players) have login-related data recorded, such as authentication details and session information, through our login provider.</li>
 </ul>
-<p>If you change the language of the website, we keep your choice in a cookie (<code>lang</code>) for a year. We use Cloudflare Web Analytics to count visits to the website. We do not use advertising trackers, and we do not collect payment/billing information, email addresses (for regular players), or location data.</p>
+<p>If you change the language of the website, we keep your choice in a cookie (<code>lang</code>) for a year. If you sign in from a browser, we use a cookie (<code>girae_player</code>) to keep you signed in for up to 30 days. That cookie stays for up to 60 days, so we can tell you when the sign-in expired. We also use one (<code>girae_login</code>) for up to 10 minutes while you sign in. We use Cloudflare Web Analytics to count visits to the website. We do not use advertising trackers, and we do not collect payment/billing information, email addresses (for regular players), or location data.</p>
 <p>As Giraê adds new features, the specific data points above may expand, but they will always fall within these categories. We&#39;ll update this policy&#39;s &quot;Last updated&quot; date when meaningful changes occur, rather than itemizing every individual feature.</p>
 <h2>2. How We Use This Data</h2>
 <p>We use the data we collect to:</p>

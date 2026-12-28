@@ -5,11 +5,11 @@ import { CardsDB } from '@girae/database/cards';
 import { DiscotecaDB } from '@girae/database/discoteca';
 import { cleanFolderName, folderNameProblem, MAX_FOLDER_ITEMS, MAX_FOLDER_TEXT } from '@girae/database/folderRules';
 import { FoldersDB, type Folder } from '@girae/database/folders';
-import { telegramProcedure } from '$lib/trpc/middleware/telegramAuth';
+import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
 import { t } from '$lib/trpc/t';
 import type { WishItem } from '$lib/app/shelf.svelte';
 import { hexColorInput } from './inventory';
-import { idInput, me, resolveViewSubject } from './shelf';
+import { idInput, resolveViewSubject } from './shelf';
 
 const PICTURE_ITEMS = 10;
 
@@ -35,42 +35,43 @@ async function findFolder(id: number) {
 }
 
 export const telegramFoldersRouter = t.router({
-	list: telegramProcedure
+	list: playerProcedure
 		.input(z.object({ targetUserId: z.number().int().positive().optional() }))
 		.query(async ({ ctx, input }) => FoldersDB.list((await resolveViewSubject(ctx, input.targetUserId)).id)),
 
-	get: telegramProcedure.input(idInput).query(async ({ ctx, input }) => {
+	get: playerProcedure.input(idInput).query(async ({ ctx, input }) => {
 		const folder = await findFolder(input.id);
 		// refuses a private player's
-		const [user] = await Promise.all([me(ctx), resolveViewSubject(ctx, folder.userId)]);
+		const { user } = ctx.player;
+		await resolveViewSubject(ctx, folder.userId);
 		const { id, name, kind, text, darkColor, lightColor } = folder;
 		return { id, name, kind, text, colors: darkColor && lightColor ? { dark: darkColor, light: lightColor } : null, isMine: folder.userId === user.id, items: await itemsOf(folder) };
 	}),
 
-	create: telegramProcedure.input(z.object({ name, kind, text })).mutation(async ({ ctx, input }) => {
+	create: playerProcedure.input(z.object({ name, kind, text })).mutation(async ({ ctx, input }) => {
 		const problem = folderNameProblem(input.name);
 		if (problem) return { ok: false as const, reason: problem };
-		const made = await FoldersDB.create((await me(ctx)).id, input);
+		const made = await FoldersDB.create(ctx.player.user.id, input);
 		return made.ok ? { ok: true as const, id: made.folder.id } : { ok: false as const, reason: made.reason };
 	}),
 
-	update: telegramProcedure
+	update: playerProcedure
 		.input(idInput.extend({ name: name.optional(), kind: kind.optional(), text: text.optional(), colors: colors.optional() }))
 		.mutation(async ({ ctx, input: { id, colors, ...changes } }) => {
 			const problem = changes.name !== undefined && folderNameProblem(changes.name);
 			if (problem) return { ok: false as const, reason: problem };
-			return FoldersDB.update((await me(ctx)).id, id, { ...changes, ...(colors !== undefined ? { darkColor: colors?.dark ?? null, lightColor: colors?.light ?? null } : {}) });
+			return FoldersDB.update(ctx.player.user.id, id, { ...changes, ...(colors !== undefined ? { darkColor: colors?.dark ?? null, lightColor: colors?.light ?? null } : {}) });
 		}),
 
-	remove: telegramProcedure.input(idInput).mutation(async ({ ctx, input }) => FoldersDB.remove((await me(ctx)).id, input.id)),
-	add: telegramProcedure.input(itemsInput).mutation(async ({ ctx, input }) => FoldersDB.addItems((await me(ctx)).id, input.id, input.ids)),
-	take: telegramProcedure.input(itemsInput).mutation(async ({ ctx, input }) => FoldersDB.removeItems((await me(ctx)).id, input.id, input.ids)),
-	reorder: telegramProcedure.input(itemsInput).mutation(async ({ ctx, input }) => FoldersDB.reorder((await me(ctx)).id, input.id, input.ids)),
+	remove: playerProcedure.input(idInput).mutation(async ({ ctx, input }) => FoldersDB.remove(ctx.player.user.id, input.id)),
+	add: playerProcedure.input(itemsInput).mutation(async ({ ctx, input }) => FoldersDB.addItems(ctx.player.user.id, input.id, input.ids)),
+	take: playerProcedure.input(itemsInput).mutation(async ({ ctx, input }) => FoldersDB.removeItems(ctx.player.user.id, input.id, input.ids)),
+	reorder: playerProcedure.input(itemsInput).mutation(async ({ ctx, input }) => FoldersDB.reorder(ctx.player.user.id, input.id, input.ids)),
 
 	// the picture /pasta sends, with colors that weren't saved yet
-	preview: telegramProcedure.input(idInput.extend({ colors })).query(async ({ ctx, input }) => {
+	preview: playerProcedure.input(idInput.extend({ colors })).query(async ({ ctx, input }) => {
 		const folder = await findFolder(input.id);
-		if (folder.userId !== (await me(ctx)).id) throw new TRPCError({ code: 'FORBIDDEN' });
+		if (folder.userId !== ctx.player.user.id) throw new TRPCError({ code: 'FORBIDDEN' });
 		const items = await itemsOf(folder, PICTURE_ITEMS);
 		const pictures = items.flatMap(({ id, name, imageUrl, type }) => (imageUrl ? { id, name, imageUrl, square: !!type } : []));
 		return pictures.length ? generateWishlistImage(pictures, input.colors ? [input.colors.dark, input.colors.light] : undefined) : null;

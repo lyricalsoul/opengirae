@@ -116,6 +116,18 @@ export const linkedAccounts = pgTable("linked_accounts", {
   index("linked_accounts_user_idx").on(t.userId),
 ]);
 
+// a website login. it points at the identity and not at users, so /link and /unlink move it along
+export const playerSessions = pgTable("player_sessions", {
+  tokenHash: text().primaryKey(), // sha-256 of the token, which is never stored
+  linkedAccountId: integer().notNull().references(() => linkedAccounts.id, { onDelete: "cascade" }),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp({ withTimezone: true }).notNull(),
+}, (t) => [
+  index("player_sessions_linked_account_idx").on(t.linkedAccountId),
+  index("player_sessions_expires_idx").on(t.expiresAt),
+  check("player_sessions_token_is_hashed", sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`),
+]);
+
 // who an account was connected to with /conectar and no longer is. one row for each side
 export const pastConnections = pgTable("past_connections", {
   userId: integer().notNull().references(() => users.id, { onDelete: "cascade" }),

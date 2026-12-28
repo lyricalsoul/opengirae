@@ -1,12 +1,13 @@
 import { listCommands, findCommand } from '../loaders/commands'
 import { CommandArgumentType, type CommandArgumentSpec } from '@girae/common/commands'
-import { ApplicationCommandOptionTypes, DiscordApplicationIntegrationType, DiscordInteractionContextType } from '@discordeno/types'
+import { ApplicationCommandOptionTypes, ApplicationCommandTypes, DiscordApplicationIntegrationType, DiscordInteractionContextType, DiscordInteractionEntryPointCommandHandlerType } from '@discordeno/types'
 import type { CreateApplicationCommand } from '@discordeno/types'
 import { CardsDB } from '@girae/database/cards'
 import { VanitiesDB } from '@girae/database/vanities'
 import { repliesIn } from '@girae/common/replies'
 import type { Locale } from '@girae/i18n'
 import { descriptionsOf } from './commandText'
+import { activityEnabled } from './discordActivity'
 
 const OPTION_TYPE_MAP: Record<CommandArgumentType, ApplicationCommandOptionTypes> = {
   [CommandArgumentType.CARD]: ApplicationCommandOptionTypes.String,
@@ -192,4 +193,20 @@ export function buildApplicationCommands(): CreateApplicationCommand[] {
   }
 
   return commands
+}
+
+// every overwrite of the global list has to bring this one, which discord makes when activities are turned on. a server's list has none
+export const ENTRY_POINT = {
+  name: 'launch',
+  description: 'Open Giraê',
+  descriptionLocalizations: { 'pt-BR': 'Abrir a Giraê' },
+  type: ApplicationCommandTypes.PrimaryEntryPoint,
+  handler: DiscordInteractionEntryPointCommandHandlerType.DiscordLaunchActivity,
+  integrationTypes: [DiscordApplicationIntegrationType.GuildInstall, DiscordApplicationIntegrationType.UserInstall],
+  contexts: [DiscordInteractionContextType.Guild, DiscordInteractionContextType.BotDm, DiscordInteractionContextType.PrivateChannel],
+}
+
+export function buildGlobalCommands(): CreateApplicationCommand[] {
+  const commands = buildApplicationCommands()
+  return activityEnabled() ? [...commands, ENTRY_POINT] : commands
 }

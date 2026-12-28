@@ -58,6 +58,10 @@ cp .env.example .env
 | `REDIS_URL` | everything | `redis://localhost:6379` for local docker |
 | `TELEGRAM_TOKEN` | Telegram bot | from [@BotFather](https://t.me/botfather) |
 | `TELEGRAM_WEBHOOK_URL` | — | leave unset for local dev — `telegram-inbound` falls back to long polling, no public URL needed |
+| `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` | player sign-in with Discord | website and commandeer. Unset: no Discord button, and the bot's Discord messages keep pointing at Telegram |
+| `DISCORD_ACTIVITY` | the Mini App inside Discord | `1` once Activities are on in the portal. website, commandeer and discord-inbounder, see "Turning on player sign-in" |
+| `DISCORD_ACTIVITY_HOSTS` | the Mini App inside Discord | more URL mappings as `host=/prefix,host=/prefix`, like the image generator's host |
+| `TELEGRAM_OIDC_CLIENT_ID` / `TELEGRAM_OIDC_CLIENT_SECRET` | player sign-in with Telegram in a browser | from BotFather's Web Login. The secret isn't the bot token. Unset: no Telegram button |
 | `DISCORD_TOKEN` | Discord bot | from the Discord Developer Portal |
 | `DISCORD_DEV_GUILD_ID` | Discord bot (dev) | set to a test guild ID for instant slash-command registration; unset registers globally (up to 1h propagation) |
 | `MISTRAL_API_KEY` / `MISTRAL_MODEL` | `/addcard`'s AI inference | optional locally — inference just fails gracefully without it |
@@ -76,21 +80,21 @@ exactly how each one fails safe.
 **`website/` has its own separate `.env`** (different cwd for Vite/SvelteKit) —
 copy `website/.env.example` to `website/.env` too if you're touching the
 Mini App or admin panel. It needs the *same* `TELEGRAM_TOKEN` duplicated in,
-since `telegramProcedure` validates Mini App init-data against it.
+since `playerProcedure` validates Mini App init-data against it.
 
-The Mini App (`/app` routes) has *two* gates that both need real Telegram
-init-data: `+layout.svelte` client-side (shows "only works in Telegram"
-otherwise) and `telegramProcedure` server-side (rejects the tRPC call
-otherwise). Normally the only way past both is a BotFather-configured tunnel
-(see step 6 below). For loading it directly in a browser during local dev,
+The Mini App (`/app` routes) has *two* gates that both need a signed-in player:
+`AuthGate.svelte` client-side and `playerProcedure` server-side. A player is
+Telegram init-data, or a session from the Discord or Telegram sign-in (see
+"Player sessions" in `02-architecture.md`). For loading it directly in a
+browser during local dev without either,
 set `website/.env`'s
 `BYPASS_TELEGRAM_AUTH_DO_NOT_USE_THIS_IN_PROD_PRETTY_PLEASE=1`. This is a
 private (non-`PUBLIC_`) var, read server-side in both places —
-`telegramProcedure` (`website/src/lib/trpc/middleware/telegramAuth.ts`)
+`resolvePlayer` (`website/src/lib/server/player/resolve.ts`)
 directly, and `app/+layout.server.ts` reads it and passes the boolean down
 as page data for `+layout.svelte` to use, since Svelte components can't read
 private env vars directly. It falls back to a fixed dev account
-(`DEV_BYPASS_TELEGRAM_ID` in `telegramAuth.ts`) — that account's telegram
+(`DEV_BYPASS_TELEGRAM_ID` in `resolve.ts`) — that account's telegram
 id must already be linked (e.g. from a real bot interaction), the bypass
 doesn't create one, it just skips the init-data check. Never set this in a
 real deployment. Besides the env var it also requires `ORIGIN` to be a
@@ -140,6 +144,33 @@ real Telegram init-data to render anything past a "only works in Telegram"
 gate — see `02-architecture.md`'s website section for how that's normally
 tested (a BotFather-configured tunnel, not visiting `localhost:5173` directly
 in a browser).
+
+### Turning on player sign-in
+
+Each part is off until its variables are set. Check the claim named in
+`docs/superpowers/specs/2026-12-28-mini-app-auth-unverified.md` before each.
+
+1. **Migration `0083`** first. It's safe alone.
+2. **Discord in a browser:** register `<ORIGIN>/api/player/discord/callback` as a redirect in the portal, then set
+   `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`. The bot's Discord links then open `girae.io/app`.
+3. **Telegram in a browser** (claims 1 and 7): in BotFather's Web Login register `<ORIGIN>/api/player/telegram/callback`,
+   then set both `TELEGRAM_OIDC_*`.
+4. **Inside Discord** (claims 2 to 6): add the URL mappings below, turn Activities on, set `DISCORD_ACTIVITY=1`, restart
+   `website`, `commandeer` and `discord-inbounder`, then send `/sync`. Do the last three together: with Activities on and
+   the flag off, the bot's command list doesn't have the Entry Point command.
+
+| Prefix | Target |
+|---|---|
+| `/` | `girae.io` |
+| `/cdn` | `cdn.girae.io` |
+| `/imgs` | `girae-imgs.lyricalsoul.io` |
+| `/avatars-discord` | `cdn.discordapp.com` |
+| `/itunes` | `itunes.apple.com` |
+| `/clips` | `audio-ssl.itunes.apple.com` |
+| `/apple/{subdomain}` | `{subdomain}.mzstatic.com` |
+| whatever you choose | the image generator's public host, also in `DISCORD_ACTIVITY_HOSTS` |
+
+The list in code is `DEFAULT_HOSTS` (`website/src/lib/app/assets.ts`). Change both.
 
 ## 7. Run the tests
 

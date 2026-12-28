@@ -13,9 +13,9 @@ const image = (url: string) => `style="background-image:url('${url}')"`
 const TABS = [['▤', 'Cards'], ['▥', 'Coleções'], ['◫', 'Loja'], ['⇄', 'Mercado'], ['◉', 'Inventário']] as const
 
 // a numbered screen. `tab` is the lit one in the bottom bar, leave it out on sheets that cover the bar
-export const phone = (n: number, title: string, note: string, body: string, { tab, footer = '' }: { tab?: string; footer?: string } = {}) =>
+export const phone = (n: number, title: string, note: string, body: string, { tab, footer = '', tabs = TABS.map(([, name]) => name) }: { tab?: string; footer?: string; tabs?: readonly string[] } = {}) =>
   `<section><h2>${n}. ${title}</h2><p>${note}</p><div class="ph"><div class="in">${body}</div>${footer && `<div class="foot">${footer}</div>`}${
-    tab ? `<div class="tab">${TABS.map(([icon, name]) => `<div class="${name === tab ? 'on' : ''}"><b>${icon}</b>${name}</div>`).join('')}</div>` : ''
+    tab ? `<div class="tab">${TABS.map(([icon], i) => `<div class="${tabs[i] === tab ? 'on' : ''}"><b>${icon}</b>${tabs[i]}</div>`).join('')}</div>` : ''
   }</div></section>`
 export const top = (left: string, action = '') => `<div class="top">${left}${action && `<span class="pill">${action}</span>`}</div>`
 export const nav = (left: string, title: string, right = '') => `<div class="nav"><span>${left}</span><b>${title}</b><span>${right}</span></div>`
@@ -44,11 +44,20 @@ export const picker = (items: { url: string; label: string; selected?: boolean }
   `<div class="g3">${items.map(i => `<div class="pk ${i.selected ? 's' : ''}"><i ${image(i.url)}></i><span>${i.label}</span></div>`).join('')}</div>`
 export const preview = (url: string) => `<img class="pv" src="${url}">`
 
+// the address, for a screen that is in a browser
+export const address = (url: string) => `<div class="url">${url}</div>`
+// a screen that stands in the way of the app: a title, one text and what can be done
+export const gate = (title: string, text: string, ...actions: string[]) => `<div class="gate"><b>${title}</b>${text && `<p>${text}</p>`}${actions.join('')}</div>`
+export const spinner = () => `<i class="spin"></i>`
+export const dialog = (title: string, text: string, ...actions: string[]) => `<div class="veil"><div class="dlg"><b>${title}</b><p>${text}</p><div>${actions.map(a => `<span>${a}</span>`).join('')}</div></div></div>`
+export const toast = (text: string) => `<div class="tst">${text}</div>`
+
 // ---- chat
 
 // the markdown the bot's texts use, so replies can be pasted from the .pkl files as they are
 const markdown = (text: string) => escape(text)
   .replace(/`([^`]+)`/g, '<code>$1</code>')
+  .replace(/\[([^\]]+)\]\([^)\s]+\)/g, '<u>$1</u>')
   .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
   .replace(/(^|[\s(])_(.+?)_(?=$|[\s).,])/gm, '$1<i>$2</i>')
   .replaceAll('\n', '<br>')
@@ -58,6 +67,9 @@ export const bot = (text: string, { picture, keyboard = [] }: { picture?: string
   `<div class="msg">${picture ? `<img src="${picture}">` : ''}<div class="tx">${markdown(text)}</div></div>${
     keyboard.map(line => `<div class="kb">${line.map(b => `<div>${escape(b)}</div>`).join('')}</div>`).join('')}`
 export const scenario = (title: string, ...messages: string[]) => `<section class="tg"><h2>${title}</h2>${messages.join('')}</section>`
+// the same on discord, where a command is a line over the reply and a reply is an embed
+export const discord = (title: string, ...messages: string[]) => `<section class="tg dc"><h2>${title}</h2>${messages.join('')}</section>`
+export const used = (name: string, command: string) => `<div class="used"><b>${escape(name)}</b> used <code>${escape(command)}</code></div>`
 
 // ---- staff website. like the mini app, arguments are html
 

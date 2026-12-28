@@ -7,6 +7,7 @@ import { CardsDB } from '@girae/database/cards'
 import { VanitiesDB } from '@girae/database/vanities'
 import { AuctionsDB } from '@girae/database/auctions'
 import { DiscotecaDB } from '@girae/database/discoteca'
+import { PlayerSessionsDB } from '@girae/database/playerSessions'
 import { WantedDB } from '@girae/database/wanted'
 import { info } from '@girae/common/logger'
 import { announceNewSubcategory, announceNewCardsGroup, groupCardsBySubcategory } from './services/cards/contentAnnouncements'
@@ -27,6 +28,7 @@ export class CronJobs {
   static async runMidnightReset(schedTime: Date) {
     info('cron', `Running midnight reset for ${schedTime.toISOString()}`)
     await UsersDB.resetMidnightStats()
+    await PlayerSessionsDB.deleteExpired()
   }
 
   @DBOS.workflow()

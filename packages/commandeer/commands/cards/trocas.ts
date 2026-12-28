@@ -6,7 +6,7 @@ import { SettingsDB } from '@girae/database/settings'
 import { TradeMarketDB } from '@girae/database/tradeMarket'
 import { UsersDB } from '@girae/database/users'
 import { fill } from '@girae/i18n'
-import { appLink } from '../../services/botInfo'
+import { appLink, hasApp } from '../../services/botInfo'
 import { commandText } from '../../services/commandText'
 import { answerOffer, OFFER_PAGE } from '../../services/trade/market'
 
@@ -27,10 +27,11 @@ export default class TrocasCommand extends Command {
       return
     }
     const count = await TradeMarketDB.countWaiting(user.id)
-    const onDiscord = platform === 'discord'
+    const canOpen = hasApp(platform)
+    const note = platform !== 'discord' ? '' : canOpen ? t.market.offersByDm : t.market.onTelegram
     await reply(ctx, {
-      content: [t.market.intro, count ? fill(pick(t.market.waiting, count), { count }) : '', onDiscord ? t.market.onTelegram : ''].filter(Boolean).join('\n\n'),
-      buttons: onDiscord ? undefined : [{ text: t.market.openApp, url: await appLink('trocas') }],
+      content: [t.market.intro, count ? fill(pick(t.market.waiting, count), { count }) : '', note].filter(Boolean).join('\n\n'),
+      buttons: canOpen ? [{ text: t.market.openApp, url: await appLink(platform, 'trocas') }] : undefined,
     })
   }
 

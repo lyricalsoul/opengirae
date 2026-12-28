@@ -1,0 +1,72 @@
+// the screens in front of the app: sign-in, and why someone can't get in
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Entre na Giraê"; en = "Sign in to Giraê" }
+pitch = new Text.Text { pt = "Use a conta em que você joga."; en = "Use the account you play with." }
+withTelegram = new Text.Text { pt = "Continuar com Telegram"; en = "Continue with Telegram" }
+withDiscord = new Text.Text { pt = "Continuar com Discord"; en = "Continue with Discord" }
+onlyId = new Text.Text {
+  pt = "A Giraê usa o seu ID para achar sua conta. Ela não vê seu e-mail nem suas mensagens."
+  en = "Giraê uses your ID to find your account. She doesn't see your email or your messages."
+}
+entering = new Text.Text { pt = "Entrando…"; en = "Signing you in…" }
+enteringDiscord = new Text.Text { pt = "Entrando com o Discord…"; en = "Signing you in with Discord…" }
+cancelled = new Text.Text { pt = "Você cancelou o login."; en = "You cancelled the sign-in." }
+failed = new Text.Text { pt = "Não foi possível entrar"; en = "Couldn't sign you in" }
+failedText = new Text.Text {
+  pt = "O {provider} não respondeu, ou o pedido demorou demais. Tente de novo."
+  en = "{provider} didn't answer, or the request took too long. Try again."
+}
+neverPlayed = new Text.Text { pt = "Você ainda não joga a Giraê"; en = "You don't play Giraê yet" }
+neverDiscord = new Text.Text {
+  pt = "Esta conta do Discord nunca usou a bot. Use /girar lá e volte aqui."
+  en = "This Discord account has never used the bot. Use /girar there and come back."
+}
+neverTelegram = new Text.Text {
+  pt = "Esta conta do Telegram nunca usou a bot. Mande /start para ela e volte aqui."
+  en = "This Telegram account has never used the bot. Send her /start and come back."
+}
+neverInTelegram = new Text.Text {
+  pt = "Mande /start para a bot e abra o app de novo."
+  en = "Send /start to the bot and open the app again."
+}
+neverInDiscord = new Text.Text {
+  pt = "Use /girar em um chat com a bot e toque em Tentar de novo."
+  en = "Use /girar in a chat with the bot, then tap Try again."
+}
+openDiscord = new Text.Text { pt = "Abrir o Discord"; en = "Open Discord" }
+otherAccount = new Text.Text { pt = "Entrar com outra conta"; en = "Use another account" }
+playOnTelegram = new Text.Text {
+  pt = "Já joga no Telegram? Entre por lá. Para juntar as duas contas, use /link na bot."
+  en = "Already play on Telegram? Sign in with that account. To merge the two, use /link in the bot."
+}
+playOnDiscord = new Text.Text {
+  pt = "Já joga no Discord? Entre por lá. Para juntar as duas contas, use /link na bot."
+  en = "Already play on Discord? Sign in with that account. To merge the two, use /link in the bot."
+}
+linkHere = new Text.Text {
+  pt = "Já joga no Telegram? Use /link na bot para usar a mesma conta aqui."
+  en = "Already play on Telegram? Use /link in the bot to play with the same account here."
+}
+expired = new Text.Text { pt = "Seu login expirou"; en = "Your sign-in expired" }
+expiredText = new Text.Text { pt = "Entre de novo para continuar."; en = "Sign in again to continue." }
+denied = new Text.Text { pt = "A Giraê precisa da sua permissão"; en = "Giraê needs your permission" }
+deniedText = new Text.Text {
+  pt = "Sem ela, a bot não sabe quais cards são seus."
+  en = "Without it, she can't tell which cards are yours."
+}
+stale = new Text.Text { pt = "O app ficou aberto tempo demais"; en = "The app was open for too long" }
+staleText = new Text.Text { pt = "Feche e abra de novo para continuar."; en = "Close it and open it again to continue." }
+blocked = new Text.Text { pt = "Acesso bloqueado"; en = "Access blocked" }
+banned = new Text.Text { pt = "Você está banido de usar a Giraê."; en = "You're banned from using Giraê." }
+account = new Text.Text { pt = "Conta"; en = "Account" }
+viaTelegram = new Text.Text { pt = "Entrou com Telegram"; en = "Signed in with Telegram" }
+viaDiscord = new Text.Text { pt = "Entrou com Discord"; en = "Signed in with Discord" }
+signOut = new Text.Text { pt = "Sair"; en = "Sign out" }
+signOutAll = new Text.Text { pt = "Sair de todos os aparelhos"; en = "Sign out on all devices" }
+signOutAllAsk = new Text.Text { pt = "Sair de todos os aparelhos?"; en = "Sign out on all devices?" }
+signOutAllText = new Text.Text {
+  pt = "Nos navegadores, você vai precisar entrar de novo. No Telegram e no Discord, o app entra sozinho quando você abre."
+  en = "You'll have to sign in again in your browsers. On Telegram and Discord, the app signs you in when you open it."
+}
+signOutFailed = new Text.Text { pt = "Não foi possível sair. Tente de novo."; en = "Couldn't sign you out. Try again." }

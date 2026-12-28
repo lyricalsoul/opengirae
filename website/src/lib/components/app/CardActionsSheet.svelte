@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { assetUrl } from '$lib/app/assets';
 	import { Actions, ActionsGroup, ActionsButton, ActionsLabel } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { toast } from '$lib/stores/toast.svelte';
@@ -50,7 +51,7 @@
 		// asked for now and not on the tap, because phones only play a sound right after one
 		clipUrl(shown.appleMusicId).then((url) => {
 			if (card !== shown || !url) return;
-			clip = new Audio(url);
+			clip = new Audio(assetUrl(url));
 			clip.onended = () => (playing = false);
 		}).catch(() => {});
 		return () => {
@@ -130,7 +131,7 @@
 				<div class="flex flex-col items-center justify-center gap-2 h-full w-full">
 					{#if card.imageUrl}
 						<div class="relative">
-							<img src={card.imageUrl} alt={card.name} class="ios:rounded-lg material:rounded {shapeOf(card)} w-15 object-cover {readOnly && isLocked(card) ? 'grayscale opacity-60' : ''}" />
+							<img src={assetUrl(card.imageUrl)} alt={card.name} class="ios:rounded-lg material:rounded {shapeOf(card)} w-15 object-cover {readOnly && isLocked(card) ? 'grayscale opacity-60' : ''}" />
 							{#if isLocked(card)}
 								<span class="absolute -top-1 -right-1 text-xs" title={t.cards.notTradable}>🚫</span>
 							{/if}

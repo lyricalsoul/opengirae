@@ -9,7 +9,7 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { fill } from '@girae/i18n'
 import { DEFAULT_AVATAR_URL } from '@girae/database/constants'
 import { emitCardsNew, emitDiscoNew } from '../../loaders/hooks'
-import { appLink } from '../botInfo'
+import { appLink, hasApp } from '../botInfo'
 import { cardItems, discotecaItems, type Item } from '../items'
 import { copies } from '../labels'
 import { dmCtx } from '../users/dm'
@@ -65,8 +65,8 @@ async function sendOffer(offer: Offer): Promise<void> {
     const title = offer.kind === 'match' ? t.market.matched : offer.isCounter ? t.market.counter : t.market.offer
     const answer = (text: string, action: 'a' | 'd', color: ButtonSpec['color']): ButtonSpec =>
       ({ text, color, page: { handler: OFFER_PAGE, arg: `${action}${offer.id}`, page: 0 } })
-    const more: ButtonSpec[] = platform !== 'telegram' ? []
-      : [{ text: offer.kind === 'match' && offer.givesTroco ? t.market.pickAnother : t.market.counterButton, url: await appLink(`troca_${offer.id}`) }]
+    const more: ButtonSpec[] = !hasApp(platform) ? []
+      : [{ text: offer.kind === 'match' && offer.givesTroco ? t.market.pickAnother : t.market.counterButton, url: await appLink(platform, `troca_${offer.id}`) }]
     return {
       content: `${fill(title, inBold(viewed.other))}\n\n${bothSides(say, viewed)}`,
       photoUrl: await tradeImage(viewed),

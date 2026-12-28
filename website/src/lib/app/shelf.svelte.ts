@@ -1,6 +1,7 @@
 import { resolveDisplayEmoji } from '@girae/common/utilities/customEmoji';
 import { telegramTrpc } from '$lib/trpc/telegramClient';
 import { t } from '$lib/app/texts';
+import { assetUrl } from '$lib/app/assets';
 
 export type Kind = 'cards' | 'discoteca';
 
@@ -36,6 +37,6 @@ export const emojiOf = (item: { rarityEmoji: string; customEmoji?: string | null
 
 // 30 seconds of a single, from apple's public catalog. our own copy is in a folder only the bot can read
 export async function clipUrl(appleMusicId: string): Promise<string | undefined> {
-	const { results } = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(appleMusicId)}`).then((r) => r.json());
+	const { results } = await fetch(assetUrl(`https://itunes.apple.com/lookup?id=${encodeURIComponent(appleMusicId)}`)).then((r) => r.json());
 	return results[0]?.previewUrl;
 }

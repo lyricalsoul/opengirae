@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { assetUrl } from '$lib/app/assets';
 	import { List, ListItem, Preloader } from 'konsta/svelte';
 	import { MAX_FOLDERS } from '@girae/database/folderRules';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
@@ -34,7 +35,7 @@
 					{#snippet media()}
 						<div class="flex h-14 w-20 items-center">
 							{#each folder.covers as cover, i (i)}
-								<img src={cover} alt="" class="{kind === 'cards' ? 'aspect-3/4' : 'aspect-square'} w-10 {i ? '-ml-5' : ''} shrink-0 rounded-md object-cover shadow" />
+								<img src={assetUrl(cover)} alt="" class="{kind === 'cards' ? 'aspect-3/4' : 'aspect-square'} w-10 {i ? '-ml-5' : ''} shrink-0 rounded-md object-cover shadow" />
 							{/each}
 						</div>
 					{/snippet}

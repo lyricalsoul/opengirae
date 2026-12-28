@@ -13,6 +13,7 @@
 		"auth:schema": "bunx @better-auth/cli@~1.4.21 generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes"
 	},
 	"dependencies": {
+		"@discord/embedded-app-sdk": "^2.5.0",
 		"@girae/common": "workspace:*",
 		"@girae/database": "workspace:*",
 		"@girae/i18n": "workspace:*",
@@ -32,6 +33,7 @@
 		"chart.js": "^4.6.3",
 		"clsx": "^2.1.1",
 		"framework7-icons": "^5.0.5",
+		"jose": "^6.2.3",
 		"konsta": "^5.6.0",
 		"lucide-svelte": "^1.0.1",
 		"svelte-dnd-action": "^0.9.82",

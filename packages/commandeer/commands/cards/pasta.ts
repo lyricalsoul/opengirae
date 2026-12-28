@@ -9,7 +9,7 @@ import { FoldersDB } from '@girae/database/folders'
 import { UsersDB } from '@girae/database/users'
 import { fill } from '@girae/i18n'
 import { EMOJI } from '../../constants'
-import { appLink } from '../../services/botInfo'
+import { appLink, hasApp } from '../../services/botInfo'
 import { resolveIdQuantities, toId } from '../../services/commandArguments'
 import { commandText, subText } from '../../services/commandText'
 import { folderLines, folderName, folderPage, itemsOf, matchesPage, ownFolder, renderFolder, replyMatches, splitFolder } from '../../services/folders'
@@ -79,7 +79,7 @@ export default class PastaCommand extends Command {
     }
     await reply(ctx, {
       content: `${self ? t.folder.mine : fill(t.folder.theirs, { name })}\n\n${folderLines(list, say)}\n\n${EMOJI.browse} ${t.folder.howToOpen}${self ? ` ${t.folder.howToCreate}` : ''}`,
-      buttons: self && platform === 'telegram' ? [{ text: t.folder.editInApp, url: await appLink('pastas') }] : undefined,
+      buttons: self && hasApp(platform) ? [{ text: t.folder.editInApp, url: await appLink(platform, 'pastas') }] : undefined,
     })
   }
 

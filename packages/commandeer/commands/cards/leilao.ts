@@ -7,7 +7,7 @@ import { UsersDB } from '@girae/database/users'
 import { AuctionsDB, computeMinimumBid, type AuctionBidError, type AuctionCreateError } from '@girae/database/auctions'
 import { MAX_AUCTIONS_PER_DAY } from '@girae/database/auctionRules'
 import { resolveCardByIdOrName, toId } from '../../services/commandArguments'
-import { getBotUsername } from '../../services/botInfo'
+import { appLink } from '../../services/botInfo'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
@@ -95,7 +95,7 @@ async function pickCard(ctx: IncomingCommand, tokens: string[], action: 'create'
   return null
 }
 
-const auctionsUrl = async () => `https://t.me/${await getBotUsername()}/leilao`
+const auctionsUrl = (ctx: IncomingCommand) => appLink(ctx.message.platform, 'leilao')
 
 const replyActionUsage = (ctx: IncomingCommand, action: 'create' | 'cancel' | 'bid' | 'wish') =>
   replyUsage(ctx, LeilaoCommand.info, repliesIn(ctx.locale).t.auction.usage[action])
@@ -124,7 +124,7 @@ export default class LeilaoCommand extends Command {
   }
 
   private static async handleLink(ctx: IncomingCommand) {
-    await reply(ctx, `${EMOJI.auction} ${fill(repliesIn(ctx.locale).t.auction.link, { url: await auctionsUrl() })}`)
+    await reply(ctx, `${EMOJI.auction} ${fill(repliesIn(ctx.locale).t.auction.link, { url: await auctionsUrl(ctx) })}`)
   }
 
   private static async handleCreate(ctx: IncomingCommand, tokens: string[]) {
@@ -308,7 +308,7 @@ export default class LeilaoCommand extends Command {
     const open = await AuctionsDB.getActiveAuctionsForCard(picked.id)
     const added = fill(texts.added, { card })
     if (open.length === 0) await reply(ctx, added)
-    else if (open.length > 1) await reply(ctx, `${added}\n\n${fill(texts.manyOpen, { count: open.length, url: await auctionsUrl() })}`)
+    else if (open.length > 1) await reply(ctx, `${added}\n\n${fill(texts.manyOpen, { count: open.length, url: await auctionsUrl(ctx) })}`)
     else await reply(ctx, { content: `${added}\n\n${texts.oneOpen}`, buttons: [seeButton(say, open[0]!.id), bidButton(say, open[0]!.id)] })
   }
 

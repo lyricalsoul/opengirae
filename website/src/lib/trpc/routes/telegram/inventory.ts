@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { telegramProcedure, requireUser } from '$lib/trpc/middleware/telegramAuth';
+import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
 import { t } from '$lib/trpc/t';
 import { VanitiesDB } from '@girae/database/vanities';
+import type { Player } from '$lib/server/player/resolve';
 import { UsersDB } from '@girae/database/users';
 import { DiscotecaDB } from '@girae/database/discoteca';
 import { MAX_BIO_LENGTH } from '@girae/database/constants';
@@ -16,8 +17,8 @@ export const hexColorInput = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Cor inválid
 const idInput = z.number().int().positive().nullable().optional();
 
 // undefined keeps what is saved, null removes it
-async function resolveFavorites(telegramId: string, input: { favoriteAlbumId?: number | null; favoriteSongId?: number | null; replaceStickerWithCover?: boolean }) {
-	const row = await UsersDB.getUserProfileByPlatformAccount('telegram', telegramId);
+async function resolveFavorites({ platform, platformId }: Player, input: { favoriteAlbumId?: number | null; favoriteSongId?: number | null; replaceStickerWithCover?: boolean }) {
+	const row = await UsersDB.getUserProfileByPlatformAccount(platform, platformId);
 	const profile = row?.user_profiles;
 	if (!row?.users || !profile) throw new TRPCError({ code: 'NOT_FOUND' });
 	const userId = row.users.id;
@@ -44,16 +45,16 @@ async function favoriteEntry(id: number | null | undefined) {
 }
 
 export const telegramInventoryRouter = t.router({
-	myItems: telegramProcedure
+	myItems: playerProcedure
 		.input(z.object({ type: typeInput, limit: z.number().int().positive().max(100).optional(), offset: z.number().int().nonnegative().optional() }))
 		.query(async ({ ctx, input }) => {
-			const user = await requireUser(ctx.tgUser.id.toString());
-			const profileRow = await UsersDB.getUserProfileByPlatformAccount('telegram', ctx.tgUser.id.toString());
+			const { user } = ctx.player;
+			const profileRow = await UsersDB.getUserProfileByPlatformAccount(ctx.player.platform, ctx.player.platformId);
 			const equipped = UsersDB.getEquippedItemIds(profileRow?.user_profiles);
 			return VanitiesDB.listOwnedStoreItems(user.id, input.type, { ...input, equippedId: equipped[input.type] });
 		}),
 
-	myDiscoteca: telegramProcedure
+	myDiscoteca: playerProcedure
 		.input(z.object({
 			type: z.enum(['album', 'single']),
 			query: z.string().max(100).optional(),
@@ -61,13 +62,13 @@ export const telegramInventoryRouter = t.router({
 			offset: z.number().int().nonnegative().optional(),
 		}))
 		.query(async ({ ctx, input }) => {
-			const user = await requireUser(ctx.tgUser.id.toString());
+			const { user } = ctx.player;
 			const { type, ...opts } = input;
 			return DiscotecaDB.listOwnedEntries(user.id, type, opts);
 		}),
 
-	myProfile: telegramProcedure.query(async ({ ctx }) => {
-		const profileRow = await UsersDB.getUserProfileByPlatformAccount('telegram', ctx.tgUser.id.toString());
+	myProfile: playerProcedure.query(async ({ ctx }) => {
+		const profileRow = await UsersDB.getUserProfileByPlatformAccount(ctx.player.platform, ctx.player.platformId);
 		const [favoriteAlbum, favoriteSong] = await Promise.all([
 			favoriteEntry(profileRow?.user_profiles?.favoriteDiscotecaAlbumId),
 			favoriteEntry(profileRow?.user_profiles?.favoriteDiscotecaSingleId),
@@ -84,7 +85,7 @@ export const telegramInventoryRouter = t.router({
 		};
 	}),
 
-	render: telegramProcedure
+	render: playerProcedure
 		.input(z.object({
 			backgroundId: z.number().int().positive().optional(),
 			stickerId: idInput,
@@ -101,17 +102,16 @@ export const telegramInventoryRouter = t.router({
 		}))
 		.query(async ({ ctx, input }) => {
 			const { favoriteAlbumId, favoriteSongId, replaceStickerWithCover, ...overrides } = input;
-			const telegramId = ctx.tgUser.id.toString();
 			// music is opt-in: the album cover can hide the sticker being previewed
 			const withMusic = favoriteAlbumId !== undefined || favoriteSongId !== undefined;
-			const favorites = withMusic ? (await resolveFavorites(telegramId, input)).favorites : undefined;
-			return renderProfile('telegram', telegramId, { ...overrides, favorites });
+			const favorites = withMusic ? (await resolveFavorites(ctx.player, input)).favorites : undefined;
+			return renderProfile(ctx.player.platform, ctx.player.platformId, { ...overrides, favorites });
 		}),
 
-	save: telegramProcedure
+	save: playerProcedure
 		.input(z.object({ backgroundId: z.number().int().positive().optional(), stickerId: idInput, designId: idInput }))
 		.mutation(async ({ ctx, input }) => {
-			const user = await requireUser(ctx.tgUser.id.toString());
+			const { user } = ctx.player;
 			for (const [type, id] of [['background', input.backgroundId], ['sticker', input.stickerId], ['profile', input.designId]] as const) {
 				const result = id && await VanitiesDB.equipItem(user.id, type, id);
 				if (result && !result.ok) throw new TRPCError({ code: 'BAD_REQUEST', message: result.reason });
@@ -122,7 +122,7 @@ export const telegramInventoryRouter = t.router({
 			return { ok: true };
 		}),
 
-	saveProfile: telegramProcedure
+	saveProfile: playerProcedure
 		.input(z.object({
 			bio: z.string().max(MAX_BIO_LENGTH).optional(),
 			favoriteColor: hexColorInput.optional(),
@@ -134,10 +134,9 @@ export const telegramInventoryRouter = t.router({
 			replaceStickerWithCover: z.boolean().optional(),
 		}))
 		.mutation(async ({ ctx, input }) => {
-			const telegramId = ctx.tgUser.id.toString();
-			const user = await requireUser(telegramId);
+			const { user, platform, platformId } = ctx.player;
 			const { hideEmojis, backgroundColor, favoriteAlbumId, favoriteSongId, ...rest } = input;
-			const { saved, favorites } = await resolveFavorites(telegramId, { favoriteAlbumId, favoriteSongId, replaceStickerWithCover: rest.replaceStickerWithCover });
+			const { saved, favorites } = await resolveFavorites(ctx.player, { favoriteAlbumId, favoriteSongId, replaceStickerWithCover: rest.replaceStickerWithCover });
 			await UsersDB.updateUserProfile(user.id, {
 				...rest,
 				...(hideEmojis !== undefined ? { hideProfileEmojis: hideEmojis } : {}),
@@ -150,7 +149,7 @@ export const telegramInventoryRouter = t.router({
 				|| (favorites.favoriteDiscotecaSingleId && favorites.favoriteDiscotecaSingleId !== saved.favoriteDiscotecaSingleId)
 				|| (favorites.replaceStickerWithCover && !saved.replaceStickerWithCover && favorites.favoriteDiscotecaAlbumId);
 			// a new moving cover takes the generator seconds, so get it ready before the next /profile
-			if (picked && !saved.equipedProfileId) void renderProfile('telegram', telegramId, { favorites, video: true }).catch((e) => warn('profile', `could not prepare the cover: ${e}`));
+			if (picked && !saved.equipedProfileId) void renderProfile(platform, platformId, { favorites, video: true }).catch((e) => warn('profile', `could not prepare the cover: ${e}`));
 			return { ok: true };
 		}),
 });

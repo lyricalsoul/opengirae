@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { telegramProcedure } from '$lib/trpc/middleware/telegramAuth';
+import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
 import { t } from '$lib/trpc/t';
 import { DiscotecaDB } from '@girae/database/discoteca';
 import { SettingsDB } from '@girae/database/settings';
-import { groupInput, idInput, listInput, me, resolveViewSubject, shelfProcedures, viewingInput } from './shelf';
+import { groupInput, idInput, listInput, resolveViewSubject, shelfProcedures, viewingInput } from './shelf';
 
 const PAGE_SIZE = 20;
 
@@ -23,31 +23,31 @@ export const telegramDiscotecaRouter = t.router({
 		removeFromGoals: DiscotecaDB.removeFromGoals,
 	}),
 
-	enabled: telegramProcedure.query(() => SettingsDB.isDiscotecaEnabled()),
+	enabled: playerProcedure.query(() => SettingsDB.isDiscotecaEnabled()),
 
-	owned: telegramProcedure.input(viewingInput.extend({ type: z.enum(['album', 'single']) })).query(async ({ ctx, input }) => {
+	owned: playerProcedure.input(viewingInput.extend({ type: z.enum(['album', 'single']) })).query(async ({ ctx, input }) => {
 		const { targetUserId, type, query, limit = PAGE_SIZE, offset = 0 } = input;
 		const subject = await resolveViewSubject(ctx, targetUserId);
 		const { rows, filteredTotal } = await DiscotecaDB.getEntriesByType(type, subject.id, limit, offset, { ownedFilter: 'owned', query });
 		return { rows, total: filteredTotal };
 	}),
 
-	wishlist: telegramProcedure.input(viewingInput.omit({ query: true }).extend({ owned: z.boolean().optional() })).query(async ({ ctx, input }) => {
+	wishlist: playerProcedure.input(viewingInput.omit({ query: true }).extend({ owned: z.boolean().optional() })).query(async ({ ctx, input }) => {
 		const { targetUserId, ...opts } = input;
 		const subject = await resolveViewSubject(ctx, targetUserId);
 		return DiscotecaDB.getWishlist(subject.id, opts);
 	}),
 
-	search: telegramProcedure.input(listInput).query(async ({ ctx, input }) => {
+	search: playerProcedure.input(listInput).query(async ({ ctx, input }) => {
 		const { query = '', limit = PAGE_SIZE, offset = 0 } = input;
-		const { rows, filteredTotal } = await DiscotecaDB.searchEntriesPage((await me(ctx)).id, query, limit, offset);
+		const { rows, filteredTotal } = await DiscotecaDB.searchEntriesPage(ctx.player.user.id, query, limit, offset);
 		return { rows, total: filteredTotal };
 	}),
 
-	genres: telegramProcedure.input(listInput).query(async ({ ctx, input }) => DiscotecaDB.getGenreProgress((await me(ctx)).id, input)),
-	artists: telegramProcedure.input(listInput).query(async ({ ctx, input }) => DiscotecaDB.getArtistProgress((await me(ctx)).id, input)),
+	genres: playerProcedure.input(listInput).query(async ({ ctx, input }) => DiscotecaDB.getGenreProgress(ctx.player.user.id, input)),
+	artists: playerProcedure.input(listInput).query(async ({ ctx, input }) => DiscotecaDB.getArtistProgress(ctx.player.user.id, input)),
 
-	groupItems: telegramProcedure.input(groupInput.extend({ by: z.enum(['genre', 'artist']) })).query(async ({ ctx, input }) => {
+	groupItems: playerProcedure.input(groupInput.extend({ by: z.enum(['genre', 'artist']) })).query(async ({ ctx, input }) => {
 		const { by, id, targetUserId, ownedFilter, limit = PAGE_SIZE, offset = 0 } = input;
 		const subject = await resolveViewSubject(ctx, targetUserId);
 		const page = by === 'genre' ? DiscotecaDB.getEntriesForGenre : DiscotecaDB.getArtistEntriesPage;

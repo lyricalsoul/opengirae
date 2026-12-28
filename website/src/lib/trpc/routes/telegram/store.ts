@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { telegramProcedure, requireUser } from '$lib/trpc/middleware/telegramAuth';
+import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
 import { t } from '$lib/trpc/t';
 import { VanitiesDB } from '@girae/database/vanities';
 import { GIRO_PACKAGE_TIERS } from '@girae/database/constants';
@@ -29,57 +29,57 @@ function nextMidnightUTC(): Date {
 }
 
 export const telegramStoreRouter = t.router({
-	popular: telegramProcedure.input(pageInput).query(async ({ input }) =>
+	popular: playerProcedure.input(pageInput).query(async ({ input }) =>
 		withInflatedPrices(await VanitiesDB.listStoreItemsByPopularity(input.type, input))
 	),
 
-	recent: telegramProcedure.input(pageInput).query(async ({ input }) =>
+	recent: playerProcedure.input(pageInput).query(async ({ input }) =>
 		withInflatedPrices(await VanitiesDB.listStoreItemsByRecency(input.type, input))
 	),
 
-	cheapest: telegramProcedure.input(pageInput).query(async ({ input }) =>
+	cheapest: playerProcedure.input(pageInput).query(async ({ input }) =>
 		withInflatedPrices(await VanitiesDB.listStoreItemsByPrice(input.type, input))
 	),
 
-	search: telegramProcedure.input(pageInput).query(async ({ input }) =>
+	search: playerProcedure.input(pageInput).query(async ({ input }) =>
 		withInflatedPrices(await VanitiesDB.listStoreItemsByRecency(input.type, input))
 	),
 
-	ownedItemIds: telegramProcedure.query(async ({ ctx }) => {
-		const user = await requireUser(ctx.tgUser.id.toString());
+	ownedItemIds: playerProcedure.query(async ({ ctx }) => {
+		const { user } = ctx.player;
 		return VanitiesDB.getBoughtItemIds(user.id);
 	}),
 
-	equippedItemIds: telegramProcedure.query(async ({ ctx }) => {
-		const profileRow = await UsersDB.getUserProfileByPlatformAccount('telegram', ctx.tgUser.id.toString());
+	equippedItemIds: playerProcedure.query(async ({ ctx }) => {
+		const profileRow = await UsersDB.getUserProfileByPlatformAccount(ctx.player.platform, ctx.player.platformId);
 		return UsersDB.getEquippedItemIds(profileRow?.user_profiles);
 	}),
 
-	balance: telegramProcedure.query(async ({ ctx }) => {
-		const user = await requireUser(ctx.tgUser.id.toString());
+	balance: playerProcedure.query(async ({ ctx }) => {
+		const { user } = ctx.player;
 		return user.coins;
 	}),
 
-	preview: telegramProcedure
+	preview: playerProcedure
 		.input(z.object({ itemId: z.number().int().positive() }))
-		.query(({ ctx, input }) => previewItem('telegram', ctx.tgUser.id.toString(), input.itemId)),
+		.query(({ ctx, input }) => previewItem(ctx.player.platform, ctx.player.platformId, input.itemId)),
 
-	buy: telegramProcedure
+	buy: playerProcedure
 		.input(z.object({ itemId: z.number().int().positive() }))
 		.mutation(async ({ ctx, input }) => {
-			const user = await requireUser(ctx.tgUser.id.toString());
+			const { user } = ctx.player;
 			return VanitiesDB.buyItem(user.id, input.itemId);
 		}),
 
-	equip: telegramProcedure
+	equip: playerProcedure
 		.input(z.object({ itemId: z.number().int().positive(), type: typeInput }))
 		.mutation(async ({ ctx, input }) => {
-			const user = await requireUser(ctx.tgUser.id.toString());
+			const { user } = ctx.player;
 			return VanitiesDB.equipItem(user.id, input.type, input.itemId);
 		}),
 
-	giroTier: telegramProcedure.query(async ({ ctx }) => {
-		const user = await requireUser(ctx.tgUser.id.toString());
+	giroTier: playerProcedure.query(async ({ ctx }) => {
+		const { user } = ctx.player;
 		const tier = GIRO_PACKAGE_TIERS[user.giroPackagesBoughtToday];
 		const rate = tier ? await EconomyDB.getInflationRate() : 1;
 		return {
@@ -91,8 +91,8 @@ export const telegramStoreRouter = t.router({
 		};
 	}),
 
-	buyGiroTier: telegramProcedure.mutation(async ({ ctx }) => {
-		const user = await requireUser(ctx.tgUser.id.toString());
+	buyGiroTier: playerProcedure.mutation(async ({ ctx }) => {
+		const { user } = ctx.player;
 		const tier = GIRO_PACKAGE_TIERS[user.giroPackagesBoughtToday];
 		if (!tier) return { ok: false as const, reason: 'exhausted' as const };
 
@@ -101,7 +101,8 @@ export const telegramStoreRouter = t.router({
 
 		const result = await UsersDB.buyGiroPackage(user.id, user.giroPackagesBoughtToday, price, tier.giros);
 		if (!result.ok) {
-			const fresh = await requireUser(ctx.tgUser.id.toString());
+			// read again: what the middleware loaded is from before the purchase was refused
+			const fresh = (await UsersDB.getUserById(user.id))!;
 			if (fresh.coins < price) return { ok: false as const, reason: 'insufficient_funds' as const };
 			if (!GIRO_PACKAGE_TIERS[fresh.giroPackagesBoughtToday]) return { ok: false as const, reason: 'exhausted' as const };
 			return { ok: false as const, reason: 'race' as const };

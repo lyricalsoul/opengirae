@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { assetUrl } from '$lib/app/assets';
 	import { Page, Navbar, Block, BlockTitle, Preloader, Button, Dialog, DialogButton } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import AuctionBalanceBadge from './AuctionBalanceBadge.svelte';
@@ -225,7 +226,7 @@
 						<div class="relative shrink-0">
 							{#if b.bidderAvatarUrl && !brokenAvatars.has(b.id)}
 								<img
-									src={b.bidderAvatarUrl}
+									src={assetUrl(b.bidderAvatarUrl)}
 									alt=""
 									class={`rounded-full object-cover ${i === 0 ? 'h-11 w-11' : 'h-8 w-8'}`}
 									onerror={() => (brokenAvatars = new Set([...brokenAvatars, b.id]))}

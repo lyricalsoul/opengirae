@@ -14,6 +14,10 @@ onTelegram = new Text.Text {
   pt = "O Mercado fica no app da Giraê no Telegram. As propostas também chegam aqui."
   en = "The Market is in the Giraê app on Telegram. Offers reach you here too."
 }
+offersByDm = new Text.Text {
+  pt = "A bot também manda as propostas no seu privado."
+  en = "The bot also sends you offers by DM."
+}
 closed = new Text.Text {
   pt = "🔄 A Troca universal ainda não abriu."
   en = "🔄 Universal trades aren't open yet."

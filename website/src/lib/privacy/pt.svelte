@@ -1,5 +1,5 @@
 <h1>Política de Privacidade</h1>
-<p><strong>Última atualização:</strong> 23 de dezembro de 2026</p>
+<p><strong>Última atualização:</strong> 28 de dezembro de 2026</p>
 <p>Esta é uma tradução. Se houver diferença entre as duas versões, vale a <a href="/en/privacy" data-sveltekit-reload>versão em inglês</a>.</p>
 <p>Esta Política de Privacidade explica quais dados a Giraê (&quot;nós&quot;, &quot;a bot&quot;, &quot;a plataforma&quot;) coleta quando você usa nossa bot de Telegram/Discord e os serviços ligados a ela, como usamos esses dados e quais escolhas você tem.</p>
 <p>A Giraê é uma bot de jogo de colecionar cards. Para jogar, é preciso interagir com ela pelo Telegram ou pelo Discord, e o jogo não funciona sem coletar alguns dados (seus cards, trocas, moedas e outras informações do jogo).</p>
@@ -10,9 +10,10 @@
 	<li><strong>Informações do perfil:</strong> tudo o que você decide colocar no perfil (nome de exibição, foto, bio, preferências, itens visuais e outras personalizações), além de qualquer status ligado à sua conta, como administração ou moderação.</li>
 	<li><strong>Dados do jogo:</strong> registros necessários para o jogo funcionar, como sua coleção, moedas, trocas, listas de desejos, metas e um histórico de ações no jogo (por exemplo, giros, trocas, compras e códigos promocionais usados).</li>
 	<li><strong>Registros administrativos:</strong> se você é da equipe, registramos as ações que faz com as ferramentas de administração, para que haja prestação de contas.</li>
+	<li><strong>Login de jogadores:</strong> se você entrar pelo navegador ou pelo Discord, guardamos o login por até 30 dias. Guardamos uma cópia embaralhada do código do login e a conta a que ele pertence. Não guardamos mais nada que o Telegram ou o Discord enviam nessa hora.</li>
 	<li><strong>Dados de login da equipe:</strong> de quem administra a Giraê e acessa nosso painel interno (não de jogadores comuns), registramos dados de login, como detalhes de autenticação e de sessão, por meio do nosso provedor de login.</li>
 </ul>
-<p>Se você trocar o idioma do site, guardamos a escolha em um cookie (<code>lang</code>) por um ano. Usamos o Cloudflare Web Analytics para contar as visitas ao site. Não usamos rastreadores de publicidade e não coletamos dados de pagamento ou cobrança, endereços de e-mail (de jogadores comuns) nem dados de localização.</p>
+<p>Se você trocar o idioma do site, guardamos a escolha em um cookie (<code>lang</code>) por um ano. Se você entrar pelo navegador, usamos um cookie (<code>girae_player</code>) para manter o login por até 30 dias. Esse cookie fica por até 60 dias, para avisarmos você quando o login expirar. Também usamos um (<code>girae_login</code>) por até 10 minutos enquanto você entra. Usamos o Cloudflare Web Analytics para contar as visitas ao site. Não usamos rastreadores de publicidade e não coletamos dados de pagamento ou cobrança, endereços de e-mail (de jogadores comuns) nem dados de localização.</p>
 <p>Conforme a Giraê ganha novas funções, os dados específicos acima podem aumentar, mas sempre dentro dessas categorias. Atualizaremos a data de &quot;Última atualização&quot; quando houver mudanças relevantes, em vez de listar cada função nova.</p>
 <h2>2. Como usamos esses dados</h2>
 <p>Usamos os dados que coletamos para:</p>

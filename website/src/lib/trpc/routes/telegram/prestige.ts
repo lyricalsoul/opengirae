@@ -1,21 +1,21 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { t } from '$lib/trpc/t';
-import { telegramProcedure } from '$lib/trpc/middleware/telegramAuth';
+import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
 import { CardsDB } from '@girae/database/cards';
 import { PrestigeDB, upgradeLevels } from '@girae/database/prestige';
 import { UPGRADE_IDS, UPGRADES, type UpgradeId } from '@girae/database/prestigeRules';
 import { VanitiesDB } from '@girae/database/vanities';
 import { SettingsDB } from '@girae/database/settings';
-import { idInput, listInput, me } from './shelf';
+import { idInput, listInput } from './shelf';
 
-const prestigeProcedure = telegramProcedure.use(async ({ ctx, next }) => {
+const prestigeProcedure = playerProcedure.use(async ({ ctx, next }) => {
 	if (!(await SettingsDB.isPrestigeEnabled())) throw new TRPCError({ code: 'FORBIDDEN' });
-	return next({ ctx: { ...ctx, user: await me(ctx) } });
+	return next({ ctx: { ...ctx, user: ctx.player.user } });
 });
 
 export const telegramPrestigeRouter = t.router({
-	enabled: telegramProcedure.query(() => SettingsDB.isPrestigeEnabled()),
+	enabled: playerProcedure.query(() => SettingsDB.isPrestigeEnabled()),
 
 	shop: prestigeProcedure.query(async ({ ctx: { user } }) => {
 		const [designs, owned, boosted] = await Promise.all([PrestigeDB.listDesigns(), VanitiesDB.getBoughtItemIds(user.id), user.boostedSubcategoryId ? CardsDB.getSubcategory(user.boostedSubcategoryId) : undefined]);

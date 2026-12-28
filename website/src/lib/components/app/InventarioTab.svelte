@@ -11,6 +11,8 @@
 	import LoadError from './LoadError.svelte';
 	import FavoritePicker, { type FavoriteEntry, type FavoriteType } from './FavoritePicker.svelte';
 	import { t } from '$lib/app/texts';
+	import { auth } from '$lib/app/auth.svelte';
+	import AccountSection from './AccountSection.svelte';
 
 	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' | 'profile'; theme: string | null };
 	// what the player writes and picks is in 'about', the designs are the items of type 'profile'
@@ -344,6 +346,7 @@
 			{@render favoriteRow(t.inventory.song, 'single', favoriteSong)}
 		</List>
 		<BlockFooter>{t.inventory.colorTip}</BlockFooter>
+		{#if auth.surface === 'browser' && auth.player}<AccountSection />{/if}
 	{:else if items.resetLoading}
 		<div class="flex justify-center p-8"><Preloader /></div>
 	{:else if items.error && items.items.length === 0}

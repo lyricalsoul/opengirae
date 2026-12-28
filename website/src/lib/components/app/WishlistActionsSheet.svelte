@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { assetUrl } from '$lib/app/assets';
 	import { Actions, ActionsGroup, ActionsButton, ActionsLabel } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { toast } from '$lib/stores/toast.svelte';
@@ -54,7 +55,7 @@
 			{#if card}
 				<div class="flex flex-col items-center justify-center gap-2 h-full w-full">
 					{#if card.imageUrl}
-						<img src={card.imageUrl} alt={card.name} class="ios:rounded-lg material:rounded {shapeOf(card)} w-15 object-cover" />
+						<img src={assetUrl(card.imageUrl)} alt={card.name} class="ios:rounded-lg material:rounded {shapeOf(card)} w-15 object-cover" />
 					{/if}
 					<span>{emojiOf(card)} {card.name}{card.artistName ? ` · ${card.artistName}` : ''}</span>
 				</div>

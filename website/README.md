@@ -1,6 +1,6 @@
 # website
 
-The Telegram Mini App (`/app`) and the admin panel (`/admin`), built with SvelteKit.
+The Mini App (`/app`, on Telegram, on Discord and in a browser) and the admin panel (`/admin`), built with SvelteKit.
 
 ```sh
 bun run dev    # needs the repo's .env, see docs/agent/01-setup.md

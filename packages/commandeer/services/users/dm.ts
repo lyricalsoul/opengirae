@@ -15,9 +15,9 @@ export async function dmCtx(userId: number): Promise<{ ctx: IncomingCommand; say
   }
 }
 
-export async function dmUser(userId: number, content: (say: Replies) => MessageReply): Promise<boolean> {
+export async function dmUser(userId: number, content: (say: Replies, platform: Platform) => MessageReply | Promise<MessageReply>): Promise<boolean> {
   const dm = await dmCtx(userId)
   if (!dm) return false
-  await reply(dm.ctx, content(dm.say))
+  await reply(dm.ctx, await content(dm.say, dm.ctx.message.platform))
   return true
 }

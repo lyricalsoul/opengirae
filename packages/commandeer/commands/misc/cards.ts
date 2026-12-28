@@ -21,7 +21,7 @@ export default class CardsLinkCommand extends Command {
 
     const replyToId = ctx.message.replyTo?.author.id
     if (!replyToId) {
-      await reply(ctx, `[${t.cards.link.yours}](${await appLink(viewer.id)})`)
+      await reply(ctx, `[${t.cards.link.yours}](${await appLink(ctx.message.platform, viewer.id)})`)
       return
     }
 
@@ -35,6 +35,6 @@ export default class CardsLinkCommand extends Command {
       return
     }
 
-    await reply(ctx, `[${fill(t.cards.link.theirs, { name: escapeMarkdown(target.displayName) })}](${await appLink(target.id)})`)
+    await reply(ctx, `[${fill(t.cards.link.theirs, { name: escapeMarkdown(target.displayName) })}](${await appLink(ctx.message.platform, target.id)})`)
   }
 }

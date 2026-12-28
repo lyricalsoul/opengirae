@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { assetUrl } from '$lib/app/assets';
 	import { dndzone } from 'svelte-dnd-action';
 	import type { DndEvent } from 'svelte-dnd-action';
 	import { shapeOf, type WishItem } from '$lib/app/shelf.svelte';
@@ -38,7 +39,7 @@
 			class="ios:rounded-2xl material:rounded-xl relative {shapeOf(card)} overflow-hidden border-2 border-transparent bg-black/5 dark:bg-white/5"
 		>
 			{#if card.imageUrl}
-				<img src={card.imageUrl} alt={card.name} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+				<img src={assetUrl(card.imageUrl)} alt={card.name} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
 			{/if}
 		</button>
 	{/each}

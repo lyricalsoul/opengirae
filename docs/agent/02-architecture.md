@@ -18,7 +18,7 @@ that another process needs to see.
 | `@girae/discord-inbounder` | Same job for Discord, via `discordeno`. Discord commands are real slash commands (registered every time it starts, and by the staff's `/sync`), not free-text `/name` parsing — see `packages/commandeer/services/discordCommands.ts`. `interactions.ts` has 3 seconds to confirm each command, then queues it; `cmd:` buttons go the same way, so they answer in a new message. |
 | `@girae/commandeer` | The actual command engine: loads every file under `commands/{all,isAdmin}/`, resolves `@CommandArgument`s, runs guards, dispatches to the matching `Command`/`@Subcommand`/`@QuickView`/`@Page` handler, and (for `useWorkflow: true` commands) launches a DBOS workflow. Pushes replies onto `responseQueue`. Also loads `hooks/*.ts` the same way (see "Hooks" below) and emits domain events (`cards:new`) from inside command bodies. |
 | `@girae/answerer` | Consumes `responseQueue`, does platform-specific formatting (Markdown→Telegram, Markdown→Discord embed) and rate-limit-aware sending, retries on transient failure. |
-| `website` | SvelteKit app, two independent surfaces (plus the public pages under `src/routes/[[lang=lang]]/`: landing page at `/`, player guide at `/guia`, command list at `/commands`, privacy policy at `/privacy`, each also in English under `/en`; their texts are in `packages/i18n/texts/site/`, and the numbers in the landing copy are fixed text, not queries. `src/lib/server/locale.ts` sends a first visit to `/en` when the browser doesn't ask for Portuguese, and the header link saves the choice in the `lang` cookie. Titles are drawings found by their text, so a changed title needs `website/scripts/lettering.py`, and a test fails until it is drawn): a Telegram Mini App (`/app` routes — cards/collections/store/inventory, authenticated via `@tma.js` init-data) and an admin panel (`/admin` routes — cards/categories/users/promo-codes CRUD, `better-auth` + OIDC login). Talks to `@girae/database` directly via tRPC routers (`website/src/lib/trpc/routes/`), not through the bot's queues. |
+| `website` | SvelteKit app, two independent surfaces (plus the public pages under `src/routes/[[lang=lang]]/`: landing page at `/`, player guide at `/guia`, command list at `/commands`, privacy policy at `/privacy`, each also in English under `/en`; their texts are in `packages/i18n/texts/site/`, and the numbers in the landing copy are fixed text, not queries. `src/lib/server/locale.ts` sends a first visit to `/en` when the browser doesn't ask for Portuguese, and the header link saves the choice in the `lang` cookie. Titles are drawings found by their text, so a changed title needs `website/scripts/lettering.py`, and a test fails until it is drawn): the Mini App (`/app` routes — cards/collections/store/inventory, on Telegram, as a Discord Activity and in a browser, see "Player sessions") and an admin panel (`/admin` routes — cards/categories/users/promo-codes CRUD, `better-auth` + OIDC login). Talks to `@girae/database` directly via tRPC routers (`website/src/lib/trpc/routes/`), not through the bot's queues. |
 | `@girae/tests` | Shared test helpers: the engine shared by the test suite and the playground (`engine/`: fake Telegram, isolated environment, local file storage, tracing), `bootstrapCommandeerWorkers()` (spins up DBOS + the commandeer/answerer workers for tests that need a real reply round-trip). Also owns `scripts/investigate.ts` and the local playground (`playground/`) — see `05-debugging.md`. |
 
 ## Message flow
@@ -86,6 +86,14 @@ file imports may open a connection or a listener at import time either: the repl
   card ids and entry ids repeat, so ask `telegramTrpc.telegram[kindOf(item)]`, never `.cards` directly. What a player can do
   with an item (sell, wish, mark as tradeable, favorite groups) is written once in `routes/telegram/shelf.ts` and spread into
   both routers. `wordsFor(kind)` gives the texts: `discoteca.pkl` replaces the ones in `cards.pkl` that have the same name.
+- **A banned player is refused by every Mini App route**, in `playerProcedure` (`FORBIDDEN`, message `banned`). Build a
+  player route on it and never on a bare `t.procedure`, or it skips that: the bot's own check (`services/commands.ts`)
+  never runs for the website. `middleware/banned.test.ts` walks every `telegram.*` procedure.
+- **Routes take the player from `ctx.player`** (`user`, `platform`, `platformId`), never from a platform's id and never with
+  `'telegram'` written in. `user` was read when the request came in: read it again after a write that was refused.
+  The router is still called `telegram` and its client `telegramTrpc`; both serve every platform.
+- **An address from outside goes through `assetUrl(url)`** (`lib/app/assets.ts`) in a `src`, `fetch` or `new Audio`, or it's
+  blocked inside Discord. `bgImage` already does it. A new host also needs a mapping, see `01-setup.md`.
 - **`createClock()`** (`lib/clock.svelte.ts`) is the shared ticking `now`; `formatTimeLeft` /
   `AuctionListRow` / `AuctionStatusChip` are the shared auction list pieces.
 - **An `$effect` tracks every `$state` read synchronously inside functions it calls.** An effect
@@ -130,7 +138,7 @@ file imports may open a connection or a listener at import time either: the repl
 
 - **Website tests import the fixtures by path** (`packages/tests`, see `inventoryFavorites.test.ts`):
   adding `@girae/tests` to `website/package.json` makes bun move the `better-auth` packages around in
-  the lockfile. That test also shows how to call a `telegramProcedure` router with signed init data.
+  the lockfile. That test also shows how to call a `playerProcedure` router with signed init data.
 
 ## Hooks: reacting to a domain event without coupling the DB layer to messaging
 
@@ -246,6 +254,30 @@ the event's name in the text: `takeEvent` takes it out, and the rest is read as 
   `/clc` its cards show up. It is filled by name when the collection is created. `getSubcategoryByName` takes the category for the same reason.
 - Its cards can be traded, donated and auctioned. They are left out of the store, `/procurase`, `/girar *`, the boost and completion
   rewards, and ascending keeps them and pays nothing for them: use `eventCards` or `isNull(categories.eventStartsAt)`.
+
+## Player sessions
+
+`PlayerSessionsDB` (`packages/database/playerSessions.ts`) keeps website logins in `player_sessions`. The design is
+`docs/superpowers/specs/2026-12-28-mini-app-auth-design.md`, and what is still unverified about the providers is next to it.
+The code is `website/src/lib/server/player/`:
+
+| Where they play | How it's proved | Sent as |
+|---|---|---|
+| Telegram Mini App | init-data, no session | `x-tma-init-data` |
+| Discord Activity | the SDK's code, exchanged at `/api/player/discord/activity` | `x-player-session`, kept in memory |
+| Browser | `/api/player/<provider>/start` and `/callback` | `__Host-girae_player` cookie |
+
+`resolvePlayer` turns any of them into one player or one reason to refuse, and `AuthGate.svelte` has a screen for each.
+A new way in is a file in `providers/` that returns `{ platform, platformId }`, its line in `providers/index.ts`, and its
+button. Nothing past that changes.
+
+- **A cookie only writes when `Origin` is ours** (`readCredentials`). Don't read the cookie anywhere else for a write:
+  SameSite lets sibling subdomains through, and SvelteKit's check skips requests with no content type.
+- **A session points at `linked_accounts.id`, never at `users.id`.** That is why `/link` and `/unlink` need no code for it.
+  So never delete and insert a `linked_accounts` row to move it: update its `userId`, or that player is logged out.
+- **Only the token's hash is stored**, and `create` doesn't make accounts: null means that identity never played.
+- **Staff login is separate.** Don't add a player provider to `website/src/lib/server/auth.ts`: `adminProcedure` and `/admin`
+  accept any session from it, so every player would be an admin.
 
 ## Pastas
 
@@ -402,6 +434,9 @@ What Discord lacks is made up for before or after the command runs:
 - No replying with a slash command: a `pessoa` field fills `replyTo`, and an `arquivo` field fills `photoUrl`.
 - Limits (5 rows of 5 buttons, 4096 characters, 20 MB files, no video in an embed): the answerer adapts the message.
 - `/trade` goes on in the DM, which `/start trade` opens from a button in the server.
+
+**A link to the Mini App is `appLink(platform, screen)`** (`services/botInfo.ts`), with the platform of whoever reads it,
+never a `t.me` address by hand. Show a button only when `hasApp(platform)`.
 
 **Replying somewhere other than where the trigger came from**:
 `packages/commandeer/services/syntheticCtx.ts` builds a synthetic

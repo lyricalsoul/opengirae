@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { assetUrl } from '$lib/app/assets';
 	import { Card, Icon } from 'konsta/svelte';
 	import { ArrowRightArrowLeft } from 'framework7-icons/svelte';
 	import { shapeOf } from '$lib/app/shelf.svelte';
@@ -26,7 +27,7 @@
 	<span class="my-2 flex h-20 items-center">
 		{#each items as item, i (rowKey(item))}
 			{#if item.imageUrl}
-				<img src={item.imageUrl} alt="" loading="lazy" class="{shapeOf(item)} {item.type ? 'w-16' : 'w-15'} {i ? '-ml-7' : ''} shrink-0 rounded-lg object-cover shadow" />
+				<img src={assetUrl(item.imageUrl)} alt="" loading="lazy" class="{shapeOf(item)} {item.type ? 'w-16' : 'w-15'} {i ? '-ml-7' : ''} shrink-0 rounded-lg object-cover shadow" />
 			{:else}
 				<span class="{shapeOf(item)} {item.type ? 'w-16' : 'w-15'} {i ? '-ml-7' : ''} shrink-0 rounded-lg bg-black/10 dark:bg-white/10"></span>
 			{/if}

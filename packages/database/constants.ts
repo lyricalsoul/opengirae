@@ -50,3 +50,6 @@ export const SUBCATEGORY_COMPLETION_BONUS_MULTIPLIER = 1.5;
 // the weekly wanted card, /procurase
 export const WANTED_REWARD = 100_000;
 export const WANTED_MAX_COPIES = 5;
+
+// a website login, counted from when it was made: using it doesn't extend it
+export const PLAYER_SESSION_DAYS = 30;

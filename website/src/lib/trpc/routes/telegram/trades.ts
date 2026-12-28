@@ -1,13 +1,12 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { t } from '$lib/trpc/t';
-import { telegramProcedure } from '$lib/trpc/middleware/telegramAuth';
+import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
 import { SettingsDB } from '@girae/database/settings';
 import { MAX_ITEMS_PER_TRADE_SIDE } from '@girae/database/constants';
 import { TradeBrowseDB } from '@girae/database/tradeBrowse';
 import { TradeMarketDB } from '@girae/database/tradeMarket';
 import { MAX_COPIES_PER_ITEM, MAX_LISTING_OPTIONS } from '@girae/database/tradeRules';
-import { me } from './shelf';
 
 const id = z.number().int().positive().max(2_147_483_647);
 const offset = z.number().int().nonnegative().max(100_000).default(0);
@@ -22,9 +21,9 @@ const OFFERS_PAGE = 20;
 
 const forbidden = () => new TRPCError({ code: 'FORBIDDEN', message: 'FORBIDDEN' });
 
-const tradeProcedure = telegramProcedure.use(async ({ ctx, next }) => {
+const tradeProcedure = playerProcedure.use(async ({ ctx, next }) => {
 	if (!(await SettingsDB.isTradeMarketEnabled())) throw forbidden();
-	return next({ ctx: { ...ctx, user: await me(ctx) } });
+	return next({ ctx: { ...ctx, user: ctx.player.user } });
 });
 
 const itemList = z.object({ list: z.enum(['mine', 'theirs', 'wishlist', 'everything']), partnerId: id.optional(), onlyWished: z.boolean().optional(), query: z.string().trim().max(100).optional() });
@@ -38,7 +37,7 @@ async function listOf(mine: number, { list, partnerId, ...where }: z.infer<typeo
 }
 
 export const telegramTradesRouter = t.router({
-	enabled: telegramProcedure.query(() => SettingsDB.isTradeMarketEnabled()),
+	enabled: playerProcedure.query(() => SettingsDB.isTradeMarketEnabled()),
 
 	home: tradeProcedure.query(async ({ ctx }) => {
 		const [waiting, listings] = await Promise.all([TradeMarketDB.countWaiting(ctx.user.id), TradeMarketDB.getListings(ctx.user.id)]);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { assetUrl } from '$lib/app/assets';
 	import { Page, Navbar, Searchbar, SegmentedButton, BlockTitle, Link, Preloader, Card, Block, Button, Dialog, DialogButton } from 'konsta/svelte';
 	import Segments from './Segments.svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
@@ -227,7 +228,7 @@
 				class:opacity-40={card.alreadyBought}
 			>
 				{#if card.imageUrl}
-					<img src={card.imageUrl} alt={card.name} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+					<img src={assetUrl(card.imageUrl)} alt={card.name} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
 				{/if}
 				{#if card.alreadyBought}
 					<div class="absolute inset-x-0 bottom-0 bg-black/60 p-1 text-center text-xs text-white">{t.store.owned}</div>

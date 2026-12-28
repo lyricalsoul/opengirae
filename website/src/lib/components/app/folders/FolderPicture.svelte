@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { assetUrl } from '$lib/app/assets';
 	import { untrack } from 'svelte';
 	import { BlockTitle, Link, Navbar, Page, Popup, Preloader } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
@@ -79,7 +80,7 @@
 			<div class="p-4 pb-0">
 				<div class="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-2xl bg-black/5 p-4 text-center text-black/55 dark:bg-white/10 dark:text-white/55">
 					{#if folder.items.length === 0}{t.folders.pictureEmpty}{/if}
-					{#if url}<img src={url} alt="" class="absolute inset-0 h-full w-full object-cover {loading ? 'opacity-50' : ''}" />{/if}
+					{#if url}<img src={assetUrl(url)} alt="" class="absolute inset-0 h-full w-full object-cover {loading ? 'opacity-50' : ''}" />{/if}
 					{#if loading}<Preloader class="relative" />{/if}
 				</div>
 			</div>

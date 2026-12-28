@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { assetUrl } from '$lib/app/assets';
 	import { Page, Navbar, NavbarBackLink, List, ListItem, Preloader, Block, Button, BlockTitle } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
@@ -25,7 +26,7 @@
 	</Navbar>
 
 	{#if item.imageUrl}
-		<img src={item.imageUrl} alt={item.name} class="{shapeOf(item)} mx-auto mt-4 w-32 rounded-xl object-cover" />
+		<img src={assetUrl(item.imageUrl)} alt={item.name} class="{shapeOf(item)} mx-auto mt-4 w-32 rounded-xl object-cover" />
 	{/if}
 
 	{#if holders.resetLoading}

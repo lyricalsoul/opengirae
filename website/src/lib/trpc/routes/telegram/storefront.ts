@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { telegramProcedure } from '$lib/trpc/middleware/telegramAuth';
+import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
 import { t } from '$lib/trpc/t';
 import { StorefrontDB, StorefrontUnavailableError } from '@girae/database/storefront';
 import { CardsDB } from '@girae/database/cards';
@@ -9,15 +9,15 @@ import { db } from '@girae/database/index';
 import { storefrontPurchases } from '@girae/database/schemas/storefront';
 import { and, eq } from 'drizzle-orm';
 import { EconomyDB } from '@girae/database/economy';
-import { me } from './shelf';
 import { nextRefreshUTC } from './storefrontReset';
 
 const STOREFRONT_BASE_PRICE = 30000;
 const currentPrice = async () => Math.round(STOREFRONT_BASE_PRICE * (await EconomyDB.getInflationRate()));
 
 export const telegramStorefrontRouter = t.router({
-	list: telegramProcedure.query(async ({ ctx }) => {
-		const [user, state, price, hasDiscoteca] = await Promise.all([me(ctx), StorefrontDB.getState(), currentPrice(), SettingsDB.isDiscotecaEnabled()]);
+	list: playerProcedure.query(async ({ ctx }) => {
+		const { user } = ctx.player;
+		const [state, price, hasDiscoteca] = await Promise.all([StorefrontDB.getState(), currentPrice(), SettingsDB.isDiscotecaEnabled()]);
 		const [cards, entries, bought] = await Promise.all([
 			CardsDB.getCardsWithDetailsByIds(state.cardIds),
 			hasDiscoteca ? DiscotecaDB.getEntriesByIds(state.entryIds) : [],
@@ -34,10 +34,10 @@ export const telegramStorefrontRouter = t.router({
 		};
 	}),
 
-	buy: telegramProcedure
+	buy: playerProcedure
 		.input(z.union([z.object({ cardId: z.number().int().positive() }).strict(), z.object({ entryId: z.number().int().positive() }).strict()]))
 		.mutation(async ({ ctx, input }) => {
-			const user = await me(ctx);
+			const { user } = ctx.player;
 			const unavailable = { ok: false as const, reason: 'unavailable' as const };
 			if ('entryId' in input && !(await SettingsDB.isDiscotecaEnabled())) return unavailable;
 

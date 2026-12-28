@@ -3,8 +3,8 @@ amends "../../types/Guide.pkl"
 title { pt = "Usar o mini app"; en = "Using the web app" }
 before {
   new {
-    pt = "O mini app abre dentro do Telegram, e nele é mais fácil ver a coleção inteira do que no chat. Cada aba abre com um comando."
-    en = "The web app opens inside Telegram, and it's easier to browse your whole collection there than in the chat. Each tab opens with a command."
+    pt = "O mini app abre dentro do Telegram e do Discord, ou no navegador em girae.io/app. É mais fácil ver a coleção inteira nele do que no chat, e cada aba tem um comando que a abre."
+    en = "The web app opens inside Telegram and Discord, or in your browser at girae.io/app. It's easier to browse your whole collection there than in the chat, and each tab has a command that opens it."
   }
 }
 tabs {
