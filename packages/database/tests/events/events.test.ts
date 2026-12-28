@@ -10,7 +10,7 @@ import { GachaLogic } from "../../gacha";
 import { PrestigeDB } from "../../prestige";
 import { StorefrontDB } from "../../storefront";
 import { WantedDB } from "../../wanted";
-import { cardDrawHistory, categories, subcategoryCompletionRewards, userCards } from "../../schemas/cards";
+import { cardDrawHistory, categories, subcategories, subcategoryCompletionRewards, userCards } from "../../schemas/cards";
 import { storefront } from "../../schemas/storefront";
 import { users } from "../../schemas/users";
 
@@ -165,13 +165,50 @@ describe("events", () => {
     });
 
     test("a collection that is only a tag is never offered", async () => {
-    const tagOnly = (await fx.subcategory({ categoryId: normalId, name: `${tag} tag` })).id;
-    await CardsDB.updateSubcategory(tagOnly, { isSecondary: true });
-    const rolled = await GachaLogic.rollOptions(normalId, 100);
-    expect(rolled?.state === 'ok' && rolled.options.map(o => o.id)).toEqual([normalSub]);
-  });
+      const tagOnly = (await fx.subcategory({ categoryId: normalId, name: `${tag} tag` })).id;
+      await CardsDB.updateSubcategory(tagOnly, { isSecondary: true });
+      const rolled = await GachaLogic.rollOptions(normalId, 100);
+      expect(rolled?.state === 'ok' && rolled.options.map(o => o.id)).toEqual([normalSub]);
+    });
 
-  test("other categories never bring cards of an event", async () => {
+    test("cards tagged with a normal category are drawn together, and the ones without it by their collection", async () => {
+      const gala = await event('gala', at(-1), at(1));
+      const made = [];
+      for (const n of [1, 2]) {
+        const sub = (await fx.subcategory({ categoryId: gala, name: `${tag} group ${n}` })).id;
+        made.push({ sub, card: (await fx.card({ name: `${tag} member ${n}`, subcategoryId: sub })).id });
+      }
+      // typed without capitals, and the second card finds the same one
+      const theme = (await CardsDB.getOrCreateSubcategory(`${tag} NORMAL`, gala, true))!;
+      expect(theme).toMatchObject({ name: `${tag} normal`, isSecondary: true, appearsInId: null });
+      expect((await CardsDB.getOrCreateSubcategory(`${tag} normal`, gala, true))!.id).toBe(theme.id);
+      fx.onCleanup(async () => { await db.delete(subcategories).where(eq(subcategories.id, theme.id)); });
+      const offered = async () => {
+        roll(0.6);
+        const rolled = await GachaLogic.rollOptions(gala, 100);
+        random.mockRestore();
+        return rolled?.state === 'ok' ? rolled.options.map(o => o.id).sort() : [];
+      };
+
+      await CardsDB.setCardSubcategories(made[0]!.card, made[0]!.sub, [theme.id]);
+      expect(await offered()).toEqual([theme.id, made[1]!.sub].sort());
+      await CardsDB.setCardSubcategories(made[1]!.card, made[1]!.sub, [theme.id]);
+      expect(await offered()).toEqual([theme.id]);
+      expect((await GachaLogic.getCardsForDraw(theme.id)).map(c => c.id).sort()).toEqual(made.map(m => m.card).sort());
+
+      const { draws } = await GachaLogic.runBulkDraws(userId, Array(60).fill(gala), 100, 1);
+      const inside = draws.filter(d => d.categoryId === gala);
+      expect(new Set(inside.map(d => d.card.id)).size).toBe(2);
+
+      expect(await CardsDB.getSecondarySubcategoryNames(made[0]!.card)).toEqual([]);
+      expect(await CardsDB.getSecondarySubcategoryNames(made[0]!.card, true)).toEqual([`${tag} normal`]);
+      expect((await EventsDB.get(gala))!.collections.map(c => c.id)).not.toContain(theme.id);
+      await db.delete(cardDrawHistory).where(eq(cardDrawHistory.userId, userId));
+      await db.delete(subcategoryCompletionRewards).where(eq(subcategoryCompletionRewards.userId, userId));
+      await db.delete(userCards).where(eq(userCards.userId, userId));
+    });
+
+    test("other categories never bring cards of an event", async () => {
       const { draws } = await GachaLogic.runBulkDraws(userId, Array(20).fill(normalId), 100, 1);
       expect(draws.every(d => d.categoryId === normalId)).toBe(true);
       await db.delete(cardDrawHistory).where(eq(cardDrawHistory.userId, userId));

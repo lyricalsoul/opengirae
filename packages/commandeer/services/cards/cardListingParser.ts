@@ -1,3 +1,5 @@
+import { normalizeText } from "@girae/common/utilities/normalizeText"
+
 const RARITY_EMOJI: Record<string, string> = { '🥇': 'Lendário', '🥈': 'Raro', '🥉': 'Comum' }
 const CATEGORY_EMOJI_ID: Record<string, number> = {
   '📕': 3, '🍿': 4, '🪩': 2, '🎭': 6, '📚': 7, '🕹': 5, '🎎': 4, '⭐️': 2, '💽': 1
@@ -93,4 +95,10 @@ export function takeEvent<T extends { name: string }>(text: string, events: T[])
     return { event, text: rest.replace(/[ \t]*,(?:[ \t]*,)+/g, ',').replace(/^[\s,]+|[\s,]+$/g, '') }
   }
   return { text }
+}
+
+// 'Karina, aespa, Ano Novo, Lendário, GIRÁSIA': the normal category between the commas is what /girar offers for this card of an event
+export function findTheme(text: string, names: string[]): string | undefined {
+  const parts = text.split(/[,\n]/).map(p => normalizeText(p).replace(/^\s*(?:(?:tags?|tema)\s*:?\s+)?/, '').trim())
+  return names.find(name => parts.includes(normalizeText(name)))
 }

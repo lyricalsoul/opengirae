@@ -72,7 +72,7 @@ export class EventsDB {
 
   static list = maybeTransaction('listEvents', async (client) =>
     client.select({ ...event, cardCount, collectionCount: sql<number>`count(DISTINCT ${subcategories.id})::int` }).from(categories)
-      .leftJoin(subcategories, eq(subcategories.categoryId, categories.id))
+      .leftJoin(subcategories, and(eq(subcategories.categoryId, categories.id), eq(subcategories.isSecondary, false)))
       .leftJoin(cardSubcategories, and(eq(cardSubcategories.subcategoryId, subcategories.id), eq(cardSubcategories.isMain, true)))
       .where(isNotNull(categories.eventStartsAt)).groupBy(categories.id).orderBy(desc(categories.eventStartsAt), desc(categories.id)))
 
@@ -89,7 +89,7 @@ export class EventsDB {
     }).from(subcategories)
       .leftJoin(cardSubcategories, and(eq(cardSubcategories.subcategoryId, subcategories.id), eq(cardSubcategories.isMain, true)))
       .leftJoin(cards, eq(cards.id, cardSubcategories.cardId))
-      .where(eq(subcategories.categoryId, id)).groupBy(subcategories.id).orderBy(asc(subcategories.name), subcategories.id);
+      .where(and(eq(subcategories.categoryId, id), eq(subcategories.isSecondary, false))).groupBy(subcategories.id).orderBy(asc(subcategories.name), subcategories.id);
     return { ...found, collections };
   })
 

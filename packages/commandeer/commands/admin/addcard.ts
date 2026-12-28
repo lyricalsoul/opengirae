@@ -9,7 +9,7 @@ import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { uploadCardImage, isAnimatedCardMedia } from '../../services/cards/cardImage'
 import { uploadFromUrl } from '@girae/common/utilities/storage'
 import { inferCardData, resolveAmbiguousCategory, inferRarityOnly } from '../../services/cards/cardInference'
-import { parseCardListing, parseSubcategoryListing, parseCardNameAndSubcategoryHint, parseCardHeader, extractCardName, takeEvent } from '../../services/cards/cardListingParser'
+import { parseCardListing, parseSubcategoryListing, parseCardNameAndSubcategoryHint, parseCardHeader, extractCardName, findTheme, takeEvent } from '../../services/cards/cardListingParser'
 import { runCardWizard, finalizeCard } from '../../services/cards/cardWizard'
 import { getAddcardSession, setAddcardSession } from '../../services/cards/addcardSession'
 import type { IncomingCommand } from '@girae/common/commands/types'
@@ -65,6 +65,7 @@ export default class AddCardCommand extends Command {
 
     const allCategories = await CardsDB.getCategories()
     const { event, text: sourceText } = takeEvent(givenText, allCategories.filter(c => ['scheduled', 'active'].includes(eventState(c)!)))
+    const theme = event && findTheme(sourceText, allCategories.filter(c => !c.eventStartsAt).map(c => c.name))
 
     const replyCtx = ctx.message.replyTo
       ? { ...ctx, message: { ...ctx.message, id: ctx.message.replyTo.id } }
@@ -127,7 +128,7 @@ export default class AddCardCommand extends Command {
         category: category.name,
         subcategory: subcategoryName,
         rarity: parsed.rarity,
-        tags: [],
+        tags: theme ? [theme] : [],
       }, cdnUrl, 'create')
       return
     }
@@ -209,7 +210,7 @@ export default class AddCardCommand extends Command {
         category: event?.name ?? inferred.category,
         subcategory: inferred.subcategory,
         rarity: inferred.rarity,
-        tags: (inferred.tags ?? []).filter(Boolean),
+        tags: [...(inferred.tags ?? []).filter(t => t && t !== theme), ...(theme ? [theme] : [])],
       },
       photoUrl: cdnUrl,
       mode: 'create',

@@ -35,7 +35,7 @@ import { wantedCards } from "./schemas/wanted";
 import { forgetCard, replaceCard } from "./tradeCleanup";
 import { discotecaArtists, discotecaEntries, userDiscoteca } from "./schemas/discoteca";
 import { namesake } from "./events";
-import { unrevealedCards, unrevealedCategories, unrevealedSubcategories } from "./eventQueries";
+import { isTheme, unrevealedCards, unrevealedCategories, unrevealedSubcategories } from "./eventQueries";
 
 // what a customization is for
 export type CativeiroTarget = { cardId: number } | { entryId: number };
@@ -260,8 +260,15 @@ export class CardsDB {
     return await client.insert(categories).values({ name, emoji: "🏷️" }).returning().then(a => a?.[0]);
   })
 
-  static getOrCreateSubcategory = maybeTransaction('getOrCreateSubcategory', async (client, name: string, categoryId: number) => {
+  static getOrCreateSubcategory = maybeTransaction('getOrCreateSubcategory', async (client, name: string, categoryId: number, asTag = false) => {
     const [category] = await client.select().from(categories).where(eq(categories.id, categoryId));
+    if (asTag && category?.eventStartsAt) {
+      const [theme] = await client.select({ name: categories.name }).from(categories)
+        .where(and(isNull(categories.eventStartsAt), sql`lower(immutable_unaccent(${categories.name})) = lower(immutable_unaccent(${name}))`));
+      // secondary, or it would be one more collection in /cat and in the app
+      if (theme) return await findForCard(client, theme.name, category)
+        ?? await client.insert(subcategories).values({ name: theme.name, categoryId, isSecondary: true }).returning().then(a => a?.[0]);
+    }
     return await findForCard(client, name, category) ?? await insertSubcategory(client, name, categoryId);
   })
 
@@ -1044,12 +1051,13 @@ export class CardsDB {
     return result?.total ?? 0;
   })
 
-  static getSecondarySubcategoryNames = maybeTransaction('getSecondarySubcategoryNames', async (client, cardId: number): Promise<string[]> => {
+  // players don't see the theme of an event card
+  static getSecondarySubcategoryNames = maybeTransaction('getSecondarySubcategoryNames', async (client, cardId: number, forStaff = false): Promise<string[]> => {
     const rows = await client
       .select({ name: subcategories.name })
       .from(cardSubcategories)
       .innerJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
-      .where(and(eq(cardSubcategories.cardId, cardId), eq(cardSubcategories.isMain, false)));
+      .where(and(eq(cardSubcategories.cardId, cardId), eq(cardSubcategories.isMain, false), forStaff ? undefined : sql`NOT ${isTheme}`));
     return rows.map(r => r.name);
   })
 

@@ -69,7 +69,7 @@ export async function finalizeCard(
   }
 
   const secondarySubcategoryIds = (await Promise.all(
-    cardData.tags.map(tag => CardsDB.getOrCreateSubcategory(tag, category.id))
+    cardData.tags.map(tag => CardsDB.getOrCreateSubcategory(tag, category.id, true))
   )).filter((s): s is NonNullable<typeof s> => !!s).map(s => s.id)
 
   if (mode === 'edit' && existingCardId) {

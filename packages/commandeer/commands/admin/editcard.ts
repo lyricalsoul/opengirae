@@ -25,7 +25,7 @@ export default class EditCardCommand extends Command {
       return
     }
 
-    const tags = await CardsDB.getSecondarySubcategoryNames(args.card.id)
+    const tags = await CardsDB.getSecondarySubcategoryNames(args.card.id, true)
 
     const newPhotoUrl = ctx.message.photoUrl ?? ctx.message.replyTo?.photoUrl
     const isAnimated = isAnimatedCardMedia(ctx)

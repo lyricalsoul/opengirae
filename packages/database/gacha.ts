@@ -3,6 +3,7 @@ import { cards, categories, subcategories, rarities, cardSubcategories, userCard
 import { discotecaArtists, discotecaSubcategories, discotecaEntries, discotecaEntrySubcategories } from "./schemas/discoteca";
 import { users } from "./schemas/users";
 import { eq, and, or, sql, inArray, isNull } from "drizzle-orm";
+import { isOffered } from "./eventQueries";
 import { eventState } from "./eventRules";
 import { CardsDB, type CompletedSubcategory } from "./cards";
 import { DISCOTECA_CATEGORY_ID, DISCOTECA_GENRES_ON_DRAW } from "./constants";
@@ -124,8 +125,7 @@ export class GachaLogic {
       .select({ id: subcategories.id, name: subcategories.name, rarityModifier: subcategories.rarityModifier, categoryId: categories.id, emoji: categories.emoji })
       .from(subcategories)
       .innerJoin(categories, eq(categories.id, subcategories.categoryId))
-      // secondary subcategories are tags for card lookup/filtering, not real drawable collections - see CardsDB.getSubcategoriesWithCardCounts
-      .where(and(eq(subcategories.isSecondary, false), state ? or(eq(categories.id, categoryId), isNormal()) : eq(categories.id, categoryId),
+      .where(and(isOffered, state ? or(eq(categories.id, categoryId), isNormal()) : eq(categories.id, categoryId),
         // an empty one would only waste the draw
         state ? sql`EXISTS (SELECT 1 FROM card_subcategories cs WHERE cs."subcategoryId" = ${subcategories.id})` : undefined))
       .orderBy(categories.id, subcategories.id);
@@ -266,8 +266,7 @@ export class GachaLogic {
     const subcategoryRows = await client
       .select({ id: subcategories.id, name: subcategories.name, rarityModifier: subcategories.rarityModifier, categoryId: subcategories.categoryId })
       .from(subcategories)
-      // secondary subcategories are tags for card lookup/filtering, not real drawable collections - see rollOptions
-      .where(and(inArray(subcategories.categoryId, [...distinctCategoryIds, ...categoryRows.map(c => c.id)]), eq(subcategories.isSecondary, false)));
+      .where(and(inArray(subcategories.categoryId, [...distinctCategoryIds, ...categoryRows.map(c => c.id)]), isOffered));
     const subcategoriesByCategory = Map.groupBy(subcategoryRows, s => s.categoryId);
 
     const allSubcategoryIds = subcategoryRows.map(s => s.id);

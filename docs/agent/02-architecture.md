@@ -237,6 +237,9 @@ the event's name in the text: `takeEvent` takes it out, and the rest is read as 
   needs `NOT IN ${unrevealedCards()}` (or its siblings in `eventQueries.ts`). Commands with `guards` find them by id and name.
 - **A click on the event brings it half of the time** (`GachaLogic.rollOptions`, and `runBulkDraws` for `/girarauto`), otherwise
   one collection from each normal category. So the category of a draw is the one of the chosen collection, not the one clicked.
+- **A card can have a theme**, for events with one card per collection, where picking the collection would pick the rarity. It is a tag
+  named after a normal category (`/addcard Karina, aespa, Gala de Ano Novo, Lendário, GIRÁSIA`): `/girar` offers the theme, and no longer
+  the collections whose cards all have one (`isOffered`). A theme is `isSecondary`, so it is in no list, and only staff see it on a card.
 - **Its collections repeat the names of normal ones.** A name always means the normal one, and `subcategories.appearsInId` says in whose
   `/clc` its cards show up. It is filled by name when the collection is created. `getSubcategoryByName` takes the category for the same reason.
 - Its cards can be traded, donated and auctioned. They are left out of the store, `/procurase`, `/girar *`, the boost and completion
