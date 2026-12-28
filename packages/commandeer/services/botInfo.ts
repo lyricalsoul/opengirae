@@ -9,7 +9,8 @@ export const appLink = async (start: string | number): Promise<string> => `https
 
 export async function getBotUsername(): Promise<string> {
   if (cachedUsername) return cachedUsername
-  const me = await tg.getMe()
+  // the library's error has the address it called, which has the token, and dbos saves errors whole
+  const me = await tg.getMe().catch((e: any) => { throw new Error(`getMe failed: ${e?.code ?? e?.name}`) })
   cachedUsername = me.username!
   return cachedUsername
 }
