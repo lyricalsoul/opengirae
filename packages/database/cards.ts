@@ -150,6 +150,17 @@ export class CardsDB {
       .then(a => a?.[0]);
   })
 
+  // of the cards somebody just got, the ones that now have enough copies to be customized
+  static reachedCativeiro = maybeTransaction('reachedCativeiro', async (client, gains: { cardId: number; previousCount: number; newCount: number }[]) => {
+    if (gains.length === 0) return [];
+    const { rows } = await client.execute<{ cardId: number }>(sql`
+      SELECT DISTINCT g."cardId" FROM unnest(${sql.param(gains.map(g => g.cardId))}::int[], ${sql.param(gains.map(g => g.previousCount))}::int[], ${sql.param(gains.map(g => g.newCount))}::int[]) AS g("cardId", before, after)
+      JOIN ${cards} c ON c."id" = g."cardId" JOIN ${rarities} r ON r."id" = c."rarityId"
+      WHERE g.before < r."cativeiroThreshold" AND g.after >= r."cativeiroThreshold"
+    `);
+    return rows.map(r => r.cardId);
+  })
+
   static getCardsWithDetailsByIds = maybeTransaction('getCardsWithDetailsByIds', async (client, ids: number[]) => {
     if (ids.length === 0) return [];
     return await selectCardDetails(client)
@@ -620,32 +631,30 @@ export class CardsDB {
     return await CardsDB.claimSubcategoryCompletionRewardTx(userId, subcategoryId, incomeInflationRate);
   }
 
-  // shared by addUserCard/runBulkDraws/executeTrade. Not private: gacha.ts calls this too.
   static async claimCompletionsForCardGain(
     client: DrizzleClient, userId: number, cardId: number, incomeInflationRate: number,
   ): Promise<CompletedSubcategory[]> {
-    const subcategoryIds = await client.select({ id: cardSubcategories.subcategoryId }).from(cardSubcategories).where(eq(cardSubcategories.cardId, cardId));
-    const results: CompletedSubcategory[] = [];
-    for (const { id: subcategoryId } of subcategoryIds) {
-      const claim = await CardsDB.claimSubcategoryCompletionRewardWithClient(client, userId, subcategoryId, incomeInflationRate);
-      if (claim.ok) {
-        const [subcategory] = await client.select({ name: subcategories.name }).from(subcategories).where(eq(subcategories.id, subcategoryId)).limit(1);
-        results.push({ subcategoryId, subcategoryName: subcategory?.name ?? '?', coinsAwarded: claim.coinsAwarded });
-      }
-    }
-    return results;
+    return (await CardsDB.claimCompletionsForCardsGainBatch(client, userId, [cardId], incomeInflationRate)).get(cardId)!;
   }
 
+  // shared by every way of getting cards. Not private: gacha.ts calls this too.
   static async claimCompletionsForCardsGainBatch(
     client: DrizzleClient, userId: number, cardIds: number[], incomeInflationRate: number,
   ): Promise<Map<number, CompletedSubcategory[]>> {
     const resultsByCard = new Map<number, CompletedSubcategory[]>(cardIds.map(id => [id, []]));
     if (cardIds.length === 0) return resultsByCard;
 
-    const memberships = await client
-      .select({ cardId: cardSubcategories.cardId, subcategoryId: cardSubcategories.subcategoryId })
-      .from(cardSubcategories)
-      .where(inArray(cardSubcategories.cardId, cardIds));
+    // almost every gain completes nothing, so only the collections with no card missing go on to the claim, which checks again
+    const { rows: memberships } = await client.execute<{ cardId: number; subcategoryId: number }>(sql`
+      SELECT gained."cardId", gained."subcategoryId" FROM ${cardSubcategories} gained
+      WHERE gained."cardId" = ANY(${sql.param(cardIds)}::int[])
+        AND NOT EXISTS (SELECT 1 FROM ${subcategoryCompletionRewards} r WHERE r."userId" = ${userId} AND r."subcategoryId" = gained."subcategoryId")
+        AND NOT EXISTS (
+          SELECT 1 FROM ${cardSubcategories} needed
+          WHERE needed."subcategoryId" = gained."subcategoryId"
+            AND NOT EXISTS (SELECT 1 FROM ${userCards} u WHERE u."userId" = ${userId} AND u."cardId" = needed."cardId" AND u."count" > 0)
+        )
+    `);
     const subcategoryIdsByCard = new Map<number, number[]>();
     for (const { cardId, subcategoryId } of memberships) {
       const list = subcategoryIdsByCard.get(cardId) ?? [];
@@ -777,16 +786,6 @@ export class CardsDB {
       if (offer.some(o => o.count <= 0)) throw new Error('executeTrade: offer counts must be positive');
     }
 
-    const allOfferedCardIds = [...cardOfferA, ...cardOfferB].map(o => o.cardId);
-    const thresholds = allOfferedCardIds.length
-      ? await client
-        .select({ cardId: cards.id, cativeiroThreshold: rarities.cativeiroThreshold })
-        .from(cards)
-        .innerJoin(rarities, eq(rarities.id, cards.rarityId))
-        .where(inArray(cards.id, allOfferedCardIds))
-      : [];
-    const thresholdByCardId = new Map(thresholds.map(t => [t.cardId, t.cativeiroThreshold]));
-
     // needed so a newly-received card (no existing userCards row) respects the recipient's /autotroca default.
     const tradeableDefaults = await client
       .select({ id: users.id, makeCardsTradeableByDefault: users.makeCardsTradeableByDefault })
@@ -794,47 +793,52 @@ export class CardsDB {
       .where(inArray(users.id, [userAId, userBId]));
     const defaultTradableByUserId = new Map(tradeableDefaults.map(u => [u.id, u.makeCardsTradeableByDefault]));
 
-    const decrementCard = async (userId: number, cardId: number, count: number) => {
-      const [row] = await client
-        .update(userCards)
-        .set({ count: sql`${userCards.count} - ${count}` })
-        .where(and(eq(userCards.userId, userId), eq(userCards.cardId, cardId), gte(userCards.count, count)))
-        .returning();
-      if (!row) throw new InsufficientCardError(userId, cardId);
-      if (row.count === 0) {
-        await client.delete(userCards).where(and(eq(userCards.userId, userId), eq(userCards.cardId, cardId)));
-        return;
-      }
-      const threshold = thresholdByCardId.get(cardId) ?? 0;
-      if (row.count < threshold) {
-        await client
-          .update(userCards)
-          .set({ customEmoji: null, customMediaUrl: null, customMediaType: null })
-          .where(and(eq(userCards.userId, userId), eq(userCards.cardId, cardId)));
-      }
+    // one statement for the whole offer: a /doar of a whole collection has thousands of cards
+    const offered = (offer: { cardId: number; count: number }[]) =>
+      sql`unnest(${sql.param(offer.map(o => o.cardId))}::int[], ${sql.param(offer.map(o => o.count))}::int[]) AS o("cardId", n)`;
+
+    const takeCards = async (userId: number, offer: { cardId: number; count: number }[]) => {
+      if (offer.length === 0) return;
+      const keeps = (column: 'customEmoji' | 'customMediaUrl' | 'customMediaType') =>
+        sql`${sql.identifier(column)} = CASE WHEN uc."count" - o.n >= r."cativeiroThreshold" THEN uc.${sql.identifier(column)} END`;
+      const { rows } = await client.execute<{ cardId: number }>(sql`
+        UPDATE ${userCards} uc SET "count" = uc."count" - o.n, ${keeps('customEmoji')}, ${keeps('customMediaUrl')}, ${keeps('customMediaType')}
+        FROM ${offered(offer)} JOIN ${cards} c ON c."id" = o."cardId" JOIN ${rarities} r ON r."id" = c."rarityId"
+        WHERE uc."userId" = ${userId} AND uc."cardId" = o."cardId" AND uc."count" >= o.n
+        RETURNING uc."cardId"
+      `);
+      const taken = new Set(rows.map(r => r.cardId));
+      const short = offer.find(o => !taken.has(o.cardId));
+      if (short) throw new InsufficientCardError(userId, short.cardId);
+      await client.delete(userCards).where(and(eq(userCards.userId, userId), eq(userCards.count, 0), sql`${userCards.cardId} = ANY(${sql.param([...taken])}::int[])`));
     };
 
     const crossings: { userId: number; cardId: number; previousCount: number; newCount: number; completedSubcategories?: CompletedSubcategory[] }[] = [];
 
-    const incrementCard = async (userId: number, cardId: number, count: number) => {
-      // previousCount comes from the upsert itself, not a separate read a concurrent grant could outdate
-      const [row] = await client.insert(userCards)
-        .values({ userId, cardId, count, tradable: defaultTradableByUserId.get(userId) ?? false })
-        .onConflictDoUpdate({ target: [userCards.userId, userCards.cardId], set: { count: sql`${userCards.count} + ${count}` } })
-        .returning({ count: userCards.count });
-      const previousCount = row!.count - count;
-
-      const completedSubcategories = await CardsDB.claimCompletionsForCardGain(client, userId, cardId, incomeInflationRate);
-      crossings.push({ userId, cardId, previousCount, newCount: previousCount + count, completedSubcategories });
+    const giveCards = async (userId: number, offer: { cardId: number; count: number }[]) => {
+      if (offer.length === 0) return;
+      // the counts come from the upsert itself, not a separate read a concurrent grant could outdate
+      const { rows } = await client.execute<{ cardId: number; count: number }>(sql`
+        INSERT INTO ${userCards} ("userId", "cardId", "count", "tradable")
+        SELECT ${userId}::int, o."cardId", o.n, ${defaultTradableByUserId.get(userId) ?? false}::boolean FROM ${offered(offer)}
+        ON CONFLICT ("userId", "cardId") DO UPDATE SET "count" = ${userCards}."count" + excluded."count"
+        RETURNING "cardId", "count"
+      `);
+      const countByCard = new Map(rows.map(r => [r.cardId, r.count]));
+      const completions = await CardsDB.claimCompletionsForCardsGainBatch(client, userId, offer.map(o => o.cardId), incomeInflationRate);
+      for (const { cardId, count } of offer) {
+        const newCount = countByCard.get(cardId)!;
+        crossings.push({ userId, cardId, previousCount: newCount - count, newCount, completedSubcategories: completions.get(cardId) });
+      }
     };
 
-    for (const { cardId, count } of cardOfferA) await decrementCard(userAId, cardId, count);
-    for (const { cardId, count } of cardOfferB) await decrementCard(userBId, cardId, count);
+    await takeCards(userAId, cardOfferA);
+    await takeCards(userBId, cardOfferB);
     for (const { entryId, count } of discoOfferA) await DiscotecaDB.decrementForTradeWithClient(client, userAId, entryId, count);
     for (const { entryId, count } of discoOfferB) await DiscotecaDB.decrementForTradeWithClient(client, userBId, entryId, count);
 
-    for (const { cardId, count } of cardOfferA) await incrementCard(userBId, cardId, count);
-    for (const { cardId, count } of cardOfferB) await incrementCard(userAId, cardId, count);
+    await giveCards(userBId, cardOfferA);
+    await giveCards(userAId, cardOfferB);
     const entryGains = [
       ...(await DiscotecaDB.grantWithClient(client, userBId, discoOfferA)).map(g => ({ ...g, userId: userBId })),
       ...(await DiscotecaDB.grantWithClient(client, userAId, discoOfferB)).map(g => ({ ...g, userId: userAId })),

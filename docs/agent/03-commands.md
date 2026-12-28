@@ -717,7 +717,7 @@ Before the first step, the command's replies were approved as pictures, see
    that reads/writes the row, and if the row survives (`count > 0`) but drops
    below the card's rarity's `cativeiroThreshold`, null out
    `customEmoji`/`customMediaUrl`/`customMediaType` in that same transaction
-   — see `CardsDB.discardUserCardsTx`/`executeTrade`'s `decrement()` for the
+   — see `CardsDB.discardUserCardsTx`/`executeTrade`'s `takeCards()` for the
    pattern. This is deliberately *not* done via the `cards:new`-style hook
    system: it's an ownership invariant ("you can't keep a customization for
    a card you're no longer eligible for"), not a notification, so it belongs

@@ -163,13 +163,15 @@ export default class MyHook {
   distinct card whose owned count went up in one action; `disco:new` is the
   same with an entryId, for albums and singles. Two listeners react to them, each a different shape:
   - `cativeiroNotify.ts` — does its own check (`rarities.cativeiroThreshold`)
-    and DMs the player on first crossing. Use this shape when the check only
+    and DMs the player on first crossing. `emitCardsNew` asks which cards crossed once for all of them
+    (`CardsDB.reachedCativeiro`): a listener runs once per card and a `/doar *` brings thousands, so it must not
+    query for each one. Use this shape when the check only
     matters to the hook itself.
   - `collectionCompletionNotify.ts` — purely reactive, sends a DM per entry
     in `event.completedSubcategories`. The claim itself (is a subcategory
     now fully owned, credit the coins) happens inside whichever `*DB` call
     granted the card (`CardsDB.addUserCard`/`GachaLogic.runBulkDraws`/
-    `CardsDB.executeTrade`, via the shared `CardsDB.claimCompletionsForCardGain`),
+    `CardsDB.executeTrade`, via the shared `CardsDB.claimCompletionsForCardsGainBatch`),
     *not* in the hook — because the same command also needs that result
     synchronously to mention the completion inline in its own reply (see the
     "not for anything that needs to block or branch on a reply" rule below).

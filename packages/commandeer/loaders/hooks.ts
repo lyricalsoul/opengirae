@@ -3,6 +3,7 @@ import { error } from "@girae/common/logger"
 import type { HookEventMap, HookEventName, CompletedSubcategory } from "@girae/common/hooks/types"
 import type { Platform } from "@girae/common/commands/types"
 import type { EntryGain } from "@girae/database/discoteca"
+import { CardsDB } from "@girae/database/cards"
 import { Loadable } from "./base"
 
 class HooksLoader extends Loadable {
@@ -45,8 +46,10 @@ export async function emitCardsNew(
   userId: number, telegramId: string, displayName: string, platform: Platform,
   crossings: Array<{ cardId: number; previousCount: number; newCount: number; completedSubcategories?: CompletedSubcategory[] }>,
 ): Promise<void> {
+  // asked once for all of them: a donation can bring thousands of cards
+  const reached = new Set(await CardsDB.reachedCativeiro(crossings.map(({ cardId, previousCount, newCount }) => ({ cardId, previousCount, newCount }))))
   for (const c of crossings) {
-    await emitHook('cards:new', { userId, cardId: c.cardId, previousCount: c.previousCount, newCount: c.newCount, telegramId, displayName, platform, completedSubcategories: c.completedSubcategories })
+    await emitHook('cards:new', { reachedCativeiro: reached.has(c.cardId), userId, cardId: c.cardId, previousCount: c.previousCount, newCount: c.newCount, telegramId, displayName, platform, completedSubcategories: c.completedSubcategories })
   }
 }
 

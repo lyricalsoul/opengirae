@@ -21,6 +21,9 @@ local docker Postgres/Redis `01-setup.md` describes. When given prod access:
   the command's registered workflow name (often just `"execute"`, not the
   command name), so match by `workflow_inputs`/`workflow_status.inputs`
   content (author/target platform IDs, command args), not by `name`.
+- To find what is slow: `pg_stat_statements` has the queries (once Postgres restarts with it loaded), and
+  `dbos.operation_outputs` in the DBOS database has the start and end of every step of the last three days, by
+  `function_name`. Many rows of the same step in one workflow means a query per item.
 - Treat every session as read-only until a specific write is confirmed. Query
   first, mutate only once you can point at the exact row(s) and have shown
   the plan to whoever asked.
@@ -129,7 +132,7 @@ spelled out here because you're now doing them by hand:
    `user_cards` rows? If the recipient's count would need to be preserved
    above the card's `rarities.cativeiroThreshold` for the reversal not to
    clear their own customization on an *unrelated* higher-count card, check
-   first — this mirrors `CardsDB.executeTrade`'s `decrement()` clearing logic
+   first — this mirrors `CardsDB.executeTrade`'s `takeCards()` clearing logic
    (`docs/agent/02-architecture.md` doesn't cover this, see `cards.ts`).
 3. Would giving the cards back complete a subcategory for the original owner
    that they hadn't already completed? `subcategoryCompletionRewards` has a

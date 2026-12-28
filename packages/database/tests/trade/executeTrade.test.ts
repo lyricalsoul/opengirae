@@ -201,4 +201,43 @@ describe("CardsDB.executeTrade", () => {
       await resetOwnership();
     }
   });
+
+  test("a whole collection given at once: completions, leftovers and a missing copy", async () => {
+    const categoryId = (await fx.category({ name: "Test ExecuteTrade Bulk Category" })).id;
+    const full = (await fx.subcategory({ categoryId, name: "Test ExecuteTrade Bulk Full" })).id;
+    const partial = (await fx.subcategory({ categoryId, name: "Test ExecuteTrade Bulk Partial" })).id;
+    const ids: number[] = [];
+    for (let i = 0; i < 6; i++) ids.push((await fx.card({ name: `Test Bulk ${i}`, subcategoryId: i < 3 ? full : partial })).id);
+    const given = ids.slice(0, 5);
+
+    try {
+      await resetOwnership();
+      await db.insert(userCards).values(ids.map(cardId => ({ userId: userAId, cardId, count: 2 })));
+      await db.insert(userCards).values({ userId: userBId, cardId: given[0]!, count: 4 });
+
+      const { crossings } = await CardsDB.executeTrade(userAId, given.map((cardId, i) => ({ cardId, count: i === 1 ? 1 : 2 })), userBId, [], 1);
+      expect(crossings.map(c => [c.cardId, c.previousCount, c.newCount])).toEqual(given.map((id, i) => [id, i === 0 ? 4 : 0, i === 0 ? 6 : i === 1 ? 1 : 2]));
+      // paid once, on one of its cards, and never for the collection with a card missing
+      expect(crossings.flatMap(c => c.completedSubcategories ?? []).map(c => c.subcategoryId)).toEqual([full]);
+      expect(await ownedCount(userAId, given[0]!)).toBe(0);
+      expect(await ownedCount(userAId, given[1]!)).toBe(1);
+
+      // one card without enough copies undoes all of it
+      const error = await caught(CardsDB.executeTrade(userBId, [{ cardId: given[2]!, count: 1 }, { cardId: given[3]!, count: 3 }], userAId, [], 1)) as InsufficientCardError;
+      expect(error).toBeInstanceOf(InsufficientCardError);
+      expect(error.cardId).toBe(given[3]!);
+      expect(await ownedCount(userBId, given[2]!)).toBe(2);
+    } finally {
+      await db.delete(subcategoryCompletionRewards).where(inArray(subcategoryCompletionRewards.subcategoryId, [full, partial]));
+      await resetOwnership();
+    }
+  });
+
+  test("reachedCativeiro names only the cards that just got there", async () => {
+    const [row] = await db.select({ threshold: rarities.cativeiroThreshold }).from(cards).innerJoin(rarities, eq(rarities.id, cards.rarityId)).where(eq(cards.id, cardXId));
+    const at = row!.threshold;
+    const gain = (cardId: number, previousCount: number, newCount: number) => ({ cardId, previousCount, newCount });
+    expect(await CardsDB.reachedCativeiro([gain(cardXId, at - 1, at), gain(cardYId, at - 2, at - 1), gain(cardZId, at, at + 1)])).toEqual([cardXId]);
+    expect(await CardsDB.reachedCativeiro([])).toEqual([]);
+  });
 });

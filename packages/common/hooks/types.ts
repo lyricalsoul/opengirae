@@ -16,10 +16,12 @@ export interface CardsNewEvent {
   displayName: string
   platform: Platform
   completedSubcategories?: CompletedSubcategory[]
+  // false when emitCardsNew already saw that the card can't be customized yet
+  reachedCativeiro?: boolean
 }
 
 // the same for an album or single
-export interface DiscoNewEvent extends Omit<CardsNewEvent, 'cardId' | 'completedSubcategories'> {
+export interface DiscoNewEvent extends Omit<CardsNewEvent, 'cardId' | 'completedSubcategories' | 'reachedCativeiro'> {
   entryId: number
 }
 

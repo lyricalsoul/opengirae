@@ -10,6 +10,7 @@ import { buildCtx } from '../services/syntheticCtx'
 export default class CativeiroNotifyHook {
   @Hook('cards:new')
   static async onCardsNew(event: CardsNewEvent) {
+    if (event.reachedCativeiro === false) return
     await CativeiroNotifyHook.notify(cardCativeiro, event.cardId, event)
   }
 
