@@ -110,11 +110,12 @@ const asCards = (items: TradeItem[]) => items.flatMap(i => i.cardId === null ? [
 const asEntries = (items: TradeItem[]) => items.flatMap(i => i.entryId === null ? [] : { entryId: i.entryId, count: i.count });
 
 // the caller already locked and checked the items
-async function settle(client: DrizzleClient, userAId: number, given: TradeItem[], userBId: number, picked: TradeItem[], listingId: number | null, incomeRate: number): Promise<TradeGains> {
+async function settle(client: DrizzleClient, userAId: number, given: TradeItem[], userBId: number, picked: TradeItem[], listing: Listing | null, incomeRate: number): Promise<TradeGains> {
   const { crossings, entryGains } = await CardsDB.executeMixedTradeWithClient(client, userAId, asCards(given), asEntries(given), userBId, asCards(picked), asEntries(picked), incomeRate);
-  if (listingId !== null) {
-    await client.update(tradeListings).set({ status: 'traded' }).where(eq(tradeListings.id, listingId));
-    await cancelOffers(client, eq(tradeOffers.listingId, listingId));
+  // stays open for the next trade, unless what it gives ran out
+  if (listing && !listing.givesTroco && !(await hasAll(client, listing.userId, listing.give, true))) {
+    await client.update(tradeListings).set({ status: 'traded' }).where(eq(tradeListings.id, listing.id));
+    await cancelOffers(client, eq(tradeOffers.listingId, listing.id));
   }
   return { cards: crossings, entryGains };
 }
@@ -268,7 +269,7 @@ export class TradeMarketDB {
     if (!(await hasAll(client, offer.fromUserId, theirs, true)) || !(await hasAll(client, userId, ours, true))) return refuse('unavailable');
 
     await client.update(tradeOffers).set({ status: 'accepted', answeredAt: new Date() }).where(eq(tradeOffers.id, offerId));
-    const gains = await settle(client, offer.fromUserId, theirs, userId, ours, offer.listingId, incomeRate);
+    const gains = await settle(client, offer.fromUserId, theirs, userId, ours, listing, incomeRate);
     await client.update(tradeOffers).set({ gains }).where(eq(tradeOffers.id, offerId));
     return { ok: true, sent: false };
   })

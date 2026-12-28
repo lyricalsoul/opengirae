@@ -59,7 +59,8 @@ describe("the trade market on the mini app", () => {
 		expect(await bia.caller.answer({ offerId: match!.id, accept: true })).toEqual({ ok: true, sent: true });
 		const [offer] = (await ana.caller.offers({ box: 'received' })).rows;
 		expect(await ana.caller.answer({ offerId: offer!.id, accept: true })).toEqual({ ok: true, sent: false });
-		expect(await bia.caller.market({})).toEqual([]);
+		// the listing outlives the trade
+		expect(await bia.caller.market({})).toMatchObject([{ name: "Test App Ana" }]);
 	});
 
 	test("an offer is answered only by who received it", async () => {

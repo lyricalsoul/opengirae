@@ -48,8 +48,8 @@ chat {
 }
 after {
   new {
-    pt = "Um anúncio pode pedir a lista de desejos inteira ou até {listingOptions} opções. Se você escolher 2 itens de uma vez, eles valem juntos: quem quiser trocar precisa ter os 2. Dá para ter {maxListings} anúncios abertos, e cada um fecha em {listingDays} dias."
-    en = "A listing can ask for your whole wish list or up to {listingOptions} options. If you pick 2 items at once, they go together: whoever wants to trade needs both. You can have {maxListings} open listings, and each one closes after {listingDays} days."
+    pt = "Um anúncio pode pedir a lista de desejos inteira ou até {listingOptions} opções. Se você escolher 2 itens de uma vez, eles valem juntos: quem quiser trocar precisa ter os 2. Dá para ter {maxListings} anúncios abertos, e cada um fecha em {listingDays} dias. Depois de uma troca, o anúncio continua aberto, a menos que acabe o que você oferece nele."
+    en = "A listing can ask for your whole wish list or up to {listingOptions} options. If you pick 2 items at once, they go together: whoever wants to trade needs both. You can have {maxListings} open listings, and each one closes after {listingDays} days. After a trade, a listing stays open unless you run out of what it gives."
   }
   new {
     pt = "Uma proposta espera {offerDays} dias pela resposta. A Giraê só manda mensagem sobre trocas para quem tem um anúncio aberto ou uma proposta esperando."

@@ -65,7 +65,7 @@ describe("trade market offers", () => {
   afterAll(() => base.cleanup());
 
   describe("a trade on a listing", () => {
-    test("moves both sides, closes the listing and cancels what waited on it", async () => {
+    test("moves both sides once the owner says yes, and leaves the listing open", async () => {
       const listing = await list(ana, { options: [[c(bias, 2)]] });
       const waiting = await sent(bia, ana, [c(biasRare)], [c(anasRare)], { listingId: listing });
       const offer = await sent(bia, ana, [c(bias, 2)], [c(anas, 2)], { listingId: listing });
@@ -75,8 +75,8 @@ describe("trade market offers", () => {
       expect(await TradeMarketDB.acceptOffer(ana, offer)).toEqual({ ok: true, sent: false });
 
       expect([await countOf(ana, bias), await countOf(bia, bias), await countOf(ana, anas), await countOf(bia, anas)]).toEqual([2, 1, 1, 2]);
-      expect(await listingStatus(listing)).toBe('traded');
-      expect((await offerRow(waiting)).status).toBe('cancelled');
+      expect(await listingStatus(listing)).toBe('open');
+      expect((await offerRow(waiting)).status).toBe('waiting');
       expect(((await offerRow(offer)).gains as any).cards).toHaveLength(2);
     });
 
@@ -138,11 +138,22 @@ describe("trade market offers", () => {
       expect((await offerRow(offer)).status).toBe('waiting');
     });
 
-    test("accepting closes the listing it was about", async () => {
+    test("a listing that gives the troco list stays open after a trade, and so do its other offers", async () => {
       const listing = await list(ana, { options: [[c(bias)]] });
-      const offer = await sent(bia, ana, [c(bias)], [c(anasRare)], { listingId: listing });
-      expect((await TradeMarketDB.acceptOffer(ana, offer)).ok).toBe(true);
-      expect(await listingStatus(listing)).toBe('traded');
+      const offers = [await sent(bia, ana, [c(bias)], [c(anasRare)], { listingId: listing }), await sent(bia, ana, [c(bias)], [c(anas)], { listingId: listing })];
+      expect((await TradeMarketDB.acceptOffer(ana, offers[0]!)).ok).toBe(true);
+      expect([await listingStatus(listing), (await offerRow(offers[1]!)).status]).toEqual(['open', 'waiting']);
+      expect((await TradeMarketDB.acceptOffer(ana, offers[1]!)).ok).toBe(true);
+      expect(await countOf(ana, bias)).toBe(2);
+    });
+
+    test("one that gives something specific stays open until that runs out", async () => {
+      const listing = await list(ana, { givesTroco: false, give: [c(anas, 2)], options: [[c(bias)]] });
+      const offers = [await sent(bia, ana, [c(bias)], [c(anas)], { listingId: listing }), await sent(bia, ana, [c(bias)], [c(anas)], { listingId: listing }), await sent(bia, ana, [c(bias)], [c(anas)], { listingId: listing })];
+      await TradeMarketDB.acceptOffer(ana, offers[0]!);
+      expect(await listingStatus(listing)).toBe('open');
+      await TradeMarketDB.acceptOffer(ana, offers[1]!);
+      expect([await listingStatus(listing), (await offerRow(offers[2]!)).status]).toEqual(['traded', 'cancelled']);
     });
 
     test("closing a listing cancels its offers", async () => {
@@ -161,7 +172,7 @@ describe("trade market offers", () => {
       expect(await offerRow(counter)).toMatchObject({ fromUserId: ana, toUserId: bia, previousOfferId: first, listingId: listing, notifiedAt: null });
       expect(await send(ana, bia, [c(anas)], [c(bias)], { previousOfferId: first })).toEqual({ ok: false, reason: 'gone' });
       expect((await TradeMarketDB.acceptOffer(bia, counter)).ok).toBe(true);
-      expect(await listingStatus(listing)).toBe('traded');
+      expect(await listingStatus(listing)).toBe('open');
     });
 
     test("nobody counters or declines someone else's offer", async () => {
@@ -237,7 +248,7 @@ describe("trade market offers", () => {
 
       expect(await TradeMarketDB.acceptOffer(ana, offer!.id)).toEqual({ ok: true, sent: false });
       expect([await countOf(bia, anas), await countOf(ana, bias)]).toEqual([1, 1]);
-      expect(await listingStatus(listing)).toBe('traded');
+      expect(await listingStatus(listing)).toBe('open');
     });
 
     test("a match for an item one of them no longer has goes nowhere", async () => {
