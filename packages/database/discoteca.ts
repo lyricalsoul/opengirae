@@ -1042,10 +1042,26 @@ export class DiscotecaDB {
       .then(a => a?.[0]));
   })
 
+  static compareWishlists = maybeTransaction('compareDiscotecaWishlists', async (client, userId: number, otherUserId: number) => {
+    const wantedFrom = (ownerId: number, wantsId: number) => client
+      .select({ id: discotecaEntries.id, name: discotecaEntries.name, type: discotecaEntries.type, artistName: discotecaArtists.name, ownedCount: userDiscoteca.count })
+      .from(userDiscoteca)
+      .innerJoin(discotecaEntries, eq(discotecaEntries.id, userDiscoteca.entryId))
+      .innerJoin(discotecaArtists, eq(discotecaArtists.id, discotecaEntries.artistId))
+      .innerJoin(rarities, eq(rarities.id, discotecaEntries.rarityId))
+      .innerJoin(discotecaWishlist, and(eq(discotecaWishlist.entryId, userDiscoteca.entryId), eq(discotecaWishlist.userId, wantsId)))
+      .where(and(eq(userDiscoteca.userId, ownerId), eq(userDiscoteca.tradable, true)))
+      .orderBy(rarities.weight, discotecaEntries.id);
+    const [iHaveTheyWant, theyHaveIWant] = await Promise.all([wantedFrom(userId, otherUserId), wantedFrom(otherUserId, userId)]);
+    return { iHaveTheyWant, theyHaveIWant };
+  })
+
   static getWishlist = maybeTransaction('getWishlist', async (
-    client, userId: number, opts: { limit?: number; offset?: number; viewerId?: number } = {},
+    client, userId: number, opts: { owned?: boolean; limit?: number; offset?: number; viewerId?: number } = {},
   ) => {
-    const { limit = 20, offset = 0, viewerId = userId } = opts;
+    const { owned, limit = 20, offset = 0, viewerId = userId } = opts;
+    const where = and(eq(discotecaWishlist.userId, userId),
+      owned ? inArray(discotecaWishlist.entryId, client.select({ id: userDiscoteca.entryId }).from(userDiscoteca).where(eq(userDiscoteca.userId, userId))) : undefined);
 
     const [rows, totalRow] = await Promise.all([
       client
@@ -1059,11 +1075,11 @@ export class DiscotecaDB {
         .leftJoin(cardSubcategories, and(eq(cardSubcategories.cardId, cards.id), eq(cardSubcategories.isMain, true)))
         .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
         .leftJoin(categories, eq(categories.id, subcategories.categoryId))
-        .where(eq(discotecaWishlist.userId, userId))
+        .where(where)
         .orderBy(discotecaWishlist.position, discotecaEntries.id)
         .limit(limit)
         .offset(offset),
-      client.select({ total: sql<number>`count(*)::int` }).from(discotecaWishlist).where(eq(discotecaWishlist.userId, userId)).then(a => a?.[0]),
+      client.select({ total: sql<number>`count(*)::int` }).from(discotecaWishlist).where(where).then(a => a?.[0]),
     ]);
 
     return { rows, total: totalRow?.total ?? 0 };

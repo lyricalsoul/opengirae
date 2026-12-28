@@ -85,6 +85,35 @@ clear = new Dynamic {
   }
   done = new Text.Text { pt = "💔 Sua lista de desejos agora está vazia."; en = "💔 Your wish list is now empty." }
 }
+owned = new Dynamic {
+  button = new Text.Text { pt = "✅ Já tenho ({count})"; en = "✅ Already have ({count})" }
+  back = new Text.Text { pt = "💝 Ver a lista inteira"; en = "💝 See the whole list" }
+  count = new Text.Plural {
+    one { pt = "✅ Você já tem `{count}` item desta lista."; en = "✅ You already have `{count}` item on this list." }
+    other { pt = "✅ Você já tem `{count}` itens desta lista."; en = "✅ You already have `{count}` items on this list." }
+  }
+  empty = new Text.Text { pt = "_Você não tem mais nada desta lista._"; en = "_You no longer have anything on this list._" }
+  remove = new Text.Text {
+    pt = "Para tirar os desta página da lista, copie e mande:\n`{command}`"
+    en = "To take the ones on this page off the list, copy and send:\n`{command}`"
+  }
+}
+// /avisarloja
+alert = new Dynamic {
+  turnOn = new Text.Text { pt = "🔔 Me avise"; en = "🔔 Tell me" }
+  turnOff = new Text.Text { pt = "🔕 Parar de avisar"; en = "🔕 Stop telling me" }
+  on = new Text.Text {
+    pt = "🔔 Vou te avisar no privado quando algo da sua lista de desejos entrar na loja. Se você nunca falou comigo lá, mande /start."
+    en = "🔔 I'll message you privately when something on your wish list is in the store. If we've never talked there, send me /start."
+  }
+  off = new Text.Text {
+    pt = "🔕 Não vou mais avisar quando algo da sua lista de desejos entrar na loja."
+    en = "🔕 I won't tell you when something on your wish list is in the store anymore."
+  }
+  onSale = new Text.Text { pt = "🛍 Tem algo da sua lista de desejos na loja!"; en = "🛍 Something on your wish list is in the store!" }
+  untilNext = new Text.Text { pt = "A loja muda a cada 6 horas."; en = "The store changes every 6 hours." }
+  openStore = new Text.Text { pt = "🛍 Abrir a loja"; en = "🛍 Open the store" }
+}
 compare = new Dynamic {
   title = new Text.Text { pt = "🔍 Comparando listas de desejos"; en = "🔍 Comparing wish lists" }
   self = new Text.Text {
@@ -96,13 +125,13 @@ compare = new Dynamic {
     en = "🎁 You have `{count}` that {name} wants:"
   }
   iHaveNone = new Text.Text {
-    pt = "🎁 Você não tem nenhum card trocável que {name} quer."
-    en = "🎁 You have no cards up for trade that {name} wants."
+    pt = "🎁 Você não tem nada trocável que {name} quer."
+    en = "🎁 You have nothing up for trade that {name} wants."
   }
   theyHave = new Text.Text { pt = "🎁 {name} tem `{count}` que você quer:"; en = "🎁 {name} has `{count}` that you want:" }
   theyHaveNone = new Text.Text {
-    pt = "🎁 {name} não tem nenhum card trocável que você quer."
-    en = "🎁 {name} has no cards up for trade that you want."
+    pt = "🎁 {name} não tem nada trocável que você quer."
+    en = "🎁 {name} has nothing up for trade that you want."
   }
   private = new Text.Text {
     pt = "🔒 {name} ativou o modo privado, então não dá para ver o que essa pessoa tem que você quer."

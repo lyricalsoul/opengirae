@@ -133,7 +133,7 @@ describe("the replies of the translated commands, in english", () => {
     await send("cwl", [], "Your wish list is already empty", {});
     await send("wishdisco", [String(entry.id)], "**Test English Wish Song** is now on your wish list");
     await send("wishdisco", [], "Discoteca wish list");
-    await send("compare", [], "You have no cards up for trade that", { target: other });
+    await send("compare", [], "You have nothing up for trade that", { target: other });
     await send("compare", [], "You can't compare your wish list with yourself", { target: authorId });
   });
 

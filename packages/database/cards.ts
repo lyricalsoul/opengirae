@@ -1648,13 +1648,14 @@ export class CardsDB {
   // same as CardsDB.compareWishlists' ownedCount. -1 (no real user has this id) keeps the join
   // a no-op instead of branching the query shape when the caller doesn't pass one.
   static getWishlist = maybeTransaction('getWishlist', async (
-    client, userId: number, opts: { query?: string; categoryId?: number; limit?: number; offset?: number; viewerId?: number } = {},
+    client, userId: number, opts: { query?: string; categoryId?: number; owned?: boolean; limit?: number; offset?: number; viewerId?: number } = {},
   ) => {
-    const { query, categoryId, limit = 20, offset = 0, viewerId } = opts;
+    const { query, categoryId, owned, limit = 20, offset = 0, viewerId } = opts;
     const where = and(
       eq(wishlist.userId, userId),
       query ? ilike(cards.name, `%${query}%`) : undefined,
       categoryId === undefined ? undefined : inArray(wishlist.cardId, cardsInCategory(client, categoryId)),
+      owned ? inArray(wishlist.cardId, client.select({ id: userCards.cardId }).from(userCards).where(eq(userCards.userId, userId))) : undefined,
     );
 
     const [rows, total] = await Promise.all([

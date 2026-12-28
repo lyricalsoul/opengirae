@@ -10,6 +10,9 @@ select = new Text.Text { pt = "Selecionar"; en = "Select" }
 searchAny = new Text.Text { pt = "Pesquisar qualquer card..."; en = "Search any card..." }
 wishlist = new Text.Text { pt = "Lista de desejos"; en = "Wish list" }
 wishlistEmpty = new Text.Text { pt = "Nenhum card na lista de desejos."; en = "No cards on the wish list." }
+allWishes = new Text.Text { pt = "Todos"; en = "All" }
+ownedWishes = new Text.Text { pt = "Já tenho"; en = "Already have" }
+noOwnedWishes = new Text.Text { pt = "Você ainda não tem nada desta lista."; en = "You don't have anything on this list yet." }
 orderFailed = new Text.Text { pt = "Não foi possível salvar a ordem."; en = "Couldn't save the order." }
 addWish = new Text.Text { pt = "Adicionar à lista de desejos"; en = "Add to wish list" }
 removeWish = new Text.Text { pt = "Remover da lista de desejos"; en = "Remove from wish list" }

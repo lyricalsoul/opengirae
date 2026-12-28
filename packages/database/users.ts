@@ -507,6 +507,10 @@ export class UsersDB {
     await client.update(users).set({ notifyDrawsFull }).where(eq(users.id, userId));
   })
 
+  static setNotifyWishInStore = maybeTransaction('setNotifyWishInStore', async (client, userId: number, notifyWishInStore: boolean) => {
+    await client.update(users).set({ notifyWishInStore }).where(eq(users.id, userId));
+  })
+
   // single guarded UPDATE claims the tier slot, spends coins, and grants draws atomically -
   // zero rows updated covers insufficient funds, a stale/already-claimed tier, and exhaustion
   // all at once; the caller re-reads the row afterward to report which one it was.

@@ -72,15 +72,6 @@
         "subs": []
       },
       {
-        "name": "favgenero",
-        "aliases": [
-          "favgenre",
-          "favgeneros",
-          "favgenres"
-        ],
-        "subs": []
-      },
-      {
         "name": "daily",
         "aliases": [
           "reward",
@@ -366,6 +357,15 @@
         "subs": []
       },
       {
+        "name": "avisarloja",
+        "aliases": [
+          "avisoloja",
+          "avisaloja",
+          "storealert"
+        ],
+        "subs": []
+      },
+      {
         "name": "wlcat",
         "aliases": [
           "wlcol",
@@ -474,6 +474,7 @@
           "edit",
           "emo",
           "album",
+          "design",
           "privacidade"
         ]
       },
@@ -577,6 +578,15 @@
           "genero",
           "genres",
           "genre"
+        ],
+        "subs": []
+      },
+      {
+        "name": "favgenero",
+        "aliases": [
+          "favgenre",
+          "favgeneros",
+          "favgenres"
         ],
         "subs": []
       },

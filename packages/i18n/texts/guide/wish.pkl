@@ -30,7 +30,11 @@ chat {
 }
 after {
   new {
-    pt = "Só aparecem ali os cards marcados como trocáveis. Marque os seus com /troco, ou use /autotroca para os novos já chegarem marcados."
-    en = "Only cards marked as tradeable show up there. Mark yours with /troco, or use /autotroca so new ones arrive already marked."
+    pt = "Em /wish, o botão Já tenho mostra o que você já conseguiu, para tirar da lista. Com /avisarloja, a Giraê avisa no privado quando algo dela entrar na loja."
+    en = "In /wish, the Already have button shows what you already got, so you can take it off the list. With /avisarloja, Giraê messages you when something on it is in the store."
+  }
+  new {
+    pt = "No /compare só aparecem os cards, álbuns e singles marcados como trocáveis. Marque os seus com /troco e /trocodisco, ou use /autotroca para os novos já chegarem marcados."
+    en = "/compare only shows cards, albums and singles marked as tradeable. Mark yours with /troco and /trocodisco, or use /autotroca so new ones arrive already marked."
   }
 }

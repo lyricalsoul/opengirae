@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Page, Navbar, NavbarBackLink, SegmentedButton, Preloader } from 'konsta/svelte';
+	import { Page, Navbar, NavbarBackLink, Button, SegmentedButton, Preloader } from 'konsta/svelte';
 	import Segments from './Segments.svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { createPaginatedList } from '$lib/paginatedList.svelte';
@@ -7,6 +7,8 @@
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import LoadError from './LoadError.svelte';
 	import GoalButton from './GoalButton.svelte';
+	import BulkDiscardBar from './BulkDiscardBar.svelte';
+	import { createSelection } from '$lib/app/selection.svelte';
 	import type { Group, Kind, ShelfItem } from '$lib/app/shelf.svelte';
 	import { fill, t } from '$lib/app/texts';
 
@@ -60,17 +62,27 @@
 		},
 	);
 
+	const selection = createSelection();
+
 	$effect(() => {
 		tab;
 		refresh;
+		selection.set(false);
 		cards.reset();
 	});
+
+	function onDiscarded() {
+		selection.set(false);
+		cards.reset();
+	}
 
 	const filteredItems = $derived(
 		tab === 'missing' || tradeFilter === 'all' ? cards.items
 			: tradeFilter === 'tradable' ? cards.items.filter(c => c.tradable)
 			: cards.items.filter(c => !c.tradable)
 	);
+	// only what is on the screen is sold
+	const selected = $derived(filteredItems.filter((c) => selection.ids.has(c.id)));
 </script>
 
 <Page class="pb-safe-24">
@@ -95,6 +107,9 @@
 				<SegmentedButton active={tradeFilter === 'nonTradable'} onClick={() => (tradeFilter = 'nonTradable')}>{t.collections.notTradable}</SegmentedButton>
 			</Segments>
 		</div>{/if}
+		{#if !readOnly && tab === 'owned' && ownedCount > 0}<div class="mt-3 flex justify-end">
+			<Button inline clear small onClick={() => selection.set(!selection.on)}>{selection.on ? t.common.cancel : t.cards.select}</Button>
+		</div>{/if}
 	</div>
 
 	{#if cards.resetLoading}
@@ -102,7 +117,20 @@
 	{:else if cards.error && cards.items.length === 0}
 		<LoadError onRetry={cards.reset} />
 	{:else}
-		<CardRows cards={filteredItems} {readOnly} {onOpenActions} />
+		<CardRows
+			cards={filteredItems}
+			selectionMode={selection.on}
+			selectedIds={selection.ids}
+			quantities={selection.quantities}
+			{readOnly}
+			onToggleSelect={selection.toggle}
+			onQuantityChange={selection.setQuantity}
+			{onOpenActions}
+		/>
 		<InfiniteScrollSentinel list={cards} />
 	{/if}
 </Page>
+
+{#if selected.length > 0}
+	<BulkDiscardBar selectedCards={selected} quantities={selection.quantities} onDone={onDiscarded} />
+{/if}

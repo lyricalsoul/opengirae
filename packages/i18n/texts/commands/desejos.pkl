@@ -27,6 +27,16 @@ commands {
       en = "/compare @user (or as a reply to the person)"
     }
   }
+  ["avisarloja"] {
+    description {
+      pt = "Liga ou desliga o aviso no privado quando algo da sua lista de desejos entrar na loja"
+      en = "Turns on or off a private message for when something on your wish list is in the store"
+    }
+    usage {
+      pt = "/avisarloja"
+      en = "/avisarloja"
+    }
+  }
   ["wlcat"] {
     description {
       pt = "Adiciona ou remove todos os cards de uma coleção da sua lista de desejos"

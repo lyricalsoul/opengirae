@@ -568,6 +568,13 @@
       "when": 1798426916519,
       "tag": "0080_estrada_design",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1798427968505,
+      "tag": "0081_store_alert",
+      "breakpoints": true
     }
   ]
 }

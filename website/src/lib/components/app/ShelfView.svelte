@@ -20,6 +20,7 @@
 	import { debounced } from '$lib/debounced.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { shelf, wordsFor, type Kind, type ShelfItem, type WishItem } from '$lib/app/shelf.svelte';
+	import { createSelection } from '$lib/app/selection.svelte';
 	import { fill, t } from '$lib/app/texts';
 
 	type Section = { subcategoryId: number; subcategoryName: string; categoryEmoji: string; categoryName: string; total: number; cards: ShelfItem[] };
@@ -60,6 +61,7 @@
 	// one choice for the cards and one for the wishlist, so going back and forth keeps both
 	let ownedCategory = $state<number>();
 	let wishCategory = $state<number>();
+	let ownedWishes = $state(false);
 	const sections = createPaginatedList<Section, Result<Section>>((offset) =>
 		telegramTrpc.telegram.cards.bySubcategory.query({ query: search.current || undefined, categoryId: ownedCategory, limit: PAGE_SIZE, offset, targetUserId: viewingUserId }),
 		(section) => section.subcategoryId,
@@ -71,8 +73,8 @@
 	const owned = $derived(kind === 'cards' ? sections : entries);
 	const wishlist = createPaginatedList<WishItem, Result<WishItem>>((offset) =>
 		kind === 'cards'
-			? telegramTrpc.telegram.cards.wishlist.query({ categoryId: wishCategory, limit: ITEMS_PAGE_SIZE, offset, targetUserId: viewingUserId })
-			: telegramTrpc.telegram.discoteca.wishlist.query({ limit: ITEMS_PAGE_SIZE, offset, targetUserId: viewingUserId }),
+			? telegramTrpc.telegram.cards.wishlist.query({ categoryId: wishCategory, owned: ownedWishes || undefined, limit: ITEMS_PAGE_SIZE, offset, targetUserId: viewingUserId })
+			: telegramTrpc.telegram.discoteca.wishlist.query({ owned: ownedWishes || undefined, limit: ITEMS_PAGE_SIZE, offset, targetUserId: viewingUserId }),
 		(card) => card.id,
 	);
 
@@ -86,9 +88,7 @@
 	);
 	let browsingWishlist = $derived(!wishlistSearch.current);
 
-	let selectionMode = $state(false);
-	let selectedIds = $state(new Set<number>());
-	let quantities = $state<Record<number, number>>({});
+	const selection = createSelection();
 	let actionsCard = $state<ShelfItem | undefined>(undefined);
 	let wishlistActionsCard = $state<WishItem | undefined>(undefined);
 	let discards = $state(0);
@@ -104,6 +104,7 @@
 
 	$effect(() => {
 		wishCategory;
+		ownedWishes;
 		if (view === 'wishlist') untrack(wishlist.reset);
 	});
 
@@ -136,10 +137,10 @@
 	}
 
 	function onWishlistCardChanged(card: WishItem, onWishlist: boolean, saved: Promise<unknown>) {
-		const filtered = wishCategory !== undefined;
+		const filtered = wishCategory !== undefined || ownedWishes;
 		saved.then(() => {
 			wishesChanged++;
-			// it may belong to another category than the one showing
+			// it may not belong to the part that is showing
 			if (filtered) wishlist.reset();
 		}, () => {});
 		if (filtered) return;
@@ -158,42 +159,19 @@
 	}
 
 	let visibleCards = $derived(kind === 'cards' ? sections.items.flatMap((s) => s.cards) : entries.items);
-	let selectedCards = $derived(visibleCards.filter((c) => selectedIds.has(c.id)));
-
-	function toggleSelect(cardId: number) {
-		const next = new Set(selectedIds);
-		if (next.has(cardId)) {
-			next.delete(cardId);
-			const { [cardId]: _removed, ...rest } = quantities;
-			quantities = rest;
-		} else {
-			next.add(cardId);
-			quantities = { ...quantities, [cardId]: 1 };
-		}
-		selectedIds = next;
-	}
-
-	function setQuantity(cardId: number, quantity: number) {
-		quantities = { ...quantities, [cardId]: quantity };
-	}
-
-	function setSelectionMode(on: boolean) {
-		selectionMode = on;
-		selectedIds = new Set();
-		quantities = {};
-	}
+	let selectedCards = $derived(visibleCards.filter((c) => selection.ids.has(c.id)));
 
 	function show(next: View) {
 		if (next === view) return;
 		view = next;
 		shelf.onFolders = next === 'folders';
 		// what was picked in one list can't be sold from another
-		if (kind === 'discoteca') setSelectionMode(false);
+		if (kind === 'discoteca') selection.set(false);
 		if (next === 'album' || next === 'single') type = next;
 	}
 
 	function onBulkDone() {
-		setSelectionMode(false);
+		selection.set(false);
 		owned.reset();
 	}
 
@@ -205,6 +183,12 @@
 		entries.items = without(entries.items);
 	}
 
+	// what was picked out here isn't on the other screen
+	function openSection(section: Section) {
+		selection.set(false);
+		detailSection = section;
+	}
+
 	function onBack() {
 		detailSection = undefined;
 		sections.reset();
@@ -214,12 +198,12 @@
 {#snippet rows(cards: ShelfItem[])}
 	<CardRows
 		{cards}
-		{selectionMode}
-		{selectedIds}
-		{quantities}
+		selectionMode={selection.on}
+		selectedIds={selection.ids}
+		quantities={selection.quantities}
 		{readOnly}
-		onToggleSelect={toggleSelect}
-		onQuantityChange={setQuantity}
+		onToggleSelect={selection.toggle}
+		onQuantityChange={selection.setQuantity}
 		onOpenActions={(c) => (actionsCard = c)}
 	/>
 {/snippet}
@@ -252,7 +236,7 @@
 				{#if view === 'folders' && !readOnly}
 					<Link onClick={() => (creating = true)}>{t.folders.create}</Link>
 				{:else if ofItems && !readOnly}
-					<Link onClick={() => setSelectionMode(!selectionMode)}>{selectionMode ? t.common.cancel : t.cards.select}</Link>
+					<Link onClick={() => selection.set(!selection.on)}>{selection.on ? t.common.cancel : t.cards.select}</Link>
 				{/if}
 			{/snippet}
 		</Navbar>
@@ -281,7 +265,7 @@
 					<BlockTitle>
 						<span>{section.categoryEmoji} {section.subcategoryName}</span>
 						{#if section.total > section.cards.length}
-							<Link onClick={() => (detailSection = section)}>{t.common.seeMore}</Link>
+							<Link onClick={() => openSection(section)}>{t.common.seeMore}</Link>
 						{/if}
 					</BlockTitle>
 					{@render rows(section.cards)}
@@ -295,15 +279,23 @@
 			{/if}
 			<InfiniteScrollSentinel list={owned} />
 		{:else if browsingWishlist}
+			{#if !readOnly}
+				<div class="p-4 pb-0">
+					<Segments>
+						<SegmentedButton active={!ownedWishes} onClick={() => (ownedWishes = false)}>{t.cards.allWishes}</SegmentedButton>
+						<SegmentedButton active={ownedWishes} onClick={() => (ownedWishes = true)}>{t.cards.ownedWishes}</SegmentedButton>
+					</Segments>
+				</div>
+			{/if}
 			{#if wishlist.resetLoading}
 				<div class="flex justify-center p-8"><Preloader /></div>
 			{:else if wishlist.error && wishlist.items.length === 0}
 				<LoadError onRetry={wishlist.reset} />
 			{:else if wishlist.items.length === 0}
-				<div class="p-8 text-center text-black/55 dark:text-white/55">{words.wishlistEmpty}</div>
+				<div class="p-8 text-center text-black/55 dark:text-white/55">{ownedWishes ? t.cards.noOwnedWishes : words.wishlistEmpty}</div>
 			{:else}
 				<!-- the order that gets saved is of the whole list, so part of it can't be dragged -->
-				<WishlistGrid bind:items={wishlist.items} reorderable={!readOnly && wishCategory === undefined} onOpen={(c) => (wishlistActionsCard = c)} onReorder={onWishlistReorder} />
+				<WishlistGrid bind:items={wishlist.items} reorderable={!readOnly && wishCategory === undefined && !ownedWishes} onOpen={(c) => (wishlistActionsCard = c)} onReorder={onWishlistReorder} />
 				<InfiniteScrollSentinel list={wishlist} />
 			{/if}
 		{:else if catalogSearch.resetLoading}
@@ -325,6 +317,6 @@
 	<WishlistActionsSheet card={wishlistActionsCard} onClose={() => (wishlistActionsCard = undefined)} onChanged={onWishlistCardChanged} onFailed={wishlist.reset} />
 {/if}
 
-{#if !readOnly && selectionMode && selectedCards.length > 0}
-	<BulkDiscardBar selectedCards={selectedCards} {quantities} onDone={onBulkDone} />
+{#if !readOnly && selection.on && selectedCards.length > 0}
+	<BulkDiscardBar selectedCards={selectedCards} quantities={selection.quantities} onDone={onBulkDone} />
 {/if}

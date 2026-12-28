@@ -12,6 +12,7 @@ import { info } from '@girae/common/logger'
 import { announceNewSubcategory, announceNewCardsGroup, groupCardsBySubcategory } from './services/cards/contentAnnouncements'
 import { announceNewVanityItems } from './services/vanity/vanityAnnouncements'
 import { announceNewArtist, announceNewEntriesGroup, groupEntriesByArtist } from './services/discoteca/discotecaAnnouncements'
+import { sendWishesOnSale } from './services/cards/storeAlert'
 import { sendDrawsFull } from './services/gacha/drawsAlert'
 import { announceWanted } from './services/cards/wanted'
 import { deleteOldDbosRecords } from './services/dbosMaintenance'
@@ -41,6 +42,8 @@ export class CronJobs {
     info('cron', `Running storefront refresh for ${schedTime.toISOString()}`)
     await StorefrontDB.refresh()
     await CronJobs.announceNewContent(schedTime)
+    // one of the runs is at 3 in the morning in brazil
+    await sendWishesOnSale(schedTime.getUTCHours() !== 6)
   }
 
   // piggybacks on the storefront-refresh 6h tick (see 04-dbos.md) rather than registering a second schedule.

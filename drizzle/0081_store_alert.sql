@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "notifyWishInStore" boolean DEFAULT false NOT NULL;

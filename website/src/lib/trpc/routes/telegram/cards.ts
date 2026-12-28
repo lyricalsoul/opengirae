@@ -92,7 +92,7 @@ export const telegramCardsRouter = t.router({
 			return { rows, total: stats.filteredTotal, ownedCount: stats.owned, missingCount: stats.total - stats.owned };
 		}),
 
-	wishlist: telegramProcedure.input(viewingInput.extend(category.shape)).query(async ({ ctx, input }) => {
+	wishlist: telegramProcedure.input(viewingInput.extend(category.shape).extend({ owned: z.boolean().optional() })).query(async ({ ctx, input }) => {
 		const { targetUserId, ...opts } = input;
 		const subject = await resolveViewSubject(ctx, targetUserId);
 		return CardsDB.getWishlist(subject.id, opts);

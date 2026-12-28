@@ -32,7 +32,7 @@ export const telegramDiscotecaRouter = t.router({
 		return { rows, total: filteredTotal };
 	}),
 
-	wishlist: telegramProcedure.input(viewingInput.omit({ query: true })).query(async ({ ctx, input }) => {
+	wishlist: telegramProcedure.input(viewingInput.omit({ query: true }).extend({ owned: z.boolean().optional() })).query(async ({ ctx, input }) => {
 		const { targetUserId, ...opts } = input;
 		const subject = await resolveViewSubject(ctx, targetUserId);
 		return DiscotecaDB.getWishlist(subject.id, opts);

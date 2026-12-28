@@ -44,6 +44,14 @@ export class StorefrontDB {
     return row!;
   }
 
+  // who asked to be told, and what of their wishlists is on sale now
+  static getWishers = maybeTransaction('getStorefrontWishers', async (client) =>
+    (await client.execute<{ userId: number; cardIds: number[]; entryIds: number[] }>(sql`
+      SELECT u.id AS "userId", c.ids AS "cardIds", e.ids AS "entryIds" FROM users u CROSS JOIN (SELECT * FROM storefront LIMIT 1) s
+      CROSS JOIN LATERAL (SELECT COALESCE(ARRAY_AGG("cardId" ORDER BY position), '{}') AS ids FROM wishlist WHERE "userId" = u.id AND "cardId" = ANY(s."cardIds")) c
+      CROSS JOIN LATERAL (SELECT COALESCE(ARRAY_AGG("entryId" ORDER BY position), '{}') AS ids FROM discoteca_wishlist WHERE "userId" = u.id AND "entryId" = ANY(s."entryIds")) e
+      WHERE u."notifyWishInStore" AND NOT u."isBanned" AND CARDINALITY(c.ids) + CARDINALITY(e.ids) > 0 ORDER BY u.id`)).rows)
+
   // spend-then-guard ordering: insufficient funds is the common path (clean early return, nothing
   // to roll back); the guarded insert failing (stale rotation or already bought) is the rare path,
   // worth paying for a transaction rollback via throw.

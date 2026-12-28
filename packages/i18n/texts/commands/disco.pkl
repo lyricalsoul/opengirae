@@ -47,6 +47,16 @@ commands {
       en = "/generos [genre]"
     }
   }
+  ["favgenero"] {
+    description {
+      pt = "Marca ou desmarca um gênero favorito da Discoteca para o /girarauto. Sozinho, lista os seus"
+      en = "Adds or removes a favorite Discoteca genre for /girarauto. On its own, lists yours"
+    }
+    usage {
+      pt = "/favgenero [id ou nome do gênero, ou limpar]"
+      en = "/favgenero [genre ID or name, or clear]"
+    }
+  }
   ["wishdisco"] {
     description {
       pt = "Mostra ou edita sua lista de desejos da discoteca"
