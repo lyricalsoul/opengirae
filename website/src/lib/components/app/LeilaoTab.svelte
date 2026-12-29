@@ -15,6 +15,8 @@
 	import { createClock } from '$lib/clock.svelte';
 	import type { AuctionListItem } from '$lib/auction';
 	import { t } from '$lib/app/texts';
+	import { topbar, wide } from '$lib/app/wide.svelte';
+	import SidePanel from './SidePanel.svelte';
 
 	type Section = { categoryId: number; categoryName: string; categoryEmoji: string; total: number; auctions: AuctionListItem[] };
 
@@ -47,8 +49,12 @@
 	}
 </script>
 
-{#if selectedId}
-	<AuctionDetailView auctionId={selectedId} onBack={() => (selectedId = undefined)} onChanged={() => sections.reset()} />
+{#snippet detail()}
+	{#key selectedId}<AuctionDetailView auctionId={selectedId!} onBack={() => (selectedId = undefined)} onChanged={() => sections.reset()} />{/key}
+{/snippet}
+
+{#if selectedId && !wide.current}
+	{@render detail()}
 {:else if detailCategory}
 	<CategoryAuctionsView
 		categoryId={detailCategory.categoryId}
@@ -62,7 +68,7 @@
 	<MyBidsView onBack={() => (myBidsOpen = false)} onOpenAuction={(id) => (selectedId = id)} />
 {:else}
 	<Page class="pb-safe-24">
-		<Navbar title={switcher ? t.market.title : t.auctions.title}>
+		<Navbar {...topbar} title={switcher ? t.market.title : t.auctions.title}>
 			{#snippet right()}
 				<AuctionBalanceBadge />
 			{/snippet}
@@ -77,7 +83,7 @@
 		</Navbar>
 
 		{@render switcher?.()}
-		<div class="flex gap-2 px-4 pt-4">
+		<div class="flex gap-2 px-4 pt-4 lg:max-w-96">
 			<button
 				type="button"
 				onclick={() => (myAuctionsOpen = true)}
@@ -117,4 +123,8 @@
 			<InfiniteScrollSentinel list={sections} />
 		{/if}
 	</Page>
+{/if}
+
+{#if selectedId && wide.current}
+	<SidePanel bare onClose={() => (selectedId = undefined)}>{@render detail()}</SidePanel>
 {/if}

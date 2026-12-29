@@ -54,3 +54,5 @@ backToStandard = new Text.Text {
 }
 yes = new Text.Text { pt = "Sim"; en = "Yes" }
 no = new Text.Text { pt = "Não"; en = "No" }
+price = new Text.Text { pt = "Preço"; en = "Price" }
+youHave = new Text.Text { pt = "Você tem"; en = "You have" }

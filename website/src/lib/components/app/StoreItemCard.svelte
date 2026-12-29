@@ -9,16 +9,17 @@
 		item,
 		owned,
 		equipped,
+		open = false,
 		onOpen,
-	}: { item: Item; owned: boolean; equipped: boolean; onOpen: (item: Item) => void } = $props();
+	}: { item: Item; owned: boolean; equipped: boolean; open?: boolean; onOpen: (item: Item) => void } = $props();
 
 	let status = $derived(equipped ? t.store.equipped : owned ? t.store.owned : coins(item.price));
 </script>
 
-<Card outline class="m-0!" onclick={() => onOpen(item)}>
+<Card outline class="m-0! lg:cursor-pointer {open ? 'lg:ring-primary lg:ring-3' : ''}" onclick={() => onOpen(item)}>
 	{#snippet header()}
 		<div
-			class="ios:-mx-4 ios:-mt-4 ios:-mb-4 material:rounded-xl {item.type === 'profile' ? 'aspect-3/2' : 'aspect-3/1'} bg-cover bg-center"
+			class="ios:-mx-4 ios:-mt-4 ios:-mb-4 material:rounded-xl {item.type === 'profile' ? 'aspect-3/2' : item.type === 'background' ? 'aspect-3/1 lg:aspect-3/2' : 'aspect-3/1'} bg-cover bg-center"
 			style={bgImage(item.itemURL)}
 		></div>
 	{/snippet}

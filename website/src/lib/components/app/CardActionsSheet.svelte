@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { assetUrl } from '$lib/app/assets';
-	import { Actions, ActionsGroup, ActionsButton, ActionsLabel } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { toast } from '$lib/stores/toast.svelte';
 	import DiscardConfirmDialog from './DiscardConfirmDialog.svelte';
-	import { clipUrl, emojiOf, isLocked, kindOf, shapeOf, wordsFor, type ShelfItem } from '$lib/app/shelf.svelte';
+	import ItemActions, { type ItemAction } from './ItemActions.svelte';
+	import { clipUrl, isLocked, kindOf, setTradable, wordsFor, type ShelfItem } from '$lib/app/shelf.svelte';
 	import { findTrade, market } from '$lib/app/market.svelte';
 	import { fill, t } from '$lib/app/texts';
+	import { wide } from '$lib/app/wide.svelte';
 
 	let {
 		card,
@@ -76,34 +77,56 @@
 		}
 	}
 
-	const saveFailed = () => toast.error(t.common.saveFailed);
+	// the sheet closes after each choice, the panel stays and shows what changed
+	function done() {
+		if (!wide.current) onClose();
+	}
+	function save(work: Promise<unknown>, undo: () => void) {
+		const shown = card;
+		work.catch(() => {
+			toast.error(t.common.saveFailed);
+			if (card === shown) undo();
+		});
+		done();
+	}
 
 	async function copyId() {
 		if (!card) return;
 		const id = String(card.id);
-		onClose();
-		await navigator.clipboard.writeText(id).catch(() => toast.error(fill(t.cards.copyFailed, { id })));
+		done();
+		try {
+			await navigator.clipboard.writeText(id);
+			if (wide.current) toast.success(fill(t.cards.copied, { id }));
+		} catch {
+			toast.error(fill(t.cards.copyFailed, { id }));
+		}
 	}
 
 	function setFavorite() {
 		if (!card || isFavorite) return;
 		const { id, type } = card;
-		onClose();
 		const { cards, inventory } = telegramTrpc.telegram;
-		(type ? inventory.saveProfile.mutate(type === 'album' ? { favoriteAlbumId: id } : { favoriteSongId: id }) : cards.setFavorite.mutate({ id })).catch(saveFailed);
+		isFavorite = true;
+		save(type ? inventory.saveProfile.mutate(type === 'album' ? { favoriteAlbumId: id } : { favoriteSongId: id }) : cards.setFavorite.mutate({ id }), () => (isFavorite = false));
 	}
 
 	function toggleWishlist() {
 		if (!card) return;
 		const { wishlistAdd, wishlistRemove } = telegramTrpc.telegram[kind];
-		(onWishlist ? wishlistRemove : wishlistAdd).mutate({ id: card.id }).catch(saveFailed);
-		onClose();
+		const before = onWishlist;
+		onWishlist = !before;
+		save((before ? wishlistRemove : wishlistAdd).mutate({ id: card.id }), () => (onWishlist = before));
 	}
 
 	function toggleTradable() {
 		if (!card) return;
-		telegramTrpc.telegram[kind].setTradable.mutate({ id: card.id, tradable: !tradable }).catch(saveFailed);
-		onClose();
+		const item = card;
+		const before = tradable;
+		tradable = !before;
+		const work = telegramTrpc.telegram[kind].setTradable.mutate({ id: item.id, tradable: !before });
+		// the row behind it says so too
+		work.then(() => setTradable(item, !before), () => {});
+		save(work, () => (tradable = before));
 	}
 
 	async function discard(selections: { id: number; quantity: number }[]) {
@@ -122,50 +145,31 @@
 			onClose();
 		}
 	}
+
+	const actions = $derived.by(() => {
+		const list: ItemAction[] = [];
+		if (clip) list.push({ label: playing ? t.discoteca.stop : t.discoteca.play, onClick: togglePlay });
+		list.push({ label: words.copyId, onClick: copyId });
+		if (readOnly) return list;
+		list.push({ label: onWishlist ? t.cards.removeWish : t.cards.addWish, onClick: toggleWishlist });
+		if (market.enabled && card && !owned) list.push({ label: t.market.find, onClick: () => { const item = card!; onClose(); findTrade(item); } });
+		if (owned) list.push(
+			{ label: isFavorite ? words.isFavorite : words.favorite, onClick: setFavorite },
+			{ label: tradable ? t.cards.markNotTradable : t.cards.markTradable, onClick: toggleTradable },
+			{ label: words.deleteCard, onClick: () => (confirmOpen = true), red: true },
+		);
+		return list;
+	});
 </script>
 
-<Actions opened={!!card} onBackdropClick={onClose}>
-	<ActionsGroup>
-		<ActionsLabel class="{clip ? 'h-34' : 'h-30'} w-full">
-			{#if card}
-				<div class="flex flex-col items-center justify-center gap-2 h-full w-full">
-					{#if card.imageUrl}
-						<div class="relative">
-							<img src={assetUrl(card.imageUrl)} alt={card.name} class="ios:rounded-lg material:rounded {shapeOf(card)} w-15 object-cover {readOnly && isLocked(card) ? 'grayscale opacity-60' : ''}" />
-							{#if isLocked(card)}
-								<span class="absolute -top-1 -right-1 text-xs" title={t.cards.notTradable}>🚫</span>
-							{/if}
-						</div>
-					{/if}
-					<span>{emojiOf(card)} {card.name}{card.artistName ? ` · ${card.artistName}` : ''}</span>
-					{#if clip}<span class="text-xs">{t.discoteca.clipCredit}</span>{/if}
-				</div>
-			{/if}
-		</ActionsLabel>
-		{#if clip}
-			<ActionsButton onClick={togglePlay}>{playing ? t.discoteca.stop : t.discoteca.play}</ActionsButton>
-		{/if}
-		<ActionsButton onClick={copyId}>{words.copyId}</ActionsButton>
-		{#if !readOnly}
-			<ActionsButton onClick={toggleWishlist}>
-				{onWishlist ? t.cards.removeWish : t.cards.addWish}
-			</ActionsButton>
-			{#if market.enabled && card && !owned}<ActionsButton onClick={() => { const item = card!; onClose(); findTrade(item); }}>{t.market.find}</ActionsButton>{/if}
-			{#if owned}
-				<ActionsButton onClick={setFavorite}>
-					{isFavorite ? words.isFavorite : words.favorite}
-				</ActionsButton>
-				<ActionsButton onClick={toggleTradable}>
-					{tradable ? t.cards.markNotTradable : t.cards.markTradable}
-				</ActionsButton>
-				<ActionsButton onClick={() => (confirmOpen = true)} colors={{ textIos: 'text-red-500', textMaterial: 'text-red-500' }}>{words.deleteCard}</ActionsButton>
-			{/if}
-		{/if}
-	</ActionsGroup>
-	<ActionsGroup>
-		<ActionsButton onClick={onClose}>{t.common.cancel}</ActionsButton>
-	</ActionsGroup>
-</Actions>
+<ItemActions
+	item={card}
+	{actions}
+	locked={!!card && (readOnly ? isLocked(card) : owned && !tradable)}
+	faded={readOnly && !!card && isLocked(card)}
+	credit={clip ? t.discoteca.clipCredit : ''}
+	{onClose}
+/>
 
 <DiscardConfirmDialog
 	opened={confirmOpen}

@@ -27,7 +27,7 @@
 </script>
 
 <div
-	class="grid grid-cols-3 gap-2 p-4 sm:grid-cols-4 lg:grid-cols-5"
+	class="grid grid-cols-3 gap-2 p-4 sm:grid-cols-4 lg:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] lg:gap-4"
 	use:dndzone={{ items, flipDurationMs: 150, dragDisabled: !reorderable }}
 	onconsider={handleConsider}
 	onfinalize={handleFinalize}

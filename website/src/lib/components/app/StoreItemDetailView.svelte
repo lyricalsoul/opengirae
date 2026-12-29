@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { bgImage } from '$lib/css';
-	import { Page, Navbar, NavbarBackLink, Block, Button, Preloader, Dialog, DialogButton } from 'konsta/svelte';
+	import { Page, Navbar, NavbarBackLink, Block, Button, Preloader, Dialog, DialogButton, List, ListItem } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { fill, num, t } from '$lib/app/texts';
+	import { wide } from '$lib/app/wide.svelte';
 
 	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' | 'profile' };
 
@@ -83,6 +84,12 @@
 		{/if}
 		<p class="text-black dark:text-white mb-5">{item.description}</p>
 
+		{#if wide.current && !owned}
+			<List strong inset class="mx-0! my-4!">
+				<ListItem title={t.store.price} after={num(item.price)} />
+				<ListItem title={t.store.youHave} after={num(balance)} />
+			</List>
+		{/if}
 		{#if purchaseError}<p class="text-red-500">{purchaseError}</p>{/if}
 		{#if !owned}
 			<Button rounded disabled={!canAfford || purchasing} onClick={buy}>

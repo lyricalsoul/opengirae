@@ -24,6 +24,7 @@
 		group,
 		viewingUserId,
 		readOnly = false,
+		openId,
 		refresh = 0,
 		onBack,
 		onOpenActions,
@@ -34,6 +35,7 @@
 		group: Pick<Group, 'id' | 'name' | 'isGoal'>;
 		viewingUserId?: number;
 		readOnly?: boolean;
+		openId?: number;
 		// bumped by the parent when a card is discarded from its sheet
 		refresh?: number;
 		onBack: () => void;
@@ -95,7 +97,7 @@
 		{/snippet}
 	</Navbar>
 
-	<div class="p-4">
+	<div class="p-4 lg:max-w-lg">
 		<Segments>
 			<SegmentedButton active={tab === 'owned'} onClick={() => (tab = 'owned')}>{fill(t.collections.found, { count: ownedCount })}</SegmentedButton>
 			<SegmentedButton active={tab === 'missing'} onClick={() => (tab = 'missing')}>{fill(t.collections.missing, { count: missingCount })}</SegmentedButton>
@@ -123,6 +125,7 @@
 			selectedIds={selection.ids}
 			quantities={selection.quantities}
 			{readOnly}
+			{openId}
 			onToggleSelect={selection.toggle}
 			onQuantityChange={selection.setQuantity}
 			{onOpenActions}

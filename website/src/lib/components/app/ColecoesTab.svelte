@@ -14,6 +14,7 @@
 	import { debounced } from '$lib/debounced.svelte';
 	import { shelf, type Group, type Kind, type ShelfItem } from '$lib/app/shelf.svelte';
 	import { fill, t } from '$lib/app/texts';
+	import { topbar } from '$lib/app/wide.svelte';
 
 	type ViewMode = 'default' | 'closest' | 'completed' | 'genre' | 'artist';
 
@@ -74,6 +75,7 @@
 
 	function onBack() {
 		detail = undefined;
+		actionsCard = undefined;
 		collections.reset();
 	}
 
@@ -94,19 +96,20 @@
 		by={viewMode === 'artist' ? 'artist' : 'genre'}
 		group={detail}
 		refresh={discards}
+		openId={actionsCard?.id}
 		{onBack}
 		onOpenActions={(c) => (actionsCard = c)}
 	/>
 {:else}
 	<Page class="pb-safe-24">
-		<Navbar title={shelf.hasDiscoteca ? kindSwitch : myName ? fill(t.collections.titleOf, { name: myName }) : t.collections.title} centerTitle={!shelf.hasDiscoteca} titleClass={shelf.hasDiscoteca ? 'mx-0!' : ''}>
+		<Navbar {...topbar} title={shelf.hasDiscoteca ? kindSwitch : myName ? fill(t.collections.titleOf, { name: myName }) : t.collections.title} centerTitle={!shelf.hasDiscoteca} titleClass="{shelf.hasDiscoteca ? 'mx-0!' : ''} {topbar.titleClass}">
 			{#snippet subnavbar()}
 				<Searchbar value={searchQuery} onInput={(e: Event) => (searchQuery = (e.target as HTMLInputElement).value)} onClear={() => (searchQuery = '')} placeholder={t.common.search} />
 			{/snippet}
 		</Navbar>
 
 		{#if searchQuery && kind === 'cards'}
-			<List strong outline class="m-4">
+			<List strong outline class="m-4 lg:max-w-96">
 				<ListItem title={t.collections.hideCompleted}>
 					{#snippet after()}
 						<Toggle checked={hideCompletedInSearch} onChange={(e: Event) => (hideCompletedInSearch = (e.target as HTMLInputElement).checked)} />
@@ -114,7 +117,8 @@
 				</ListItem>
 			</List>
 		{/if}
-		<div class={searchQuery && kind === 'cards' ? 'p-4 pt-0' : 'p-4'}>
+		<div class="lg:flex lg:items-start">
+		<div class="{searchQuery && kind === 'cards' ? 'p-4 pt-0' : 'p-4'} lg:w-md lg:shrink-0">
 			<Segments>
 				{#if kind === 'cards'}
 					{@render mode('default', t.collections.all, stats?.total)}
@@ -127,13 +131,14 @@
 			</Segments>
 		</div>
 		<CategoryFilter {categories} bind:value={category} />
+		</div>
 
 		{#if collections.resetLoading}
 			<div class="flex justify-center p-8"><Preloader /></div>
 		{:else if collections.error && collections.items.length === 0}
 			<LoadError onRetry={collections.reset} />
 		{:else}
-			<div class="grid grid-cols-1 gap-4 p-4 lg:grid-cols-2">
+			<div class="grid grid-cols-1 gap-4 p-4 lg:grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]">
 				{#each collections.items as collection (collection.id)}
 					<CollectionCard {kind} {collection} onOpen={(c) => (detail = c)} onGoalChanged={(isGoal) => setGoal(collection.id, isGoal)} />
 				{/each}

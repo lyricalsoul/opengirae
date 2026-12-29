@@ -4,6 +4,7 @@ telegramOnly = new Text.Text {
   pt = "Esse app só funciona dentro do Telegram."
   en = "This app only works inside Telegram."
 }
+appName = new Text.Text { pt = "Giraê"; en = "Giraê" }
 openTelegram = new Text.Text { pt = "Abrir no Telegram"; en = "Open in Telegram" }
 loadFailed = new Text.Text {
   pt = "Não foi possível carregar. Verifique a conexão e tente de novo."

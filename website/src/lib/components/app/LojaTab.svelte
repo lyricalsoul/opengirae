@@ -19,11 +19,14 @@
 	import { debounced } from '$lib/debounced.svelte';
 	import { shapeOf, type StorefrontItem } from '$lib/app/shelf.svelte';
 	import { coins, fill, locale, num, t } from '$lib/app/texts';
+	import { topbar, wide } from '$lib/app/wide.svelte';
+	import SidePanel from './SidePanel.svelte';
 
 	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' | 'profile' };
 	type Section = 'popular' | 'recent' | 'cheapest';
 
 	const PAGE_SIZE = 20;
+	const GRID = 'lg:grid lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]';
 
 	let type = $state<Item['type']>('background');
 	let mode = $state<'store' | 'cards' | 'prestige'>('store');
@@ -41,10 +44,6 @@
 		} catch {
 			shopFailed = true;
 		}
-	}
-	function openPrestige() {
-		mode = 'prestige';
-		loadShop();
 	}
 	async function onBought(next?: 'collection') {
 		await loadShop();
@@ -92,11 +91,13 @@
 	async function loadHome() {
 		const requested = type;
 		homeFailed = false;
+		// a row that scrolls on a phone, a grid on a computer
+		const perRow = wide.current ? 12 : 5;
 		try {
 			const [popular, recent, cheapest, owned, equipped, myBalance] = await Promise.all([
-				telegramTrpc.telegram.store.popular.query({ type, limit: 5 }),
-				telegramTrpc.telegram.store.recent.query({ type, limit: 5 }),
-				telegramTrpc.telegram.store.cheapest.query({ type, limit: 5 }),
+				telegramTrpc.telegram.store.popular.query({ type, limit: perRow }),
+				telegramTrpc.telegram.store.recent.query({ type, limit: perRow }),
+				telegramTrpc.telegram.store.cheapest.query({ type, limit: perRow }),
 				telegramTrpc.telegram.store.ownedItemIds.query(),
 				telegramTrpc.telegram.store.equippedItemIds.query(),
 				telegramTrpc.telegram.store.balance.query(),
@@ -209,6 +210,13 @@
 		if (mode === 'cards' && !storefrontLoaded && !storefrontFailed && !storefrontLoading) loadStorefront();
 	});
 
+	function show(next: typeof mode, nextType = type) {
+		selectedItem = selectedStorefrontCard = buying = undefined;
+		mode = next;
+		type = nextType;
+		if (next === 'prestige') loadShop();
+	}
+
 	function isOwned(id: number) {
 		return ownedIds.includes(id);
 	}
@@ -219,11 +227,11 @@
 </script>
 
 {#snippet storefrontGrid(items: StorefrontItem[])}
-	<div class="grid grid-cols-3 gap-2 p-4">
+	<div class="grid grid-cols-3 gap-2 p-4 lg:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] lg:gap-4">
 		{#each items as card (card.id)}
 			<button
 				type="button"
-				onclick={() => (selectedStorefrontCard = card)}
+				onclick={() => { selectedItem = buying = undefined; selectedStorefrontCard = card; }}
 				class="ios:rounded-2xl material:rounded-xl relative {shapeOf(card)} overflow-hidden border-2 border-transparent bg-black/5 dark:bg-white/5"
 				class:opacity-40={card.alreadyBought}
 			>
@@ -246,40 +254,65 @@
 	<SegmentedButton class="px-0! {prestigeOpen ? 'text-xs! tracking-tight!' : 'text-[13px]!'} whitespace-nowrap" {active} {onClick}>{label}</SegmentedButton>
 {/snippet}
 
-{#if selectedItem}
-	<StoreItemDetailView
-		item={selectedItem}
-		owned={isOwned(selectedItem.id)}
-		{balance}
-		onBack={() => (selectedItem = undefined)}
-		onChanged={loadHome}
-	/>
-{:else if shop && buying}
-	{#if typeof buying === 'object'}
-		<DesignView design={buying} prestige={shop.prestige} onBack={() => (buying = undefined)} onBought={() => onBought()} />
-	{:else if buying === 'collection'}
-		<CollectionView {shop} onBack={() => (buying = undefined)} onPicked={() => onBought()} />
-	{:else}
-		<UpgradeView id={buying} {shop} onBack={() => (buying = undefined)} {onBought} onPickCollection={() => (buying = 'collection')} />
+{#snippet detail()}
+	{#if selectedItem}
+		{#key selectedItem.id}<StoreItemDetailView
+			item={selectedItem}
+			owned={isOwned(selectedItem.id)}
+			{balance}
+			onBack={() => (selectedItem = undefined)}
+			onChanged={loadHome}
+		/>{/key}
+	{:else if shop && buying}
+		{#if typeof buying === 'object'}
+			<DesignView design={buying} prestige={shop.prestige} onBack={() => (buying = undefined)} onBought={() => onBought()} />
+		{:else if buying === 'collection'}
+			<CollectionView {shop} onBack={() => (buying = undefined)} onPicked={() => onBought()} />
+		{:else}
+			<UpgradeView id={buying} {shop} onBack={() => (buying = undefined)} {onBought} onPickCollection={() => (buying = 'collection')} />
+		{/if}
 	{/if}
+{/snippet}
+
+{#snippet switcher()}
+	<!-- keyed: the highlight is only measured when the active one changes, and the last button comes later -->
+	{#key prestigeOpen}<Segments class="lg:w-lg! lg:max-w-full">
+		{@render segment(t.store.backgrounds, mode === 'store' && type === 'background', () => show('store', 'background'))}
+		{@render segment(t.store.stickers, mode === 'store' && type === 'sticker', () => show('store', 'sticker'))}
+		{@render segment(t.store.designs, mode === 'store' && type === 'profile', () => show('store', 'profile'))}
+		{@render segment(t.store.cards, mode === 'cards', () => show('cards'))}
+		{#if prestigeOpen}{@render segment(t.prestige.title, mode === 'prestige', () => show('prestige'))}{/if}
+	</Segments>{/key}
+{/snippet}
+
+{#snippet itemCard(item: Item)}
+	<StoreItemCard {item} open={selectedItem?.id === item.id} owned={isOwned(item.id)} equipped={isEquipped(item)} onOpen={(i) => (selectedItem = i as Item)} />
+{/snippet}
+
+{#snippet section(name: Section, list: Item[])}
+	<BlockTitle>
+		<span>{sectionTitle(name)}</span>
+		<Link onClick={() => openSection(name)}>{t.common.seeMore}</Link>
+	</BlockTitle>
+	<div class="flex gap-4 overflow-x-auto p-4 {GRID}">
+		{#each list as item (item.id)}
+			<div class="w-64 shrink-0 lg:w-auto">{@render itemCard(item)}</div>
+		{/each}
+	</div>
+{/snippet}
+
+{#if (selectedItem || (shop && buying)) && !wide.current}
+	{@render detail()}
 {:else}
 <Page class="pb-safe-24">
-	<Navbar title={t.store.title} subnavbar={mode === 'store' ? searchbar : undefined}>
+	<Navbar {...topbar} title={wide.current ? switcher : t.store.title} subnavbar={mode === 'store' ? searchbar : undefined}>
 		{#snippet right()}
 			{#if mode === 'prestige'}
 				{#if shop}<div class="p-4 text-sm"><b>{num(shop.prestige)}</b> 🌀</div>{/if}
-			{:else if homeLoadedOnce}<div class="p-4 text-sm">💰 <b>{num(balance)}</b></div>{/if}
+			{:else if homeLoadedOnce && !wide.current}<div class="p-4 text-sm">💰 <b>{num(balance)}</b></div>{/if}
 		{/snippet}
 	</Navbar>
-	<div class="p-4">
-		<Segments>
-			{@render segment(t.store.backgrounds, mode === 'store' && type === 'background', () => { mode = 'store'; type = 'background'; })}
-			{@render segment(t.store.stickers, mode === 'store' && type === 'sticker', () => { mode = 'store'; type = 'sticker'; })}
-			{@render segment(t.store.designs, mode === 'store' && type === 'profile', () => { mode = 'store'; type = 'profile'; })}
-			{@render segment(t.store.cards, mode === 'cards', () => (mode = 'cards'))}
-			{#if prestigeOpen}{@render segment(t.prestige.title, mode === 'prestige', openPrestige)}{/if}
-		</Segments>
-	</div>
+	{#if !wide.current}<div class="p-4">{@render switcher()}</div>{/if}
 
 	{#if mode === 'prestige'}
 		{#if shopFailed}
@@ -349,9 +382,9 @@
 		{:else if results.items.length === 0}
 			<div class="p-8 text-center text-black/55 dark:text-white/55">{t.common.nothingFound}</div>
 		{:else}
-			<div class="grid grid-cols-2 gap-4 p-4">
+			<div class="grid grid-cols-2 gap-4 p-4 {GRID}">
 				{#each results.items as item (item.id)}
-					<StoreItemCard {item} owned={isOwned(item.id)} equipped={isEquipped(item)} onOpen={(i) => (selectedItem = i as Item)} />
+					{@render itemCard(item)}
 				{/each}
 			</div>
 			<InfiniteScrollSentinel list={results} />
@@ -366,9 +399,9 @@
 		{:else if expanded.error && expanded.items.length === 0}
 			<LoadError onRetry={expanded.reset} />
 		{:else}
-			<div class="grid grid-cols-2 gap-4 p-4">
+			<div class="grid grid-cols-2 gap-4 p-4 {GRID}">
 				{#each expanded.items as item (item.id)}
-					<StoreItemCard {item} owned={isOwned(item.id)} equipped={isEquipped(item)} onOpen={(i) => (selectedItem = i as Item)} />
+					{@render itemCard(item)}
 				{/each}
 			</div>
 			<InfiniteScrollSentinel list={expanded} />
@@ -378,43 +411,15 @@
 	{:else if !homeLoadedOnce}
 		<div class="flex justify-center p-8"><Preloader /></div>
 	{:else}
-		<BlockTitle>
-			<span>{t.store.popular}</span>
-			<Link onClick={() => openSection('popular')}>{t.common.seeMore}</Link>
-		</BlockTitle>
-		<div class="flex gap-4 overflow-x-auto p-4">
-			{#each popularItems as item (item.id)}
-				<div class="w-64 shrink-0">
-					<StoreItemCard {item} owned={isOwned(item.id)} equipped={isEquipped(item)} onOpen={(i) => (selectedItem = i as Item)} />
-				</div>
-			{/each}
-		</div>
-
-		<BlockTitle>
-			<span>{t.store.recent}</span>
-			<Link onClick={() => openSection('recent')}>{t.common.seeMore}</Link>
-		</BlockTitle>
-		<div class="flex gap-4 overflow-x-auto p-4">
-			{#each recentItems as item (item.id)}
-				<div class="w-64 shrink-0">
-					<StoreItemCard {item} owned={isOwned(item.id)} equipped={isEquipped(item)} onOpen={(i) => (selectedItem = i as Item)} />
-				</div>
-			{/each}
-		</div>
-
-		<BlockTitle>
-			<span>{t.store.cheapest}</span>
-			<Link onClick={() => openSection('cheapest')}>{t.common.seeMore}</Link>
-		</BlockTitle>
-		<div class="flex gap-4 overflow-x-auto p-4">
-			{#each cheapestItems as item (item.id)}
-				<div class="w-64 shrink-0">
-					<StoreItemCard {item} owned={isOwned(item.id)} equipped={isEquipped(item)} onOpen={(i) => (selectedItem = i as Item)} />
-				</div>
-			{/each}
-		</div>
+		{@render section('popular', popularItems)}
+		{@render section('recent', recentItems)}
+		{@render section('cheapest', cheapestItems)}
 	{/if}
 </Page>
+{/if}
+
+{#if (selectedItem || (shop && buying)) && wide.current}
+	<SidePanel bare onClose={() => (selectedItem = buying = undefined)}>{@render detail()}</SidePanel>
 {/if}
 
 <StorefrontCardDetailView

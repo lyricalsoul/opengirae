@@ -21,6 +21,7 @@ wishFailed = new Text.Text {
   en = "Couldn't change the wish list. Try again."
 }
 copyId = new Text.Text { pt = "Copiar ID do card"; en = "Copy card ID" }
+copied = new Text.Text { pt = "ID {id} copiado."; en = "Copied ID {id}." }
 copyFailed = new Text.Text { pt = "Não foi possível copiar. O ID é {id}."; en = "Couldn't copy it. The ID is {id}." }
 favorite = new Text.Text { pt = "Marcar como favorita"; en = "Make it your favorite" }
 isFavorite = new Text.Text { pt = "Carta favorita atual"; en = "Your current favorite" }

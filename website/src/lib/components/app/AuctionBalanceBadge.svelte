@@ -7,4 +7,4 @@
 	telegramTrpc.telegram.store.balance.query().then((result) => (balance = result)).catch(() => {});
 </script>
 
-{#if balance !== undefined}<div class="p-4 text-sm whitespace-nowrap">💰 <b>{num(balance)}</b></div>{/if}
+{#if balance !== undefined}<div class="p-4 text-sm whitespace-nowrap lg:hidden">💰 <b>{num(balance)}</b></div>{/if}

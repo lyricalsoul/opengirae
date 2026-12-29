@@ -172,3 +172,6 @@ refusals = new Dynamic {
   too_many_listings = new Text.Text { pt = "Você já tem 5 anúncios abertos. Remova um para publicar outro."; en = "You already have 5 open listings. Remove one to post another." }
   private = new Text.Text { pt = "Você usa o modo privado, então ninguém veria o anúncio."; en = "You're in private mode, so nobody would see the listing." }
 }
+// only on a computer, where the offers and the open trade are side by side
+summary = new Text.Text { pt = "Você dá {given} e recebe {picked}"; en = "You give {given} and get {picked}" }
+openOne = new Text.Text { pt = "Escolha uma proposta ou um anúncio para ver a troca aqui."; en = "Pick an offer or a listing to see the trade here." }

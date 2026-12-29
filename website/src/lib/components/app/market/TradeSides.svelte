@@ -14,25 +14,31 @@
 		receive,
 		active,
 		onSide,
+		large = false,
 	}: {
 		give: Side;
 		receive: Side;
 		active?: 'give' | 'receive';
 		onSide?: (side: 'give' | 'receive') => void;
+		// on a computer the open trade has room for bigger pictures
+		large?: boolean;
 	} = $props();
+
+	const width = (item: Counted) => (large ? (item.type ? 'w-16 xl:w-40' : 'w-15 xl:w-36') : item.type ? 'w-16' : 'w-15');
+	const overlap = $derived(large ? '-ml-7 xl:-ml-24' : '-ml-7');
 </script>
 
 {#snippet content(title: string, { items, label }: Side)}
 	<span class="block text-sm text-black/55 dark:text-white/55">{title}</span>
-	<span class="my-2 flex h-20 items-center">
+	<span class="my-2 flex h-20 {large ? 'xl:h-48' : ''} items-center">
 		{#each items as item, i (rowKey(item))}
 			{#if item.imageUrl}
-				<img src={assetUrl(item.imageUrl)} alt="" loading="lazy" class="{shapeOf(item)} {item.type ? 'w-16' : 'w-15'} {i ? '-ml-7' : ''} shrink-0 rounded-lg object-cover shadow" />
+				<img src={assetUrl(item.imageUrl)} alt="" loading="lazy" class="{shapeOf(item)} {width(item)} {i ? overlap : ''} shrink-0 rounded-lg object-cover shadow" />
 			{:else}
-				<span class="{shapeOf(item)} {item.type ? 'w-16' : 'w-15'} {i ? '-ml-7' : ''} shrink-0 rounded-lg bg-black/10 dark:bg-white/10"></span>
+				<span class="{shapeOf(item)} {width(item)} {i ? overlap : ''} shrink-0 rounded-lg bg-black/10 dark:bg-white/10"></span>
 			{/if}
 		{:else}
-			<span class="aspect-[3/4] w-15 rounded-lg border-2 border-dashed border-black/20 dark:border-white/20"></span>
+			<span class="aspect-[3/4] w-15 {large ? 'xl:w-36' : ''} rounded-lg border-2 border-dashed border-black/20 dark:border-white/20"></span>
 		{/each}
 	</span>
 	<span class="line-clamp-2 text-sm text-black dark:text-white">{label}</span>

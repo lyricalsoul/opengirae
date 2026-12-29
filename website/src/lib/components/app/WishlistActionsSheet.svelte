@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { assetUrl } from '$lib/app/assets';
-	import { Actions, ActionsGroup, ActionsButton, ActionsLabel } from 'konsta/svelte';
+	import ItemActions, { type ItemAction } from './ItemActions.svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { toast } from '$lib/stores/toast.svelte';
-	import { emojiOf, kindOf, shapeOf, type WishItem } from '$lib/app/shelf.svelte';
+	import { kindOf, type WishItem } from '$lib/app/shelf.svelte';
 	import { findTrade, market } from '$lib/app/market.svelte';
 	import { t } from '$lib/app/texts';
 
@@ -47,27 +46,18 @@
 			onFailed?.();
 		});
 	}
+
+	const thenClose = (work: (item: WishItem) => void) => () => {
+		const item = card!;
+		onClose();
+		work(item);
+	};
+	const actions = $derived.by(() => {
+		const list: ItemAction[] = [{ label: onWishlist ? t.cards.removeWish : t.cards.addWish, onClick: toggle }];
+		if (onTakeOut) list.push({ label: t.folders.takeOut, onClick: thenClose(onTakeOut), red: true });
+		if (market.enabled) list.push({ label: t.market.find, onClick: thenClose(findTrade) });
+		return list;
+	});
 </script>
 
-<Actions opened={!!card} onBackdropClick={onClose}>
-	<ActionsGroup>
-		<ActionsLabel class="h-30 w-full">
-			{#if card}
-				<div class="flex flex-col items-center justify-center gap-2 h-full w-full">
-					{#if card.imageUrl}
-						<img src={assetUrl(card.imageUrl)} alt={card.name} class="ios:rounded-lg material:rounded {shapeOf(card)} w-15 object-cover" />
-					{/if}
-					<span>{emojiOf(card)} {card.name}{card.artistName ? ` · ${card.artistName}` : ''}</span>
-				</div>
-			{/if}
-		</ActionsLabel>
-		<ActionsButton onClick={toggle}>
-			{onWishlist ? t.cards.removeWish : t.cards.addWish}
-		</ActionsButton>
-		{#if onTakeOut}<ActionsButton colors={{ textIos: 'text-red-500', textMaterial: 'text-red-500' }} onClick={() => { const item = card!; onClose(); onTakeOut(item); }}>{t.folders.takeOut}</ActionsButton>{/if}
-		{#if market.enabled && card}<ActionsButton onClick={() => { const item = card!; onClose(); findTrade(item); }}>{t.market.find}</ActionsButton>{/if}
-	</ActionsGroup>
-	<ActionsGroup>
-		<ActionsButton onClick={onClose}>{t.common.cancel}</ActionsButton>
-	</ActionsGroup>
-</Actions>
+<ItemActions item={card} {actions} {onClose} />

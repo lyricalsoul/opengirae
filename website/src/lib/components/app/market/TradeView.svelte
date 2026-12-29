@@ -8,6 +8,7 @@
 	import { debounced } from '$lib/debounced.svelte';
 	import { isSame, namesOf, refusal, toItem, type Chosen, type Pickable, type Screen, type Trades } from '$lib/app/market.svelte';
 	import { fill, num, t } from '$lib/app/texts';
+	import { wide } from '$lib/app/wide.svelte';
 	import Segments from '../Segments.svelte';
 	import LoadError from '../LoadError.svelte';
 	import ActionBar from './ActionBar.svelte';
@@ -115,6 +116,7 @@
 		() => telegramTrpc.telegram.trades.answer.mutate({ offerId: offer!.id, accept: true }),
 		fill(t.market.traded, { items: namesOf(picked) }),
 	);
+	const decline = () => run(() => telegramTrpc.telegram.trades.answer.mutate({ offerId: offer!.id, accept: false }), t.market.declinedToast);
 	const send = () => run(
 		() => telegramTrpc.telegram.trades.send.mutate({ toUserId: partner!.id, listingId: offer ? undefined : listing?.id, previousOfferId: offer?.id, ...sides() }),
 		fill(t.market.sent, { name: partner!.name }),
@@ -143,6 +145,7 @@
 				receive={{ items: picked, label: picked.length ? namesOf(picked) : t.market.pickBelow }}
 				active={side}
 				onSide={show}
+				large={wide.current}
 			/>
 		</div>
 		<CopySteppers chosen={listOf(side)} onCount={(item, count) => set(side, listOf(side).map((c) => (isSame(c, item) ? { ...c, count } : c)))} />
@@ -195,7 +198,7 @@
 </Page>
 
 {#if partner}
-	{#if complete || listOf(side).length > 0}<ActionBar label={action} {note} {busy} onClick={press} />{/if}
+	{#if complete || listOf(side).length > 0}<ActionBar label={action} {note} {busy} onClick={press} other={wide.current && canAccept ? { label: t.market.decline, onClick: decline } : undefined} />{/if}
 	<Dialog opened={confirming} onBackdropClick={() => (confirming = false)}>
 		{#snippet title()}{t.market.confirmTitle}{/snippet}
 		{fill(t.market.confirmText, { given: namesOf(given), picked: namesOf(picked) })}

@@ -65,7 +65,7 @@
 {:else if items.items.length === 0}
 	<div class="p-8 text-center text-black/55 dark:text-white/55">{empty}</div>
 {:else}
-	<div class="grid grid-cols-4 items-start gap-2 px-4 py-2 sm:grid-cols-6">
+	<div class="grid grid-cols-4 items-start gap-2 px-4 py-2 sm:grid-cols-6 lg:grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]">
 		{#each items.items as item (rowKey(item))}
 			<PickTile {item} picked={chosen.some((c) => isSame(c, item))} note={list === 'mine' ? fill(t.market.youHave, { count: num(item.owned) }) : ''} onPick={() => onPick(item)} />
 		{/each}

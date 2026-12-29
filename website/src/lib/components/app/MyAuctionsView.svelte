@@ -22,7 +22,7 @@
 </script>
 
 <AuctionListPage title={t.auctions.mine} empty={t.auctions.noneMine} {auctions} {onBack}>
-	<List strong outline>
+	<List strong outline class="[&_ul]:lg:grid [&_ul]:lg:grid-cols-[repeat(auto-fill,minmax(18rem,1fr))]">
 		{#each auctions.items as row (row.auction.id)}
 			{@const status = row.auction.status ?? 'active'}
 			<AuctionListRow

@@ -12,6 +12,7 @@
 	import FavoritePicker, { type FavoriteEntry, type FavoriteType } from './FavoritePicker.svelte';
 	import { t } from '$lib/app/texts';
 	import { auth } from '$lib/app/auth.svelte';
+	import { topbar, wide } from '$lib/app/wide.svelte';
 	import AccountSection from './AccountSection.svelte';
 
 	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' | 'profile'; theme: string | null };
@@ -249,12 +250,14 @@
 </script>
 
 <Page class="pb-safe-24">
-	<Navbar title={t.inventory.title} />
+	<Navbar {...topbar} title={t.inventory.title} />
 
 	{#if initFailed}
 		<LoadError onRetry={start} />
 	{:else}
-	<Block>
+	<div class="lg:flex lg:items-start">
+	<div class="lg:sticky lg:top-18 lg:w-7/12 lg:shrink-0">
+	<Block class="lg:mt-4! lg:mb-0!">
 		{#if previewUrl}
 			<div
 				class="aspect-3/2 w-full rounded-lg bg-cover bg-center"
@@ -267,8 +270,16 @@
 			</div>
 		{/if}
 	</Block>
+	{#if dirty && wide.current}
+		<div class="flex items-center justify-between gap-4 p-4 text-black/55 dark:text-white/55">
+			{t.inventory.unsaved}
+			<div class="w-32">{@render saveButton()}</div>
+		</div>
+	{/if}
+	</div>
 
-	<div class="p-4 pt-0">
+	<div class="lg:min-w-0 lg:flex-1">
+	<div class="p-4 pt-0 lg:pt-4">
 		<Segments>
 			{@render segment(t.store.backgrounds, 'background')}
 			{@render segment(t.store.stickers, 'sticker')}
@@ -306,7 +317,7 @@
 	{/snippet}
 
 	{#if section === 'sticker'}
-		<List strong outline class="my-0!">
+		<List strong outline inset={wide.current} class="my-0!">
 			<ListItem title={t.inventory.coverForSticker}>
 				{#snippet after()}
 					<Toggle bind:checked={coverForSticker} disabled={!favoriteAlbum && !coverForSticker} />
@@ -317,13 +328,13 @@
 	{/if}
 
 	{#if section === 'profile' && edgySelected}
-		<Block strong outline class="my-0!">
+		<Block strong outline inset={wide.current} class="my-0!">
 			<ColorInput label={t.inventory.backgroundColor} value={backgroundHexDraft} onInput={setBackgroundColor} clear={{ label: t.inventory.clearBackgroundColor, active: !!backgroundColor, onclick: clearBackgroundColor }} />
 		</Block>
 	{/if}
 
 	{#if section === 'about'}
-		<Block strong outline>
+		<Block strong outline inset={wide.current} class="lg:mt-4!">
 			<ListInput
 				component="div"
 				type="textarea"
@@ -341,7 +352,7 @@
 				<Toggle bind:checked={showEmojis} />
 			</div>
 		</Block>
-		<List strong outline>
+		<List strong outline inset={wide.current}>
 			{@render favoriteRow(t.inventory.album, 'album', favoriteAlbum)}
 			{@render favoriteRow(t.inventory.song, 'single', favoriteSong)}
 		</List>
@@ -370,21 +381,25 @@
 		</div>
 		<InfiniteScrollSentinel list={items} />
 	{/if}
+	</div>
+	</div>
 	{/if}
 </Page>
 
-{#if dirty}
+{#snippet saveButton()}
+	<Button rounded disabled={saving} onClick={save}>
+		{#if saving}
+			<Preloader colors={{ iconIos: 'text-white', iconMaterial: 'text-white' }} class="h-4 w-4" />
+		{:else}
+			{t.inventory.save}
+		{/if}
+	</Button>
+{/snippet}
+
+{#if dirty && !wide.current}
 	<Toolbar class="left-0 bottom-safe-16 fixed z-20" innerClass="items-center">
 		<div class="left">{t.inventory.unsaved}</div>
-		<div class="right">
-			<Button rounded disabled={saving} onClick={save}>
-				{#if saving}
-					<Preloader colors={{ iconIos: 'text-white', iconMaterial: 'text-white' }} class="h-4 w-4" />
-				{:else}
-					{t.inventory.save}
-				{/if}
-			</Button>
-		</div>
+		<div class="right">{@render saveButton()}</div>
 	</Toolbar>
 {/if}
 

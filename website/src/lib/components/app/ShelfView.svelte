@@ -22,6 +22,7 @@
 	import { shelf, wordsFor, type Kind, type ShelfItem, type WishItem } from '$lib/app/shelf.svelte';
 	import { createSelection } from '$lib/app/selection.svelte';
 	import { fill, t } from '$lib/app/texts';
+	import { topbar } from '$lib/app/wide.svelte';
 
 	type Section = { subcategoryId: number; subcategoryName: string; categoryEmoji: string; categoryName: string; total: number; cards: ShelfItem[] };
 	type View = 'cards' | 'album' | 'single' | 'wishlist' | 'folders';
@@ -164,6 +165,7 @@
 	function show(next: View) {
 		if (next === view) return;
 		view = next;
+		actionsCard = wishlistActionsCard = undefined;
 		shelf.onFolders = next === 'folders';
 		// what was picked in one list can't be sold from another
 		if (kind === 'discoteca') selection.set(false);
@@ -202,6 +204,7 @@
 		selectedIds={selection.ids}
 		quantities={selection.quantities}
 		{readOnly}
+		openId={actionsCard?.id}
 		onToggleSelect={selection.toggle}
 		onQuantityChange={selection.setQuantity}
 		onOpenActions={(c) => (actionsCard = c)}
@@ -225,13 +228,14 @@
 		group={{ id: detailSection.subcategoryId, name: detailSection.subcategoryName }}
 		{viewingUserId}
 		{readOnly}
+		openId={actionsCard?.id}
 		refresh={discards}
 		{onBack}
 		onOpenActions={(c) => (actionsCard = c)}
 	/>
 {:else}
 	<Page class="pb-safe-24">
-		<Navbar title={shelf.hasDiscoteca ? kindSwitch : ownerTitle} subnavbar={view === 'folders' ? undefined : searchbars} centerTitle={!shelf.hasDiscoteca} titleClass={shelf.hasDiscoteca ? 'mx-0!' : ''}>
+		<Navbar {...topbar} title={shelf.hasDiscoteca ? kindSwitch : ownerTitle} subnavbar={view === 'folders' ? undefined : searchbars} centerTitle={!shelf.hasDiscoteca} titleClass="{shelf.hasDiscoteca ? 'mx-0!' : ''} {topbar.titleClass}">
 			{#snippet right()}
 				{#if view === 'folders' && !readOnly}
 					<Link onClick={() => (creating = true)}>{t.folders.create}</Link>
@@ -242,7 +246,8 @@
 		</Navbar>
 
 		{#if readOnly && shelf.hasDiscoteca}<BlockTitle>{ownerTitle}</BlockTitle>{/if}
-		<div class="p-4 pb-0">
+		<div class="lg:flex lg:items-start">
+		<div class="p-4 pb-0 lg:w-96 lg:shrink-0">
 			<Segments>
 				{#each views as option (option.view)}
 					<SegmentedButton active={view === option.view} onClick={() => show(option.view)}>{option.label}</SegmentedButton>
@@ -252,6 +257,7 @@
 		{#if kind === 'cards'}
 			{#if view === 'wishlist'}<CategoryFilter {categories} bind:value={wishCategory} />{:else if ofItems}<CategoryFilter {categories} bind:value={ownedCategory} />{/if}
 		{/if}
+		</div>
 
 		{#if view === 'folders'}
 			<FolderList {kind} {viewingUserId} onOpen={(id) => (openFolder = id)} />
@@ -280,7 +286,7 @@
 			<InfiniteScrollSentinel list={owned} />
 		{:else if browsingWishlist}
 			{#if !readOnly}
-				<div class="p-4 pb-0">
+				<div class="p-4 pb-0 lg:max-w-96">
 					<Segments>
 						<SegmentedButton active={!ownedWishes} onClick={() => (ownedWishes = false)}>{t.cards.allWishes}</SegmentedButton>
 						<SegmentedButton active={ownedWishes} onClick={() => (ownedWishes = true)}>{t.cards.ownedWishes}</SegmentedButton>

@@ -14,14 +14,14 @@
 	{#if collection.isGoal !== undefined}<GoalButton {kind} id={collection.id} isGoal={collection.isGoal} onChanged={onGoalChanged} />{/if}
 {/snippet}
 
-<Card outline onclick={() => onOpen(collection)}>
+<Card outline class="lg:m-0! lg:cursor-pointer" onclick={() => onOpen(collection)}>
 	{#snippet header()}
 		{#if collection.imageUrl}
 			<div
-				class="ios:-mx-4 ios:-mt-4 ios:-mb-4 material:rounded-xl flex h-48 items-end overflow-hidden bg-cover bg-center font-bold text-white"
+				class="ios:-mx-4 ios:-mt-4 ios:-mb-4 material:rounded-xl flex h-48 lg:h-36 items-end overflow-hidden bg-cover bg-center font-bold text-white"
 				style={bgImage(collection.imageUrl)}
 			>
-				<div class="flex w-full items-center gap-2 bg-linear-to-t from-black/70 to-transparent p-4 pt-16 text-2xl">
+				<div class="flex w-full items-center gap-2 bg-linear-to-t from-black/70 to-transparent p-4 pt-16 text-2xl lg:text-lg">
 					{collection.name}
 					{#if complete}<Chip outline>{t.collections.complete}</Chip>{/if}
 					{@render goal()}

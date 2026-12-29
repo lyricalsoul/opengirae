@@ -4,6 +4,8 @@
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import { shapeOf, type StorefrontItem } from '$lib/app/shelf.svelte';
 	import { fill, num, t } from '$lib/app/texts';
+	import { wide } from '$lib/app/wide.svelte';
+	import SidePanel from './SidePanel.svelte';
 
 	let {
 		card,
@@ -45,7 +47,7 @@
 	}
 </script>
 
-<Sheet opened={!!card} onBackdropClick={onBack} class="ios:rounded-t-2xl material:rounded-t-xl">
+{#snippet detail()}
 	{#if card}
 		<BlockTitle class="!justify-center !mb-4">{words.buyCard}</BlockTitle>
 		<Block class="flex gap-4">
@@ -77,7 +79,13 @@
 			</div>
 		</Block>
 	{/if}
-</Sheet>
+{/snippet}
+
+{#if wide.current}
+	{#if card}<SidePanel onClose={onBack}>{@render detail()}</SidePanel>{/if}
+{:else}
+	<Sheet opened={!!card} onBackdropClick={onBack} class="ios:rounded-t-2xl material:rounded-t-xl">{@render detail()}</Sheet>
+{/if}
 
 <Dialog opened={confirming} onBackdropClick={() => (confirming = false)}>
 	{#snippet title()}{t.common.confirmPurchase}{/snippet}

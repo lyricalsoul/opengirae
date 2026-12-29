@@ -7,7 +7,7 @@
 	let { auctions, now, onOpen, onSeeMore }: { auctions: AuctionListItem[]; now: number; onOpen: (auctionId: number) => void; onSeeMore?: () => void } = $props();
 </script>
 
-<List strong outline>
+<List strong outline class="[&_ul]:lg:grid [&_ul]:lg:grid-cols-[repeat(auto-fill,minmax(18rem,1fr))]">
 	{#each auctions as row (row.auction.id)}
 		<AuctionListRow
 			imageUrl={row.cardImageUrl}

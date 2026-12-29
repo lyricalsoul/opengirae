@@ -2,8 +2,9 @@
 	import { bgImage } from '$lib/css';
 	import { List, Checkbox, Stepper } from 'konsta/svelte';
 	import { scale, slide } from 'svelte/transition';
-	import { emojiOf, isLocked, shapeOf, type ShelfItem } from '$lib/app/shelf.svelte';
+	import { emojiOf, isLocked, rarityOf, shapeOf, type ShelfItem } from '$lib/app/shelf.svelte';
 	import { t } from '$lib/app/texts';
+	import { wide } from '$lib/app/wide.svelte';
 
 	let {
 		cards,
@@ -11,6 +12,7 @@
 		selectedIds,
 		quantities,
 		readOnly = false,
+		openId,
 		onToggleSelect,
 		onQuantityChange,
 		onOpenActions,
@@ -20,6 +22,8 @@
 		selectedIds?: Set<number>;
 		quantities?: Record<number, number>;
 		readOnly?: boolean;
+		// the one in the side panel, on a computer
+		openId?: number;
 		onToggleSelect?: (cardId: number) => void;
 		onQuantityChange?: (cardId: number, quantity: number) => void;
 		onOpenActions?: (card: ShelfItem) => void;
@@ -32,13 +36,49 @@
 		else onOpenActions?.(card);
 	}
 
-	const rarity = (name: string) => (t.cards.rarities as Record<string, string>)[name] ?? name;
-
 	function quantityOf(cardId: number) {
 		return quantities?.[cardId] ?? 1;
 	}
+
+	// opening the panel makes the grid narrower, which moves the card that was clicked
+	const keepInView = (node: HTMLElement, open: boolean) => ({
+		update(now: boolean) {
+			if (now && !open) requestAnimationFrame(() => node.scrollIntoView({ block: 'nearest' }));
+			open = now;
+		},
+	});
 </script>
 
+{#snippet copies(card: ShelfItem)}
+	<Stepper
+		small
+		value={quantityOf(card.id)}
+		onMinus={() => onQuantityChange?.(card.id, Math.max(1, quantityOf(card.id) - 1))}
+		onPlus={() => onQuantityChange?.(card.id, Math.min(card.ownedCount, quantityOf(card.id) + 1))}
+	/>
+{/snippet}
+
+{#if wide.current}
+<div class="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] items-start gap-4 p-4">
+	{#each cards as card (card.id)}
+		{@const marked = selectionMode ? selectedIds?.has(card.id) : openId === card.id}
+		<div class="min-w-0 scroll-mt-20" use:keepInView={openId === card.id}>
+			<button type="button" onclick={() => handleClick(card)} disabled={!clickable} aria-pressed={selectionMode ? !!marked : undefined} class="block w-full cursor-pointer text-left disabled:cursor-auto">
+				<span
+					class="relative block {shapeOf(card)} rounded-xl bg-black/10 bg-cover bg-center dark:bg-white/10 {marked ? 'ring-primary ring-3' : 'hover:opacity-85'} {readOnly && isLocked(card) ? 'grayscale opacity-60' : ''}"
+					style={card.imageUrl ? bgImage(card.imageUrl) : ''}
+				>
+					{#if selectionMode}<span class="pointer-events-none absolute top-2 left-2 rounded-full bg-black/40"><Checkbox checked={!!marked} /></span>{/if}
+					{#if card.ownedCount > 1}<span class="absolute top-2 right-2 rounded-full bg-black/70 px-2 py-0.5 text-xs font-semibold text-white">x{card.ownedCount}</span>{/if}
+				</span>
+				<span class="mt-2 block truncate text-sm font-semibold text-black dark:text-white">{card.name}</span>
+				<span class="block truncate text-xs text-black/55 dark:text-white/55">{card.inAuction ? '📣 ' : ''}{isLocked(card) ? '🚫 ' : ''}{emojiOf(card)} {card.artistName ?? rarityOf(card)}</span>
+			</button>
+			{#if selectionMode && marked && card.ownedCount > 1}<div class="mt-2">{@render copies(card)}</div>{/if}
+		</div>
+	{/each}
+</div>
+{:else}
 <List strong outline>
 	{#each cards as card (card.id)}
 		<li class="hairline-b last:hairline-b-none relative overflow-hidden">
@@ -61,7 +101,7 @@
 				{/if}
 				<div class="ml-1 min-w-0 flex-1">
 					<div class="truncate font-semibold text-black dark:text-white">{card.name}</div>
-					<div class="truncate text-sm text-black/55 dark:text-white/55">{card.inAuction ? '📣 ' : ''}{emojiOf(card)} {card.artistName ?? rarity(card.rarityName)}</div>
+					<div class="truncate text-sm text-black/55 dark:text-white/55">{card.inAuction ? '📣 ' : ''}{emojiOf(card)} {card.artistName ?? rarityOf(card)}</div>
 				</div>
 				{#if card.ownedCount > 1}
 					<div class="shrink-0 text-sm text-black/55 dark:text-white/55">x{card.ownedCount}</div>
@@ -73,14 +113,10 @@
 			{#if selectionMode && selectedIds?.has(card.id) && card.ownedCount > 1}
 				<div transition:slide={{ duration: 200 }} class="flex items-center justify-between gap-3 border-t border-black/5 px-4 py-2 dark:border-white/10">
 					<span class="text-sm text-black/55 dark:text-white/55">{t.cards.quantity}</span>
-					<Stepper
-						small
-						value={quantityOf(card.id)}
-						onMinus={() => onQuantityChange?.(card.id, Math.max(1, quantityOf(card.id) - 1))}
-						onPlus={() => onQuantityChange?.(card.id, Math.min(card.ownedCount, quantityOf(card.id) + 1))}
-					/>
+					{@render copies(card)}
 				</div>
 			{/if}
 		</li>
 	{/each}
 </List>
+{/if}

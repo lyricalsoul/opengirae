@@ -10,17 +10,29 @@
 	import LoadError from '../LoadError.svelte';
 	import ItemGrid from './ItemGrid.svelte';
 	import TradeSides from './TradeSides.svelte';
+	import { assetUrl } from '$lib/app/assets';
+	import { saved, wide } from '$lib/app/wide.svelte';
+	import { shapeOf } from '$lib/app/shelf.svelte';
 
 	type Row = Trades['market'][number];
 
 	const PAGE_SIZE = 10;
 
-	let { switcher, onOpen }: { switcher: Snippet; onOpen: (screen: Screen) => void } = $props();
+	// `screen` is what is open beside it, on a computer
+	let { switcher, screen, onOpen }: { switcher: Snippet; screen?: Screen; onOpen: (screen: Screen) => void } = $props();
+	const openTrade = $derived(screen?.name === 'trade' ? screen : undefined);
 
 	let query = $state('');
 	const search = debounced(() => query.trim());
 	let home = $state<Trades['home']>();
-	telegramTrpc.telegram.trades.home.query().then((result) => (home = result)).catch(() => {});
+	let offers = $state<Trades['offers']['rows']>([]);
+	// asked again after each answer, because on a computer it stays on the screen
+	$effect(() => {
+		saved.times;
+		telegramTrpc.telegram.trades.home.query().then((result) => (home = result)).catch(() => {});
+		if (!wide.current) return;
+		telegramTrpc.telegram.trades.offers.query({ box: 'received', offset: 0 }).then(({ rows }) => (offers = rows.filter((offer) => offer.status === 'waiting'))).catch(() => {});
+	});
 
 	// neither list knows its size: one more than what came keeps it asking for the next page
 	const wished = createPaginatedList<Row, { rows: Row[]; total: number }>(async (offset) => {
@@ -59,7 +71,7 @@
 				<span class="truncate font-semibold text-black dark:text-white">{row.name}</span>
 				{#if row.receives > 0}<span class="shrink-0 text-sm text-black/55 dark:text-white/55">{fill(t.market.hasWished, { count: num(row.receives) })}</span>{/if}
 			</div>
-			<button type="button" class="block w-full" aria-label={fill(t.market.tradeWith, { name: row.name })} onclick={() => onOpen({ name: 'trade', listingId: row.listingId })}>
+			<button type="button" class="block w-full lg:cursor-pointer lg:rounded-3xl {openTrade?.listingId === row.listingId ? 'ring-primary ring-3' : ''}" aria-label={fill(t.market.tradeWith, { name: row.name })} onclick={() => onOpen({ name: 'trade', listingId: row.listingId })}>
 				<TradeSides give={sideOf(row.give)} receive={sideOf(row.receive)} />
 			</button>
 		</div>
@@ -82,6 +94,28 @@
 			<ListItem link title={t.market.offers} subtitle={home?.waiting ? fill(pick(t.market.waiting, home.waiting), { count: home.waiting }) : t.market.noOffersYet} onClick={() => onOpen({ name: 'offers' })} />
 			<ListItem link title={t.market.listings} subtitle={home?.listings ? fill(pick(t.market.openCount, home.listings), { count: home.listings }) : t.market.noneOpen} onClick={() => onOpen({ name: 'listings' })} />
 		</List>
+		{#if wide.current && offers.length > 0}
+			<List strong inset class="my-4!">
+				{#each offers as offer (offer.id)}
+					<ListItem
+						link
+						chevron={false}
+						class={openTrade?.offerId === offer.id ? 'bg-primary/15' : ''}
+						title={offer.otherName}
+						text={fill(t.market.summary, { given: namesOf(offer.to), picked: namesOf(offer.from) })}
+						onClick={() => onOpen({ name: 'trade', offerId: offer.id })}
+					>
+						{#snippet media()}
+							<div class="flex w-17 items-center justify-center">
+								{#each [offer.to[0], offer.from[0]] as item, i (i)}
+									{#if item?.imageUrl}<img src={assetUrl(item.imageUrl)} alt="" class="{shapeOf(item)} w-10 {i ? '-ml-4' : ''} shrink-0 rounded-md object-cover shadow" />{/if}
+								{/each}
+							</div>
+						{/snippet}
+					</ListItem>
+				{/each}
+			</List>
+		{/if}
 
 		{#if loading}
 			<div class="flex justify-center p-8"><Preloader /></div>

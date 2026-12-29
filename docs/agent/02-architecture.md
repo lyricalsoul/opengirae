@@ -94,6 +94,15 @@ file imports may open a connection or a listener at import time either: the repl
   The router is still called `telegram` and its client `telegramTrpc`; both serve every platform.
 - **An address from outside goes through `assetUrl(url)`** (`lib/app/assets.ts`) in a `src`, `fetch` or `new Audio`, or it's
   blocked inside Discord. `bgImage` already does it. A new host also needs a mapping, see `01-setup.md`.
+- **The Mini App has two layouts, split at 1024 px** (tailwind's `lg:`). Below it, the phone's: a tab bar, full pages and
+  sheets from the bottom. From it on, `routes/app/+page.svelte` draws `Sidebar`, and what a phone opens over the page opens
+  beside it in `SidePanel`. Use `lg:` for sizes, and `wide.current` (`lib/app/wide.svelte.ts`) only when the markup changes.
+  Rules for new screens: a tab's `Navbar` spreads `{...topbar}`; actions on an item go through `ItemActions`, which is a sheet
+  or a panel by itself; a view with its own `Page` goes in `<SidePanel bare>`, keyed by what it shows, because on a computer
+  another one can be picked while it is open. For the same reason, switching lists has to close the panel. A bar stuck to the bottom needs `lg:absolute lg:bottom-0`.
+  The Mercado is two pages side by side (`MarketTab`). Check both layouts, and 1024 px with the panel open, which is the tightest.
+- **`saved.times`** (`lib/app/wide.svelte.ts`) goes up after every mutation that answers. Read it in an `$effect` to ask again for
+  something that stays on the screen, like the sidebar's balance.
 - **`createClock()`** (`lib/clock.svelte.ts`) is the shared ticking `now`; `formatTimeLeft` /
   `AuctionListRow` / `AuctionStatusChip` are the shared auction list pieces.
 - **An `$effect` tracks every `$state` read synchronously inside functions it calls.** An effect
