@@ -66,7 +66,7 @@ signOut = new Text.Text { pt = "Sair"; en = "Sign out" }
 signOutAll = new Text.Text { pt = "Sair de todos os aparelhos"; en = "Sign out on all devices" }
 signOutAllAsk = new Text.Text { pt = "Sair de todos os aparelhos?"; en = "Sign out on all devices?" }
 signOutAllText = new Text.Text {
-  pt = "Nos navegadores, você precisará entrar de novo. No Telegram e no Discord, o app entrará sozinho quando você abrir."
-  en = "You'll have to sign in again in your browsers. On Telegram and Discord, the app signs you in when you open it."
+  pt = "Nos navegadores, você precisará entrar de novo. Dentro do Telegram, o app entrará sozinho quando você abrir."
+  en = "You'll have to sign in again in your browsers. Inside Telegram, the app will sign you in when you open it."
 }
 signOutFailed = new Text.Text { pt = "Não foi possível sair. Tente de novo."; en = "Couldn't sign you out. Try again." }

@@ -155,9 +155,11 @@ Each part is off until its variables are set. Check the claim named in
    `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`. The bot's Discord links then open `girae.io/app`.
 3. **Telegram in a browser** (claims 1 and 7): in BotFather's Web Login register `<ORIGIN>/api/player/telegram/callback`,
    then set both `TELEGRAM_OIDC_*`.
-4. **Inside Discord** (claims 2 to 6): add the URL mappings below, turn Activities on, set `DISCORD_ACTIVITY=1`, restart
+4. **Inside Discord** (claims 2 to 6): off on purpose since 2026-12-29, because opening an Activity posts an invite in the
+   chat. It's kept for the minigames. To turn it on: add the URL mappings below, turn Activities on, set `DISCORD_ACTIVITY=1`, restart
    `website`, `commandeer` and `discord-inbounder`, then send `/sync`. Do the last three together: with Activities on and
-   the flag off, the bot's command list doesn't have the Entry Point command.
+   the flag off, the bot's command list doesn't have the Entry Point command, and Discord refuses it (error 50240). To turn
+   it off, turn Activities off in the portal before removing the flag.
 
 | Prefix | Target |
 |---|---|
