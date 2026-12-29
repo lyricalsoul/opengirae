@@ -12,7 +12,7 @@ describe("assets inside discord", () => {
 
 	test.each([
 		["https://cdn.girae.io/cards/a.webp", "/cdn/cards/a.webp"],
-		["https://girae-imgs.lyricalsoul.io/x.png?v=2", "/imgs/x.png?v=2"],
+		["https://cdn.girae.io/x.png?v=2", "/cdn/x.png?v=2"],
 		["https://girae.io/designs/ficha.jpg", "/designs/ficha.jpg"],
 		["https://is5-ssl.mzstatic.com/image/a.jpg", "/apple/is5-ssl/image/a.jpg"],
 		["https://media.example.com/results/1.png", "/generated/results/1.png"],

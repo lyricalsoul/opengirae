@@ -161,14 +161,15 @@ Each part is off until its variables are set. Check the claim named in
 
 | Prefix | Target |
 |---|---|
-| `/` | `girae.io` |
 | `/cdn` | `cdn.girae.io` |
-| `/imgs` | `girae-imgs.lyricalsoul.io` |
 | `/avatars-discord` | `cdn.discordapp.com` |
 | `/itunes` | `itunes.apple.com` |
 | `/clips` | `audio-ssl.itunes.apple.com` |
 | `/apple/{subdomain}` | `{subdomain}.mzstatic.com` |
 | whatever you choose | the image generator's public host, also in `DISCORD_ACTIVITY_HOSTS` |
+| `/` | `girae.io` |
+
+Keep `/` last: Discord uses the first prefix that matches.
 
 The list in code is `DEFAULT_HOSTS` (`website/src/lib/app/assets.ts`). Change both.
 

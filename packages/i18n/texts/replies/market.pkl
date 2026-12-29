@@ -15,7 +15,7 @@ onTelegram = new Text.Text {
   en = "The Market is in the Giraê app on Telegram. Offers reach you here too."
 }
 offersByDm = new Text.Text {
-  pt = "A bot também manda as propostas no seu privado."
+  pt = "A bot também mandará as propostas no seu privado."
   en = "The bot also sends you offers by DM."
 }
 closed = new Text.Text {

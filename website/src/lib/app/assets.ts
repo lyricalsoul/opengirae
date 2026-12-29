@@ -7,7 +7,6 @@ export type HostMapping = readonly [host: string, prefix: string];
 export const DEFAULT_HOSTS: readonly HostMapping[] = [
 	['girae.io', ''],
 	['cdn.girae.io', '/cdn'],
-	['girae-imgs.lyricalsoul.io', '/imgs'],
 	['cdn.discordapp.com', '/avatars-discord'],
 	['itunes.apple.com', '/itunes'],
 	['audio-ssl.itunes.apple.com', '/clips'],
