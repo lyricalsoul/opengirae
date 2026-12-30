@@ -42,6 +42,7 @@ actions = new Dynamic {
   auction = new Text.Text { pt = "Ver o leilão"; en = "See the auction" }
   trade = new Text.Text { pt = "Ver a troca"; en = "See the trade" }
   draw = new Text.Text { pt = "Girar"; en = "Draw" }
+  prestige = new Text.Text { pt = "Ver prestígio"; en = "See prestige" }
   store = new Text.Text { pt = "Abrir a loja"; en = "Open the store" }
   accept = new Text.Text { pt = "Aceitar"; en = "Accept" }
   refuse = new Text.Text { pt = "Recusar"; en = "Decline" }
@@ -182,6 +183,6 @@ kinds = new Dynamic {
   }
   ascendChanged = new Dynamic {
     title = new Text.Text { pt = "A ascensão foi cancelada"; en = "The ascension was cancelled" }
-    body = new Text.Text { pt = "As contas mudaram enquanto você esperava as respostas. Peça de novo com /ascender."; en = "The accounts changed while you waited for the answers. Ask again with /ascender." }
+    body = new Text.Text { pt = "As contas mudaram enquanto você esperava as respostas. Confira os números antes de pedir de novo."; en = "The accounts changed while you waited for the answers. Check the numbers before asking again." }
   }
 }

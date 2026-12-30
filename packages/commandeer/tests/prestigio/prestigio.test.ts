@@ -7,13 +7,14 @@ import { PrestigeDB } from "@girae/database/prestige";
 import { userCards } from "@girae/database/schemas/cards";
 import { ascensionAccounts, ascensions } from "@girae/database/schemas/prestige";
 import { users } from "@girae/database/schemas/users";
+import { askCommandeer } from "@girae/common/queue/site";
 import { SettingsDB } from "@girae/database/settings";
 import { UsersDB } from "@girae/database/users";
 import ProfileCommand from "../../commands/users/profile";
 import RankCommand from "../../commands/users/rank";
 import AscenderCommand from "../../commands/main/ascender";
 import PrestigioCommand from "../../commands/main/prestigio";
-import { drainAscensions } from "../../services/prestige/ascension";
+import { ascendFromSite, drainAscensions } from "../../services/prestige/ascension";
 
 type Player = { id: number; platformId: string };
 
@@ -267,6 +268,32 @@ describe("/ascender and /prestigio", () => {
     }
   });
 
+  const onSite = (userId: number, promised = 2) => askCommandeer({ do: 'ascend', userId, promised });
+
+  test("on the site, alone, it happens at once, and only for what was promised", async () => {
+    const me = await player("Test site só", { coins: 150_000 });
+    sentMessages.length = 0;
+    expect(await onSite(me.id, 3)).toBe('no');
+    expect(await ascendFromSite({ userId: me.id, promised: 2 }, Date.now() - 60_000)).toBe('no');
+    expect(await coins(me)).toBe(150_000);
+    expect((await Promise.all([onSite(me.id), onSite(me.id)])).sort()).toEqual(['done', 'no']);
+    expect(await UsersDB.getUserById(me.id)).toMatchObject({ coins: 0, prestige: 2 });
+    expect(sentMessages).toEqual([]);
+  });
+
+  test("on the site, the other account is asked in its chat and in its notifications, once", async () => {
+    const { me, alt } = await pair();
+    expect((await Promise.all([onSite(me.id), onSite(me.id)])).sort()).toEqual(['no', 'waiting']);
+    await said(alt.platformId, 'quer ascender');
+    const { id } = (await PrestigeDB.getWaiting(me.id))!;
+    expect((await NotificationsDB.list(alt.id, 5)).map(n => n.notice)).toEqual([{ kind: 'ascendAsk', by: me.id, ascensionId: id }]);
+    // answered in the bot, though it was asked on the site
+    await press(alt, `a${id}`);
+    await said(me.platformId, 'Você ascendeu e recebeu **2**');
+    expect(sentMessages.filter(m => String(m.chatId) === alt.platformId && textOf(m).includes('quer ascender'))).toHaveLength(1);
+    expect(await coins(me)).toBe(0);
+  });
+
   test("closed until it is turned on", async () => {
     const me = await player("Test fechado", { coins: 40_000, prestige: 9 });
     const yes = await ask(me);
@@ -278,6 +305,7 @@ describe("/ascender and /prestigio", () => {
         await said(me.platformId, 'ainda não abriu');
       }
       expect((await press(me, yes)).content).toContain('ainda não abriu');
+      expect(await onSite(me.id, 1)).toBe('no');
       expect((await shop(me, 'b-drawLimit-0'))!.content).toContain('ainda não abriu');
       expect(await UsersDB.getUserById(me.id)).toMatchObject({ coins: 40_000, prestige: 9 });
     } finally {

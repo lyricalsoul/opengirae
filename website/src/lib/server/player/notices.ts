@@ -122,7 +122,11 @@ function describe({ id, notice, createdAt, readAt }: SavedNotice, locale: Locale
 			if (collection) href = to(`/beta/cards/${keyOf('cards', collection.id)}`);
 			break;
 		}
-		case 'ascended': values.prestige = num(notice.prestige); break;
+		case 'ascended':
+		case 'ascendChanged':
+			if (notice.kind === 'ascended') values.prestige = num(notice.prestige);
+			if (found.prestige) link = { href: to('/beta/loja/prestigio'), text: t.actions.prestige, app: false, strong: false };
+			break;
 		case 'connectAsk':
 			if (notice.closed || notice.until <= Date.now()) return { ...base(), title: sentence(fill(t.kinds.connectAsk.title, values)), body: [t.closed] };
 			if (found.prestige) extra.push(t.kinds.connectAsk.prestige);

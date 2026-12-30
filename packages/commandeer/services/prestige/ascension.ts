@@ -4,6 +4,7 @@ import { PrestigeDB, type Ascension, type AscensionAccount, type AscensionPrevie
 import { ASCENSION_WAIT_DAYS, POINTS_FOR_FIRST, pointsFor } from '@girae/database/prestigeRules'
 import { SettingsDB } from '@girae/database/settings'
 import { UsersDB } from '@girae/database/users'
+import { SITE_JOB_MAX_AGE_MS, type AscendAnswer } from '@girae/common/queue/site'
 import { reply, type PageView } from '@girae/common/dbos/messaging'
 import { repliesIn, type Replies } from '@girae/common/replies'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
@@ -100,6 +101,24 @@ function endedText({ t, date, pick }: Replies, members: Members, ascension: Asce
   return `${fill(t.prestige.done, { prestige: received ?? 0 })}\n\n${pick(t.prestige.backToZero, members.filter(m => m.asked).length)}\n${fill(t.prestige.afterwards, { date: date(again) })}`
 }
 
+// false: they have a chat, and it didn't arrive
+async function messageAccount(me: AscensionAccount, account: AscensionAccount, ascensionId: number): Promise<boolean> {
+  const dm = await dmCtx(account.id)
+  // without a chat, they answer on the site
+  if (!dm) return true
+  const theirs = dm.say.t
+  return !!await reply(dm.ctx, {
+    sound: true,
+    content: [
+      fill(theirs.prestige.askOther, { account: accountLabel(me) }),
+      `${fill(theirs.prestige.willLose.one, { what: losses(dm.say, [account]) })} ${fill(theirs.prestige.whoGets, { name: escapeMarkdown(me.displayName) })}`,
+      `${theirs.prestige.onlyYours}\n${theirs.prestige.noUndo}`,
+    ].join('\n\n'),
+    buttons: ([['accept', 'a', 'success'], ['refuse', 'd', 'danger']] as const)
+      .map(([text, action, color]) => ({ text: theirs.prestige[text], color, page: { handler: ASCENSION_PAGE, arg: `${action}${ascensionId}`, page: 0 } })),
+  })
+}
+
 async function start(locale: Locale, userId: number, promised: number): Promise<View> {
   const say = repliesIn(locale)
   const { t } = say
@@ -114,21 +133,7 @@ async function start(locale: Locale, userId: number, promised: number): Promise<
   const me = accounts.find(a => a.id === userId)!
   for (const account of accounts.filter(a => a.asked && a.id !== userId)) {
     await NotificationsDB.add(account.id, { kind: 'ascendAsk', by: userId, ascensionId: ascension.id })
-    const dm = await dmCtx(account.id)
-    // without a chat, they answer on the site
-    if (!dm) continue
-    const theirs = dm.say.t
-    const sent = await reply(dm.ctx, {
-      sound: true,
-      content: [
-        fill(theirs.prestige.askOther, { account: accountLabel(me) }),
-        `${fill(theirs.prestige.willLose.one, { what: losses(dm.say, [account]) })} ${fill(theirs.prestige.whoGets, { name: escapeMarkdown(me.displayName) })}`,
-        `${theirs.prestige.onlyYours}\n${theirs.prestige.noUndo}`,
-      ].join('\n\n'),
-      buttons: ([['accept', 'a', 'success'], ['refuse', 'd', 'danger']] as const)
-        .map(([text, action, color]) => ({ text: theirs.prestige[text], color, page: { handler: ASCENSION_PAGE, arg: `${action}${ascension.id}`, page: 0 } })),
-    })
-    if (!sent) {
+    if (!await messageAccount(me, account, ascension.id)) {
       await PrestigeDB.cancel(userId, ascension.id)
       return { content: fill(t.prestige.unreachable, { account: accountLabel(account) }) }
     }
@@ -138,6 +143,31 @@ async function start(locale: Locale, userId: number, promised: number): Promise<
 
 // workflows, so a restart halfway doesn't leave an account unasked or the player untold
 const startAscension = DBOS.registerWorkflow(start, { name: 'startAscension' })
+const ANSWER = 'answer'
+const ANSWER_WAIT_SECONDS = 15
+
+// the page only waits for the request itself. a message that doesn't arrive cancels nothing here, because the question is on the site too
+const startOnSite = DBOS.registerWorkflow(async (userId: number, promised: number) => {
+  const result = await PrestigeDB.request(userId, promised)
+  if (!result.ok || result.ascension.status !== 'waiting') {
+    await DBOS.setEvent<AscendAnswer>(ANSWER, result.ok && result.ascension.status === 'done' ? 'done' : 'no')
+    return
+  }
+  const { ascension, accounts } = result
+  const others = accounts.filter(a => a.asked && a.id !== userId)
+  for (const { id } of others) await NotificationsDB.add(id, { kind: 'ascendAsk', by: userId, ascensionId: ascension.id })
+  await DBOS.setEvent<AscendAnswer>(ANSWER, 'waiting')
+  const me = accounts.find(a => a.id === userId)!
+  for (const account of others) await messageAccount(me, account, ascension.id)
+}, { name: 'startAscensionOnSite' })
+
+export async function ascendFromSite({ userId, promised }: { userId: number; promised: number }, askedAt: number): Promise<AscendAnswer | undefined> {
+  // the page gave up, and the player may have changed their mind
+  if (Date.now() - askedAt > SITE_JOB_MAX_AGE_MS || !await SettingsDB.isPrestigeEnabled()) return 'no'
+  const { workflowID } = await DBOS.startWorkflow(startOnSite)(userId, promised)
+  return await DBOS.getEvent<AscendAnswer>(workflowID, ANSWER, ANSWER_WAIT_SECONDS) ?? undefined
+}
+
 const tellEnded = DBOS.registerWorkflow(drainAscensions, { name: 'tellEndedAscensions' })
 
 // what the message turns into after a click. userId is whoever clicked

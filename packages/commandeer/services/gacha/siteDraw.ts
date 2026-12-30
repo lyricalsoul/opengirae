@@ -167,7 +167,7 @@ async function many(userId: number, quantity: number, where: Extract<SiteAsk, { 
   return { state: 'many', used: draws.length, cards, completed: completedOf(countsByCard.flatMap(c => c.completedSubcategories ?? [])), wanted }
 }
 
-export async function answerSite(ask: Exclude<SiteAsk, { do: 'answer' }>, askedAt: number): Promise<SiteAnswer> {
+export async function answerSite(ask: Exclude<SiteAsk, { do: 'answer' | 'ascend' }>, askedAt: number): Promise<SiteAnswer> {
   if (Date.now() - askedAt > SITE_JOB_MAX_AGE_MS) return { state: 'failed' }
   if (ask.do === 'current') return await openDraw(ask.userId) ?? { state: 'none' }
   if (ask.do === 'start') return start(ask.userId, ask.categoryId)

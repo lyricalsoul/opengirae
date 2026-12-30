@@ -2,11 +2,11 @@ import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { t } from '$lib/trpc/t';
 import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
-import { CardsDB } from '@girae/database/cards';
-import { PrestigeDB, upgradeLevels } from '@girae/database/prestige';
+import { askCommandeer } from '@girae/common/queue/site';
+import { PrestigeDB } from '@girae/database/prestige';
 import { UPGRADE_IDS, UPGRADES, type UpgradeId } from '@girae/database/prestigeRules';
-import { VanitiesDB } from '@girae/database/vanities';
 import { SettingsDB } from '@girae/database/settings';
+import { prestigeShop } from '$lib/server/player/prestige';
 import { idInput, listInput } from './shelf';
 
 const prestigeProcedure = playerProcedure.use(async ({ ctx, next }) => {
@@ -17,16 +17,16 @@ const prestigeProcedure = playerProcedure.use(async ({ ctx, next }) => {
 export const telegramPrestigeRouter = t.router({
 	enabled: playerProcedure.query(() => SettingsDB.isPrestigeEnabled()),
 
-	shop: prestigeProcedure.query(async ({ ctx: { user } }) => {
-		const [designs, owned, boosted] = await Promise.all([PrestigeDB.listDesigns(), VanitiesDB.getBoughtItemIds(user.id), user.boostedSubcategoryId ? CardsDB.getSubcategory(user.boostedSubcategoryId) : undefined]);
-		return {
-			prestige: user.prestige,
-			maxDraws: user.maxDraws,
-			levels: upgradeLevels(user),
-			designs: designs.map(({ id, title, description, itemURL, prestigePrice }) => ({ id, title, description, itemURL, price: prestigePrice!, owned: owned.includes(id) })),
-			boosted: boosted ? { id: boosted.id, name: boosted.name, imageUrl: boosted.imageUrl } : null,
-		};
+	shop: prestigeProcedure.query(({ ctx }) => prestigeShop(ctx.user)),
+
+	// commandeer does it, because the other accounts get a message. promised is what the player saw
+	ascend: prestigeProcedure.input(z.object({ promised: z.number().int().positive().max(999_999) })).mutation(async ({ ctx, input }) => {
+		const answer = await askCommandeer({ do: 'ascend', userId: ctx.user.id, promised: input.promised });
+		if (!answer) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'no_answer' });
+		return answer;
 	}),
+
+	cancelAscension: prestigeProcedure.input(idInput).mutation(({ ctx, input }) => PrestigeDB.cancel(ctx.user.id, input.id)),
 
 	// level is the one the player saw
 	buy: prestigeProcedure

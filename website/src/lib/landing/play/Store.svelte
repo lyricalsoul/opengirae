@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { fill, type Locale } from '@girae/i18n';
 	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
@@ -35,8 +35,10 @@
 	// what the dialog asks about: a card, or the pack on sale when it opened
 	let asked = $state<Legendary | { pack: number; giros: number; price: number }>();
 	let dialog = $state<HTMLDialogElement>();
-	const ask = (what: typeof asked) => {
+	const ask = async (what: typeof asked) => {
 		asked = what;
+		// what it asks has to be there first, or the focus goes to the whole box
+		await tick();
 		dialog?.showModal();
 	};
 	const buy = (e: SubmitEvent) => {
@@ -58,7 +60,7 @@
 <div class="top-line">
 	<h1 class="title">{t.title}</h1>
 	<p role="status">{act.said}</p>
-	{#if store.prestige !== null}<a class="link" href="/app?tab=loja" data-sveltekit-reload>{fill(t.prestige, { count: num(store.prestige) })}</a>{/if}
+	{#if store.prestige !== null}<a class="link" href={localized('/beta/loja/prestigio', locale)}>{fill(t.prestige, { count: num(store.prestige) })}</a>{/if}
 </div>
 
 <div class="shop">

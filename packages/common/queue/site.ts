@@ -19,10 +19,14 @@ export type SiteAsk =
   | { do: 'start'; userId: number; categoryId: number }
   | { do: 'choose'; userId: number; drawId: string; collectionId: number }
   | { do: 'answer'; userId: number; noticeId: number; accept: boolean }
+  | { do: 'ascend'; userId: number; promised: number }
   | { do: 'many'; userId: number; quantity: number; where: 'favorites' | 'any' | { categoryId: number } }
 export type SiteAnswer = OpenDraw | DrawnOne | DrawnMany | NoDraw
 // what became of a /conectar answered on the site. gone: it isn't waiting anymore
 export type ConnectAnswer = 'ok' | 'refused' | 'gone' | 'already' | 'elsewhere' | 'full'
+// waiting: the other accounts were asked. no: it can't happen anymore, or would pay less than promised
+export type AscendAnswer = 'done' | 'waiting' | 'no'
+type AnswerTo<Ask> = Ask extends { do: 'answer' } ? ConnectAnswer : Ask extends { do: 'ascend' } ? AscendAnswer : SiteAnswer
 
 // past this the page has given up, so commandeer doesn't start: it would spend a draw nobody sees
 export const SITE_JOB_MAX_AGE_MS = 8_000
@@ -44,7 +48,7 @@ function listen() {
 }
 
 // undefined: commandeer or redis is down, or too slow
-export async function askCommandeer<Ask extends SiteAsk>(ask: Ask, waitMs = WAIT_MS): Promise<(Ask extends { do: 'answer' } ? ConnectAnswer : SiteAnswer) | undefined> {
+export async function askCommandeer<Ask extends SiteAsk>(ask: Ask, waitMs = WAIT_MS): Promise<AnswerTo<Ask> | undefined> {
   const deadline = Date.now() + waitMs
   if (!listening) listen()
   // while redis is down, add() would wait for it

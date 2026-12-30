@@ -1,0 +1,152 @@
+// /beta/loja/prestigio and what is under it
+import "../../types/Text.pkl"
+import "../app/prestige.pkl" as app
+
+title = new Text.Text { pt = "Prestígio"; en = "Prestige" }
+description = new Text.Text { pt = "Ascenda na Giraê e troque seu prestígio por melhorias e visuais."; en = "Ascend in Giraê and spend your prestige on upgrades and designs." }
+
+// the black block. {prestige} is how much they would get
+now = new Text.Text { pt = "Se você ascender agora, receberá {prestige}."; en = "If you ascend now, you'll get {prestige}." }
+missing = new Text.Text { pt = "Faltam {points} pontos para {next}."; en = "{points} more points for {next}." }
+poor = new Text.Text { pt = "Você poderá ascender quando tiver {first} pontos. Faltam {points}."; en = "You can ascend once you have {first} points. {points} to go." }
+ascend = new Text.Text { pt = "Ascender"; en = "Ascend" }
+waitingFor = new Text.Plural {
+  one { pt = "Falta 1 conta aceitar"; en = "1 account still has to accept" }
+  other { pt = "Faltam {count} contas aceitarem"; en = "{count} accounts still have to accept" }
+}
+seeRequest = new Text.Text { pt = "Ver o pedido"; en = "See the request" }
+again = new Text.Text { pt = "Você poderá ascender de novo em {date}."; en = "You can ascend again on {date}." }
+
+refusals = new Dynamic {
+  recent = new Dynamic {
+    mine = new Text.Text { pt = "Você ascendeu há pouco tempo. Poderá ascender de novo em {date}."; en = "You ascended a short while ago. You can ascend again on {date}." }
+    other = new Text.Text { pt = "{name} ascendeu há pouco tempo. Vocês poderão ascender em {date}."; en = "{name} ascended a short while ago. You can ascend on {date}." }
+  }
+  busy = new Dynamic {
+    mine = new Text.Text { pt = "Sua conta já está em um pedido de ascensão. Responda nas notificações ou espere ele terminar."; en = "Your account is already in an ascension request. Answer it in your notifications, or wait for it to end." }
+    other = new Text.Text { pt = "{name} já está em um pedido de ascensão. Espere ele terminar."; en = "{name} is already in an ascension request. Wait for it to end." }
+  }
+  auction = new Dynamic {
+    mine = new Text.Text { pt = "Você tem um leilão em andamento. Espere ele acabar para ascender."; en = "You're in an auction right now. Wait for it to end to ascend." }
+    other = new Text.Text { pt = "{name} tem um leilão em andamento. Espere ele acabar para ascender."; en = "{name} is in an auction right now. Wait for it to end to ascend." }
+  }
+  hipoteca = new Dynamic {
+    mine = new Text.Text { pt = "Sua conta está hipotecada. Espere a hipoteca acabar para ascender."; en = "Your account is mortgaged. Wait for that to end to ascend." }
+    other = new Text.Text { pt = "{name} está com a conta hipotecada. Espere a hipoteca acabar para ascender."; en = "{name}'s account is mortgaged. Wait for that to end to ascend." }
+  }
+}
+
+// `unit` comes after the number
+upgrades = new Dynamic {
+  drawRate = new Dynamic { name = app.upgrades.drawRate.name; value = "{value}"; unit = new Text.Text { pt = "por hora"; en = "per hour" } }
+  drawLimit = new Dynamic { name = app.upgrades.drawLimit.name; value = "{value}"; unit = new Text.Text { pt = "giros guardados"; en = "draws stored" } }
+  legendary = new Dynamic { name = app.upgrades.legendary.name; value = "{value}%"; unit = new Text.Text { pt = "mais chance"; en = "more likely" } }
+  rare = new Dynamic { name = app.upgrades.rare.name; value = "{value}%"; unit = new Text.Text { pt = "mais chance"; en = "more likely" } }
+  boost = new Dynamic { name = app.upgrades.boost.name; value = "{value}x"; unit = new Text.Text { pt = "mais nos giros"; en = "more in your draws" } }
+}
+bought = new Text.Text { pt = "Comprado"; en = "Bought" }
+buy = new Text.Text { pt = "Comprar"; en = "Buy" }
+buyFor = new Text.Text { pt = "Comprar por {price}"; en = "Buy for {price}" }
+short = new Text.Plural { one { pt = "Falta {count}"; en = "{count} short" }; other { pt = "Faltam {count}"; en = "{count} short" } }
+shortOf = new Text.Plural { one { pt = "Falta {count} de prestígio"; en = "{count} prestige short" }; other { pt = "Faltam {count} de prestígio"; en = "{count} prestige short" } }
+last = new Text.Text { pt = "Nível máximo"; en = "Max level" }
+price = new Text.Text { pt = "{price} de prestígio"; en = "{price} prestige" }
+
+pick = new Text.Text { pt = "Escolher coleção"; en = "Pick a collection" }
+change = new Text.Text { pt = "Trocar"; en = "Change" }
+search = app.searchCollection
+cards = app.cards
+more = new Text.Text { pt = "Mostrar mais"; en = "Show more" }
+noneFound = new Text.Text { pt = "Nada encontrado."; en = "Nothing found." }
+picked = new Text.Text { pt = "Sua coleção preferida agora é {name}."; en = "Your favorite collection is now {name}." }
+
+designs = new Dynamic {
+  title = new Text.Text { pt = "Visuais"; en = "Designs" }
+  about = new Text.Text { pt = "Só com prestígio"; en = "Only with prestige" }
+  owned = new Text.Text { pt = "Você tem"; en = "You have it" }
+  preview = new Text.Text { pt = "Seu perfil com {name}"; en = "Your profile with {name}" }
+  done = new Text.Text { pt = "{name} já está no seu perfil."; en = "{name} is already on your profile." }
+}
+
+help = new Dynamic {
+  what = new Dynamic {
+    title = new Text.Text { pt = "O que é prestígio?"; en = "What is prestige?" }
+    text = new Text.Text { pt = "É o que você recebe quando ascende, ou seja, quando troca sua coleção por um recomeço. Com ele, você compra as melhorias e os visuais desta página, que continuam seus mesmo se você ascender de novo."; en = "It's what you get when you ascend, which means trading your collection for a fresh start. It buys the upgrades and designs on this page, and you keep them even if you ascend again." }
+  }
+  how = new Dynamic {
+    title = new Text.Text { pt = "Como ganhar?"; en = "How do I get it?" }
+    text = new Text.Text { pt = "Junte pontos e ascenda. Cards e discos valem mais pontos quanto mais raros forem, cada moeda vale 1 ponto, e coleções completas também contam. Cards de eventos não contam."; en = "Collect points, then ascend. Rarer cards and records are worth more points, each coin is worth 1 point, and complete collections count too. Event cards don't count." }
+    points = new Text.Text { pt = "{points} pontos"; en = "{points} points" }
+  }
+  before = new Dynamic {
+    title = new Text.Text { pt = "O que acontece ao ascender?"; en = "What happens when I ascend?" }
+    text = new Text.Text { pt = "Seus cards, discos, coleções completas e moedas voltarão ao zero, junto com os das contas que você já conectou. Você verá tudo o que perderá antes de confirmar e poderá ascender de novo depois de {days} dias."; en = "Your cards, records, complete collections and coins go back to zero, along with those of every account you've connected. You'll see everything you'd lose before you confirm, and you can ascend again after {days} days." }
+  }
+}
+
+askUpgrade = new Text.Text { pt = "{name}: comprar o nível {level}?"; en = "{name}: buy level {level}?" }
+from = new Text.Text { pt = "De {before} para {after} {unit}."; en = "From {before} to {after} {unit}." }
+askDesign = new Text.Text { pt = "Comprar {name}?"; en = "Buy {name}?" }
+kept = new Text.Text { pt = "Você não perderá esta compra quando ascender. Não será possível desfazê-la."; en = "You'll keep this when you ascend. It can't be undone." }
+done = new Text.Text { pt = "Você comprou o nível {level} de {name}."; en = "You bought level {level} of {name}." }
+cancel = new Text.Text { pt = "Cancelar"; en = "Cancel" }
+close = new Text.Text { pt = "Fechar"; en = "Close" }
+notSold = new Text.Text { pt = "Seu prestígio ou o preço mudou. Nada foi cobrado, confira antes de tentar de novo."; en = "Your prestige or the price changed. You weren't charged, check before trying again." }
+failed = new Text.Text { pt = "Algo deu errado. Atualize a página antes de tentar de novo."; en = "Something went wrong. Refresh the page before trying again." }
+
+// /beta/loja/prestigio/ascender
+review = new Dynamic {
+  about = new Text.Text { pt = "Você receberá {prestige} de prestígio e recomeçará do zero."; en = "You'll get {prestige} prestige and start over from zero." }
+  lose = new Text.Text { pt = "Você perderá"; en = "You'll lose" }
+  points = new Text.Text { pt = "{points} pts"; en = "{points} pts" }
+  accounts = new Text.Text { pt = "Contas que voltarão ao zero"; en = "Accounts that go back to zero" }
+  why = new Text.Text { pt = "São as contas que você já conectou, mesmo as que desconectou depois."; en = "These are the accounts you've connected, even the ones you disconnected later." }
+  you = new Text.Text { pt = "Você"; en = "You" }
+  asked = new Text.Text { pt = "Precisa aceitar"; en = "Has to accept" }
+  empty = new Text.Text { pt = "Vazia, não precisa aceitar"; en = "Empty, doesn't have to accept" }
+  keep = new Text.Text { pt = "Você não perderá"; en = "You'll keep" }
+  kept = new Text.Text { pt = "Perfil, fundos, stickers, reputação, pastas, lista de desejos, cards de eventos, prestígio e melhorias."; en = "Your profile, wallpapers, stickers, reputation, folders, wishlist, event cards, prestige and upgrades." }
+  proceed = new Text.Text { pt = "Continuar"; en = "Continue" }
+  back = new Text.Text { pt = "Voltar"; en = "Go back" }
+}
+losses = new Dynamic {
+  cards = new Text.Plural { one { pt = "{count} card"; en = "{count} card" }; other { pt = "{count} cards"; en = "{count} cards" } }
+  collections = new Text.Plural { one { pt = "{count} coleção completa"; en = "{count} complete collection" }; other { pt = "{count} coleções completas"; en = "{count} complete collections" } }
+  entries = new Text.Plural { one { pt = "{count} disco"; en = "{count} record" }; other { pt = "{count} discos"; en = "{count} records" } }
+  coins = new Text.Plural { one { pt = "{count} moeda"; en = "{count} coin" }; other { pt = "{count} moedas"; en = "{count} coins" } }
+}
+confirm = new Dynamic {
+  title = new Text.Text { pt = "Ascender e receber {prestige} de prestígio?"; en = "Ascend and get {prestige} prestige?" }
+  willLose = new Text.Plural {
+    one { pt = "Você perderá {what}. Não será possível desfazer esta ação."; en = "You'll lose {what}. This can't be undone." }
+    other { pt = "{count} contas perderão {what}. Não será possível desfazer esta ação."; en = "{count} accounts will lose {what}. This can't be undone." }
+  }
+  // what has to be typed
+  word = new Text.Text { pt = "ascender"; en = "ascend" }
+  type = new Text.Text { pt = "Digite “{word}” para confirmar"; en = "Type “{word}” to confirm" }
+}
+changed = new Text.Text { pt = "Suas contas mudaram. Confira os números antes de continuar."; en = "Your accounts changed. Check the numbers before you continue." }
+ended = new Dynamic {
+  refused = new Text.Text { pt = "{name} recusou o último pedido. Nada mudou nas suas contas."; en = "{name} refused the last request. Nothing changed on your accounts." }
+  expired = new Text.Text { pt = "{name} não respondeu ao último pedido em 24 horas. Nada mudou nas suas contas."; en = "{name} didn't answer the last request within 24 hours. Nothing changed on your accounts." }
+  changed = new Text.Text { pt = "Suas contas mudaram, e o último pedido foi cancelado. Confira os números antes de tentar de novo."; en = "Your accounts changed, so the last request was cancelled. Check the numbers before trying again." }
+}
+waiting = new Dynamic {
+  until = new Text.Text { pt = "O pedido terminará em {date}. Se faltar resposta, a ascensão será cancelada."; en = "The request ends on {date}. Without every answer, the ascension is cancelled." }
+  accepted = new Text.Text { pt = "Aceitou"; en = "Accepted" }
+  waiting = new Text.Text { pt = "Esperando"; en = "Waiting" }
+  how = new Text.Text { pt = "O pedido está nas notificações de cada conta, aqui no site. Quem usa a bot também receberá uma mensagem."; en = "The request is in each account's notifications, here on the site. Accounts that use the bot get a message too." }
+  worth = new Text.Text { pt = "Você pode continuar jogando. Se suas contas passarem a valer menos de {prestige} de prestígio, a ascensão será cancelada."; en = "You can keep playing. If your accounts become worth less than {prestige} prestige, the ascension is cancelled." }
+  cancel = new Text.Text { pt = "Cancelar ascensão"; en = "Cancel ascension" }
+  cancelled = new Text.Text { pt = "A ascensão foi cancelada. Nada mudou nas suas contas."; en = "The ascension was cancelled. Nothing changed on your accounts." }
+}
+ascended = new Dynamic {
+  title = new Text.Text { pt = "Você ascendeu"; en = "You ascended" }
+  has = new Text.Text { pt = "Agora você tem {prestige} de prestígio."; en = "You now have {prestige} prestige." }
+  zero = new Text.Plural {
+    one { pt = "Sua conta voltou ao zero."; en = "Your account went back to zero." }
+    other { pt = "Suas {count} contas voltaram ao zero."; en = "Your {count} accounts went back to zero." }
+  }
+  upgrades = new Text.Text { pt = "Escolher melhorias"; en = "Pick upgrades" }
+  draw = new Text.Text { pt = "Girar"; en = "Draw" }
+}

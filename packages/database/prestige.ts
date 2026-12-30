@@ -67,7 +67,8 @@ async function piles(client: DrizzleClient, userIds: number[]) {
   };
 }
 
-const isEmpty = (a: AscensionAccount) => a.cards.count === 0 && a.entries.count === 0 && a.coins === 0;
+// it has nothing to lose, so it isn't asked
+export const isEmpty = (a: AscensionAccount) => a.cards.count === 0 && a.entries.count === 0 && a.coins === 0;
 
 // ignoring: the request being finished, which would otherwise be in its own way
 async function look(client: DrizzleClient, userId: number, ignoring?: number): Promise<AscensionPreview> {
@@ -197,6 +198,10 @@ export class PrestigeDB {
 
   static getWaiting = maybeTransaction('getWaitingAscension', async (client, userId: number): Promise<Ascension | undefined> =>
     client.select().from(ascensions).where(and(eq(ascensions.userId, userId), open())).then(rows => rows[0]))
+
+  // the last one this player asked for, however it ended
+  static getLatest = maybeTransaction('getLatestAscension', async (client, userId: number): Promise<Ascension | undefined> =>
+    client.select().from(ascensions).where(eq(ascensions.userId, userId)).orderBy(desc(ascensions.id)).limit(1).then(rows => rows[0]))
 
   static getAscension = maybeTransaction('getAscension', async (client, id: number): Promise<Ascension | undefined> =>
     client.select().from(ascensions).where(eq(ascensions.id, id)).then(rows => rows[0]))

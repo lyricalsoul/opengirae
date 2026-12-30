@@ -380,7 +380,18 @@ Kept 90 days (`NOTICE_DAYS`).
 - A computer only shows the pack on sale. A phone also lists the day's five.
 - **`storefront_purchases` is emptied at each refresh**, every 6 hours, so it says nothing about how much legendaries sell.
 - On a computer the legendaries come first, on a phone (820px) the packs do. It's the same markup.
-- Prestige is still only in `/app`.
+
+### Prestige on the site
+
+`/beta/loja/prestigio` (upgrades and designs) and `/beta/loja/prestigio/ascender`. Both go back to the store while prestige is off.
+
+- **`ascensionOf` (`lib/server/player/prestige.ts`) says which step the player is at**: `can`, `no`, `waiting` or `done`. It is read from the
+  database each time, never kept in the browser, so a refresh, another tab or an answer in the bot all show the same.
+- **Ascending goes through commandeer** (`askCommandeer({ do: 'ascend' })`, `ascendFromSite`), because the other accounts get a message.
+  A job nobody took in 8 seconds does nothing: the player was told it failed. Cancelling is only a row, so the site calls `PrestigeDB`.
+- **It is the same request as `/ascender`'s**, so one side can answer what the other asked. The one difference: a message that can't be
+  delivered cancels a request made in the bot, and not one made on the site.
+- **`promised` is what the player saw when the confirmation opened.** If it would pay less by then, nothing happens and the page shows the new numbers.
 
 ## Pastas
 
