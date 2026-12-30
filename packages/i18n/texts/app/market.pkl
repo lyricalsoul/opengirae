@@ -22,7 +22,7 @@ openCount = new Text.Plural {
 haveWished = new Text.Text { pt = "Têm algo da sua wishlist"; en = "Have something from your wish list" }
 wantYours = new Text.Text { pt = "Querem algo que você tem"; en = "Want something you have" }
 nobodyHas = new Text.Text {
-  pt = "Ninguém está anunciando algo da sua wishlist agora. Anuncie, e a bot avisa quando aparecer."
+  pt = "Ninguém está anunciando algo da sua wishlist agora. Anuncie, e a bot avisará quando aparecer."
   en = "Nobody is listing anything from your wish list right now. Post a listing and the bot lets you know."
 }
 empty = new Text.Text {
@@ -65,14 +65,14 @@ chooseGive = new Text.Text { pt = "Escolher o que dou"; en = "Pick what I give" 
 sendOffer = new Text.Text { pt = "Enviar proposta"; en = "Send offer" }
 sendCounter = new Text.Text { pt = "Enviar contraproposta"; en = "Send counteroffer" }
 confirmTitle = new Text.Text { pt = "Trocar agora?"; en = "Trade now?" }
-confirmText = new Text.Text { pt = "Você dá {given} e recebe {picked}. Não será possível desfazer esta ação."; en = "You give {given} and get {picked}. This can't be undone." }
-traded = new Text.Text { pt = "Troca feita! Você recebeu {items}."; en = "Traded! You got {items}." }
+confirmText = new Text.Text { pt = "Você dará {given} e receberá {picked}. Não será possível desfazer esta ação."; en = "You give {given} and get {picked}. This can't be undone." }
+traded = new Text.Text { pt = "Troca feita. Você recebeu {items}."; en = "Traded. You got {items}." }
 sent = new Text.Text { pt = "Proposta enviada para {name}."; en = "Offer sent to {name}." }
 notFound = new Text.Text { pt = "Essa troca não está mais aberta."; en = "This trade isn't open anymore." }
 
 whoHas = new Text.Text { pt = "Quem tem para trocar"; en = "Who has it up for trade" }
 nobodyTrading = new Text.Text {
-  pt = "Ninguém tem esse item na lista de troco agora. Anuncie que você quer, e a bot avisa quando aparecer."
+  pt = "Ninguém tem esse item na lista de troco agora. Anuncie que você quer, e a bot avisará quando aparecer."
   en = "Nobody has this item up for trade right now. List that you want it and the bot lets you know."
 }
 hasListing = new Text.Text { pt = "Tem anúncio aberto"; en = "Has an open listing" }
@@ -113,10 +113,10 @@ useTroco = new Text.Text { pt = "Usar a lista de troco"; en = "Use my trade list
 giveOnly = new Text.Text { pt = "Dar só alguns itens"; en = "Give specific items" }
 remove = new Text.Text { pt = "Remover"; en = "Remove" }
 publish = new Text.Text { pt = "Publicar"; en = "Post" }
-published = new Text.Text { pt = "Anúncio publicado. A bot avisa quando alguém combinar."; en = "Listing posted. The bot lets you know when someone fits." }
+published = new Text.Text { pt = "Anúncio publicado. A bot avisará quando alguém combinar."; en = "Listing posted. The bot lets you know when someone fits." }
 publishedMatches = new Text.Plural {
-  one { pt = "Anúncio publicado. A bot vai avisar {count} pessoa que combina."; en = "Listing posted. The bot will tell {count} person who fits." }
-  other { pt = "Anúncio publicado. A bot vai avisar {count} pessoas que combinam."; en = "Listing posted. The bot will tell {count} people who fit." }
+  one { pt = "Anúncio publicado. A bot avisará {count} pessoa que combina."; en = "Listing posted. The bot will tell {count} person who fits." }
+  other { pt = "Anúncio publicado. A bot avisará {count} pessoas que combinam."; en = "Listing posted. The bot will tell {count} people who fit." }
 }
 choose = new Text.Text { pt = "Escolher ({count})"; en = "Pick ({count})" }
 youWant = new Text.Text { pt = "Você quer"; en = "You want" }
@@ -128,7 +128,7 @@ expires = new Text.Plural {
   other { pt = "Fecha em {count} dias"; en = "Closes in {count} days" }
 }
 removeTitle = new Text.Text { pt = "Remover o anúncio?"; en = "Remove the listing?" }
-removeText = new Text.Text { pt = "As propostas feitas nele são canceladas."; en = "Offers made on it are cancelled." }
+removeText = new Text.Text { pt = "As propostas feitas nele serão canceladas."; en = "Offers made on it are cancelled." }
 
 received = new Text.Text { pt = "Recebidas"; en = "Received" }
 sentBox = new Text.Text { pt = "Enviadas"; en = "Sent" }

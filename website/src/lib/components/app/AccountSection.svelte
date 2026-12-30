@@ -35,7 +35,7 @@
 	<p>{t.login.signOutAllText}</p>
 	{#snippet buttons()}
 		<DialogButton disabled={busy} onClick={() => (asking = false)}>{t.common.cancel}</DialogButton>
-		<DialogButton strong disabled={busy} class="bg-red-500! text-white!" onClick={() => leave(true)}>
+		<DialogButton strong disabled={busy} class="bg-red-600! text-white!" onClick={() => leave(true)}>
 			{#if busy}<Preloader class="h-4 w-4" />{:else}{t.login.signOut}{/if}
 		</DialogButton>
 	{/snippet}

@@ -15,7 +15,7 @@
 		},
 		{
 			title: 'Ativar Leilões',
-			help: 'Interruptor de emergência - desativar bloqueia leilões e lances novos na hora, sem precisar de deploy. Leilões já a decorrer continuam a fechar normalmente. A taxa de venda fica na página Economia.',
+			help: 'Quando desativado, ninguém abre leilão nem dá lance. Os leilões em andamento terminam normalmente. A taxa de venda fica na página Economia.',
 			enabled: data.economyState.auctionsEnabled,
 			save: (enabled: boolean) => trpc().economy.setAuctionsEnabled.mutate({ enabled }),
 			on: 'Leilões ativados',
@@ -63,7 +63,7 @@
 			toast.success(next ? option.on : option.off);
 		} catch {
 			option.enabled = !next;
-			toast.error('Falha ao atualizar a configuração');
+			toast.error('Não foi possível atualizar a configuração');
 		}
 	}
 </script>

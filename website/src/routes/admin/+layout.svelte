@@ -7,7 +7,7 @@
 	let { children, data } = $props();
 
 	const links = [
-		{ href: '/admin/overview', label: 'Visão Geral' },
+		{ href: '/admin/overview', label: 'Visão geral' },
 		{ href: '/admin/users', label: 'Usuários' },
 		{ href: '/admin/contas', label: 'Contas novas' },
 		{ href: '/admin/items', label: 'Loja' },
@@ -17,23 +17,17 @@
 		{ href: '/admin/eventos', label: 'Eventos' },
 		{ href: '/admin/rarities', label: 'Raridades' },
 		{ href: '/admin/leiloes', label: 'Leilões' },
-		{ href: '/admin/promo-codes', label: 'Códigos Promos' },
+		{ href: '/admin/promo-codes', label: 'Códigos promocionais' },
 		{ href: '/admin/economy', label: 'Economia' },
 		{ href: '/admin/settings', label: 'Configurações' }
 	];
 </script>
 
-<div class="grain"></div>
-<div class="bg-tint flex h-screen overflow-hidden">
+<div class="flex h-screen overflow-hidden">
 	{#if data.user}
 		<aside class="border-line bg-panel flex w-56 shrink-0 flex-col justify-between overflow-y-auto border-r px-5 py-6">
 			<div>
-				<div class="mb-8 flex items-center gap-2">
-					<span class="text-ink text-lg font-bold">giraê</span>
-					<span class="text-ink-dim border-line rounded-full border px-2 py-0.5 text-[10px] tracking-widest uppercase">
-						admin
-					</span>
-				</div>
+				<p class="text-ink mb-8 px-3 text-lg font-bold">giraê <span class="text-ink-dim font-normal">admin</span></p>
 
 				<nav class="flex flex-col gap-1">
 					{#each links as link (link.href)}

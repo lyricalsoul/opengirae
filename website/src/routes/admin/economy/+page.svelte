@@ -48,7 +48,7 @@
 			inflationPercent = toPercent(updated.inflationRate);
 			toast.success('Taxa de inflação de preços atualizada');
 		} catch {
-			toast.error('Falha ao atualizar a taxa de inflação de preços');
+			toast.error('Não foi possível atualizar a taxa de inflação de preços');
 		} finally {
 			savingPrices = false;
 		}
@@ -66,7 +66,7 @@
 			incomeInflationPercent = toPercent(updated.incomeInflationRate);
 			toast.success('Taxa de inflação de renda atualizada');
 		} catch {
-			toast.error('Falha ao atualizar a taxa de inflação de renda');
+			toast.error('Não foi possível atualizar a taxa de inflação de renda');
 		} finally {
 			savingIncome = false;
 		}
@@ -98,7 +98,7 @@
 			treasuryModalOpen = false;
 			toast.success('Tesouro atualizado');
 		} catch {
-			toast.error('Falha ao atualizar o tesouro');
+			toast.error('Não foi possível atualizar o tesouro');
 		} finally {
 			savingTreasury = false;
 		}
@@ -139,7 +139,7 @@
 			allocationModalOpen = false;
 			toast.success('Alocação atualizada');
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : 'Falha ao atualizar a alocação');
+			toast.error(err instanceof Error ? err.message : 'Não foi possível atualizar a alocação');
 		} finally {
 			savingAllocation = false;
 		}
@@ -151,7 +151,7 @@
 			allocations = await trpc().economy.syncAllocationsNow.mutate();
 			toast.success('Alocações sincronizadas');
 		} catch {
-			toast.error('Falha ao sincronizar alocações');
+			toast.error('Não foi possível sincronizar as alocações');
 		} finally {
 			syncing = false;
 		}
@@ -174,7 +174,7 @@
 			saleFeePercent = toPercent(updated.auctionSaleFeeRate);
 			toast.success('Taxa de venda do leilão atualizada');
 		} catch {
-			toast.error('Falha ao atualizar a taxa de venda do leilão');
+			toast.error('Não foi possível atualizar a taxa de venda do leilão');
 		} finally {
 			savingAuctionFee = false;
 		}
@@ -230,7 +230,7 @@
 
 	<div class="border-line bg-panel rounded-xl border p-5">
 		<label class="text-ink-dim text-xs" for="incomeInflationRate">
-			Inflação de renda (multiplica /daily, recompensas de descarte, e as moedas de códigos promocionais)
+			Inflação de renda (multiplica /daily, recompensas de descarte e moedas de códigos promocionais)
 		</label>
 		<div class="mt-2 flex items-center gap-2">
 			<div class="relative w-24">
@@ -297,7 +297,7 @@
 <div class="border-line bg-panel mt-6 max-w-3xl rounded-xl border p-5">
 	<h2 class="text-ink mb-3 text-sm font-semibold">Leilões (/leilao)</h2>
 	<label class="text-ink-dim text-xs" for="saleFee">
-		Taxa de venda (cobrada do vendedor sobre o valor recebido, só quando o leilão vende - criar um leilão é grátis)
+		Taxa de venda (cobrada do vendedor sobre o valor recebido, só quando o leilão vende. Criar um leilão é grátis)
 		<div class="relative mt-1 w-24">
 			<input id="saleFee" type="text" inputmode="decimal" bind:value={saleFeePercent} class="field pr-6" />
 			<span class="text-ink-dim pointer-events-none absolute inset-y-0 right-3 flex items-center">%</span>

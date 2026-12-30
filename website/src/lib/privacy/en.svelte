@@ -7,7 +7,7 @@
 	<li><strong>Account identifiers:</strong> Your Telegram/Discord ID and username, so we know who you are across sessions.</li>
 	<li><strong>Language:</strong> The language your Telegram or Discord app reports, so we can talk to you in it.</li>
 	<li><strong>Profile information:</strong> Anything you choose to add to your profile (display name, avatar, bio, preferences, cosmetic choices, and similar customization), plus any status tied to your account, such as administrator or moderation status.</li>
-	<li><strong>Gameplay data:</strong> Records needed to run the game itself — things like your collection, currency, trades, wishlists, goals, and a history of in-game actions (e.g., draws, trades, purchases, promo code redemptions).</li>
+	<li><strong>Gameplay data:</strong> Records needed to run the game itself, such as your collection, currency, trades, wishlists, goals, and a history of in-game actions (e.g., draws, trades, purchases, promo code redemptions).</li>
 	<li><strong>Administrative logs:</strong> If you are staff, actions you take through admin tools are logged for accountability.</li>
 	<li><strong>Player sign-in:</strong> If you sign in from a browser, we keep that sign-in for up to 30 days. We store a scrambled copy of the sign-in code and the account it belongs to. We don't keep anything else Telegram or Discord sends us when you sign in.</li>
 	<li><strong>Staff login data:</strong> Administrators who access our internal admin panel (not regular players) have login-related data recorded, such as authentication details and session information, through our login provider.</li>
@@ -31,11 +31,11 @@
 	<li><strong>Storage.</strong> Generated images (such as avatars and card renders) are hosted on our cloud storage and served back to you and other users as part of normal gameplay.</li>
 	<li><strong>Telegram / Discord.</strong> As with any bot on these platforms, Telegram or Discord can see the commands and messages you send to interact with Giraê. Their own privacy policies govern that data.</li>
 	<li><strong>Apple.</strong> Album and single covers and the song clips in the web app come from Apple. Your device gets these files straight from Apple's servers, so Apple receives your IP address and knows which cover or song was requested. We don't send Apple your name, your ID or your collection. <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a> governs that data.</li>
-	<li><strong>Security practices.</strong> We apply security measures throughout our infrastructure — including network isolation between internal services, access controls, and audit logging of administrative actions — to protect your data from unauthorized access.</li>
+	<li><strong>Security practices.</strong> We apply security measures throughout our infrastructure, including network isolation between internal services, access controls, and audit logging of administrative actions, to protect your data from unauthorized access.</li>
 </ul>
 <h2>4. Your Privacy Mode</h2>
 <p>Giraê offers a <strong>Privacy Mode</strong> toggle that hides your profile, card collection, and wishlist from other users.</p>
-<p><strong>Important:</strong> Privacy Mode only controls what <em>other players</em> can see. It does not stop our internal, server-side record-keeping — your gameplay history and any related admin logs are still recorded regardless of this setting. We keep these records to prevent fraud, resolve disputes, and maintain game integrity.</p>
+<p><strong>Important:</strong> Privacy Mode only controls what <em>other players</em> can see. It does not stop our internal, server-side record-keeping: your gameplay history and any related admin logs are still recorded regardless of this setting. We keep these records to prevent fraud, resolve disputes, and maintain game integrity.</p>
 <h2>5. Data Deletion</h2>
 <p>You can request deletion of your data at any time by emailing <strong><a href="mailto:hello@girae.io">hello@girae.io</a></strong> with your Telegram user ID or bot ID. Once we verify the request, all of your data is purged from our servers, subject to the exceptions below.</p>
 <p><strong>Exceptions:</strong></p>

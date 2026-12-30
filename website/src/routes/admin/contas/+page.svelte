@@ -63,8 +63,8 @@
 		}
 	}
 
-	const reload = () => run(() => load(0), 'Falha ao carregar as contas');
-	const more = () => run(() => load(rows.length), 'Falha ao carregar mais contas');
+	const reload = () => run(() => load(0), 'Não foi possível carregar as contas');
+	const more = () => run(() => load(rows.length), 'Não foi possível carregar mais contas');
 
 	let asked = 0;
 	$effect(() => {
@@ -74,7 +74,7 @@
 		const mine = ++asked;
 		trpc().webAccounts.related.query({ id })
 			.then((found) => { if (mine === asked) related = found; })
-			.catch(() => { if (mine === asked) toast.error('Falha ao buscar as contas ligadas'); });
+			.catch(() => { if (mine === asked) toast.error('Não foi possível buscar as contas ligadas'); });
 	});
 
 	// someone else of the staff may have been faster
@@ -85,11 +85,11 @@
 		total = Math.max(0, total - 1);
 	}
 
-	const approve = ({ account }: Row) => run(async () => settle(account.id, await trpc().webAccounts.approve.mutate({ id: account.id }), `Conta de ${account.displayName} liberada.`), 'Falha ao liberar a conta');
+	const approve = ({ account }: Row) => run(async () => settle(account.id, await trpc().webAccounts.approve.mutate({ id: account.id }), `Conta de ${account.displayName} liberada.`), 'Não foi possível liberar a conta');
 
 	const reject = ({ account }: Row) => {
 		if (!confirm(`Recusar ${account.displayName}? A pessoa receberá um e-mail. Você poderá liberar a conta depois, em Recusadas.`)) return;
-		return run(async () => settle(account.id, await trpc().webAccounts.reject.mutate({ id: account.id }), `Conta de ${account.displayName} recusada.`), 'Falha ao recusar a conta');
+		return run(async () => settle(account.id, await trpc().webAccounts.reject.mutate({ id: account.id }), `Conta de ${account.displayName} recusada.`), 'Não foi possível recusar a conta');
 	};
 
 	const forget = ({ account }: Row) => {
@@ -100,7 +100,7 @@
 				return;
 			}
 			settle(account.id, { ok: true }, 'Dados apagados.');
-		}, 'Falha ao apagar os dados');
+		}, 'Não foi possível apagar os dados');
 	};
 
 	const approveClear = () => {
@@ -109,7 +109,7 @@
 			const { approved } = await trpc().webAccounts.approveClear.mutate({ ids: clear });
 			toast.success(`${n(approved.length, 'conta liberada', 'contas liberadas')}.`);
 			await load(0);
-		}, 'Falha ao liberar as contas');
+		}, 'Não foi possível liberar as contas');
 	};
 </script>
 
@@ -122,7 +122,7 @@
 
 <div class="mb-4 flex items-center gap-2">
 	<label class="text-ink-dim text-xs" for="status-filter">Estado</label>
-	<select id="status-filter" class="field w-auto" bind:value={status} onchange={reload}>
+	<select id="status-filter" class="field w-auto!" bind:value={status} onchange={reload}>
 		{#each Object.entries(STATUS) as [value, label] (value)}<option {value}>{label}</option>{/each}
 	</select>
 </div>
@@ -188,8 +188,8 @@
 
 				<div class="mt-5 flex flex-wrap gap-2">
 					{#if status !== 'approved'}<button class="btn bg-cyan! text-bg!" disabled={busy} onclick={() => approve(open)}>Liberar</button>{/if}
-					{#if status === 'pending'}<button class="btn btn-danger" disabled={busy} onclick={() => reject(open)}>Recusar</button>{/if}
-					<button class="btn btn-ghost" disabled={busy} onclick={() => forget(open)}>Apagar dados</button>
+					{#if status === 'pending'}<button class="btn" disabled={busy} onclick={() => reject(open)}>Recusar</button>{/if}
+					<button class="btn btn-danger" disabled={busy} onclick={() => forget(open)}>Apagar dados</button>
 				</div>
 			</section>
 		{/if}

@@ -13,8 +13,8 @@ standard = new Text.Text { pt = "Padrão"; en = "Standard" }
 backgroundColor = new Text.Text { pt = "Cor de fundo"; en = "Background color" }
 clearBackgroundColor = new Text.Text { pt = "Voltar para o fundo branco"; en = "Back to a white background" }
 colorTip = new Text.Text {
-  pt = "Dica: toque no quadrado colorido pra mais opções de cor"
-  en = "Tip: tap the colored square for more colors"
+  pt = "Toque no quadrado colorido para ver mais cores."
+  en = "Tap the colored square for more colors."
 }
 noSticker = new Text.Text { pt = "Sem sticker"; en = "No sticker" }
 coverForSticker = new Text.Text { pt = "Mostrar a capa do álbum favorito"; en = "Show my favorite album's cover" }
@@ -35,12 +35,12 @@ removeAlbum = new Text.Text { pt = "Remover álbum favorito"; en = "Remove favor
 removeSong = new Text.Text { pt = "Remover música favorita"; en = "Remove favorite song" }
 searchMusic = new Text.Text { pt = "Pesquisar por nome ou artista..."; en = "Search by name or artist..." }
 noAlbums = new Text.Text {
-  pt = "Você ainda não tem nenhum álbum. Use /girar na bot pra conseguir um!"
-  en = "You don't have any albums yet. Use /girar in the bot to get one!"
+  pt = "Você ainda não tem nenhum álbum. Use /girar na bot para conseguir um."
+  en = "You don't have any albums yet. Use /girar in the bot to get one."
 }
 noSongs = new Text.Text {
-  pt = "Você ainda não tem nenhuma música. Use /girar na bot pra conseguir uma!"
-  en = "You don't have any songs yet. Use /girar in the bot to get one!"
+  pt = "Você ainda não tem nenhuma música. Use /girar na bot para conseguir uma."
+  en = "You don't have any songs yet. Use /girar in the bot to get one."
 }
 unsaved = new Text.Text { pt = "Você tem alterações não salvas"; en = "You have unsaved changes" }
 save = new Text.Text { pt = "Salvar"; en = "Save" }

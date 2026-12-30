@@ -62,7 +62,7 @@ remove = new Text.Text { pt = "Apagar pasta"; en = "Delete folder" }
 removeDone = new Text.Text { pt = "Apagar"; en = "Delete" }
 removeAsk = new Text.Text { pt = "Apagar {name}?"; en = "Delete {name}?" }
 removeNote = new Text.Text {
-  pt = "Você continua com tudo o que tem na sua coleção. Não será possível desfazer esta ação."
+  pt = "Você continuará com tudo o que tem na sua coleção. Não será possível desfazer esta ação."
   en = "You keep everything in your collection. This can't be undone."
 }
 refusals = new Dynamic {

@@ -171,7 +171,7 @@
 				dialogOpen = false;
 				toast.success('Subcategoria criada');
 			} catch {
-				toast.error('Falha ao criar subcategoria');
+				toast.error('Não foi possível criar a subcategoria');
 			} finally {
 				saving = false;
 			}
@@ -198,7 +198,7 @@
 			dialogOpen = false;
 			toast.success('Subcategoria atualizada');
 		} catch {
-			toast.error('Falha ao atualizar subcategoria');
+			toast.error('Não foi possível atualizar a subcategoria');
 		} finally {
 			saving = false;
 		}
@@ -229,7 +229,7 @@
 				);
 			}
 		} catch {
-			toast.error('Falha ao excluir subcategoria');
+			toast.error('Não foi possível excluir a subcategoria');
 		}
 	}
 </script>
@@ -312,9 +312,9 @@
 	</form>
 </Modal>
 
-<Modal bind:open={deleteDialogOpen} title="Excluir subcategoria">
+<Modal bind:open={deleteDialogOpen} title="Excluir subcategoria?">
 	<p class="text-ink-dim text-sm">
-		Tem certeza que deseja excluir <span class="text-ink font-medium">{deleteTarget?.name}</span>?
+		<span class="text-ink font-medium">{deleteTarget?.name}</span> será excluída. Não será possível desfazer esta ação.
 	</p>
 	<div class="mt-4 flex justify-end gap-2">
 		<button type="button" class="btn btn-ghost" onclick={() => (deleteDialogOpen = false)}>Cancelar</button>

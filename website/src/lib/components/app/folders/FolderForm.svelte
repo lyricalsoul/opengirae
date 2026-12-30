@@ -93,6 +93,6 @@
 	<p class="text-black dark:text-white">{t.folders.removeNote}</p>
 	{#snippet buttons()}
 		<DialogButton disabled={busy} onClick={() => (asking = false)}>{t.common.cancel}</DialogButton>
-		<DialogButton strong disabled={busy} onClick={remove}>{t.folders.removeDone}</DialogButton>
+		<DialogButton strong disabled={busy} class="bg-red-600! text-white!" onClick={remove}>{t.folders.removeDone}</DialogButton>
 	{/snippet}
 </Dialog>

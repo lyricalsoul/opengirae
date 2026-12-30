@@ -106,7 +106,7 @@
 				if (created) gridApi?.applyTransaction({ add: [{ ...created, eventStartsAt: null, eventEndsAt: null, eventVisibleFrom: null }] });
 				toast.success('Categoria criada');
 			} catch {
-				toast.error('Falha ao criar categoria');
+				toast.error('Não foi possível criar a categoria');
 			}
 			return;
 		}
@@ -121,7 +121,7 @@
 			toast.success('Categoria atualizada');
 		} catch {
 			if (prev) rowNode?.setData(prev);
-			toast.error('Falha ao atualizar categoria');
+			toast.error('Não foi possível atualizar a categoria');
 		}
 	}
 </script>

@@ -23,7 +23,7 @@
 			rows = result.rows;
 			total = result.total;
 		} catch {
-			toast.error('Falha ao carregar os leilões');
+			toast.error('Não foi possível carregar os leilões');
 		}
 	}
 
@@ -37,7 +37,7 @@
 			rows = [...rows, ...result.rows.filter((r) => !seen.has(r.auction.id))];
 			total = result.total;
 		} catch {
-			toast.error('Falha ao carregar mais leilões');
+			toast.error('Não foi possível carregar mais leilões');
 		} finally {
 			loadingMore = false;
 		}
@@ -48,13 +48,13 @@
 		try {
 			const result = await trpc().auctions.forceClose.mutate({ id });
 			if (!result.ok) {
-				toast.error('Não foi possível fechar - já não está ativo.');
+				toast.error('Não foi possível fechar. O leilão já terminou.');
 				return;
 			}
 			toast.success(`Leilão #${id} fechado (${STATUS_LABEL[result.auction.status]}).`);
 			await reload();
 		} catch {
-			toast.error('Falha ao fechar o leilão');
+			toast.error('Não foi possível fechar o leilão');
 		} finally {
 			busyId = null;
 		}
@@ -66,13 +66,13 @@
 		try {
 			const result = await trpc().auctions.cancel.mutate({ id });
 			if (!result.ok) {
-				toast.error('Não foi possível cancelar - já não está ativo.');
+				toast.error('Não foi possível cancelar. O leilão já terminou.');
 				return;
 			}
 			toast.success(`Leilão #${id} cancelado.`);
 			await reload();
 		} catch {
-			toast.error('Falha ao cancelar o leilão');
+			toast.error('Não foi possível cancelar o leilão');
 		} finally {
 			busyId = null;
 		}
@@ -85,7 +85,7 @@
 	<label class="text-ink-dim text-xs" for="status-filter">Estado</label>
 	<select
 		id="status-filter"
-		class="field"
+		class="field w-auto!"
 		bind:value={statusFilter}
 		onchange={reload}
 	>
@@ -117,14 +117,14 @@
 					<td class="p-3">{row.auction.id}</td>
 					<td class="p-3">{row.rarityEmoji} {row.cardName}</td>
 					<td class="p-3">{row.sellerName}</td>
-					<td class="p-3">{(row.auction.currentBid ?? row.auction.startingBid).toLocaleString('en-US')}</td>
-					<td class="p-3">{row.auction.capPrice.toLocaleString('en-US')}</td>
+					<td class="p-3">{(row.auction.currentBid ?? row.auction.startingBid).toLocaleString('pt-BR')}</td>
+					<td class="p-3">{row.auction.capPrice.toLocaleString('pt-BR')}</td>
 					<td class="p-3">{STATUS_LABEL[row.auction.status] ?? row.auction.status}</td>
 					<td class="p-3">{new Date(row.auction.expiresAt).toLocaleString('pt-BR')}</td>
 					<td class="p-3 whitespace-nowrap">
 						{#if row.auction.status === 'active'}
-							<button class="btn btn-ghost mr-2 text-xs" disabled={busyId === row.auction.id} onclick={() => forceClose(row.auction.id)}>Forçar fecho</button>
-							<button class="btn btn-ghost text-xs text-red-500" disabled={busyId === row.auction.id} onclick={() => cancel(row.auction.id)}>Cancelar</button>
+							<button class="btn btn-ghost mr-2 text-xs" disabled={busyId === row.auction.id} onclick={() => forceClose(row.auction.id)}>Encerrar agora</button>
+							<button class="btn btn-danger text-xs" disabled={busyId === row.auction.id} onclick={() => cancel(row.auction.id)}>Cancelar</button>
 						{/if}
 					</td>
 				</tr>

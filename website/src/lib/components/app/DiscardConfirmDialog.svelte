@@ -63,8 +63,8 @@
 	<p class="mt-3 text-black dark:text-white">{fill(t.cards.estimate, { coins: num(estimatedTotal) })}</p>
 	{#snippet buttons()}
 		<DialogButton disabled={confirming} onClick={onCancel}>{t.common.cancel}</DialogButton>
-		<DialogButton strong disabled={confirming} onClick={confirm}>
-			{#if confirming}<Preloader class="h-4 w-4" />{:else}{t.cards.delete}{/if}
+		<DialogButton strong disabled={confirming} class="bg-red-600! text-white!" onClick={confirm}>
+			{#if confirming}<Preloader class="h-4 w-4" />{:else}{t.cards.discard}{/if}
 		</DialogButton>
 	{/snippet}
 </Dialog>

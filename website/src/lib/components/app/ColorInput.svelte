@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ListInput } from 'konsta/svelte';
+	import { Xmark } from 'framework7-icons/svelte';
 
 	// `value` is what is being typed, a full color or not yet. `clear` is there when having no color is a choice
 	let { label, value, onInput, clear }: { label: string; value: string; onInput: (value: string) => void; clear?: { label: string; active: boolean; onclick: () => void } } = $props();
@@ -13,8 +14,8 @@
 				type="button"
 				onclick={clear.onclick}
 				aria-label={clear.label}
-				class="flex h-4 w-4 items-center justify-center rounded-full bg-black/10 text-[10px] leading-none text-black/60 dark:bg-white/15 dark:text-white/60"
-			>✕</button>
+				class="flex h-4 w-4 items-center justify-center rounded-full bg-black/10 text-black/60 dark:bg-white/15 dark:text-white/60"
+			><Xmark class="h-2.5 w-2.5" /></button>
 		{/if}
 	</span>
 {/snippet}

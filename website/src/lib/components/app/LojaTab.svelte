@@ -309,7 +309,7 @@
 		{#snippet right()}
 			{#if mode === 'prestige'}
 				{#if shop}<div class="p-4 text-sm"><b>{num(shop.prestige)}</b> 🌀</div>{/if}
-			{:else if homeLoadedOnce && !wide.current}<div class="p-4 text-sm">💰 <b>{num(balance)}</b></div>{/if}
+			{:else if homeLoadedOnce && !wide.current}<div class="p-4 text-sm">{coins(balance)}</div>{/if}
 		{/snippet}
 	</Navbar>
 	{#if !wide.current}<div class="p-4">{@render switcher()}</div>{/if}

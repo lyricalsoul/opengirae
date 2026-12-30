@@ -43,14 +43,14 @@
 			botUsername = res.botUsername;
 			gridApi?.setGridOption('rowData', rows);
 		} catch {
-			toast.error('Erro ao carregar códigos');
+			toast.error('Não foi possível carregar os códigos');
 		}
 	}
 
 	async function copyLink(link: string) {
 		try {
 			await navigator.clipboard.writeText(link);
-			toast.success('Link copiado!');
+			toast.success('Link copiado');
 		} catch {
 			toast.error('Não foi possível copiar o link');
 		}
@@ -69,7 +69,7 @@
 	async function confirmCreate(e: SubmitEvent) {
 		e.preventDefault();
 		if (!newExpiresAt) {
-			toast.error('Data de expiração obrigatória');
+			toast.error('Escolha a data de expiração');
 			return;
 		}
 
@@ -93,10 +93,10 @@
 			
 			botUsername = res.botUsername;
 			generatedLink = `https://t.me/${botUsername}?start=${res.code}`;
-			toast.success('Código criado com sucesso');
+			toast.success('Código criado');
 			await loadRows();
 		} catch {
-			toast.error('Erro ao criar código');
+			toast.error('Não foi possível criar o código');
 		} finally {
 			creating = false;
 		}
@@ -106,10 +106,10 @@
 		if (!confirm("Tem certeza que deseja deletar este código?")) return;
 		try {
 			await trpc().promoCodes.delete.mutate({ id });
-			toast.success('Código deletado');
+			toast.success('Código excluído');
 			await loadRows();
 		} catch {
-			toast.error('Erro ao deletar código');
+			toast.error('Não foi possível excluir o código');
 		}
 	}
 
@@ -124,7 +124,7 @@
 		span.className = 'font-mono text-magenta font-bold';
 		
 		const copyBtn = document.createElement('button');
-		copyBtn.textContent = 'Copiar Link';
+		copyBtn.textContent = 'Copiar link';
 		copyBtn.className = 'text-xs bg-line px-2 py-1 rounded hover:bg-bg-soft transition-colors';
 		copyBtn.onclick = () => copyLink(`https://t.me/${botUsername}?start=${code}`);
 
@@ -135,8 +135,8 @@
 	function actionCellRenderer(params: ICellRendererParams<PromoCodeRow>) {
 		if (!params.data) return '';
 		const btn = document.createElement('button');
-		btn.textContent = 'Deletar';
-		btn.className = 'text-magenta bg-magenta/15 hover:bg-magenta/25 h-max self-center rounded px-2 py-1 text-xs font-bold';
+		btn.textContent = 'Excluir';
+		btn.className = 'btn btn-danger h-max self-center px-2! py-1! text-xs!';
 		btn.onclick = () => deleteCode(params.data!.id);
 		
 		const wrap = document.createElement('div');
@@ -163,7 +163,7 @@
 		columnDefs: [
 			{ headerName: 'Código', cellRenderer: linkCellRenderer, flex: 2, minWidth: 200 },
 			{ headerName: 'Recompensas', cellRenderer: rewardsRenderer, flex: 2 },
-			{ headerName: 'Expira Em', field: 'expiresAt', valueFormatter: p => new Date(p.value).toLocaleString(), width: 160 },
+			{ headerName: 'Expira em', field: 'expiresAt', valueFormatter: p => new Date(p.value).toLocaleString(), width: 160 },
 			{ headerName: 'Usos', valueGetter: p => `${p.data?.redemptions || 0} / ${p.data?.maxUses ? p.data.maxUses : '∞'}`, width: 120 },
 			{ headerName: 'Ações', cellRenderer: actionCellRenderer, sortable: false, filter: false, width: 100 }
 		]
@@ -180,15 +180,15 @@
 </script>
 
 <div class="mb-4 flex items-center justify-between">
-	<button class="btn btn-default" onclick={openCreateDialog}>Criar Código</button>
+	<button class="btn btn-default" onclick={openCreateDialog}>Criar código</button>
 </div>
 
 <div bind:this={gridDiv}></div>
 
-<Modal bind:open={createDialogOpen} title="Criar Código Promocional">
+<Modal bind:open={createDialogOpen} title="Criar código promocional">
 	{#if generatedLink}
 		<div class="mb-6 bg-line p-4 rounded-lg flex flex-col gap-2">
-			<span class="text-ink-dim text-sm">Código criado com sucesso! Compartilhe o link abaixo:</span>
+			<span class="text-ink-dim text-sm">Compartilhe este link:</span>
 			<div class="flex gap-2">
 				<input type="text" class="field flex-1 font-mono" readonly value={generatedLink} />
 				<button class="btn btn-default" onclick={() => copyLink(generatedLink!)}>Copiar</button>
@@ -203,13 +203,13 @@
 			<div class="flex gap-4">
 				<div class="flex-1">
 					<label class="text-ink-dim block text-sm font-bold">
-						Giros a dar
+						Giros
 						<input type="number" min="0" bind:value={newDraws} class="field mt-1 w-full" />
 					</label>
 				</div>
 				<div class="flex-1">
 					<label class="text-ink-dim block text-sm font-bold">
-						Moedas a dar
+						Moedas
 						<input type="number" min="0" bind:value={newCoins} class="field mt-1 w-full" />
 					</label>
 				</div>
@@ -217,21 +217,21 @@
 
 			<div>
 				<label class="text-ink-dim block text-sm font-bold">
-					Data de Expiração
+					Data de expiração
 					<input type="datetime-local" bind:value={newExpiresAt} class="field mt-1 w-full" required />
 				</label>
 			</div>
 
 			<div>
 				<label class="text-ink-dim block text-sm font-bold">
-					Limite de Usos (opcional)
+					Limite de usos (opcional)
 					<input type="number" min="1" bind:value={newMaxUses} placeholder="Ex: 100 (vazio = ilimitado)" class="field mt-1 w-full" />
 				</label>
 			</div>
 
 			<div class="mt-4 flex justify-end gap-2">
 				<button type="button" class="btn btn-ghost" onclick={() => (createDialogOpen = false)}>Cancelar</button>
-				<button type="submit" class="btn btn-default" disabled={creating}>Criar Código</button>
+				<button type="submit" class="btn btn-default" disabled={creating}>Criar código</button>
 			</div>
 		</form>
 	{/if}

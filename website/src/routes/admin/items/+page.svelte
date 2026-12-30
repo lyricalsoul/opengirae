@@ -57,7 +57,7 @@
 			toast.success(!isAvailable ? 'Item disponibilizado' : 'Item ocultado');
 		} catch {
 			items[idx] = prev;
-			toast.error('Falha ao atualizar item');
+			toast.error('Não foi possível atualizar o item');
 		}
 	}
 
@@ -93,7 +93,7 @@
 			toast.success('Item atualizado');
 		} catch {
 			items[idx] = prev;
-			toast.error('Falha ao salvar item');
+			toast.error('Não foi possível salvar o item');
 		}
 	}
 
@@ -117,7 +117,7 @@
 			toast.success('Item excluído');
 		} catch {
 			if (idx !== -1 && prev) items.splice(idx, 0, prev);
-			toast.error('Falha ao excluir item');
+			toast.error('Não foi possível excluir o item');
 		}
 	}
 
@@ -253,10 +253,10 @@
 	</form>
 </Modal>
 
-<Modal bind:open={deleteDialogOpen} title="Excluir item">
+<Modal bind:open={deleteDialogOpen} title="Excluir item?">
 	<p class="text-ink-dim text-sm">
-		Tem certeza que deseja excluir <span class="text-ink font-medium">{deleteTarget?.title}</span>? Essa ação é
-		permanente: quem comprou o item vai perdê-lo, e quem o tiver equipado vai ficar sem ele.
+		Quem comprou <span class="text-ink font-medium">{deleteTarget?.title}</span> perderá o item, mesmo se estiver em
+		uso. Não será possível desfazer esta ação.
 	</p>
 	<div class="mt-4 flex justify-end gap-2">
 		<button type="button" class="btn btn-ghost" onclick={() => (deleteDialogOpen = false)}>Cancelar</button>

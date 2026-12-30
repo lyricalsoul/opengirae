@@ -69,11 +69,16 @@ dialog::backdrop {
 	border-color: var(--color-ink-dim);
 }
 .btn-danger {
-	color: var(--color-magenta);
-	border-color: color-mix(in oklab, var(--color-magenta) 40%, var(--color-line));
+	color: #fff;
+	background: #d3212c;
+	border-color: #d3212c;
 }
 .btn-danger:hover {
-	background: color-mix(in oklab, var(--color-magenta) 14%, var(--color-bg-soft));
+	background: #b81b25;
+	border-color: #b81b25;
+}
+.btn:disabled {
+	opacity: 0.5;
 }
 .btn-ghost {
 	background: transparent;
@@ -83,23 +88,6 @@ dialog::backdrop {
 .btn-ghost:hover {
 	color: var(--color-ink);
 	background: var(--color-bg-soft);
-}
-
-.bg-tint {
-	background:
-		radial-gradient(ellipse 900px 600px at 12% -10%, color-mix(in oklab, var(--color-magenta) 16%, transparent), transparent),
-		radial-gradient(ellipse 700px 500px at 100% 10%, color-mix(in oklab, var(--color-cyan) 10%, transparent), transparent),
-		var(--color-bg);
-}
-
-.grain {
-	position: fixed;
-	inset: 0;
-	z-index: 60;
-	pointer-events: none;
-	opacity: 0.05;
-	mix-blend-mode: overlay;
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .field {
@@ -128,7 +116,7 @@ dialog::backdrop {
 	border: 1px solid var(--color-line);
 	background: var(--color-panel);
 	padding: 0.25rem;
-	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 .menu-item {
 	cursor: pointer;
@@ -142,6 +130,10 @@ dialog::backdrop {
 	background: var(--color-bg-soft);
 }
 .menu-item-danger {
+	color: var(--color-magenta);
+}
+
+input[type='checkbox'] {
 	color: var(--color-magenta);
 }
 

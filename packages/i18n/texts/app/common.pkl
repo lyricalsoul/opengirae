@@ -24,7 +24,7 @@ coinsUnit = new Text.Text { pt = "moedas"; en = "coins" }
 confirmPurchase = new Text.Text { pt = "Confirmar compra"; en = "Confirm purchase" }
 buyFor = new Text.Text { pt = "Comprar por {price} moedas"; en = "Buy for {price} coins" }
 confirmBuy = new Text.Text { pt = "Comprar {name} por {price} moedas?"; en = "Buy {name} for {price} coins?" }
-notEnoughCoins = new Text.Text { pt = "Moedas insuficientes."; en = "You don't have enough coins." }
+notEnoughCoins = new Text.Text { pt = "Você não tem moedas suficientes."; en = "You don't have enough coins." }
 purchaseFailed = new Text.Text {
   pt = "Não foi possível concluir a compra. Confira o seu saldo antes de tentar de novo."
   en = "Couldn't finish the purchase. Check your balance before trying again."

@@ -3,8 +3,8 @@ import "../../types/Text.pkl"
 title = new Text.Text { pt = "Cards"; en = "Cards" }
 titleOf = new Text.Text { pt = "Cards de {name}"; en = "{name}'s cards" }
 private = new Text.Text {
-  pt = "Essa pessoa usa o modo privado, então não dá pra ver os cards dela. 🔒"
-  en = "This player's cards are private. 🔒"
+  pt = "Essa pessoa usa o modo privado, então só ela vê os próprios cards."
+  en = "This player's cards are private."
 }
 select = new Text.Text { pt = "Selecionar"; en = "Select" }
 searchAny = new Text.Text { pt = "Pesquisar qualquer card..."; en = "Search any card..." }
@@ -23,17 +23,16 @@ wishFailed = new Text.Text {
 copyId = new Text.Text { pt = "Copiar ID do card"; en = "Copy card ID" }
 copied = new Text.Text { pt = "ID {id} copiado."; en = "Copied ID {id}." }
 copyFailed = new Text.Text { pt = "Não foi possível copiar. O ID é {id}."; en = "Couldn't copy it. The ID is {id}." }
-favorite = new Text.Text { pt = "Marcar como favorita"; en = "Make it your favorite" }
-isFavorite = new Text.Text { pt = "Carta favorita atual"; en = "Your current favorite" }
+favorite = new Text.Text { pt = "Marcar como favorito"; en = "Make it your favorite" }
+isFavorite = new Text.Text { pt = "Seu favorito"; en = "Your current favorite" }
 markTradable = new Text.Text { pt = "Marcar como trocável"; en = "Mark as tradeable" }
 markNotTradable = new Text.Text { pt = "Marcar como não trocável"; en = "Mark as not tradeable" }
 notTradable = new Text.Text { pt = "Não trocável"; en = "Not tradeable" }
 discard = new Text.Text { pt = "Descartar"; en = "Discard" }
-`delete` = new Text.Text { pt = "Deletar"; en = "Delete" }
-deleteCard = new Text.Text { pt = "Deletar card"; en = "Delete card" }
+deleteCard = new Text.Text { pt = "Descartar card"; en = "Discard card" }
 quantity = new Text.Text { pt = "Quantidade a descartar"; en = "How many to discard" }
 estimate = new Text.Text {
-  pt = "Você vai receber cerca de {coins} moedas. Não será possível desfazer esta ação."
+  pt = "Você receberá cerca de {coins} moedas. Não será possível desfazer esta ação."
   en = "You'll get about {coins} coins. This can't be undone."
 }
 noLongerOwned = new Text.Text {
@@ -53,8 +52,8 @@ selected = new Text.Plural {
   other { pt = "{count} selecionados (~{coins} moedas)"; en = "{count} selected (~{coins} coins)" }
 }
 deleteTitle = new Text.Plural {
-  one { pt = "Deletar card?"; en = "Delete card?" }
-  other { pt = "Deletar {count} cards?"; en = "Delete {count} cards?" }
+  one { pt = "Descartar card?"; en = "Discard card?" }
+  other { pt = "Descartar {count} cards?"; en = "Discard {count} cards?" }
 }
 rarities = new Dynamic {
   ["Comum"] = new Text.Text { pt = "Comum"; en = "Common" }

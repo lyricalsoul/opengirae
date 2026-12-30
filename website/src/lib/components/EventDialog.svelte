@@ -36,7 +36,7 @@
 				? { id: event.id, ...(await trpc().events.update.mutate({ id: event.id, ...when, ...(bringBack ? {} : details) })) }
 				: await trpc().events.create.mutate({ ...details, ...when });
 			if (result.ok) {
-				toast.success(!event ? 'Evento criado' : bringBack ? 'O evento vai voltar' : 'Evento atualizado');
+				toast.success(!event ? 'Evento criado' : bringBack ? 'O evento voltará' : 'Evento atualizado');
 				await onsaved(result.id);
 				onclose();
 			} else if (result.reason === 'name') nameTaken = true;
@@ -80,7 +80,7 @@
 			</label>
 		</div>
 		<p class="text-ink-dim text-sm">
-			{#if bringBack}{bringBack.cardCount === 1 ? 'A carta volta' : `As ${bringBack.cardCount} cartas voltam`} ao /girar no começo do evento.{' '}{/if}Horário de Brasília.
+			{#if bringBack}{bringBack.cardCount === 1 ? 'A carta voltará' : `As ${bringBack.cardCount} cartas voltarão`} ao /girar no começo do evento.{' '}{/if}Horário de Brasília.
 		</p>
 		<div class="mt-2 flex justify-end gap-2">
 			<button type="button" class="btn btn-ghost" onclick={onclose}>Cancelar</button>

@@ -4,6 +4,7 @@
 
 <script lang="ts">
 	import { Actions, ActionsGroup, ActionsButton, ActionsLabel, List, ListButton } from 'konsta/svelte';
+	import { LockFill } from 'framework7-icons/svelte';
 	import { assetUrl } from '$lib/app/assets';
 	import { emojiOf, rarityOf, shapeOf, type WishItem } from '$lib/app/shelf.svelte';
 	import { t } from '$lib/app/texts';
@@ -30,7 +31,7 @@
 			<div class="px-4 pt-3 text-black dark:text-white">
 				{#if item.imageUrl}<img src={assetUrl(item.imageUrl)} alt={item.name} class="{shapeOf(item)} w-full rounded-2xl object-cover {fade}" />{/if}
 				<p class="mt-4 text-xl font-bold">{item.name}</p>
-				<p class="text-black/55 dark:text-white/55">{emojiOf(item)} {item.artistName ?? rarityOf(item)}{locked ? ` · 🚫 ${t.cards.notTradable}` : ''}</p>
+				<p class="text-black/55 dark:text-white/55">{emojiOf(item)} {item.artistName ?? rarityOf(item)}{locked ? ` · ${t.cards.notTradable}` : ''}</p>
 				{#if credit}<p class="mt-1 text-xs text-black/55 dark:text-white/55">{credit}</p>{/if}
 			</div>
 			<List strong inset class="my-5!">
@@ -49,7 +50,7 @@
 						{#if item.imageUrl}
 							<div class="relative">
 								<img src={assetUrl(item.imageUrl)} alt={item.name} class="ios:rounded-lg material:rounded {shapeOf(item)} w-15 object-cover {fade}" />
-								{#if locked}<span class="absolute -top-1 -right-1 text-xs" title={t.cards.notTradable}>🚫</span>{/if}
+								{#if locked}<span class="absolute -top-1.5 -right-1.5 rounded-full bg-black/70 p-1 text-white" title={t.cards.notTradable}><LockFill class="h-3 w-3" /></span>{/if}
 							</div>
 						{/if}
 						<span>{emojiOf(item)} {item.name}{item.artistName ? ` · ${item.artistName}` : ''}</span>

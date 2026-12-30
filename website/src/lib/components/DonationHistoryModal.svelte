@@ -44,7 +44,7 @@
 			rows = result.rows;
 			total = result.total;
 		} catch {
-			if (id === requestId) toast.error('Falha ao carregar o histórico de doações');
+			if (id === requestId) toast.error('Não foi possível carregar o histórico de doações');
 		} finally {
 			if (id === requestId) loading = false;
 		}
@@ -71,7 +71,7 @@
 	}
 </script>
 
-<Modal bind:open title="Histórico de doações — {userName}" widthClass="max-w-lg">
+<Modal bind:open title="Doações de {userName}" widthClass="max-w-lg">
 	{#if loading}
 		<p class="text-ink-dim text-sm">Carregando…</p>
 	{:else if rows.length === 0}
@@ -90,12 +90,12 @@
 					</div>
 					{#if row.action === 'card.doarclc'}
 						<p class="text-ink">
-							💱 Coleção inteira: <strong>{row.subcategoryName ?? 'coleção removida'}</strong>
+							Coleção inteira: <strong>{row.subcategoryName ?? 'coleção removida'}</strong>
 							({row.cards.length} card{row.cards.length === 1 ? '' : 's'})
 						</p>
 					{:else}
 						<p class="text-ink">
-							💱 {row.cards
+							{row.cards
 								.map((c) => `${c.rarityEmoji} ${c.name}${c.count > 1 ? ` (${c.count}x)` : ''}`)
 								.join(', ') || `${row.cards.length} card(s)`}
 						</p>
@@ -120,7 +120,7 @@
 
 		<div class="mt-4 flex items-center justify-between text-xs">
 			<button class="btn btn-ghost" disabled={offset === 0} onclick={prevPage}>Anterior</button>
-			<span class="text-ink-dim">{offset + 1}–{Math.min(offset + pageSize, total)} de {total}</span>
+			<span class="text-ink-dim">{offset + 1} a {Math.min(offset + pageSize, total)} de {total}</span>
 			<button class="btn btn-ghost" disabled={offset + pageSize >= total} onclick={nextPage}>Próxima</button>
 		</div>
 	{/if}

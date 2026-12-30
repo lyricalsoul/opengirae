@@ -7,10 +7,9 @@
 	}
 </script>
 
-<div class="bg-tint flex min-h-screen items-center px-10 md:px-20">
-	<div class="max-w-xs">
-		<p class="text-ink-dim mb-6 text-xs tracking-wide">boas-vindas à giraê</p>
-
+<div class="flex min-h-screen w-full items-center justify-center p-8">
+	<div>
+		<h1 class="text-ink mb-4 text-2xl font-bold">Painel da Giraê</h1>
 		<Button onclick={signIn}>Entrar</Button>
 	</div>
 </div>

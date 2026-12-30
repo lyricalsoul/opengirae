@@ -85,7 +85,7 @@
 			toast.success('Raridade atualizada');
 		} catch {
 			if (prev) rowNode?.setData(prev);
-			toast.error('Falha ao atualizar raridade');
+			toast.error('Não foi possível atualizar a raridade');
 		}
 	}
 </script>

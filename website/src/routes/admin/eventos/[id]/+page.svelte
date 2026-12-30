@@ -97,7 +97,7 @@
 {/if}
 
 <Modal bind:open={() => dialog === 'end', (open) => !open && close()} title="Encerrar {event.name}?">
-	<p class="text-ink-dim text-sm">O evento sai do /girar agora. Os jogadores continuam com os cards que ganharam.</p>
+	<p class="text-ink-dim text-sm">O evento sairá do /girar agora. Os jogadores continuarão com os cards que ganharam.</p>
 	{#snippet footer()}
 		<div class="flex justify-end gap-2">
 			<button class="btn btn-ghost" onclick={close}>Cancelar</button>

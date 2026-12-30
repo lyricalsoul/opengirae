@@ -163,7 +163,7 @@
 			.then((result) => {
 				if (formCategoryId === categoryId) formSubcategories = result;
 			})
-			.catch(() => toast.error('Falha ao carregar subcategorias'));
+			.catch(() => toast.error('Não foi possível carregar as subcategorias'));
 	});
 
 	function openCreate() {
@@ -202,7 +202,7 @@
 			formSecondaryIds = full.secondarySubcategoryIds;
 			formDialogOpen = true;
 		} catch {
-			toast.error('Falha ao carregar carta');
+			toast.error('Não foi possível carregar a carta');
 		}
 	}
 
@@ -225,7 +225,7 @@
 				formDialogOpen = false;
 				toast.success('Carta criada');
 			} catch {
-				toast.error('Falha ao criar carta');
+				toast.error('Não foi possível criar a carta');
 			} finally {
 				saving = false;
 			}
@@ -250,7 +250,7 @@
 			formDialogOpen = false;
 			toast.success('Carta atualizada');
 		} catch {
-			toast.error('Falha ao atualizar carta');
+			toast.error('Não foi possível atualizar a carta');
 		} finally {
 			saving = false;
 		}
@@ -279,7 +279,7 @@
 				);
 			}
 		} catch {
-			toast.error('Falha ao excluir carta');
+			toast.error('Não foi possível excluir a carta');
 		}
 	}
 
@@ -302,7 +302,7 @@
 			gridApi?.purgeInfiniteCache();
 			toast.success('Carta e histórico excluídos');
 		} catch {
-			toast.error('Falha ao excluir carta');
+			toast.error('Não foi possível excluir a carta');
 		}
 	}
 </script>
@@ -368,9 +368,9 @@
 	</form>
 </Modal>
 
-<Modal bind:open={deleteDialogOpen} title="Excluir carta">
+<Modal bind:open={deleteDialogOpen} title="Excluir carta?">
 	<p class="text-ink-dim text-sm">
-		Tem certeza que deseja excluir <span class="text-ink font-medium">{deleteTarget?.name}</span>?
+		<span class="text-ink font-medium">{deleteTarget?.name}</span> será excluída. Não será possível desfazer esta ação.
 	</p>
 	{#snippet footer()}
 		<div class="flex justify-end gap-2">
@@ -382,11 +382,11 @@
 
 <Modal bind:open={forceDeleteDialogOpen} title="Forçar exclusão">
 	<p class="text-ink-dim text-sm">
-		<span class="text-magenta font-medium">Isso é permanente e não pode ser desfeito.</span> A carta
+		A carta
 		<span class="text-ink font-medium">{forceDeleteTarget?.name}</span> será excluída junto com
 		<span class="text-ink font-medium">{forceDeleteTarget?.totalCopies} cópias</span> pertencentes a
-		<span class="text-ink font-medium">{forceDeleteTarget?.ownerCount} usuários</span> e todo o histórico de giros dessa
-		carta.
+		<span class="text-ink font-medium">{forceDeleteTarget?.ownerCount} usuários</span> e todo o histórico de giros dela.
+		Não será possível desfazer esta ação.
 	</p>
 	<label class="text-ink-dim mt-4 block text-xs">
 		Digite <span class="text-ink font-medium">{forceDeleteTarget?.name}</span> para confirmar

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { assetUrl } from '$lib/app/assets';
-	import { Page, Navbar, Block, BlockTitle, Preloader, Button, Dialog, DialogButton } from 'konsta/svelte';
+	import { Page, Navbar, NavbarBackLink, Block, BlockTitle, Preloader, Button, Dialog, DialogButton } from 'konsta/svelte';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import AuctionBalanceBadge from './AuctionBalanceBadge.svelte';
 	import LoadError from './LoadError.svelte';
@@ -125,7 +125,7 @@
 <Page class="pb-safe-24">
 	<Navbar title={t.auctions.title}>
 		{#snippet left()}
-			<button type="button" onclick={onBack} class="px-2 text-black dark:text-white">← {t.common.back}</button>
+			<NavbarBackLink text={t.common.back} onclick={onBack} />
 		{/snippet}
 		{#snippet right()}
 			<AuctionBalanceBadge />
@@ -161,7 +161,7 @@
 										: 'bg-black/5 text-black/70 dark:bg-white/10 dark:text-white/70'
 							}`}
 						>
-							⏳ {formatTimeLeft(details.auction.expiresAt, clock.now)}
+							{formatTimeLeft(details.auction.expiresAt, clock.now)}
 						</span>
 					{/if}
 				</div>
@@ -223,7 +223,7 @@
 			<div class="mt-3 flex flex-col gap-6 px-4">
 				{#each details.bids as b, i (b.id)}
 					<div class="flex items-center gap-4">
-						<div class="relative shrink-0">
+						<div class="shrink-0">
 							{#if b.bidderAvatarUrl && !brokenAvatars.has(b.id)}
 								<img
 									src={assetUrl(b.bidderAvatarUrl)}
@@ -235,9 +235,6 @@
 								<div class={`flex items-center justify-center rounded-full bg-black/10 font-semibold text-black/60 dark:bg-white/15 dark:text-white/60 ${i === 0 ? 'h-11 w-11 text-base' : 'h-8 w-8 text-xs'}`}>
 									{b.bidderName.slice(0, 2).toUpperCase()}
 								</div>
-							{/if}
-							{#if i === 0}
-								<span class="absolute -top-2.5 left-1/2 -translate-x-1/2 text-base leading-none drop-shadow-sm">👑</span>
 							{/if}
 						</div>
 						<div class="min-w-0 flex-1">

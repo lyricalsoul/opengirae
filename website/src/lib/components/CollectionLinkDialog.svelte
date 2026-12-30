@@ -46,7 +46,7 @@
 </script>
 
 <Modal bind:open={() => true, (open) => !open && onclose()} title={collection.name}>
-	<p class="text-ink-dim mb-3 text-sm">Os cards desta coleção do evento vão aparecer no /clc da coleção escolhida.</p>
+	<p class="text-ink-dim mb-3 text-sm">Os cards desta coleção do evento aparecerão no /clc da coleção escolhida.</p>
 	<label class="text-ink-dim text-xs" for="link-collection">Coleção</label>
 	<Combobox.Root type="single" bind:open bind:value={chosen} inputValue={collection.appearsInName ?? ''} items={results.map((r) => ({ value: String(r.id), label: r.name }))}>
 		<Combobox.Input id="link-collection" class="field mt-1" placeholder="Buscar coleção…" oninput={(e) => { query = e.currentTarget.value; chosen = ''; open = true; }} />

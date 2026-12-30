@@ -13,7 +13,7 @@ noneMine = new Text.Text {
   en = "You haven't opened an auction yet."
 }
 noBids = new Text.Text { pt = "Você ainda não deu nenhum lance."; en = "You haven't placed a bid yet." }
-leading = new Text.Text { pt = "👑 Você lidera"; en = "👑 You're winning" }
+leading = new Text.Text { pt = "Você lidera"; en = "You're winning" }
 outbid = new Text.Text { pt = "Superado"; en = "Outbid" }
 won = new Text.Text { pt = "Você ganhou"; en = "You won" }
 status = new Dynamic {
@@ -43,7 +43,7 @@ confirmText = new Text.Text {
   en = "Bid {amount} coins on this auction?"
 }
 wrongStep = new Text.Text {
-  pt = "Valor inválido. O lance tem que ser um número inteiro, de {step} em {step}."
+  pt = "Este valor não vale. Use um número inteiro, de {step} em {step}."
   en = "That amount doesn't work. Bids are whole numbers in steps of {step}."
 }
 belowMinimum = new Text.Text {
@@ -56,11 +56,11 @@ ownAuction = new Text.Text {
   en = "You can't bid on your own auction."
 }
 alreadyLeading = new Text.Text {
-  pt = "Você já é o maior lance. Espere alguém te ultrapassar antes de dar lance de novo."
+  pt = "O maior lance já é seu. Você poderá dar outro quando alguém passar o seu."
   en = "You already have the top bid. Wait until someone outbids you."
 }
 notEnoughCoins = new Text.Text {
-  pt = "Moedas insuficientes pra esse lance."
+  pt = "Você não tem moedas suficientes para esse lance."
   en = "You don't have enough coins for that bid."
 }
 notActive = new Text.Text { pt = "Esse leilão já não está mais ativo."; en = "This auction is over." }
@@ -70,6 +70,6 @@ disabled = new Text.Text {
 }
 bidRefused = new Text.Text { pt = "Não foi possível registrar o lance."; en = "Couldn't place the bid." }
 bidFailed = new Text.Text {
-  pt = "Não foi possível enviar o lance. Verifique a conexão e confira se ele entrou antes de tentar de novo."
+  pt = "Não foi possível enviar o lance. Verifique a conexão e confira se ele foi registrado antes de tentar de novo."
   en = "Couldn't send the bid. Check your connection and see if it went through before trying again."
 }

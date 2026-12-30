@@ -32,7 +32,7 @@ wishlistEmpty = new Text.Text {
 copyId = new Text.Text { pt = "Copiar ID"; en = "Copy ID" }
 favorite = new Text.Text { pt = "Marcar como favorito"; en = "Make it your favorite" }
 isFavorite = new Text.Text { pt = "Favorito atual"; en = "Your current favorite" }
-deleteCard = new Text.Text { pt = "Deletar"; en = "Delete" }
+deleteCard = new Text.Text { pt = "Descartar"; en = "Discard" }
 noLongerOwned = new Text.Text {
   pt = "Você não tem mais alguns desses itens. Nada foi descartado."
   en = "You no longer have some of these. Nothing was discarded."
@@ -46,6 +46,6 @@ discardFailed = new Text.Text {
   en = "Couldn't confirm it. Check your Discoteca before trying again."
 }
 deleteTitle = new Text.Plural {
-  one { pt = "Deletar da Discoteca?"; en = "Delete from your Discoteca?" }
-  other { pt = "Deletar {count} itens?"; en = "Delete {count} items?" }
+  one { pt = "Descartar da Discoteca?"; en = "Discard from your Discoteca?" }
+  other { pt = "Descartar {count} itens?"; en = "Discard {count} items?" }
 }

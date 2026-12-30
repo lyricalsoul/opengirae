@@ -65,7 +65,7 @@
 			toast.success(isBanned ? 'Usuário banido' : 'Usuário desbanido');
 		} catch {
 			if (prev) rowNode?.setData(prev);
-			toast.error('Falha ao atualizar usuário');
+			toast.error('Não foi possível atualizar o usuário');
 		}
 	}
 
@@ -90,7 +90,7 @@
 			toast.success(next ? 'Agora é admin' : 'Admin removido');
 		} catch {
 			if (prev) rowNode?.setData(prev);
-			toast.error('Falha ao atualizar usuário');
+			toast.error('Não foi possível atualizar o usuário');
 		}
 	}
 
@@ -121,10 +121,8 @@
 
 	function badgeCellRenderer(params: ICellRendererParams<UserRow, boolean>) {
 		const span = document.createElement('span');
-		span.textContent = params.value ? 'SIM' : 'não';
-		span.className = params.value
-			? 'inline-flex h-5 shrink-0 self-center items-center rounded-full bg-magenta/15 text-magenta px-2 text-[11px] font-medium leading-none'
-			: 'inline-flex h-5 shrink-0 self-center items-center rounded-full bg-bg-soft text-ink-dim px-2 text-[11px] font-medium leading-none';
+		span.textContent = params.value ? 'Sim' : 'Não';
+		span.className = params.value ? 'text-magenta font-semibold' : 'text-ink-dim';
 		return span;
 	}
 
