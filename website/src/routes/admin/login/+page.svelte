@@ -3,7 +3,7 @@
 	import Button from '$lib/components/Button.svelte';
 
 	function signIn() {
-		authClient.signIn.oauth2({ providerId: 'oidc', callbackURL: '/admin' });
+		authClient.signIn.social({ provider: 'oidc', callbackURL: '/admin' });
 	}
 </script>
 

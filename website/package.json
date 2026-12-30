@@ -10,7 +10,7 @@
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-		"auth:schema": "bunx @better-auth/cli@~1.4.21 generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes"
+		"auth:schema": "bunx auth@~1.7.32 generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes"
 	},
 	"dependencies": {
 		"@discord/embedded-app-sdk": "^2.5.0",
@@ -52,7 +52,7 @@
 		"@tailwindcss/forms": "^0.5.11",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^26",
-		"better-auth": "~1.6.35",
+		"better-auth": "~1.7.32",
 		"drizzle-orm": "^0.45.4",
 		"postgres": "^3.4.11",
 		"svelte": "^5.63.0",

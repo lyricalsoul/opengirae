@@ -3,6 +3,7 @@ import type { TRPCError } from '@trpc/server';
 import { sequence } from '@sveltejs/kit/hooks';
 import { building } from '$app/environment';
 import { auth } from '$lib/server/auth';
+import { getSessionCookie } from 'better-auth/cookies';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { createTRPCHandle } from 'trpc-sveltekit';
 import { error as logError } from '@girae/common/logger';
@@ -13,7 +14,8 @@ import { router } from '$lib/trpc/router';
 import { createContext } from '$lib/trpc/context';
 
 const handleBetterAuth: Handle = async ({ event, resolve }) => {
-	const session = await auth.api.getSession({ headers: event.request.headers });
+	// only staff have this cookie. better-auth waits for the staff sign-in server when it starts, and nobody else should wait with it
+	const session = getSessionCookie(event.request) && (await auth.api.getSession({ headers: event.request.headers }));
 
 	if (session) {
 		event.locals.session = session.session;

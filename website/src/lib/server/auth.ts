@@ -18,7 +18,9 @@ export const auth = betterAuth({
 					discoveryUrl: env.OIDC_DISCOVERY_URL,
 					clientId: env.OIDC_CLIENT_ID,
 					clientSecret: env.OIDC_CLIENT_SECRET,
-					scopes: ['openid', 'profile', 'email']
+					scopes: ['openid', 'profile', 'email'],
+					// signing out of /admin doesn't sign out of everything else that uses the same account
+					disableProviderLogout: true
 				}
 			]
 		}),
