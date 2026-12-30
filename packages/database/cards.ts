@@ -1227,7 +1227,7 @@ export class CardsDB {
   // with several subcategories, the cards of each category stay together
   static getCardsInSubcategoryForUserFiltered = maybeTransaction('getCardsInSubcategoryForUserFiltered', async (
     client, subcategoryIds: number | number[], userId: number,
-    opts: { ownedFilter?: 'owned' | 'missing'; rarityName?: string; duplicatesOnly?: boolean; limit: number; offset: number },
+    opts: { ownedFilter?: 'owned' | 'missing'; rarityName?: string; duplicatesOnly?: boolean; ownedFirst?: boolean; limit: number; offset: number },
   ) => {
     // a card the user is currently /leiloar-ing still counts as "owned" here, even though its
     // stock physically left userCards for the duration - see docs/agent/02-architecture.md's
@@ -1262,7 +1262,7 @@ export class CardsDB {
       .innerJoin(categories, eq(categories.id, subcategories.categoryId))
       .leftJoin(userCards, and(eq(userCards.cardId, cards.id), eq(userCards.userId, userId)))
       .where(and(...conditions))
-      .orderBy(desc(categories.id), desc(cards.rarityId), cards.id)
+      .orderBy(...(opts.ownedFirst ? [desc(ownedCondition)] : []), desc(categories.id), desc(cards.rarityId), cards.id)
       .limit(opts.limit)
       .offset(opts.offset);
   })
@@ -2040,6 +2040,7 @@ export class CardsDB {
       .select({
         subcategoryId: subcategories.id,
         subcategoryName: subcategories.name,
+        categoryId: categories.id,
         categoryName: categories.name,
         imageUrl: subcategories.imageUrl,
         total: sql<number>`CAST(${totalExpr} AS INTEGER)`,
@@ -2086,6 +2087,27 @@ export class CardsDB {
         WHERE ${inArray(group, ids)} AND ${cards.imageUrl} IS NOT NULL AND ${cards.id} NOT IN ${unrevealedCards()} ${of === 'category' ? sql`AND ${cardSubcategories.isMain} AND NOT ${subcategories.isSecondary}` : sql``}
       ) sampled WHERE place <= ${each} ORDER BY "groupId", place`);
     return rows;
+  })
+
+  // for each collection, the rarest cards the player has and the ones missing, `have` and `missing` of them at most
+  static getCollectionPeeks = maybeTransaction('getCollectionPeeks', async (client, userId: number, ids: number[], have: number, missing: number) => {
+    if (ids.length === 0) return [];
+    const { rows } = await client.execute<{ groupId: number; id: number; name: string; imageUrl: string | null; owned: boolean }>(sql`
+      SELECT * FROM (
+        SELECT *, row_number() OVER (PARTITION BY "groupId", owned ORDER BY "rarityId" DESC, id) AS place FROM (
+          SELECT ${cardSubcategories.subcategoryId} AS "groupId", ${cards.id} AS id, ${cards.name} AS name, ${cards.imageUrl} AS "imageUrl", ${cards.rarityId} AS "rarityId",
+            (COALESCE(${userCards.count}, 0) > 0 OR ${inAuctionBy(userId)}) AS owned
+          FROM ${cardSubcategories} JOIN ${cards} ON ${cards.id} = ${cardSubcategories.cardId}
+          LEFT JOIN ${userCards} ON ${userCards.cardId} = ${cards.id} AND ${userCards.userId} = ${userId}
+          WHERE ${inArray(cardSubcategories.subcategoryId, ids)} AND ${cardSubcategories.subcategoryId} NOT IN ${unrevealedSubcategories()}
+        ) marked
+      ) placed WHERE place <= CASE WHEN owned THEN ${have}::int ELSE ${missing}::int END ORDER BY "groupId", owned DESC, place`);
+    return rows;
+  })
+
+  static isInAuctionBy = maybeTransaction('isInAuctionBy', async (client, userId: number, cardId: number) => {
+    const [row] = await client.select({ inAuction: sql<boolean>`${inAuctionBy(userId)}` }).from(cards).where(eq(cards.id, cardId));
+    return !!row?.inAuction;
   })
 
   static getCollectionProgress = maybeTransaction('getCollectionProgress', async (client, userId: number, ids: number[]) => {

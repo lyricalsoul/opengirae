@@ -6,6 +6,7 @@ description = new Text.Text { pt = "Gire cards da Giraê no navegador."; en = "D
 
 // the frame around every page of the web app
 cards = new Text.Text { pt = "Cards"; en = "Cards" }
+rest = new Text.Text { pt = "Loja, leilões e trocas"; en = "Store, auctions and trades" }
 signOut = new Text.Text { pt = "Sair"; en = "Sign out" }
 signOutFailed = new Text.Text { pt = "Não foi possível sair. Tente de novo."; en = "Couldn't sign you out. Try again." }
 coins = new Text.Text { pt = "{coins} moedas"; en = "{coins} coins" }

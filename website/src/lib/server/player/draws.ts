@@ -16,7 +16,9 @@ const LAST = 4;
 // the page also works without knowing about an open draw: starting another one gives it back
 const CURRENT_WAIT_MS = 2_500;
 
-const purseOf = (user: User) => ({ left: Math.max(0, user.maxDraws - user.usedDraws), max: user.maxDraws, coins: user.coins });
+export const purseOf = (user: User) => ({ left: Math.max(0, user.maxDraws - user.usedDraws), max: user.maxDraws, coins: user.coins });
+
+export type Purse = ReturnType<typeof purseOf>;
 
 async function purse(userId: number) {
 	const user = await UsersDB.getUserById(userId);

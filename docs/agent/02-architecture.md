@@ -328,7 +328,21 @@ First card, email, code, name, then it waits until staff approves it in `/admin/
 - **Category ids come from a page**, so `isKnown` checks them. An event that hasn't started answers like one that doesn't exist.
 - **There is no chat.** What a chat would get as a separate message (a finished collection, the wanted card) is in the answer.
 - **Import `common/queue/site`, never `common/queue`, in the website**: the other one connects to Redis when it's imported.
-- This page has its own font, Mona Sans (`play/*.woff2`, cut down and renamed as its license asks), and no drawn titles.
+- The pages with `play/Frame.svelte` have their own font, Mona Sans (`play/*.woff2`, cut down and renamed as its license asks), and no drawn titles.
+
+## Cards on the site
+
+`/beta/cards` (the wall of collections, search, wishes, folders, duplicates), `/beta/cards/344` (a collection), `/beta/card/12` (a card) and
+`/beta/cards/pasta/3`. In an address a `d` before the number means the Discoteca, because its ids repeat the cards' (`play/keys.ts`).
+
+- **`lib/server/player/shelf.ts` only reads.** Changes go through the same `telegram.*` routes as `/app`, and then `play/act.svelte.ts` reads the
+  page again. So a rule about cards goes in the database layer or in those routes, never in a page.
+- **What to show is in the address** (`ver`, `categoria`, `q`, `completas`, `faltam`, `pagina`), and every list has numbered pages.
+- **On the wall and inside a collection, a missing card is only its name.** Its picture isn't sent to the browser. Search, wishes and the card's own
+  page do have it, like `/card` in the chats.
+- **Lists use small pictures**: `/api/thumb/<file>.webp` (`lib/server/thumbs.ts`) makes a 360 px copy the first time and keeps it in the temp folder.
+  It only accepts names of card pictures from our CDN. Use `<Picture small>`.
+- Every page under `/beta` that needs a player starts with `signedIn` (`lib/server/player/page.ts`).
 
 ## Pastas
 

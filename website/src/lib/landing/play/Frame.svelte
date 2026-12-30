@@ -3,19 +3,23 @@
 	import { page } from '$app/state';
 	import { fill, plural, type Locale } from '@girae/i18n';
 	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
-	import type { DrawPage } from '$lib/server/player/draws';
+	import type { Purse } from '$lib/server/player/draws';
 	import mark from '../art/mark.svg?url';
 	import Lights from '../Lights.svelte';
 	import '../landing.css';
+	import './play.css';
 
 	// what is around every page of the web app
-	let { name, purse, children }: { name: string; purse?: DrawPage['purse']; children: Snippet } = $props();
+	// without a purse the player is banned, and `message` says why
+	let { name, purse, message, children }: { name: string; purse?: Purse; message?: string | null; children: Snippet } = $props();
 	const locale = $derived(page.data.locale as Locale);
 	const site = $derived(page.data.site as SiteTexts);
 	const t = $derived(site.draw);
 	const other = $derived<Locale>(locale === 'pt' ? 'en' : 'pt');
 	const num = (n: number) => n.toLocaleString(HTML_LANG[locale]);
 	const coins = $derived(purse && fill(t.coins, { coins: num(purse.coins) }));
+
+	const onCards = $derived(page.url.pathname.includes('/beta/card'));
 
 	let menu = $state<HTMLDetailsElement>();
 	let problem = $state('');
@@ -30,11 +34,10 @@
 
 <div class="app">
 	<header class="top">
-		<a class="mark ink" href={localized('/beta/girar', locale)} aria-label="giraê" data-sveltekit-reload><img src={mark} alt="" width="619" height="301" /></a>
+		<a class="mark ink" href={localized('/beta/girar', locale)} aria-label="giraê"><img src={mark} alt="" width="619" height="301" /></a>
 		<nav aria-label={site.header.nav}>
-			<a href={localized('/beta/girar', locale)} aria-current="page" data-sveltekit-reload>{t.title}</a>
-			<!-- the app has its own styles, so it's a new page -->
-			<a href="/app" data-sveltekit-reload>{t.cards}</a>
+			<a href={localized('/beta/girar', locale)} aria-current={onCards ? undefined : 'page'}>{t.title}</a>
+			<a href={localized('/beta/cards', locale)} aria-current={onCards ? 'page' : undefined}>{t.cards}</a>
 		</nav>
 		{#if purse}
 			<b class="left">{fill(plural(locale, t.draws, purse.left), { count: num(purse.left) })}</b>
@@ -45,13 +48,15 @@
 			<div>
 				{#if coins}<b>{coins}</b>{/if}
 				<a href="{page.url.pathname}?lang={other}" lang={HTML_LANG[other]} hreflang={HTML_LANG[other]} data-sveltekit-reload>{site.header.otherLanguage}</a>
+				<!-- the app has its own styles, so it's a new page -->
+				<a href="/app?tab=loja" data-sveltekit-reload>{t.rest}</a>
 				<Lights />
 				<button onclick={leave}>{t.signOut}</button>
 				<p role="alert">{problem}</p>
 			</div>
 		</details>
 	</header>
-	<main>{@render children()}</main>
+	<main>{#if purse}{#key page.url.pathname}{@render children()}{/key}{:else}<p class="banned">{message || t.banned}</p>{/if}</main>
 </div>
 
 <style>
@@ -73,6 +78,11 @@
 		--gut: max(clamp(1.25rem, 4vw, 4rem), calc(50vw - 40rem));
 		--bar: 4.25rem;
 		font-family: 'Girae Text', Helvetica, Arial, sans-serif;
+	}
+	.banned {
+		padding: 3rem var(--gut);
+		font-size: 1.5rem;
+		font-weight: 700;
 	}
 	.top {
 		position: relative;

@@ -16,7 +16,7 @@ import {
 } from "./schemas/discoteca";
 import { users, userProfiles } from "./schemas/users";
 import { cards, categories, subcategories, cardSubcategories, rarities } from "./schemas/cards";
-import { eq, and, or, sql, gt, gte, lt, isNull, inArray, type SQL } from "drizzle-orm";
+import { eq, and, or, sql, desc, gt, gte, lt, isNull, inArray, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { calculateCardDiscardReward } from "./constants";
 import { EconomyDB } from "./economy";
@@ -52,7 +52,7 @@ const entryRow = {
   customEmoji: userDiscoteca.customEmoji,
 };
 
-export interface EntryFilters { ownedFilter?: 'owned' | 'missing'; rarityNames?: string[]; query?: string }
+export interface EntryFilters { ownedFilter?: 'owned' | 'missing'; rarityNames?: string[]; query?: string; ownedFirst?: boolean }
 
 export interface EntryGain { entryId: number; previousCount: number; newCount: number }
 
@@ -283,7 +283,7 @@ export class DiscotecaDB {
   })
 
   // one page of what is in `scope`, rarest first. total and owned count the whole scope, filteredTotal what the filters leave
-  private static async entriesPage(client: DrizzleClient, scope: SQL | undefined, userId: number, limit: number, offset: number, { ownedFilter, rarityNames, query }: EntryFilters = {}) {
+  private static async entriesPage(client: DrizzleClient, scope: SQL | undefined, userId: number, limit: number, offset: number, { ownedFilter, rarityNames, query, ownedFirst }: EntryFilters = {}) {
     const isOwned = sql`coalesce(${userDiscoteca.count}, 0) > 0`;
     const filters = and(
       ownedFilter === 'owned' ? isOwned : ownedFilter === 'missing' ? sql`NOT ${isOwned}` : undefined,
@@ -304,7 +304,7 @@ export class DiscotecaDB {
         .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
         .leftJoin(categories, eq(categories.id, subcategories.categoryId))
         .where(and(scope, filters))
-        .orderBy(rarities.weight, discotecaEntries.name, discotecaEntries.id)
+        .orderBy(...(ownedFirst ? [desc(isOwned)] : []), rarities.weight, discotecaEntries.name, discotecaEntries.id)
         .limit(limit)
         .offset(offset),
       client
@@ -370,6 +370,22 @@ export class DiscotecaDB {
     const inGenre = genreId === undefined ? undefined : sql`EXISTS (SELECT 1 FROM ${discotecaEntrySubcategories} es WHERE es."entryId" = ${discotecaEntries.id} AND es."subcategoryId" = ${genreId})`;
     return client.select({ id: discotecaEntries.id, name: discotecaEntries.name, imageUrl: sql<string>`${discotecaEntries.artworkUrl}` }).from(discotecaEntries)
       .where(and(sql`${discotecaEntries.artworkUrl} IS NOT NULL`, inGenre)).orderBy(sql`md5(${discotecaEntries.id}::text || current_date::text)`).limit(limit);
+  })
+
+  // like CardsDB.getCollectionPeeks
+  static getGenrePeeks = maybeTransaction('getGenrePeeks', async (client, userId: number, ids: number[], have: number, missing: number) => {
+    if (ids.length === 0) return [];
+    const { rows } = await client.execute<{ groupId: number; id: number; name: string; imageUrl: string | null; owned: boolean }>(sql`
+      SELECT * FROM (
+        SELECT *, row_number() OVER (PARTITION BY "groupId", owned ORDER BY weight, id) AS place FROM (
+          SELECT ${discotecaEntrySubcategories.subcategoryId} AS "groupId", ${discotecaEntries.id} AS id, ${discotecaEntries.name} AS name, ${discotecaEntries.artworkUrl} AS "imageUrl",
+            ${rarities.weight} AS weight, COALESCE(${userDiscoteca.count}, 0) > 0 AS owned
+          FROM ${discotecaEntrySubcategories} JOIN ${discotecaEntries} ON ${discotecaEntries.id} = ${discotecaEntrySubcategories.entryId} JOIN ${rarities} ON ${rarities.id} = ${discotecaEntries.rarityId}
+          LEFT JOIN ${userDiscoteca} ON ${userDiscoteca.entryId} = ${discotecaEntries.id} AND ${userDiscoteca.userId} = ${userId}
+          WHERE ${inArray(discotecaEntrySubcategories.subcategoryId, ids)}
+        ) marked
+      ) placed WHERE place <= CASE WHEN owned THEN ${have}::int ELSE ${missing}::int END ORDER BY "groupId", owned DESC, place`);
+    return rows;
   })
 
   static getArtistProgress = maybeTransaction('getArtistProgress', async (client, userId: number, { query, limit = 20, offset = 0 }: { query?: string; limit?: number; offset?: number } = {}) => {

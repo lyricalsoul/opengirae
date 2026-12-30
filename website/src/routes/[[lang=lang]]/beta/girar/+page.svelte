@@ -10,18 +10,6 @@
 </script>
 
 <Meta title={t.title} description={t.description} preview="home" />
-<Frame name={data.name} {purse}>
-	{#if data.game && purse}
-		<Girar game={data.game} bind:purse />
-	{:else}
-		<p class="banned">{data.message || t.banned}</p>
-	{/if}
+<Frame name={data.name} {purse} message={data.message}>
+	{#if data.game && purse}<Girar game={data.game} bind:purse />{/if}
 </Frame>
-
-<style>
-	.banned {
-		padding: 3rem clamp(1.25rem, 4vw, 4rem);
-		font-size: 1.5rem;
-		font-weight: 700;
-	}
-</style>

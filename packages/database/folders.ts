@@ -73,6 +73,13 @@ export class FoldersDB {
     }).from(folders).where(eq(folders.userId, userId)).orderBy(asc(folders.id));
   })
 
+  // which of the player's pastas have this item
+  static idsWith = maybeTransaction('foldersWithItem', async (client, userId: number, kind: FolderKind, itemId: number) => {
+    const rows = await client.select({ id: folders.id }).from(folders).innerJoin(folderItems, eq(folderItems.folderId, folders.id))
+      .where(and(eq(folders.userId, userId), eq(itemColumn(kind), itemId)));
+    return rows.map(r => r.id);
+  })
+
   // at most MAX_FOLDER_ITEMS, in the player's order
   static getItemIds = maybeTransaction('getFolderItemIds', itemIds)
 

@@ -5,6 +5,7 @@
 	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
 	import type { DrawPage, Played } from '$lib/server/player/draws';
+	import { hueOf } from './keys';
 	import Picture from './Picture.svelte';
 
 	type Answer = Played['answer'];
@@ -12,9 +13,6 @@
 	type Drawn = Extract<Answer, { state: 'drawn' }>;
 	type Many = Extract<Answer, { state: 'many' }>;
 
-	// background and the color that reads on it
-	const HUES = [['#ff2e88', '#fff'], ['#33e6da', '#120e16'], ['#ffc530', '#120e16'], ['#5b86ff', '#fff'], ['#ff7a45', '#120e16']];
-	const EVENT = ['#120e16', '#fff'];
 	const FANS = 4;
 	const LOAD_MS = 3000;
 
@@ -48,7 +46,7 @@
 	// events come first, and don't change the color of the others
 	const events = $derived(game.categories.filter((c) => c.until).length);
 	const hue = (i: number, isEvent: boolean) => {
-		const [bg, on] = isEvent ? EVENT : HUES[Math.max(0, i - events) % HUES.length];
+		const [bg, on] = hueOf(isEvent ? -1 : Math.max(0, i - events));
 		return `--cat:${bg};--on:${on}`;
 	};
 	const index = $derived(game.categories.findIndex((c) => c.id === categoryId));
@@ -238,7 +236,7 @@
 		<ul>
 			{#each view.cards as card (`${card.entryType}${card.id}`)}
 				<li>
-					<Picture id={card.id} name={card.name} src={card.imageUrl} square={!!card.entryType} />
+					<Picture id={card.id} name={card.name} src={card.imageUrl} square={!!card.entryType} small />
 					{#if card.count > 1}<em>{num(card.count)}×</em>{/if}
 					<b>{card.name}</b>
 					{#if card.isNew}<strong>{t.many.isNew}</strong>{/if}
@@ -254,7 +252,7 @@
 			<p>{now ? fill(t.nextAt, { count: Math.min(game.perHour, purse.max), time: time(nextHour) }) : ''}</p>
 			<a class="btn pink" href="/app?tab=loja" data-sveltekit-reload>{t.buy}</a>
 		</div>
-		<div class="lately" aria-hidden="true">{#each last as card (card.id)}<Picture {...card} src={card.imageUrl} />{/each}</div>
+		<div class="lately" aria-hidden="true">{#each last as card (card.id)}<Picture {...card} src={card.imageUrl} small />{/each}</div>
 	</section>
 {:else}
 	<section class="choice">
@@ -267,7 +265,7 @@
 			{#each game.categories as c, i (c.id)}
 				<button style={hue(i, !!c.until)} onclick={() => start(c.id)} disabled={busy}>
 					<span class="title">{c.name}{#if c.until && now}<small>{fill(t.eventUntil, { date: date(c.until), time: time(c.until) })}</small>{/if}</span>
-					<span class="peek" aria-hidden="true">{#each c.cards as card (card.id)}<Picture {...card} src={card.imageUrl} square={c.square} />{/each}</span>
+					<span class="peek" aria-hidden="true">{#each c.cards as card (card.id)}<Picture {...card} src={card.imageUrl} square={c.square} small />{/each}</span>
 				</button>
 			{/each}
 		</div>
@@ -293,20 +291,6 @@
 </dialog>
 
 <style>
-	h1 {
-		font-weight: 900;
-		letter-spacing: -0.03em;
-		line-height: 1;
-		overflow-wrap: anywhere;
-	}
-	h1:focus {
-		outline: none;
-	}
-	.title {
-		max-width: none;
-		font: italic 900 clamp(2rem, 4.6vw, 4rem) / 1.05 'Girae Title', 'Girae Text', Arial, sans-serif;
-		letter-spacing: -0.02em;
-	}
 	.said {
 		max-width: none;
 		padding: 0.6rem var(--gut) 0.7rem;
@@ -316,41 +300,6 @@
 	}
 	.said:empty {
 		padding: 0;
-	}
-	.link {
-		min-height: 2.75rem;
-		font-weight: 700;
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
-	}
-	.btn {
-		display: inline-flex;
-		align-items: center;
-		min-height: 3.25rem;
-		padding: 0 1.6rem;
-		border: 4px solid var(--ink);
-		border-radius: 0.75rem;
-		background: #fff;
-		color: var(--ink);
-		font-weight: 800;
-		font-size: 1.25rem;
-		text-decoration: none;
-	}
-	.btn:hover {
-		text-decoration: underline;
-	}
-	.pink {
-		background: var(--magenta);
-	}
-	button:disabled {
-		cursor: default;
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.75rem 1.5rem;
-		margin-top: 1.5rem;
 	}
 	.waiting {
 		opacity: 0.6;
@@ -674,41 +623,6 @@
 		rotate: 5deg;
 	}
 
-	dialog {
-		width: min(26rem, calc(100vw - 2.5rem));
-		margin: auto;
-		padding: 1.75rem;
-		border: 4px solid var(--fg);
-		border-radius: 0.75rem;
-		background: var(--bg);
-		color: var(--fg);
-	}
-	dialog::backdrop {
-		background: rgb(18 14 22 / 0.7);
-	}
-	h2 {
-		font-weight: 900;
-		font-size: 1.75rem;
-		letter-spacing: -0.02em;
-	}
-	label {
-		display: block;
-		margin-top: 1rem;
-		font-weight: 700;
-	}
-	input,
-	select {
-		display: block;
-		width: 100%;
-		min-height: 3rem;
-		margin-top: 0.35rem;
-		padding: 0 0.75rem;
-		border: 3px solid var(--fg);
-		border-radius: 0.5rem;
-		background: var(--bg);
-		color: var(--fg);
-		font: inherit;
-	}
 	input {
 		width: 8rem;
 	}

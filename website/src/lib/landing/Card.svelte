@@ -15,9 +15,11 @@
 		src = cardImage(id),
 		frame = id % 3,
 		class: extra = '',
+		// for lists: loads when it's about to show
+		lazy = false,
 		children,
 		...rest
-	}: { id: number; name?: string; src?: string; frame?: number; children?: Snippet } & Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'src'> = $props();
+	}: { id: number; name?: string; src?: string; frame?: number; lazy?: boolean; children?: Snippet } & Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'src'> = $props();
 </script>
 
 <div class="card f{frame} {extra}" {...rest}>
@@ -25,7 +27,7 @@
 	{#if src.endsWith('.mp4')}
 		<video {src} autoplay muted loop playsinline aria-label={name || undefined}></video>
 	{:else}
-		<img class="photo" draggable="false" {src} alt={name} />
+		<img class="photo" draggable="false" loading={lazy ? 'lazy' : undefined} {src} alt={name} />
 	{/if}
 	{@render children?.()}
 	<img class="frame" draggable="false" src={frames[frame]} alt="" />

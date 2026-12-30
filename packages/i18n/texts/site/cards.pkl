@@ -1,0 +1,100 @@
+// /beta/cards: a player's collections, cards and folders on the site
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Cards"; en = "Cards" }
+description = new Text.Text { pt = "Veja seus cards da Giraê e o que falta em cada coleção."; en = "See your Giraê cards and what each collection is missing." }
+count = new Text.Plural {
+  one { pt = "{count} card"; en = "{count} card" }
+  other { pt = "{count} cards"; en = "{count} cards" }
+}
+views = new Dynamic {
+  desejos = new Text.Text { pt = "Desejos"; en = "Wishes" }
+  pastas = new Text.Text { pt = "Pastas"; en = "Folders" }
+  repetidos = new Text.Text { pt = "Repetidos"; en = "Duplicates" }
+}
+collections = new Text.Text { pt = "Coleções"; en = "Collections" }
+all = new Text.Text { pt = "Tudo"; en = "All" }
+categories = new Text.Text { pt = "Categorias"; en = "Categories" }
+searchIn = new Text.Text { pt = "Procurar card ou coleção"; en = "Search cards or collections" }
+complete = new Text.Text { pt = "Completas"; en = "Complete" }
+progress = new Text.Text { pt = "{owned} de {total}"; en = "{owned} of {total}" }
+left = new Text.Plural {
+  one { pt = "Falta {count}"; en = "{count} to go" }
+  other { pt = "Faltam {count}"; en = "{count} to go" }
+}
+goal = new Text.Text { pt = "Favorita"; en = "Favorite" }
+discoteca = new Text.Text { pt = "Na Discoteca"; en = "In the Discoteca" }
+previous = new Text.Text { pt = "Página anterior"; en = "Previous page" }
+next = new Text.Text { pt = "Próxima página"; en = "Next page" }
+pageOf = new Text.Text { pt = "{page} de {pages}"; en = "{page} of {pages}" }
+missing = new Text.Text { pt = "falta"; en = "missing" }
+
+none = new Dynamic {
+  search = new Text.Text { pt = "Nada encontrado para “{query}”."; en = "Nothing found for “{query}”." }
+  repetidos = new Text.Text { pt = "Nenhum card repetido aqui."; en = "No duplicates here." }
+  desejos = new Text.Text { pt = "Sua lista de desejos está vazia. Abra um card que você não tem e toque em “Adicionar à lista de desejos”."; en = "Your wish list is empty. Open a card you don't have and choose “Add to wish list”." }
+  pastas = new Text.Text { pt = "Você ainda não tem pastas. Abra um card e toque em “Colocar em uma pasta” para criar a primeira."; en = "You have no folders yet. Open a card and choose “Put in a folder” to create the first one." }
+  completas = new Text.Text { pt = "Você ainda não completou nenhuma coleção desta categoria."; en = "You haven't completed a collection in this category yet." }
+  incompletas = new Text.Text { pt = "Você completou todas as coleções desta categoria."; en = "You've completed every collection in this category." }
+  folder = new Text.Text { pt = "A pasta está vazia. Abra um card e toque em “Colocar em uma pasta”."; en = "The folder is empty. Open a card and choose “Put in a folder”." }
+  missing = new Text.Text { pt = "Não falta nenhum."; en = "Nothing is missing." }
+}
+
+onlyMissing = new Text.Text { pt = "Só os que faltam"; en = "Only the missing ones" }
+showAll = new Text.Text { pt = "Mostrar todos"; en = "Show all" }
+addGoal = new Text.Text { pt = "Marcar como favorita"; en = "Make it a favorite" }
+removeGoal = new Text.Text { pt = "Tirar das favoritas"; en = "Remove from favorites" }
+
+have = new Text.Plural {
+  one { pt = "você tem {count}"; en = "you have {count}" }
+  other { pt = "você tem {count}"; en = "you have {count}" }
+}
+haveNone = new Text.Text { pt = "você ainda não tem"; en = "you don't have it yet" }
+inAuction = new Text.Text { pt = "uma cópia está em leilão"; en = "one copy is in an auction" }
+number = new Text.Text { pt = "Número {id}"; en = "Number {id}" }
+favorite = new Text.Text { pt = "Marcar como favorito"; en = "Make it your favorite" }
+isFavorite = new Text.Text { pt = "Seu favorito"; en = "Your favorite" }
+addWish = new Text.Text { pt = "Adicionar à lista de desejos"; en = "Add to wish list" }
+removeWish = new Text.Text { pt = "Tirar da lista de desejos"; en = "Remove from wish list" }
+putInFolder = new Text.Text { pt = "Colocar em uma pasta"; en = "Put in a folder" }
+inFolders = new Text.Plural {
+  one { pt = "Em {count} pasta"; en = "In {count} folder" }
+  other { pt = "Em {count} pastas"; en = "In {count} folders" }
+}
+lock = new Text.Text { pt = "Marcar como não trocável"; en = "Mark as not tradeable" }
+unlock = new Text.Text { pt = "Marcar como trocável"; en = "Mark as tradeable" }
+findTrade = new Text.Text { pt = "Abrir o Mercado de trocas"; en = "Open the trade market" }
+discard = new Text.Text { pt = "Descartar"; en = "Discard" }
+
+discarding = new Dynamic {
+  title = new Text.Text { pt = "Descartar {name}?"; en = "Discard {name}?" }
+  quantity = new Text.Text { pt = "Quantas cópias"; en = "How many copies" }
+  note = new Text.Text { pt = "Você receberá {coins} moedas. Não será possível desfazer esta ação."; en = "You'll get {coins} coins. This can't be undone." }
+  done = new Text.Text { pt = "Você recebeu {coins} moedas."; en = "You got {coins} coins." }
+  notThatMany = new Text.Text { pt = "Você não tem mais essa quantidade. Nada foi descartado."; en = "You no longer have that many. Nothing was discarded." }
+}
+cancel = new Text.Text { pt = "Cancelar"; en = "Cancel" }
+close = new Text.Text { pt = "Fechar"; en = "Close" }
+
+folders = new Dynamic {
+  newName = new Text.Text { pt = "Nova pasta"; en = "New folder" }
+  create = new Text.Text { pt = "Criar"; en = "Create" }
+  rename = new Text.Text { pt = "Mudar o nome"; en = "Rename" }
+  name = new Text.Text { pt = "Nome"; en = "Name" }
+  save = new Text.Text { pt = "Salvar"; en = "Save" }
+  remove = new Text.Text { pt = "Apagar"; en = "Delete" }
+  removeAsk = new Text.Text { pt = "Apagar {name}?"; en = "Delete {name}?" }
+  removeNote = new Text.Text { pt = "Seus cards continuarão na sua coleção. Não será possível desfazer esta ação."; en = "You'll keep your cards. This can't be undone." }
+  inApp = new Text.Text { pt = "Mudar ordem e cores"; en = "Change order and colors" }
+}
+refusals = new Dynamic {
+  length = new Text.Text { pt = "Escreva um nome de até 40 caracteres."; en = "Write a name of up to 40 characters." }
+  reserved = new Text.Text {
+    pt = "O nome não pode ser só números nem começar com um comando da pasta, como add ou apagar."
+    en = "The name can't be only numbers or start with a folder command, like add or delete."
+  }
+  name_taken = new Text.Text { pt = "Você já tem uma pasta com esse nome."; en = "You already have a folder with that name." }
+  limit = new Text.Text { pt = "Você já tem 20 pastas, que é o limite."; en = "You already have 20 folders, which is the limit." }
+  full = new Text.Text { pt = "Uma pasta tem até 100 itens."; en = "A folder holds up to 100 items." }
+}
+failed = new Text.Text { pt = "Não foi possível salvar. Tente de novo."; en = "Couldn't save. Try again." }

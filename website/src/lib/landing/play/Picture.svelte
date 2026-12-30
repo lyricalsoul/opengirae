@@ -1,14 +1,17 @@
 <script lang="ts">
 	import Card from '../Card.svelte';
+	import { thumbOf } from './keys';
 
 	// a card's picture, or its name where it has none or it didn't load
-	let { id, name, src, square = false, label = false }: { id: number; name: string; src: string | null; square?: boolean; label?: boolean } = $props();
+	let { id, name, src, square = false, label = false, small = false }: { id: number; name: string; src: string | null; square?: boolean; label?: boolean; small?: boolean } = $props();
+	// the original stays the one compared, so an error is about this picture
+	const shown = $derived(src && small ? thumbOf(src) : (src ?? ''));
 	let broken = $state<string>();
 </script>
 
 {#if src && src !== broken}
 	<!-- `label`: false where the name is already written beside it -->
-	<Card {id} {src} name={label ? name : ''} style={square ? 'aspect-ratio: 1' : ''} onerrorcapture={() => (broken = src)} />
+	<Card {id} src={shown} lazy={small} name={label ? name : ''} style={square ? 'aspect-ratio: 1' : ''} onerrorcapture={() => (broken = src)} />
 {:else}
 	<div class={{ none: true, square }}>{name}</div>
 {/if}

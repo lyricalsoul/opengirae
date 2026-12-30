@@ -1,0 +1,85 @@
+/* what the pages under /beta share. `:where` keeps it weak, so a component can change any of it */
+:where(.app) h1 {
+	font-weight: 900;
+	letter-spacing: -0.03em;
+	line-height: 1;
+	overflow-wrap: anywhere;
+}
+:where(.app) h1:focus {
+	outline: none;
+}
+:where(.app) .title {
+	max-width: none;
+	font: italic 900 clamp(2rem, 4.6vw, 4rem) / 1.05 'Girae Title', 'Girae Text', Arial, sans-serif;
+	letter-spacing: -0.02em;
+}
+:where(.app) .link {
+	min-height: 2.75rem;
+	font-weight: 700;
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+:where(.app) .btn {
+	display: inline-flex;
+	align-items: center;
+	min-height: 3.25rem;
+	padding: 0 1.6rem;
+	border: 4px solid var(--ink);
+	border-radius: 0.75rem;
+	background: #fff;
+	color: var(--ink);
+	font-weight: 800;
+	font-size: 1.25rem;
+	text-decoration: none;
+}
+:where(.app) .btn:hover {
+	text-decoration: underline;
+}
+:where(.app) .pink {
+	background: var(--magenta);
+}
+:where(.app) button:disabled {
+	cursor: default;
+}
+:where(.app) .row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem 1.5rem;
+	margin-top: 1.5rem;
+}
+:where(.app) dialog {
+	width: min(26rem, calc(100vw - 2.5rem));
+	margin: auto;
+	padding: 1.75rem;
+	border: 4px solid var(--fg);
+	border-radius: 0.75rem;
+	background: var(--bg);
+	color: var(--fg);
+}
+:where(.app) dialog::backdrop {
+	background: rgb(18 14 22 / 0.7);
+}
+:where(.app) h2 {
+	font-weight: 900;
+	font-size: 1.75rem;
+	letter-spacing: -0.02em;
+}
+:where(.app) label {
+	display: block;
+	margin-top: 1rem;
+	font-weight: 700;
+}
+:where(.app) input,
+:where(.app) select {
+	display: block;
+	width: 100%;
+	min-height: 3rem;
+	margin-top: 0.35rem;
+	padding: 0 0.75rem;
+	border: 3px solid var(--fg);
+	border-radius: 0.5rem;
+	background: var(--bg);
+	color: var(--fg);
+	font: inherit;
+}
