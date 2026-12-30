@@ -91,7 +91,7 @@
 		<p>{t.waiting.how}</p>
 		<p>{fill(t.waiting.worth, { prestige: num(shown.promised) })}</p>
 		<p class="said" role="status">{act.said}</p>
-		<div class="row"><button class="btn" disabled={act.busy} onclick={() => cancel(shown.id)}>{t.waiting.cancel}</button><a class="link" href={shop}>{t.review.back}</a></div>
+		<div class="row"><button class="btn red" disabled={act.busy} onclick={() => cancel(shown.id)}>{t.waiting.cancel}</button><a class="link" href={shop}>{t.review.back}</a></div>
 	</div>
 {:else}
 	<div class="review">
@@ -133,7 +133,7 @@
 			<p>{fill(plural(locale, t.confirm.willLose, going(shown)), { count: going(shown), what: what(shown) })}</p>
 			<label>{fill(t.confirm.type, { word: t.confirm.word })}<input bind:value={typed} maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" /></label>
 			<div class="row">
-				<button class="btn pink" disabled={!matches}>{t.ascend}</button>
+				<button class="btn red" disabled={!matches}>{t.ascend}</button>
 				<button class="link" type="button" onclick={() => dialog?.close()}>{t.cancel}</button>
 			</div>
 		</form>

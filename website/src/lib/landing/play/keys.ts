@@ -28,5 +28,19 @@ export function thumbOf(url: string): string {
 
 // the parts of the store with a page, by their address, and what each one sells
 export const STORE = { fundos: 'background', stickers: 'sticker', visuais: 'profile' } as const;
+// a favorite, as the profile and its editor show it
+export type Favorite = { id: number; name: string; by: string | null; imageUrl: string | null };
+// the editor's tabs by their address, and what each one lists. the ones with `card-` are for the picture in the chats
+export const EDITOR = {
+	fundo: 'background', cor: null, letra: null, stickers: 'sticker', favoritos: null, bio: null,
+	'card-visual': 'profile', 'card-fundo': 'background', 'card-sticker': 'sticker', 'card-cores': null,
+} as const;
+export type EditorTab = keyof typeof EDITOR;
+
+// black or white, whichever reads better on a color
+export function inkOn(hex: string): string {
+	const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.19 ? '#120e16' : '#fff';
+}
 export type StoreSection = keyof typeof STORE;
 export const isStoreSection = (name: string): name is StoreSection => Object.hasOwn(STORE, name);

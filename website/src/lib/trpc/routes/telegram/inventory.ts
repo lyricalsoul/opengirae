@@ -2,11 +2,14 @@ import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
 import { t } from '$lib/trpc/t';
+import { LOCALES } from '@girae/i18n';
+import { CardsDB } from '@girae/database/cards';
 import { VanitiesDB } from '@girae/database/vanities';
 import type { Player } from '$lib/server/player/resolve';
 import { UsersDB } from '@girae/database/users';
 import { DiscotecaDB } from '@girae/database/discoteca';
 import { MAX_BIO_LENGTH } from '@girae/database/constants';
+import { MAX_PAGE_STICKERS, PAGE_FONTS, STICKER_PLACE, STICKER_SIZE } from '@girae/database/pageStyle';
 import { renderProfile } from '@girae/common/ditto';
 import { warn } from '@girae/common/logger';
 
@@ -15,6 +18,12 @@ export const hexColorInput = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Cor inválid
 
 // null is none, undefined leaves it as it is
 const idInput = z.number().int().positive().nullable().optional();
+
+const placeInput = z.number().min(STICKER_PLACE.min).max(STICKER_PLACE.max);
+const placedInput = z.object({
+	id: z.union([z.literal('card'), z.number().int().positive()]), on: z.enum(['panel', 'wall']),
+	x: placeInput, y: placeInput, size: z.number().min(STICKER_SIZE.min).max(STICKER_SIZE.max), turn: z.number().min(-180).max(180),
+});
 
 // undefined keeps what is saved, null removes it
 async function resolveFavorites({ platform, platformId }: Player, input: { favoriteAlbumId?: number | null; favoriteSongId?: number | null; replaceStickerWithCover?: boolean }) {
@@ -96,12 +105,14 @@ export const telegramInventoryRouter = t.router({
 			// null is the standard design
 			designId: idInput,
 			hideEmojis: z.boolean().optional(),
+			favoriteCardId: z.number().int().positive().optional(),
 			favoriteAlbumId: idInput,
 			favoriteSongId: idInput,
 			replaceStickerWithCover: z.boolean().optional(),
 		}))
 		.query(async ({ ctx, input }) => {
 			const { favoriteAlbumId, favoriteSongId, replaceStickerWithCover, ...overrides } = input;
+			if (input.favoriteCardId && !(await CardsDB.hasUserCard(ctx.player.user.id, input.favoriteCardId))) throw new TRPCError({ code: 'BAD_REQUEST', message: 'not_owned' });
 			// music is opt-in: the album cover can hide the sticker being previewed
 			const withMusic = favoriteAlbumId !== undefined || favoriteSongId !== undefined;
 			const favorites = withMusic ? (await resolveFavorites(ctx.player, input)).favorites : undefined;
@@ -120,6 +131,35 @@ export const telegramInventoryRouter = t.router({
 			if (input.stickerId === null) await UsersDB.updateUserProfile(user.id, { equipedStickerId: null });
 			if (input.designId === null) await VanitiesDB.unequipDesign(user.id);
 			return { ok: true };
+		}),
+
+	// the page on the site, apart from the picture in the chats
+	savePage: playerProcedure
+		.input(z.object({
+			color: hexColorInput.optional(),
+			font: z.enum(PAGE_FONTS).optional(),
+			backgroundId: idInput,
+			stickers: z.array(placedInput).max(MAX_PAGE_STICKERS).refine((all) => new Set(all.map((s) => s.id)).size === all.length, 'repeated').optional(),
+		}))
+		.mutation(async ({ ctx, input }) => {
+			const { id } = ctx.player.user;
+			const wanted = [
+				...(input.backgroundId ? [{ id: input.backgroundId, type: 'background' }] : []),
+				...(input.stickers ?? []).flatMap((s) => (s.id === 'card' ? [] : [{ id: s.id, type: 'sticker' }])),
+			];
+			const owned = await VanitiesDB.getOwnedItemsByIds(id, wanted.map((w) => w.id));
+			if (!wanted.every((w) => owned.some((o) => o.id === w.id && o.type === w.type))) throw new TRPCError({ code: 'BAD_REQUEST', message: 'not_owned' });
+			await UsersDB.updatePageStyle(id, input);
+			return { ok: true };
+		}),
+
+	// the same as /privacidade and /idioma
+	saveSettings: playerProcedure
+		.input(z.object({ isPrivate: z.boolean().optional(), language: z.enum(LOCALES).optional() }))
+		.mutation(async ({ ctx, input }) => {
+			const { id } = ctx.player.user;
+			if (input.isPrivate !== undefined) await UsersDB.setPrivacyMode(id, input.isPrivate);
+			if (input.language) await UsersDB.setLanguage(id, input.language);
 		}),
 
 	saveProfile: playerProcedure

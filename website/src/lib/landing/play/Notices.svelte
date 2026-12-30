@@ -128,7 +128,7 @@
 	<h2 id="clearing">{t.clearing.title}</h2>
 	<p>{t.clearing.note}</p>
 	<div class="row">
-		<button class="btn pink" onclick={clear}>{t.clearing.go}</button>
+		<button class="btn red" onclick={clear}>{t.clearing.go}</button>
 		<button class="link" onclick={() => clearing?.close()}>{t.actions.cancel}</button>
 	</div>
 </dialog>

@@ -9,6 +9,7 @@
 	import coin from '../art/coin.svg?url';
 	import bellIcon from '../art/bell.svg?url';
 	import Lights from '../Lights.svelte';
+	import { signOut } from './act.svelte';
 	import { listen, news } from './live.svelte';
 	import '../landing.css';
 	import './play.css';
@@ -30,17 +31,17 @@
 	let failed = $state<string>();
 	const face = $derived(purse?.face === failed ? undefined : purse?.face);
 
-	const at = $derived(/\/beta\/(card|loja|notificacoes)?/.exec(page.url.pathname)?.[1]);
+	const at = $derived(/\/beta\/(card|loja|notificacoes|perfil)?/.exec(page.url.pathname)?.[1]);
 	const current = (here?: boolean) => (here ? 'page' : undefined);
 
-	// the ones in /app don't have a page here yet. it has its own styles, so going there loads a new page
+	// the market is still only in /app. it has its own styles, so going there loads a new page
 	type Section = { href: string; text: string; here?: boolean; app?: boolean; icon: Snippet };
 	const girar = $derived<Section>({ href: localized('/beta/girar', locale), text: t.title, here: !at, icon: lever });
 	const sections = $derived<Section[]>([
 		{ href: localized('/beta/cards', locale), text: t.cards, here: at === 'card', icon: cardsIcon },
 		{ href: localized('/beta/loja', locale), text: t.store, here: at === 'loja', icon: bagIcon },
 		{ href: '/app?tab=leilao', text: t.market, app: true, icon: arrowsIcon },
-		{ href: '/app?tab=inventario', text: t.profile, app: true, icon: personIcon }
+		{ href: localized('/beta/perfil', locale), text: t.profile, here: at === 'perfil', icon: personIcon }
 	]);
 
 	const unread = $derived(news.now?.unread ?? (page.data.unread as number));
@@ -50,9 +51,7 @@
 	let menu = $state<HTMLDetailsElement>();
 	let problem = $state('');
 	async function leave() {
-		const res = await fetch('/api/player/logout', { method: 'POST' }).catch(() => null);
-		if (res?.ok) location.assign(localized('/beta/entrar', locale));
-		else problem = t.signOutFailed;
+		if (!(await signOut(localized('/beta/entrar', locale)))) problem = t.signOutFailed;
 	}
 </script>
 

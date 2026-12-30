@@ -370,6 +370,7 @@ Kept 90 days (`NOTICE_DAYS`).
 - **Lists use small pictures**: `/api/thumb/<file>.webp` (`lib/server/thumbs.ts`) makes a 360 px copy the first time and keeps it in the temp folder.
   It only accepts names of card pictures from our CDN. Use `<Picture small>`.
 - Every page under `/beta` that needs a player starts with `signedIn` (`lib/server/player/page.ts`).
+- Buttons for what can't be undone, or signs the player out, are red: `btn red` here, `btn-danger` in `/admin`, `bg-red-600!` in `/app`.
 
 ## Store on the site
 
@@ -395,6 +396,26 @@ Kept 90 days (`NOTICE_DAYS`).
 - **It is the same request as `/ascender`'s**, so one side can answer what the other asked. The one difference: a message that can't be
   delivered cancels a request made in the bot, and not one made on the site.
 - **`promised` is what the player saw when the confirmation opened.** If it would pay less by then, nothing happens and the page shows the new numbers.
+
+## Profile on the site
+
+`/beta/perfil` (the page, favorites, the card and completed collections), `/beta/perfil/editar`, and `/beta/perfil/configuracoes` for what
+belongs to the account (privacy, alerts, language, signing out). The profile itself has nothing only its owner should see, except the buttons to those two.
+
+- **The page and the card are two things.** The card is the picture the bot sends (`renderProfile`, the `equiped*` columns). The page has its own wallpaper, color,
+  lettering and stickers, all in `userProfiles.pageStyle` (`packages/database/pageStyle.ts`). They share the bio and the favorites.
+- **`lib/server/player/profile.ts` only reads.** Saving goes through `telegram.inventory` (`savePage` for the page), `telegram.cards.setFavorite` and `telegram.notices.setAlerts`.
+- **Whether an item is still owned is checked on every read** (`pageOf`), so a refund or a merge has nothing to clean in `pageStyle`.
+- **Stickers are placed in % of a part**: `panel` (the box with the name) or `wall` (the rest). Both keep their shape on every screen. A phone puts
+  `wall` above `panel` and cuts the wallpaper as a computer does there, so stickers stay on the same spot of the picture: the sizes in the phone's part of
+  `PageTop.svelte` come from the ones above it, and change together. `PageTop.svelte` draws it for the page and the editor. The sticker with id `card` is the favorite card, and the page then leaves it out of Favoritos.
+- **The editor only sends what was touched.** `edits` is kept apart from what the server has, so saving doesn't undo what changed in a chat meanwhile. It survives
+  going from one tab to another, because only the query changes. The preview does the same with the favorite card, which a player may no longer own.
+- **`DEFAULT_BIO` is shown as no bio**: most players have it, and it's about a command. The card still has it, as in the chats.
+- A new thing to edit goes in `saved` (`editorPage`), in the preview, in `save`, and in `editor.what` of `texts/site/profile.pkl`.
+- The letterings are in `play/fonts/`, with their licenses, and `play/fonts.ts` says how wide each one is, so that long names fit.
+- Class names in `play/` can clash with the home page's `landing.css` (`.stage`, `.wall`, `.frame`, `.card`…), which `/beta` also loads.
+- `Picker.svelte` is the box to choose one thing from a long list. Prestígio uses it too.
 
 ## Pastas
 

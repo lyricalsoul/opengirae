@@ -117,7 +117,7 @@
 		{#if item.count > 1}<label>{t.discarding.quantity}<input class="few" type="number" inputmode="numeric" min="1" max={Math.min(item.count, 999)} required bind:value={quantity} /></label>{/if}
 		<p>{fill(t.discarding.note, { coins: num(item.worth * (quantity || 0)) })}</p>
 		<div class="row">
-			<button class="btn pink">{t.discard}</button>
+			<button class="btn red">{t.discard}</button>
 			<button class="link" type="button" onclick={() => discarding?.close()}>{t.cancel}</button>
 		</div>
 	</form>

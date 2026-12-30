@@ -1380,12 +1380,13 @@ export class CardsDB {
   })
 
   static getDuplicateCards = maybeTransaction('getDuplicateCards', async (
-    client, userId: number, opts: { query?: string; categoryId?: number; limit?: number; offset?: number } = {},
+    client, userId: number, opts: { query?: string; categoryId?: number; limit?: number; offset?: number; moreThan?: number } = {},
   ) => {
-    const { query, categoryId, limit = 20, offset = 0 } = opts;
+    // 0 is every card they have
+    const { query, categoryId, limit = 20, offset = 0, moreThan = 1 } = opts;
     const where = and(
       eq(userCards.userId, userId),
-      gt(userCards.count, 1),
+      gt(userCards.count, moreThan),
       query ? ilike(cards.name, `%${query}%`) : undefined,
       categoryId === undefined ? undefined : inArray(userCards.cardId, cardsInCategory(client, categoryId)),
     );

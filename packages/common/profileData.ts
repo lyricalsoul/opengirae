@@ -9,7 +9,7 @@ import { resolveDisplayEmoji } from './utilities/customEmoji'
 export async function buildProfileData(
   platform: Platform,
   telegramId: string,
-  overrides?: Partial<Pick<DittoProfileData, 'avatarURL' | 'backgroundURL' | 'bio' | 'favoriteColor' | 'hideEmojis'>> & { favoriteCardColor?: string | null; stickerURL?: string | null; backgroundColor?: string | null; designId?: number | null }
+  overrides?: Partial<Pick<DittoProfileData, 'avatarURL' | 'backgroundURL' | 'bio' | 'favoriteColor' | 'hideEmojis'>> & { favoriteCardColor?: string | null; stickerURL?: string | null; backgroundColor?: string | null; designId?: number | null; favoriteCardId?: number }
 ): Promise<DittoProfileData | null> {
   const profileRow = await UsersDB.getUserProfileByPlatformAccount(platform, telegramId)
   const user = profileRow?.users
@@ -21,9 +21,10 @@ export async function buildProfileData(
   const equippedIds = [profile.equipedBackgroundId, profile.equipedStickerId, designId]
     .filter((id): id is number => id != null)
 
+  const favoriteCardId = overrides?.favoriteCardId ?? user.favoriteCardId
   const [favoriteCard, favoriteUserCard, vanities, cardsCount] = await Promise.all([
-    user.favoriteCardId ? CardsDB.getCardWithDetails(user.favoriteCardId) : null,
-    user.favoriteCardId ? CardsDB.getUserCard(user.id, user.favoriteCardId) : null,
+    favoriteCardId ? CardsDB.getCardWithDetails(favoriteCardId) : null,
+    favoriteCardId ? CardsDB.getUserCard(user.id, favoriteCardId) : null,
     VanitiesDB.getStoreItemsByIds(equippedIds),
     CardsDB.getUserCardsCount(user.id)
   ])

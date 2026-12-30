@@ -1,0 +1,147 @@
+// /beta/perfil and its editor
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Perfil"; en = "Profile" }
+description = new Text.Text { pt = "Veja e edite o seu perfil da Giraê."; en = "See and edit your Giraê profile." }
+edit = new Text.Text { pt = "Editar perfil"; en = "Edit profile" }
+picture = new Text.Text { pt = "O perfil de {name}, como aparece nos chats"; en = "{name}'s profile, as it looks in the chats" }
+noPicture = new Text.Text { pt = "Não foi possível montar a imagem do perfil agora."; en = "Couldn't make the profile picture right now." }
+failed = new Text.Text { pt = "Não foi possível salvar. Tente de novo."; en = "Couldn't save. Try again." }
+
+counts = new Dynamic {
+  cards = new Text.Plural { one { pt = "card"; en = "card" } other { pt = "cards"; en = "cards" } }
+  completed = new Text.Plural { one { pt = "coleção completa"; en = "completed collection" } other { pt = "coleções completas"; en = "completed collections" } }
+  prestige = new Text.Text { pt = "de prestígio"; en = "prestige" }
+  reputation = new Text.Text { pt = "de reputação"; en = "reputation" }
+}
+
+card = new Dynamic {
+  title = new Text.Text { pt = "Card"; en = "Card" }
+  about = new Text.Text { pt = "Usado no Telegram e Discord"; en = "Used on Telegram and Discord" }
+  edit = new Text.Text { pt = "Editar card"; en = "Edit card" }
+}
+favorites = new Text.Text { pt = "Favoritos"; en = "Favorites" }
+favorite = new Dynamic {
+  card = new Text.Text { pt = "Card favorito"; en = "Favorite card" }
+  album = new Text.Text { pt = "Álbum favorito"; en = "Favorite album" }
+  song = new Text.Text { pt = "Música favorita"; en = "Favorite song" }
+}
+pick = new Text.Text { pt = "Escolher"; en = "Choose" }
+
+completed = new Text.Plural {
+  one { pt = "{count} coleção completa"; en = "{count} completed collection" }
+  other { pt = "{count} coleções completas"; en = "{count} completed collections" }
+}
+seeAll = new Text.Text { pt = "Ver todas"; en = "See all" }
+noneCompleted = new Text.Text { pt = "Nenhuma coleção completa ainda"; en = "No completed collections yet" }
+closest = new Text.Text { pt = "Ver as que estão mais perto"; en = "See the closest ones" }
+
+settings = new Dynamic {
+  title = new Text.Text { pt = "Configurações"; en = "Settings" }
+  description = new Text.Text { pt = "Configurações da sua conta na Giraê."; en = "Your Giraê account settings." }
+  privacy = new Text.Text { pt = "Privacidade"; en = "Privacy" }
+  siteAndBot = new Text.Text { pt = "Site e bot"; en = "Site and bot" }
+  account = new Text.Text { pt = "Conta"; en = "Account" }
+  visible = new Text.Text { pt = "Deixar outros jogadores verem meu perfil"; en = "Let other players see my profile" }
+  drawsFull = new Text.Text { pt = "Avisar quando meus giros voltarem"; en = "Tell me when my draws are back" }
+  language = new Text.Text { pt = "Idioma do site e da bot"; en = "Language of the site and the bot" }
+  signIn = new Text.Text { pt = "Você entra com"; en = "You sign in with" }
+  platforms = new Dynamic {
+    telegram = new Text.Text { pt = "Telegram"; en = "Telegram" }
+    discord = new Text.Text { pt = "Discord"; en = "Discord" }
+    web = new Text.Text { pt = "e-mail"; en = "email" }
+  }
+  signOut = new Text.Text { pt = "Sair desta conta"; en = "Sign out" }
+  everywhere = new Text.Text { pt = "Sair de todos os aparelhos"; en = "Sign out on all devices" }
+  askEverywhere = new Text.Text { pt = "Sair de todos os aparelhos?"; en = "Sign out on all devices?" }
+  aboutEverywhere = new Text.Text { pt = "Você terá que entrar de novo em cada um, inclusive neste."; en = "You'll have to sign in again on each one, including this one." }
+  confirm = new Text.Text { pt = "Sair"; en = "Sign out" }
+}
+
+editor = new Dynamic {
+  back = new Text.Text { pt = "Voltar ao perfil"; en = "Back to profile" }
+  save = new Text.Text { pt = "Salvar"; en = "Save" }
+  saved = new Text.Text { pt = "Perfil salvo."; en = "Profile saved." }
+  changed = new Text.Text { pt = "Você mudou {what}."; en = "You changed {what}." }
+  many = new Text.Text { pt = "Você fez {count} mudanças."; en = "You made {count} changes." }
+  undo = new Text.Text { pt = "Desfazer"; en = "Undo" }
+  leave = new Text.Text { pt = "Sair sem salvar as mudanças?"; en = "Leave without saving your changes?" }
+  what = new Dynamic {
+    design = new Text.Text { pt = "o visual do card"; en = "the card's design" }
+    background = new Text.Text { pt = "o fundo do card"; en = "the card's wallpaper" }
+    sticker = new Text.Text { pt = "o sticker do card"; en = "the card's sticker" }
+    card = new Text.Text { pt = "o card favorito"; en = "the favorite card" }
+    album = new Text.Text { pt = "o álbum favorito"; en = "the favorite album" }
+    song = new Text.Text { pt = "a música favorita"; en = "the favorite song" }
+    bio = new Text.Text { pt = "a bio"; en = "the bio" }
+    color = new Text.Text { pt = "a cor favorita"; en = "the favorite color" }
+    cardColor = new Text.Text { pt = "a cor do card favorito"; en = "the favorite card color" }
+    backgroundColor = new Text.Text { pt = "a cor de fundo"; en = "the background color" }
+    emojis = new Text.Text { pt = "os emojis"; en = "the emojis" }
+    cover = new Text.Text { pt = "a capa do álbum"; en = "the album cover" }
+    pageColor = new Text.Text { pt = "a cor"; en = "the color" }
+    pageFont = new Text.Text { pt = "a letra"; en = "the lettering" }
+    pageBackground = new Text.Text { pt = "o fundo"; en = "the wallpaper" }
+    pageStickers = new Text.Text { pt = "os stickers"; en = "the stickers" }
+  }
+  page = new Text.Text { pt = "Página"; en = "Page" }
+  tabs = new Dynamic {
+    fundo = new Text.Text { pt = "Fundo"; en = "Wallpaper" }
+    cor = new Text.Text { pt = "Cor"; en = "Color" }
+    letra = new Text.Text { pt = "Letra"; en = "Lettering" }
+    stickers = new Text.Text { pt = "Stickers"; en = "Stickers" }
+    favoritos = new Text.Text { pt = "Favoritos"; en = "Favorites" }
+    bio = new Text.Text { pt = "Bio"; en = "Bio" }
+    `card-visual` = new Text.Text { pt = "Visual"; en = "Design" }
+    `card-fundo` = new Text.Text { pt = "Fundo"; en = "Wallpaper" }
+    `card-sticker` = new Text.Text { pt = "Sticker"; en = "Sticker" }
+    `card-cores` = new Text.Text { pt = "Cores"; en = "Colors" }
+    more = new Text.Text { pt = "Mais"; en = "More" }
+  }
+  fonts = new Dynamic {
+    girae = new Text.Text { pt = "Giraê"; en = "Giraê" }
+    gordinha = new Text.Text { pt = "Gordinha"; en = "Chunky" }
+    revista = new Text.Text { pt = "Revista"; en = "Magazine" }
+    gotica = new Text.Text { pt = "Gótica"; en = "Gothic" }
+    placa = new Text.Text { pt = "Placa"; en = "Sign" }
+    pixel = new Text.Text { pt = "Pixel"; en = "Pixel" }
+    cartaz = new Text.Text { pt = "Cartaz"; en = "Poster" }
+    caneta = new Text.Text { pt = "Caneta"; en = "Marker" }
+  }
+  onlyColor = new Text.Text { pt = "Só a cor"; en = "Just the color" }
+  anyColor = new Text.Text { pt = "Outra cor"; en = "Another color" }
+  drag = new Text.Text { pt = "Arraste os stickers para a página."; en = "Drag stickers onto the page." }
+  full = new Text.Text { pt = "Cabem {count} stickers na página."; en = "{count} stickers fit on the page." }
+  sticker = new Text.Text { pt = "Sticker {n}"; en = "Sticker {n}" }
+  takeOff = new Text.Text { pt = "Tirar da página"; en = "Take it off the page" }
+  keys = new Text.Text { pt = "Setas para mover, + e - para o tamanho, [ e ] para girar, Delete para tirar."; en = "Arrows to move, + and - to resize, [ and ] to turn, Delete to take it off." }
+  standard = new Text.Text { pt = "Padrão"; en = "Standard" }
+  noSticker = new Text.Text { pt = "Sem sticker"; en = "No sticker" }
+  noneOwned = new Text.Text { pt = "Você ainda não comprou nenhum."; en = "You haven't bought any yet." }
+  store = new Text.Text { pt = "Ver mais na loja"; en = "See more in the store" }
+
+  bio = new Text.Text { pt = "Bio"; en = "Bio" }
+  bioHint = new Text.Text { pt = "Escreva algo sobre você"; en = "Write something about yourself" }
+  color = new Text.Text { pt = "Cor favorita"; en = "Favorite color" }
+  cardColor = new Text.Text { pt = "Cor do card favorito"; en = "Favorite card color" }
+  backgroundColor = new Text.Text { pt = "Cor de fundo"; en = "Background color" }
+  automatic = new Text.Text { pt = "Automática"; en = "Automatic" }
+  clear = new Text.Text { pt = "Voltar à automática"; en = "Back to automatic" }
+  white = new Text.Text { pt = "Branca"; en = "White" }
+  clearWhite = new Text.Text { pt = "Voltar à branca"; en = "Back to white" }
+  change = new Text.Text { pt = "Trocar"; en = "Change" }
+  remove = new Text.Text { pt = "Tirar do perfil"; en = "Take it off" }
+  none = new Text.Text { pt = "Nenhum escolhido"; en = "None chosen" }
+  emojis = new Text.Text { pt = "Mostrar emojis"; en = "Show emojis" }
+  cover = new Text.Text { pt = "Mostrar a capa do álbum favorito no lugar do sticker"; en = "Show the favorite album's cover in place of the sticker" }
+
+  find = new Text.Text { pt = "Procurar"; en = "Search" }
+  search = new Dynamic {
+    background = new Text.Text { pt = "Procurar nos seus fundos"; en = "Search your wallpapers" }
+    sticker = new Text.Text { pt = "Procurar nos seus stickers"; en = "Search your stickers" }
+    card = new Text.Text { pt = "Procurar nos seus cards"; en = "Search your cards" }
+    album = new Text.Text { pt = "Procurar nos seus álbuns"; en = "Search your albums" }
+    song = new Text.Text { pt = "Procurar nas suas músicas"; en = "Search your songs" }
+  }
+  noneFound = new Text.Text { pt = "Nada encontrado entre os seus."; en = "Nothing found among yours." }
+}

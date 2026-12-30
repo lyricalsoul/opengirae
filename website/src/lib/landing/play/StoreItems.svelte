@@ -258,6 +258,8 @@
 		aspect-ratio: 1;
 		padding: 0.6rem;
 		object-fit: contain;
+		/* there are black stickers and white ones */
+		background: #8b7cf0;
 	}
 	[aria-pressed='true'] img {
 		outline: 5px solid var(--magenta);

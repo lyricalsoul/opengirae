@@ -123,10 +123,10 @@ export class VanitiesDB {
 
   static listOwnedStoreItems = maybeTransaction('listOwnedStoreItems', async (
     client, userId: number, type: StoreItemType,
-    opts: { equippedId?: number | null; limit?: number; offset?: number } = {},
+    opts: { query?: string; equippedId?: number | null; limit?: number; offset?: number } = {},
   ) => {
-    const { equippedId, limit = 50, offset = 0 } = opts;
-    const where = and(eq(boughtItems.userId, userId), eq(storeItems.type, type));
+    const { query, equippedId, limit = 50, offset = 0 } = opts;
+    const where = and(eq(boughtItems.userId, userId), eq(storeItems.type, type), query ? ilike(storeItems.title, `%${query}%`) : undefined);
 
     const rows = await client
       .select({
@@ -255,6 +255,15 @@ export class VanitiesDB {
       .from(boughtItems)
       .where(eq(boughtItems.userId, userId))
       .then(rows => rows.map(r => r.itemId));
+  })
+
+  static getOwnedItemsByIds = maybeTransaction('getOwnedItemsByIds', async (client, userId: number, ids: number[]) => {
+    if (!ids.length) return [];
+    return await client
+      .select({ id: storeItems.id, type: storeItems.type, title: storeItems.title, itemURL: storeItems.itemURL })
+      .from(boughtItems)
+      .innerJoin(storeItems, eq(storeItems.id, boughtItems.itemId))
+      .where(and(eq(boughtItems.userId, userId), inArray(storeItems.id, ids)));
   })
 
   static getStoreItemByTitle = maybeTransaction('getStoreItemByTitle', async (client, title: string, type: StoreItemType) => {

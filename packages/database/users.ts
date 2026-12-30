@@ -1,5 +1,6 @@
 import { toLocale, type Locale } from '@girae/i18n';
 import { users, userProfiles, linkedAccounts, pastConnections } from "./schemas/users";
+import type { PageStyle } from "./pageStyle";
 import { userCards, wishlist, cardDrawHistory, trades } from "./schemas/cards";
 import { boughtItems, storeItems } from "./schemas/vanities";
 import { ascensions } from "./schemas/prestige";
@@ -209,6 +210,12 @@ export class UsersDB {
       .where(and(eq(linkedAccounts.userId, userId), eq(linkedAccounts.platform, platform)))
       .limit(1)
       .then(rows => rows[0]?.platformId);
+  })
+
+  // everywhere this player can sign in from
+  static getPlatforms = maybeTransaction('getPlatforms', async (client, userId: number): Promise<Platform[]> => {
+    const rows = await client.selectDistinct({ platform: linkedAccounts.platform }).from(linkedAccounts).where(eq(linkedAccounts.userId, userId)).orderBy(linkedAccounts.platform);
+    return rows.map(r => r.platform as Platform);
   })
 
   // Batched getPlatformIdForUser, for building mention() links without one query per user.
@@ -433,6 +440,14 @@ export class UsersDB {
       .where(eq(userProfiles.userId, userId))
       .returning()
       .then(rows => rows[0]);
+  })
+
+  // only what is in `change`, in one write, so two tabs don't undo each other
+  static updatePageStyle = maybeTransaction('updatePageStyle', async (client, userId: number, change: PageStyle) => {
+    await client
+      .update(userProfiles)
+      .set({ pageStyle: sql`coalesce(${userProfiles.pageStyle}, '{}'::jsonb) || ${JSON.stringify(change)}::jsonb` })
+      .where(eq(userProfiles.userId, userId));
   })
 
   // false = no draws left.

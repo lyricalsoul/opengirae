@@ -70,6 +70,9 @@ export const telegramCardsRouter = t.router({
 		return user.displayName;
 	}),
 
+	// what they have, to pick one from
+	mine: playerProcedure.input(listInput).query(({ ctx, input }) => CardsDB.getDuplicateCards(ctx.player.user.id, { ...input, moreThan: 0 })),
+
 	setFavorite: playerProcedure
 		.input(idInput)
 		.mutation(async ({ ctx, input }) => {

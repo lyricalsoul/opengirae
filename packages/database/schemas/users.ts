@@ -9,13 +9,15 @@ import {
   index,
   check,
   primaryKey,
+  jsonb,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { cards, subcategories } from "./cards";
 import { storeItems } from "./vanities";
 import { discotecaEntries } from "./discoteca";
-import { STARTING_DRAWS } from "../constants";
+import { DEFAULT_BIO, STARTING_DRAWS } from "../constants";
+import type { PageStyle } from "../pageStyle";
 
 export const users = pgTable("users", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
@@ -77,7 +79,7 @@ export const userProfiles = pgTable("user_profiles", {
     .unique()
     .references(() => users.id),
 
-  bio: text().notNull().default("Eu ainda não defini minha bio usando /bio!"),
+  bio: text().notNull().default(DEFAULT_BIO),
   reputation: integer().notNull().default(0),
   favoriteColor: text().notNull().default("#FF94DB"),
   favoriteCardColor: text(),
@@ -101,7 +103,9 @@ export const userProfiles = pgTable("user_profiles", {
   equipedBackgroundId: integer().references(() => storeItems.id, { onDelete: "set null" }),
   equipedStickerId: integer().references(() => storeItems.id, { onDelete: "set null" }),
   // null is the default design
-  equipedProfileId: integer().references(() => storeItems.id, { onDelete: "set null" })
+  equipedProfileId: integer().references(() => storeItems.id, { onDelete: "set null" }),
+  // the site's page. what is in it may have been refunded or sold since, so check it when reading
+  pageStyle: jsonb().$type<PageStyle>()
 });
 
 export const linkedAccounts = pgTable("linked_accounts", {

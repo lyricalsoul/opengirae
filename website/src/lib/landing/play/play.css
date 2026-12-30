@@ -38,6 +38,11 @@
 :where(.app) .pink {
 	background: var(--magenta);
 }
+/* for what can't be undone, or signs them out */
+:where(.app) .red {
+	background: #d3212c;
+	color: #fff;
+}
 :where(.app) button:disabled {
 	cursor: default;
 }

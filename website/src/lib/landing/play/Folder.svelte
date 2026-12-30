@@ -69,7 +69,7 @@
 	<h2 id="remove">{fill(t.folders.removeAsk, { name: folder.name })}</h2>
 	<p>{t.folders.removeNote}</p>
 	<div class="row">
-		<button class="btn pink" onclick={remove}>{t.folders.remove}</button>
+		<button class="btn red" onclick={remove}>{t.folders.remove}</button>
 		<button class="link" onclick={() => removing?.close()}>{t.cancel}</button>
 	</div>
 </dialog>

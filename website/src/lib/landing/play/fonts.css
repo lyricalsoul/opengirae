@@ -1,0 +1,49 @@
+@font-face {
+	font-family: 'Girae Gordinha';
+	src: url('./fonts/gordinha.woff2') format('woff2');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Girae Revista';
+	src: url('./fonts/revista.woff2') format('woff2');
+	font-weight: 400;
+	font-style: italic;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Girae Gotica';
+	src: url('./fonts/gotica.woff2') format('woff2');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Girae Placa';
+	src: url('./fonts/placa.woff2') format('woff2');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Girae Pixel';
+	src: url('./fonts/pixel.woff2') format('woff2');
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Girae Cartaz';
+	src: url('./fonts/cartaz.woff2') format('woff2');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Girae Caneta';
+	src: url('./fonts/caneta.woff2') format('woff2');
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
