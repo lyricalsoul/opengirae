@@ -1,6 +1,6 @@
 import { submissionItem } from './services/cards/cativeiro'
 import { Worker, MetricsTime } from 'bullmq'
-import { connection, responseQueue } from '@girae/common/queue'
+import { connection, responseQueueOf } from '@girae/common/queue'
 import { COMMAND_QUEUE_NAME, RESUME_QUEUE_NAME, QUICKVIEW_QUEUE_NAME, PAGE_QUEUE_NAME, UPLOAD_QUEUE_NAME } from '@girae/common/queue/constants'
 import { executeCommand } from './services/commands'
 import { DBOS } from '@girae/common/dbos'
@@ -51,7 +51,7 @@ export const quickViewWorker = new Worker(QUICKVIEW_QUEUE_NAME, async (job) => {
   const entry = findQuickView(handler)
   const text: string = !entry ? (await repliesFor(platform, clickerUserId)).t.common.actionExpired : await (entry.module as any)[entry.methodName](arg, clickerUserId, platform, chatId) ?? ''
 
-  await responseQueue.add('answerCallbackQuery', {
+  await responseQueueOf(platform).add('answerCallbackQuery', {
     method: 'answerCallbackQuery',
     callbackQueryId,
     content: text,
@@ -70,7 +70,7 @@ quickViewWorker.on('failed', (job, err) => {
 
 const ackPageCallback = (platform: PendingResponse['platform'], callbackQueryId: string | undefined, content: string) =>
   callbackQueryId
-    ? responseQueue.add('answerCallbackQuery', {
+    ? responseQueueOf(platform).add('answerCallbackQuery', {
       method: 'answerCallbackQuery',
       callbackQueryId,
       content,
@@ -121,7 +121,7 @@ export const pageWorker = new Worker(PAGE_QUEUE_NAME, async (job) => {
 
   const method = result.photoUrl ? 'editMessageMedia' : 'editMessageText'
   await Promise.all([
-    responseQueue.add('page', {
+    responseQueueOf(platform).add('page', {
       method,
       chatId,
       messageId,

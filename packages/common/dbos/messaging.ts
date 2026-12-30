@@ -1,8 +1,7 @@
 import { DBOS } from "@dbos-inc/dbos-sdk"
 import type { IncomingCommand, InlineReplyOptions, PendingResponse, StoredStep, ButtonColor, InlineOption } from "../commands/types"
-import { QueueEvents } from "bullmq"
-import { connection, responseQueue, rawClient } from "../queue"
-import { RESPONSE_QUEUE_NAME } from "../queue/constants"
+import { QueueEvents, type Queue } from "bullmq"
+import { connection, responseQueue, discordResponseQueue, responseQueueOf, rawClient } from "../queue"
 import { groups } from "../utilities/groups"
 import { error as logError } from "../logger"
 import { db } from "@girae/database/index"
@@ -14,14 +13,14 @@ import { maybeStep } from "./maybeStep"
 // how long a caller waits to learn the sent message's id. The job itself isn't cancelled - a rate-limited message still goes out, just later.
 const REPLY_WAIT_MS = 60_000
 
-let responseQueueEvents: QueueEvents | undefined
+let replyEvents: Map<Queue, QueueEvents> | undefined
 
 // commandeer calls this on boot, so the first reply doesn't race the listener. The inbounders import this file through the commands but never wait for a reply, and an idle listener there once used a whole cpu core.
-export const listenForReplies = () => responseQueueEvents ??= new QueueEvents(RESPONSE_QUEUE_NAME, { connection })
+export const listenForReplies = () => replyEvents ??= new Map([responseQueue, discordResponseQueue].map(queue => [queue, new QueueEvents(queue.name, { connection })]))
 
-async function settleReply(job: Awaited<ReturnType<typeof responseQueue.add>>): Promise<string | undefined> {
+async function settleReply(queue: Queue, job: Awaited<ReturnType<Queue['add']>>): Promise<string | undefined> {
     try {
-        const result = await job.waitUntilFinished(listenForReplies(), REPLY_WAIT_MS) as
+        const result = await job.waitUntilFinished(listenForReplies().get(queue)!, REPLY_WAIT_MS) as
             { messageId?: string; telegramFileId?: string; telegramFileUniqueId?: string } | undefined
         const audioEntryId = (job.data as { audio?: { entryId?: number } }).audio?.entryId
         if (audioEntryId && result?.telegramFileId && result.telegramFileUniqueId) {
@@ -146,6 +145,7 @@ const resolveButton = (cmd: IncomingCommand, b: ButtonSpec) => ({
 const isDiscordDm = ({ message }: IncomingCommand) => message.platform === 'discord' && message.chat.id === message.author.id || undefined
 
 export const reply = maybeStep('reply', async (cmd: IncomingCommand, content: MessageReply | InlineReplyOptions): Promise<string | undefined> => {
+    const queue = responseQueueOf(cmd.message.platform)
     if (typeof content === 'string' || !('options' in content)) {
         const {
             content: text, photoUrl, isVideo, audioUrl, audioFileId, audio, editMessageId, captionOnly, sound, buttons: singleRow, buttonRows,
@@ -164,7 +164,7 @@ export const reply = maybeStep('reply', async (cmd: IncomingCommand, content: Me
             method = isVideo ? 'sendVideo' : isAnimatedMediaUrl(photoUrl) ? 'sendAnimation' : 'sendPhoto';
         }
 
-        const job = await responseQueue.add('sendMessage', {
+        const job = await queue.add('sendMessage', {
             method,
             chatId: cmd.message.chat.id,
             chatIsUser: isDiscordDm(cmd),
@@ -183,7 +183,7 @@ export const reply = maybeStep('reply', async (cmd: IncomingCommand, content: Me
             interactionToken,
             embedColor: await getEmbedColor(cmd),
         } satisfies PendingResponse, responseJobOptions(method))
-        return settleReply(job)
+        return settleReply(queue, job)
     }
 
     const stored: StoredStep = {
@@ -207,7 +207,7 @@ export const reply = maybeStep('reply', async (cmd: IncomingCommand, content: Me
             ? (isAnimatedMediaUrl(content.photoUrl) ? 'sendAnimation' : 'sendPhoto')
             : 'sendMessage';
 
-    const job = await responseQueue.add('sendMessage', {
+    const job = await queue.add('sendMessage', {
         method,
         chatId: cmd.message.chat.id,
         chatIsUser: isDiscordDm(cmd),
@@ -221,7 +221,7 @@ export const reply = maybeStep('reply', async (cmd: IncomingCommand, content: Me
         interactionToken,
         embedColor: await getEmbedColor(cmd),
     } satisfies PendingResponse, responseJobOptions(method))
-    return settleReply(job)
+    return settleReply(queue, job)
 })
 
 export const awaitTextReply = maybeStep('awaitTextReply', async (cmd: IncomingCommand, eventName: string) => {
@@ -233,7 +233,7 @@ export const awaitTextReply = maybeStep('awaitTextReply', async (cmd: IncomingCo
 })
 
 export const deleteMsg = maybeStep('deleteMsg', async (cmd: IncomingCommand, messageId: string) => {
-    await responseQueue.add('sendMessage', {
+    await responseQueueOf(cmd.message.platform).add('sendMessage', {
         method: 'deleteMessage',
         chatId: cmd.message.chat.id,
         chatIsUser: isDiscordDm(cmd),

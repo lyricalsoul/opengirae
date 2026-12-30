@@ -82,7 +82,7 @@ export async function getOrProcessAnimatedCover(albumAppleMusicId: string): Prom
     const editorialUrl = await getAlbumEditorialVideoUrl(albumAppleMusicId);
     if (!editorialUrl) return null;
 
-    const playlistRes = await fetch(editorialUrl);
+    const playlistRes = await fetch(editorialUrl, { signal: AbortSignal.timeout(20_000) });
     if (!playlistRes.ok) throw new Error(`master playlist fetch failed: ${playlistRes.status}`);
     const variantUrl = pickAvcVariantUrl(await playlistRes.text());
     if (!variantUrl) return null;

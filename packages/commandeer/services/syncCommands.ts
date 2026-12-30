@@ -1,4 +1,5 @@
 import { createRestManager } from '@discordeno/rest'
+import { withTimeouts } from '@girae/common/discordRest'
 import { listCommands } from '../loaders/commands'
 import { buildApplicationCommands, buildGlobalCommands } from './discordCommands'
 
@@ -14,6 +15,7 @@ export async function syncTelegramCommands(): Promise<number> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ commands }),
+    signal: AbortSignal.timeout(20_000),
   })
   const json = await res.json() as { ok: boolean; description?: string }
   if (!json.ok) throw new Error(json.description)
@@ -24,7 +26,7 @@ export async function syncDiscordCommands(): Promise<number> {
   const token = process.env.DISCORD_TOKEN
   if (!token) throw new Error('DISCORD_TOKEN is not set')
 
-  const rest = createRestManager({ token })
+  const rest = withTimeouts(createRestManager({ token }))
   const devGuildId = process.env.DISCORD_DEV_GUILD_ID
   const commands = devGuildId ? buildApplicationCommands() : buildGlobalCommands()
   if (devGuildId) await rest.upsertGuildApplicationCommands(devGuildId, commands)

@@ -35,7 +35,7 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
 // bypasses the wrapper's typed Albums.get(), which only allows extend=artistUrl and drops anything else (e.g. extend=editorialVideo)
 export async function rawGet(path: string): Promise<any> {
   const headers = await getAuthHeaders();
-  const res = await fetch(`https://amp-api-edge.music.apple.com${path}`, { headers });
+  const res = await fetch(`https://amp-api-edge.music.apple.com${path}`, { headers, signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`rawGet(${path}) failed: ${res.status}`);
   return res.json();
 }

@@ -72,8 +72,8 @@ export async function getOrProcessPreview(track: PreviewTagData): Promise<string
   try {
     const artworkUrl = resolveArtwork150(track.artwork);
     const [audioRes, artworkRes] = await Promise.all([
-      fetch(track.previewUrl),
-      artworkUrl ? fetch(artworkUrl) : Promise.resolve(null),
+      fetch(track.previewUrl, { signal: AbortSignal.timeout(30_000) }),
+      artworkUrl ? fetch(artworkUrl, { signal: AbortSignal.timeout(30_000) }) : Promise.resolve(null),
     ]);
     if (!audioRes.ok) throw new Error(`preview audio fetch failed: ${audioRes.status}`);
 

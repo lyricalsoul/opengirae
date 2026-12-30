@@ -1,6 +1,6 @@
 import { Command, Subcommand } from '@girae/common/commands'
 import { reply } from '@girae/common/dbos/messaging'
-import { commandQueue, responseQueue } from '@girae/common/queue'
+import { commandQueue, responseQueue, discordResponseQueue } from '@girae/common/queue'
 import { getDittoMetadata } from '@girae/common/ditto'
 import { commitShortSha, commitMessage, REPO_URL } from '@girae/common/version'
 import type { IncomingCommand } from '@girae/common/commands/types'
@@ -12,11 +12,8 @@ const BACKLOG_SLOW_THRESHOLD = 20
 const BACKLOG_DOWN_THRESHOLD = 100
 
 async function backlogStatus(): Promise<'ok' | 'slow' | 'down'> {
-  const [commandCounts, responseCounts] = await Promise.all([
-    commandQueue.getJobCounts('waiting', 'active'),
-    responseQueue.getJobCounts('waiting', 'active'),
-  ])
-  const pending = commandCounts.waiting! + commandCounts.active! + responseCounts.waiting! + responseCounts.active!
+  const counts = await Promise.all([commandQueue, responseQueue, discordResponseQueue].map(q => q.getJobCountByTypes('waiting', 'active')))
+  const pending = counts.reduce((sum, count) => sum + count, 0)
 
   if (pending > BACKLOG_DOWN_THRESHOLD) return 'down'
   if (pending > BACKLOG_SLOW_THRESHOLD) return 'slow'

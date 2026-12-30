@@ -1,12 +1,13 @@
 import { createRestManager } from '@discordeno/rest'
 import { MessageComponentTypes, ButtonStyles, InteractionResponseTypes, MessageFlags } from '@discordeno/types'
 import type { PendingResponse } from '@girae/common/commands/types'
+import { withTimeouts } from '@girae/common/discordRest'
 import { error, warn } from '@girae/common/logger'
 import type { SendResult } from '../handler'
 
-export const manager = createRestManager({
+export const manager = withTimeouts(createRestManager({
   token: process.env.DISCORD_TOKEN!,
-})
+}))
 
 const BRAND_COLOR = 0xFF94DB
 
@@ -31,6 +32,7 @@ const MAX_PER_ROW = 5
 const MAX_LABEL = 80
 const MAX_DESCRIPTION = 4096
 const MAX_FILE_BYTES = 20 * 1024 * 1024
+const DOWNLOAD_TIMEOUT_MS = 30_000
 
 const chunk = <T>(items: T[], size: number) => Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size))
 
@@ -52,7 +54,7 @@ const extensionOf = (url: string) => /\.(png|jpe?g|webp|gif|mp4|webm)(\?|#|$)/i.
 
 async function download(url: string): Promise<Blob | undefined> {
   try {
-    const res = await fetch(url)
+    const res = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const blob = await res.blob()
     if (blob.size > MAX_FILE_BYTES) throw new Error(`${blob.size} bytes is over the limit`)

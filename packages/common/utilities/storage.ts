@@ -31,7 +31,7 @@ export function guessImageType(headerType: string | null, sourceUrl: string): { 
 }
 
 export async function uploadFromUrl(sourceUrl: string, keyPrefix: string, isVideo?: boolean): Promise<string> {
-  const res = await fetch(sourceUrl)
+  const res = await fetch(sourceUrl, { signal: AbortSignal.timeout(60_000) })
   if (!res.ok) throw new Error(`uploadFromUrl: failed to fetch source (${res.status})`)
 
   const { contentType, ext } = isVideo ? { contentType: "video/mp4", ext: "mp4" } : guessImageType(res.headers.get("content-type"), sourceUrl)

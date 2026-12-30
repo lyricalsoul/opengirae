@@ -1,6 +1,6 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { fakeCtx } from "@girae/tests";
-import { responseQueue } from "@girae/common/queue";
+import { discordResponseQueue } from "@girae/common/queue";
 import { mention } from "@girae/common/utilities/mention";
 import StartCommand from "../../commands/main/start";
 import { tradeByStartPayload } from "../../services/trade/kinds";
@@ -13,7 +13,7 @@ test("starting a trade on discord opens the DM of whoever clicked, and says so",
   const opened: string[][] = [];
   const texts: string[] = [];
   spies.push(spyOn(tradeByStartPayload.get("trade")!, "openDm").mockImplementation(async (...args) => { opened.push(args); return true; }));
-  spies.push(spyOn(responseQueue, "add").mockImplementation((async (_: string, job: any) => { texts.push(job.content); return { id: "1", data: job, waitUntilFinished: async () => ({}) }; }) as never));
+  spies.push(spyOn(discordResponseQueue, "add").mockImplementation((async (_: string, job: any) => { texts.push(job.content); return { id: "1", data: job, waitUntilFinished: async () => ({}) }; }) as never));
   await StartCommand.execute(fakeCtx({ name: "start", authorId: "42", chatId: "999", platform: "discord" }), { payload: "trade" });
   expect(opened).toEqual([["42", "42"]]);
   expect(texts[0]).toContain("mensagens diretas");

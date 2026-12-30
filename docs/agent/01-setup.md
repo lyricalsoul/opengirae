@@ -58,6 +58,7 @@ cp .env.example .env
 | `REDIS_URL` | everything | `redis://localhost:6379` for local docker |
 | `TELEGRAM_TOKEN` | Telegram bot | from [@BotFather](https://t.me/botfather) |
 | `TELEGRAM_WEBHOOK_URL` | — | leave unset for local dev — `telegram-inbound` falls back to long polling, no public URL needed |
+| `TELEGRAM_WEBHOOK_SECRET` | — | leave unset: one is made from the token, and updates without it are refused (`telegram-inbound/webhook.ts`). Anyone who could send one would be anyone they want, staff included |
 | `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` | player sign-in with Discord | website and commandeer. Unset: no Discord button, and the bot's Discord messages keep pointing at Telegram |
 | `DISCORD_ACTIVITY` | the Mini App inside Discord | `1` once Activities are on in the portal. website, commandeer and discord-inbounder, see "Turning on player sign-in" |
 | `DISCORD_ACTIVITY_HOSTS` | the Mini App inside Discord | more URL mappings as `host=/prefix,host=/prefix`, like the image generator's host |

@@ -9,7 +9,7 @@ bun run investigate <message id | chat id | telegram user id | workflow id>
 (`packages/tests/scripts/investigate.ts`) — read-only, prints a single
 merged, time-sorted timeline of every event matching that ID across:
 
-- Every BullMQ queue (`commandQueue`, `responseQueue`, `resumeQueue`,
+- Every BullMQ queue (`commandQueue`, `responseQueue`, `discordResponseQueue`, `resumeQueue`,
   `quickViewQueue`, `pageQueue`), across every job state (`waiting`,
   `active`, `completed`, `failed`, `delayed`, `paused`) — matches on job ID,
   `job.data`, or `job.returnvalue`.
@@ -164,7 +164,7 @@ cause; don't leave speculative logging behind "just in case."
   the check back to an ID comparison.
 - **Reply retries**: every queued response (`RESPONSE_JOB_OPTIONS`) retries
   3x with exponential backoff. Don't bypass this by calling
-  `responseQueue.add` directly without job options — transient network
+  `responseQueueOf(platform).add` directly without job options — transient network
   blips used to silently drop replies with zero retry before this existed.
 - **`msg.threadId`/`msg.inTopic`, never `msg.chat.threadId`/`msg.chat.inTopic`** —
   telegramsjs's `Chat` object is patched with topic data per-update, but chat
@@ -197,6 +197,13 @@ cause; don't leave speculative logging behind "just in case."
   again (`packages/discord-inbounder/survive.ts`). It also exits after 3 minutes with
   no connection to Discord, or 10 drops in a minute: the library gives up on some
   closes and reconnects with no pause after others. Its `/health` checks that connection too.
+- **The bot stops answering on both platforms after some network trouble, and only a restart helps.** `@discordeno/rest` counts a request
+  when it starts and only gives it back when Discord answers. One that failed on the network left its channel waiting forever, each
+  later message there held a slot of `answerer`, and five stopped it. `withTimeouts` (`packages/common/discordRest.ts`) fixes it and
+  adds a time limit: wrap every REST manager in it. `answerer/tests/discordRest.test.ts` runs the real library against a server that
+  fails. Telegram and Discord also have a queue each now, so one can't stop the other.
+- **A request with no time limit waits 6 minutes on Bun.** Every `fetch` to somewhere else takes `signal: AbortSignal.timeout(...)`.
+- **A chat Telegram told to wait is left alone until then** (`answerer/pauses.ts`). Its next messages wait too, without asking.
 - **Clicks and commands that sometimes do nothing, with one worker failing on `Command timed out after 5000ms` at once** — found in prod
   after a deploy. A BullMQ `Queue` keeps the promise of its setup, error included, so when the version check timed out while the
   commands loaded, every `add` of that process failed with that old error, and `/health` still answered. `queue/index.ts` waits for every queue

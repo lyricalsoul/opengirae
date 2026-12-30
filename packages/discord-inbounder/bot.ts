@@ -1,4 +1,5 @@
 import { createBot, GatewayIntents, ActivityTypes } from 'discordeno'
+import { withTimeouts } from '@girae/common/discordRest'
 import { isConnected, watchConnection } from './survive'
 
 export const bot = createBot({
@@ -56,6 +57,8 @@ export const bot = createBot({
     },
   },
 })
+
+withTimeouts(bot.rest)
 
 export const connected = () => isConnected(bot.gateway.shards)
 const watchdog = watchConnection(connected)

@@ -17,7 +17,7 @@ that another process needs to see.
 | `@girae/telegram-inbound` | Long-polls (or webhooks) Telegram via `telegramsjs`, normalizes an incoming Telegram message into the platform-agnostic `Message` shape, and pushes it onto `commandQueue`. Also handles Telegram-only quirks (topic/thread reply detection, `@othertbot` mention stripping, avatar refresh throttling). |
 | `@girae/discord-inbounder` | Same job for Discord, via `discordeno`. Discord commands are real slash commands (registered every time it starts, and by the staff's `/sync`), not free-text `/name` parsing — see `packages/commandeer/services/discordCommands.ts`. `interactions.ts` has 3 seconds to confirm each command, then queues it; `cmd:` buttons go the same way, so they answer in a new message. |
 | `@girae/commandeer` | The actual command engine: loads every file under `commands/{all,isAdmin}/`, resolves `@CommandArgument`s, runs guards, dispatches to the matching `Command`/`@Subcommand`/`@QuickView`/`@Page` handler, and (for `useWorkflow: true` commands) launches a DBOS workflow. Pushes replies onto `responseQueue`. Also loads `hooks/*.ts` the same way (see "Hooks" below) and emits domain events (`cards:new`) from inside command bodies. |
-| `@girae/answerer` | Consumes `responseQueue`, does platform-specific formatting (Markdown→Telegram, Markdown→Discord embed) and rate-limit-aware sending, retries on transient failure. |
+| `@girae/answerer` | Consumes `responseQueue` (Telegram) and `discordResponseQueue`, does platform-specific formatting (Markdown→Telegram, Markdown→Discord embed) and rate-limit-aware sending, retries on transient failure. |
 | `website` | SvelteKit app, two independent surfaces (plus the public pages under `src/routes/[[lang=lang]]/`: landing page at `/`, player guide at `/guia`, command list at `/commands`, privacy policy at `/privacy`, each also in English under `/en`; their texts are in `packages/i18n/texts/site/`, and the numbers in the landing copy are fixed text, not queries. `src/lib/server/locale.ts` sends a first visit to `/en` when the browser doesn't ask for Portuguese, and the header link saves the choice in the `lang` cookie. Titles are drawings found by their text, so a changed title needs `website/scripts/lettering.py`, and a test fails until it is drawn): the Mini App (`/app` routes — cards/collections/store/inventory, on Telegram, as a Discord Activity and in a browser, see "Player sessions") and an admin panel (`/admin` routes — cards/categories/users/promo-codes CRUD, `better-auth` + OIDC login). Talks to `@girae/database` directly via tRPC routers (`website/src/lib/trpc/routes/`), not through the bot's queues. |
 | `@girae/tests` | Shared test helpers: the engine shared by the test suite and the playground (`engine/`: fake Telegram, isolated environment, local file storage, tracing), `bootstrapCommandeerWorkers()` (spins up DBOS + the commandeer/answerer workers for tests that need a real reply round-trip). Also owns `scripts/investigate.ts` and the local playground (`playground/`) — see `05-debugging.md`. |
 
@@ -30,7 +30,7 @@ Telegram/Discord
   → commandeer                              (parse args, guards, dispatch)
       → useWorkflow? DBOS.startWorkflow(...) : direct call
   → reply() called from inside the handler
-  → responseQueue                           (BullMQ)
+  → responseQueue or discordResponseQueue   (BullMQ; `responseQueueOf(platform)` picks it)
   → answerer                                (format + send)
   → Telegram/Discord
 ```

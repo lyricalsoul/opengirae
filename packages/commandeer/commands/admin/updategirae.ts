@@ -37,7 +37,7 @@ export default class UpdateGiraeCommand extends Command {
     const user = await UsersDB.getUserByPlatformAccount(ctx.message.platform, ctx.message.author.id)
     if (user) await AuditDB.log(user.id, 'girae.update', {})
 
-    const started = await fetch(webhookUrl, { method: 'POST' }).then(r => r.ok, () => false)
+    const started = await fetch(webhookUrl, { method: 'POST', signal: AbortSignal.timeout(20_000) }).then(r => r.ok, () => false)
     await reply(ctx, started ? '✅ Aguarde enquanto o ambiente de prod é atualizado.' : '❌ O Dokploy não aceitou o pedido. Confira o painel e tente de novo.')
   }
 }

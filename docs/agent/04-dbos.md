@@ -69,6 +69,7 @@ with multiple replicas).
     { scheduleName: 'auction-sweep', workflowFn: CronJobs.runAuctionSweep, schedule: '* * * * *' },
   ])
   ```
+  Each kind of message in `runAuctionSweep` goes through `attempt`, so one that fails doesn't stop the rest.
   `runAuctionSweep` is the once-a-minute example of the fastest cadence in the system so far —
   settles expired `/leilao` auctions (`AuctionsDB.sweepExpiredAuctions`, one auction failing to
   settle is logged and skipped, not fatal to the batch) and drains three notification outboxes
@@ -353,8 +354,9 @@ time without the two systems' state colliding. Both are one implementation:
 rendering and workflow body, and `services/trade/kinds.ts` holds what differs
 (texts, item lookup, how the trade executes). A new kind also needs its
 `/start` payload in `tradeByStartPayload`, or its DM button leads nowhere.
-Every write to the state goes through `updateState`, which locks, re-reads and
-changes only its own fields.
+Every write to the state goes through `updateState`, which saves only if nobody
+wrote since it read, and otherwise starts over on what they wrote. A lock that
+expires isn't enough: a slow Redis outlasted it, and one click erased another.
 
 ## Shared wizards: when two commands need (almost) the same workflow
 
@@ -420,7 +422,7 @@ it, and the version is a hash of all workflow code.
   regression. Always invoke `bun test <path>` from the repo root (paths can
   still point into subpackages, e.g. `bun test
   packages/database/tests/foo.test.ts`).
-- **Never send media through `telegramsjs`.** It switches to its own multipart
+- **Never send through `telegramsjs`.** It has no time limit, and for media it switches to its own multipart
   stream whenever a payload has a media-shaped key (`audio`, `photo`,
   `media`..., checked by *name*, so a plain `file_id` counts too). On Bun 1.4
   that stream never finishes: the request hangs until Telegram drops it with

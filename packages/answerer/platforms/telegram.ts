@@ -1,4 +1,3 @@
-import { TelegramClient } from 'telegramsjs'
 import type { PendingResponse } from '@girae/common/commands/types'
 import { error, warn } from '@girae/common/logger'
 import { parseMediaRef, resolveFilePath } from '@girae/common/media/mediaRef'
@@ -6,7 +5,10 @@ import { marked } from 'marked'
 import type { SendResult } from '../handler'
 import { findGeneratedMedia, forgetFileId, rememberFileId, videoSize } from './generatedMedia'
 
-const tg = new TelegramClient(process.env.TELEGRAM_TOKEN!)
+const TIMEOUT_MS = 20_000
+// sending media by url counts too: telegram downloads it before answering
+const MEDIA_TIMEOUT_MS = 90_000
+const DOWNLOAD_TIMEOUT_MS = 30_000
 
 async function processMarkdown(text?: string): Promise<string | undefined> {
   if (!text) return undefined;
@@ -31,27 +33,16 @@ const isAnimatedMediaUrl = (url: string) => /\.(gif|mp4|webm)(\?|#|$)/i.test(url
 export const isRetriableAsVideo = (e: any) =>
   /failed to get http url content|wrong type of the web page content/i.test(e?.message ?? '')
 
-function buildReplyParameters(replyToMessageId?: string): { replyParameters?: any } {
-  return replyToMessageId ? { replyParameters: { message_id: replyToMessageId, allow_sending_without_reply: false } } : {}
-}
+const replyParameters = (messageId?: string) => messageId ? { message_id: messageId, allow_sending_without_reply: false } : undefined
 
-function buildReplyMarkup(buttons?: PendingResponse['buttons']) {
-  if (!buttons?.length) return {}
-  return {
-    replyMarkup: {
-      inline_keyboard: buttons.map(row => row.map(b => {
-        const btn: any = { text: b.text }
-        if (b.callbackData) btn.callback_data = b.callbackData
-        if (b.url) btn.url = b.url
-        return btn
-      }))
-    }
-  }
+function replyMarkup(buttons?: PendingResponse['buttons']) {
+  if (!buttons?.length) return undefined
+  return { inline_keyboard: buttons.map(row => row.map(b => ({ text: b.text, callback_data: b.callbackData || undefined, url: b.url || undefined }))) }
 }
 
 type Upload = { data: Blob; name: string }
 
-// media goes through here, never through telegramsjs: its multipart stream hangs on bun 1.4
+// never through telegramsjs: its multipart stream hangs on bun 1.4, and it has no time limit
 async function callApi(method: string, params: Record<string, unknown>, uploads: Record<string, Upload | undefined> = {}): Promise<any> {
   const files = Object.entries(uploads).filter((entry): entry is [string, Upload] => !!entry[1])
   let body: FormData | string = JSON.stringify(params)
@@ -66,6 +57,7 @@ async function callApi(method: string, params: Record<string, unknown>, uploads:
     method: 'POST',
     headers: typeof body === 'string' ? { 'Content-Type': 'application/json' } : undefined,
     body,
+    signal: AbortSignal.timeout(/Photo|Video|Animation|Audio|Media/.test(method) ? MEDIA_TIMEOUT_MS : TIMEOUT_MS),
   })
   const json: any = await res.json()
   if (json.ok) return json.result
@@ -76,7 +68,7 @@ async function callApi(method: string, params: Record<string, unknown>, uploads:
 const SEND_METHODS = { photo: 'sendPhoto', video: 'sendVideo', animation: 'sendAnimation' }
 
 async function download(url: string): Promise<Blob> {
-  const res = await fetch(url)
+  const res = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) })
   if (!res.ok) throw new Error(`download of ${url} failed with ${res.status}`)
   return res.blob()
 }
@@ -92,12 +84,12 @@ async function sendMedia(response: PendingResponse, type: keyof typeof SEND_METH
 
   const params: Record<string, unknown> = {
     chat_id: response.chatId,
-    reply_markup: buildReplyMarkup(response.buttons).replyMarkup,
+    reply_markup: replyMarkup(response.buttons),
     ...(isEdit
       ? { message_id: Number(response.messageId), media: { type, media, ...size, ...captionFields } }
       : {
         message_thread_id: response.threadId,
-        reply_parameters: buildReplyParameters(response.replyToMessageId).replyParameters,
+        reply_parameters: replyParameters(response.replyToMessageId),
         [type]: media,
         ...size,
         ...captionFields,
@@ -133,8 +125,8 @@ async function sendAudio(response: PendingResponse, audio: string | Blob, captio
     parse_mode: 'HTML',
     performer,
     title,
-    reply_parameters: buildReplyParameters(response.replyToMessageId).replyParameters,
-    reply_markup: buildReplyMarkup(response.buttons).replyMarkup,
+    reply_parameters: replyParameters(response.replyToMessageId),
+    reply_markup: replyMarkup(response.buttons),
   }, {
     audio: isUpload ? { data: audio, name: 'audio.mp3' } : undefined,
     cover: cover ? { data: cover, name: 'cover.jpg' } : undefined,
@@ -146,17 +138,28 @@ async function sendAudio(response: PendingResponse, audio: string | Blob, captio
 const MAX_CAPTION_LENGTH = 1024
 const visibleLength = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&#?\w+;/g, '_').length
 
-async function sendText(response: PendingResponse, text = '', options: { disableNotification?: boolean } = {}): Promise<SendResult> {
-  const msg = await tg.sendMessage({
-    chatId: response.chatId,
-    messageThreadId: response.threadId,
+async function sendText(response: PendingResponse, text = '', options: { disable_notification?: boolean } = {}): Promise<SendResult> {
+  const message = await callApi('sendMessage', {
+    chat_id: response.chatId,
+    message_thread_id: response.threadId,
     text,
-    parseMode: 'HTML',
+    parse_mode: 'HTML',
     ...options,
-    ...buildReplyParameters(response.replyToMessageId),
-    ...buildReplyMarkup(response.buttons)
+    reply_parameters: replyParameters(response.replyToMessageId),
+    reply_markup: replyMarkup(response.buttons),
   })
-  return { messageId: msg.id }
+  return { messageId: String(message.message_id) }
+}
+
+async function edit(response: PendingResponse, what: 'text' | 'caption', html?: string): Promise<SendResult> {
+  await callApi(what === 'text' ? 'editMessageText' : 'editMessageCaption', {
+    chat_id: response.chatId,
+    message_id: response.messageId,
+    [what]: html,
+    parse_mode: 'HTML',
+    reply_markup: replyMarkup(response.buttons),
+  })
+  return { messageId: response.messageId }
 }
 
 export async function sendTelegramAnswer(response: PendingResponse): Promise<SendResult | undefined> {
@@ -164,54 +167,26 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
 
   switch (response.method) {
     case 'sendMessage': {
-      return sendText(response, formattedContent, { disableNotification: !response.sound })
+      return sendText(response, formattedContent, { disable_notification: !response.sound })
     }
     case 'editMessageMedia': {
       const photoUrl = response.photoUrl
       if (!photoUrl || !isValidHttpUrl(photoUrl)) {
         warn('answerer', `editMessageMedia received invalid URL, falling back to editMessageText: ${photoUrl}`)
-        const result = await tg.editMessageText({
-          chatId: response.chatId,
-          messageId: response.messageId!,
-          text: formattedContent!,
-          parseMode: 'HTML',
-          ...buildReplyMarkup(response.buttons)
-        })
-        return { messageId: result === true ? response.messageId : result.id }
+        return await edit(response, 'text', formattedContent)
       }
       return sendMedia(response, response.isVideo ? 'video' : isAnimatedMediaUrl(photoUrl) ? 'animation' : 'photo', formattedContent)
     }
     case 'editMessageCaption': {
-      const result = await tg.editMessageCaption({
-        chatId: response.chatId,
-        messageId: response.messageId!,
-        caption: formattedContent,
-        parseMode: 'HTML',
-        ...buildReplyMarkup(response.buttons)
-      })
-      return { messageId: result === true ? response.messageId : result.id }
+      return await edit(response, 'caption', formattedContent)
     }
     case 'editMessageText': {
       try {
-        const result = await tg.editMessageText({
-          chatId: response.chatId,
-          messageId: response.messageId!,
-          text: formattedContent!,
-          parseMode: 'HTML',
-          ...buildReplyMarkup(response.buttons)
-        })
-        return { messageId: result === true ? response.messageId : result.id }
+        return await edit(response, 'text', formattedContent)
       } catch (e: any) {
         if (!/no text in the message to edit/i.test(e?.message ?? '')) throw e
         warn('answerer', `editMessageText rejected message ${response.messageId} as having no text, retrying as editMessageCaption`)
-        const result = await tg.editMessageCaption({
-          chatId: response.chatId,
-          messageId: response.messageId!,
-          caption: formattedContent,
-          parseMode: 'HTML',
-          ...buildReplyMarkup(response.buttons)
-        })
-        return { messageId: result === true ? response.messageId : result.id }
+        return await edit(response, 'caption', formattedContent)
       }
     }
     case 'sendPhoto': {
@@ -273,14 +248,13 @@ export async function sendTelegramAnswer(response: PendingResponse): Promise<Sen
       return sendAudio(response, file, formattedContent)
     }
     case 'deleteMessage':
-      await tg.deleteMessage(response.chatId,
-        Number(response.messageId!))
+      await callApi('deleteMessage', { chat_id: response.chatId, message_id: Number(response.messageId) })
       return
     case 'answerCallbackQuery':
-      await tg.answerCallbackQuery({
-        callbackQueryId: response.callbackQueryId!,
+      await callApi('answerCallbackQuery', {
+        callback_query_id: response.callbackQueryId,
         text: response.content,
-        showAlert: !!response.content,
+        show_alert: !!response.content,
       })
       return
     default:

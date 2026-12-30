@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import { InteractionTypes, ApplicationCommandOptionTypes, InteractionResponseTypes } from 'discordeno'
-import { commandQueue, responseQueue } from '@girae/common/queue'
+import { commandQueue, discordResponseQueue } from '@girae/common/queue'
 import { UsersDB } from '@girae/database/users'
 import { handleInteraction } from '../interactions'
 
@@ -32,7 +32,7 @@ beforeEach(() => {
   queued = []; answered = []; sent = []; edited = []; failures = []
   spies = [
     spyOn(commandQueue, 'add').mockImplementation((async (_: string, job: any) => { queued.push(job) }) as never),
-    spyOn(responseQueue, 'add').mockImplementation((async (_: string, job: any) => { answered.push(job) }) as never),
+    spyOn(discordResponseQueue, 'add').mockImplementation((async (_: string, job: any) => { answered.push(job) }) as never),
     spyOn(UsersDB, 'touchUsername').mockImplementation((async () => undefined) as never),
   ]
 })

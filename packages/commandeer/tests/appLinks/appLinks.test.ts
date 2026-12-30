@@ -2,7 +2,7 @@ import { test, expect, describe, beforeAll, beforeEach, afterEach, afterAll } fr
 import { createRestManager } from "@discordeno/rest";
 import { and, eq, inArray } from "drizzle-orm";
 import { TestFixtures, bootstrapCommandeerWorkers, fakeCtx, seedStorefront, waitFor } from "@girae/tests";
-import { responseQueue } from "@girae/common/queue";
+import { discordResponseQueue } from "@girae/common/queue";
 import { CardsDB } from "@girae/database/cards";
 import { db } from "@girae/database/index";
 import { userCards, wishlist } from "@girae/database/schemas/cards";
@@ -119,16 +119,16 @@ describe("what discord players are sent", () => {
 
   // nothing fakes discord, so this reads what was queued for the answerer
   let queued: any[];
-  const realAdd = responseQueue.add.bind(responseQueue);
+  const realAdd = discordResponseQueue.add.bind(discordResponseQueue);
   beforeEach(() => {
     queued = [];
-    (responseQueue as any).add = (name: string, data: any, options: any) => {
+    (discordResponseQueue as any).add = (name: string, data: any, options: any) => {
       queued.push(data);
       // sent nowhere, but reply() still gets a job to wait on
       return realAdd(name, { ...data, platform: "none" }, options);
     };
   });
-  afterEach(() => { (responseQueue as any).add = realAdd; });
+  afterEach(() => { (discordResponseQueue as any).add = realAdd; });
 
   const run = async (command: { execute: Function }, name: string) => {
     await command.execute(fakeCtx({ name, authorId: platformId, platform: "discord", args: [] }), {});

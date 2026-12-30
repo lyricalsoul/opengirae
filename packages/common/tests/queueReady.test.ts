@@ -6,5 +6,5 @@ test('every queue is ready as soon as it is imported', async () => {
     console.log(Object.values(q).filter(v => v?.constructor?.name === 'Queue').map(v => v.connection.status).join())
     process.exit(0)`
   const proc = Bun.spawn([process.execPath, '-e', script], { cwd: import.meta.dir, env: { ...process.env }, stderr: 'inherit' })
-  expect((await new Response(proc.stdout).text()).trim()).toBe(Array(6).fill('ready').join())
+  expect((await new Response(proc.stdout).text()).trim()).toBe(Array(7).fill('ready').join())
 }, 15_000)

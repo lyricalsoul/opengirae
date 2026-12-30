@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { eq, inArray, sql } from "drizzle-orm";
 import { bootstrapCommandeerWorkers, fakeCtx, sentMessages, TestFixtures } from "@girae/tests";
-import { responseQueue } from "@girae/common/queue";
+import { discordResponseQueue } from "@girae/common/queue";
 import { db } from "@girae/database/index";
 import { FoldersDB } from "@girae/database/folders";
 import { MAX_FOLDERS } from "@girae/database/folderRules";
@@ -199,7 +199,7 @@ describe("/pasta", () => {
     fx.onCleanup(async () => { await db.delete(folders).where(eq(folders.userId, userId)); });
     await FoldersDB.create(userId, { name: 'fora' });
     const methods: string[] = [];
-    const add = spyOn(responseQueue, 'add').mockImplementation(async (_name: string, job: any) => {
+    const add = spyOn(discordResponseQueue, 'add').mockImplementation(async (_name: string, job: any) => {
       methods.push(job.method);
       return { id: '1', data: job, waitUntilFinished: async () => ({ messageId: 'question' }) } as any;
     });

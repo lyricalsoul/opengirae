@@ -19,7 +19,7 @@ export async function prepareCardImage(source: Uint8Array): Promise<Buffer> {
 }
 
 export async function uploadCardImage(sourceUrl: string): Promise<string> {
-  const res = await fetch(sourceUrl)
+  const res = await fetch(sourceUrl, { signal: AbortSignal.timeout(60_000) })
   if (!res.ok) throw new Error(`uploadCardImage: failed to fetch source (${res.status})`)
 
   const cropped = await prepareCardImage(new Uint8Array(await res.arrayBuffer()))

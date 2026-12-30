@@ -5,7 +5,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const { isRetriableAsVideo, sendTelegramAnswer } = await import("../platforms/telegram");
-const { TelegramClient } = await import("telegramsjs");
 
 describe("isRetriableAsVideo", () => {
   test("matches Telegram's 'failed to get HTTP URL content' (seen on the first sendAnimation attempt against a just-uploaded file)", () => {
@@ -185,16 +184,14 @@ describe("sendTelegramAnswer editMessageText fallback", () => {
   });
 
   test("an unrelated editMessageText error is not swallowed into the fallback", async () => {
-    const original = TelegramClient.prototype.editMessageText;
-    TelegramClient.prototype.editMessageText = async function () {
-      throw new Error("Bad Request: chat not found");
-    };
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => Response.json({ ok: false, error_code: 400, description: "Bad Request: chat not found" })) as unknown as typeof fetch;
     try {
       await expect(sendTelegramAnswer({
         method: 'editMessageText', chatId: '1', messageId: '42', platform: 'telegram', content: 'new text',
       } as any)).rejects.toThrow("chat not found");
     } finally {
-      TelegramClient.prototype.editMessageText = original;
+      globalThis.fetch = original;
     }
   });
 });

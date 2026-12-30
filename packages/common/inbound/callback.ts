@@ -1,10 +1,10 @@
 import type { StoredStep, Message, IncomingCommand, PendingResponse, Platform } from '../commands/types'
 import { repliesFor } from '../replies'
 import { UsersDB } from '@girae/database/users'
-import { rawClient, resumeQueue, quickViewQueue, pageQueue, commandQueue, responseQueue } from '../queue'
+import { rawClient, resumeQueue, quickViewQueue, pageQueue, commandQueue, responseQueueOf } from '../queue'
 
 const ackCallback = (platform: Platform, callbackQueryId: string, content: string) =>
-  responseQueue.add('answerCallbackQuery', {
+  responseQueueOf(platform).add('answerCallbackQuery', {
     method: 'answerCallbackQuery',
     callbackQueryId,
     content,
