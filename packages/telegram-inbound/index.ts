@@ -7,6 +7,7 @@ import { UsersDB } from '@girae/database/users'
 import { commandQueue, responseQueue } from '@girae/common/queue'
 import { refreshAvatar } from '@girae/common/avatarRefresh'
 import { healthResponse, startHealthServer } from '@girae/common/health'
+import { isFromTelegram, webhookSecret } from './webhook'
 import { buildReplyTo, resolveMedia } from './replyTo'
 import { withCustomEmojiTags, withFormatting } from './customEmoji'
 
@@ -125,7 +126,7 @@ if (webhookUrl) {
   info('telegram-inbound', `registering webhook at ${webhookUrl}`)
 
   const path = new URL(webhookUrl).pathname || '/'
-  const secretToken = process.env.TELEGRAM_WEBHOOK_SECRET
+  const secretToken = webhookSecret(process.env.TELEGRAM_TOKEN!)
   const port = parseInt(process.env.PORT ?? '8080', 10)
 
   await tg.setWebhook({
@@ -144,7 +145,7 @@ if (webhookUrl) {
       const url = new URL(req.url)
       if (url.pathname === '/health') return healthResponse()
       if (url.pathname !== path) return new Response(null, { status: 404 })
-      if (secretToken && req.headers.get('x-telegram-bot-api-secret-token') !== secretToken) {
+      if (!isFromTelegram(req, secretToken)) {
         return new Response(null, { status: 403 })
       }
 
