@@ -1,9 +1,10 @@
-import { test, expect, describe } from "bun:test";
+import { test, expect, describe, afterAll } from "bun:test";
 import { TestFixtures } from "@girae/tests";
 import { DiscotecaDB } from "../../discoteca";
 
 describe("DiscotecaDB.getGenresForEntry", () => {
   const fx = new TestFixtures();
+  afterAll(() => fx.cleanup());
 
   test("returns the canonical genre names, not the subcategory display names", async () => {
     const genreId = (await fx.discotecaGenre({ name: `Alternativo ${Date.now()}` })).id;

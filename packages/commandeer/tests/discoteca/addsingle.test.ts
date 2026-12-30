@@ -4,7 +4,7 @@ import { DBOS } from "@dbos-inc/dbos-sdk";
 import { CardsDB } from "@girae/database/cards";
 import { DiscotecaDB } from "@girae/database/discoteca";
 import { db } from "@girae/database/index";
-import { discotecaEntries, discotecaPreviewCache } from "@girae/database/schemas/discoteca";
+import { discotecaArtists, discotecaEntries, discotecaPreviewCache } from "@girae/database/schemas/discoteca";
 import { auditLogs } from "@girae/database/schemas/audit";
 import { eq } from "drizzle-orm";
 
@@ -23,6 +23,8 @@ describe("/addsingle", () => {
   let rarityId: number;
 
   beforeAll(async () => {
+    // made by the command. registered first, so it runs after the entries are gone
+    fx.onCleanup(async () => { await db.delete(discotecaArtists).where(eq(discotecaArtists.appleMusicArtistId, "test-artist-apple-id-single")); });
     await bootstrapCommandeerWorkers();
     staffPlatformId = `test-addsingle-staff-${Date.now()}`;
     staffId = (await fx.user({ displayName: "Test Addsingle Staff", platform: 'telegram', platformId: staffPlatformId })).id;

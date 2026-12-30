@@ -1,9 +1,15 @@
-import { test, expect, describe } from "bun:test";
+import { test, expect, describe, afterAll } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { tagPreviewAudio, getOrProcessPreview } from "../../apple-music/preview";
 import { DiscotecaDB } from "@girae/database/discoteca";
+import { db } from "@girae/database/index";
+import { discotecaPreviewCache } from "@girae/database/schemas/discoteca";
+import { inArray } from "drizzle-orm";
+
+const cached: string[] = [];
+afterAll(async () => { await db.delete(discotecaPreviewCache).where(inArray(discotecaPreviewCache.appleMusicTrackId, cached)); });
 
 const hasFfmpeg = !!Bun.which('ffmpeg') && !!Bun.which('ffprobe');
 
@@ -80,6 +86,7 @@ describe.skipIf(!hasFfmpeg)("getOrProcessPreview writes to scratch, not S3", () 
       fetch = (async () => new Response(audio)) as unknown as typeof fetch;
 
       const trackId = `test-scratch-${Date.now()}`;
+      cached.push(trackId);
       const result = await getOrProcessPreview({
         appleMusicTrackId: trackId,
         previewUrl: "https://irrelevant.invalid/preview.m4a",
@@ -139,6 +146,7 @@ describe.skipIf(!hasFfmpeg)("getOrProcessPreview writes to scratch, not S3", () 
 describe("getOrProcessPreview cache hit", () => {
   test("returns the cached URL immediately without fetching or invoking ffmpeg", async () => {
     const trackId = `test-preview-cache-${Date.now()}`;
+    cached.push(trackId);
     await DiscotecaDB.setPreviewCacheEntry(trackId, "https://cdn.example.com/cached.m4a");
 
     // previewUrl deliberately unreachable - a cache hit must never attempt to fetch it

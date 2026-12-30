@@ -1,4 +1,4 @@
-import { test, expect, describe } from "bun:test";
+import { test, expect, describe, afterAll } from "bun:test";
 import { TestFixtures, anyRarityId } from "@girae/tests";
 import { db } from "../../index";
 import { discotecaEntries } from "../../schemas/discoteca";
@@ -7,6 +7,7 @@ import { DiscotecaDB } from "../../discoteca";
 
 describe("DiscotecaDB.setEntryTelegramFileId", () => {
   const fx = new TestFixtures();
+  afterAll(() => fx.cleanup());
 
   test("persists file_id and file_unique_id onto the entry", async () => {
     const artistId = (await fx.discotecaArtist()).id;

@@ -21,6 +21,8 @@ describe("/addalbum", () => {
   let popSubcategoryId: number;
 
   beforeAll(async () => {
+    // made by the command. registered first, so it runs after the entries are gone
+    fx.onCleanup(async () => { await db.delete(discotecaArtists).where(eq(discotecaArtists.appleMusicArtistId, "test-artist-apple-id")); });
     await bootstrapCommandeerWorkers();
     staffPlatformId = `test-addalbum-staff-${Date.now()}`;
     staffId = (await fx.user({ displayName: "Test Addalbum Staff", platform: 'telegram', platformId: staffPlatformId })).id;

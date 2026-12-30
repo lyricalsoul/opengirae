@@ -7,11 +7,12 @@ import { renderVanityBrowsePage } from "../../services/vanity/vanityBrowser";
 describe("renderVanityBrowsePage shows inflation-adjusted prices", () => {
   const fx = new TestFixtures();
   let originalInflationRate: number;
+  const title = `Test Browse Item ${Date.now()}`;
 
   beforeAll(async () => {
     originalInflationRate = await EconomyDB.getInflationRate();
     await EconomyDB.setInflationRate(2);
-    await fx.storeItem({ title: `Test Browse Item ${Date.now()}`, type: 'background', price: 100 });
+    await fx.storeItem({ title, type: 'background', price: 100 });
   });
 
   afterAll(async () => {
@@ -20,8 +21,10 @@ describe("renderVanityBrowsePage shows inflation-adjusted prices", () => {
   });
 
   test("the rendered list shows price * inflationRate, not the raw base price", async () => {
-    const page = await renderVanityBrowsePage('background', 0, 'nonexistent-viewer', 'telegram', repliesIn('pt'));
-    expect(page.content).toContain('200 moedas');
-    expect(page.content).not.toContain('100 moedas');
+    const render = (page: number) => renderVanityBrowsePage('background', page, 'nonexistent-viewer', 'telegram', repliesIn('pt'));
+    // the newest item is on the last page
+    const page = await render((await render(0)).totalPages - 1);
+    const line = page.content.split('\n').find(l => l.includes(title));
+    expect(line).toEndWith(' 200 moedas');
   });
 });
