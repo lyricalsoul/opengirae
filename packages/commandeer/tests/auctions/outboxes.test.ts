@@ -54,5 +54,10 @@ describe("auction outboxes", () => {
     expect(drainAuctionOutboxes.toString()).toContain('sendAuctionWatchNotifications');
     const cronSource = await Bun.file(new URL("../../cron.ts", import.meta.url)).text();
     expect(cronSource).toContain('drainAuctionOutboxes()');
+    // one kind of message failing must not stop the others
+    const sweep = cronSource.slice(cronSource.indexOf("static async runAuctionSweep"), cronSource.indexOf("static async runTradeMatches"));
+    for (const job of ["drainAuctionOutboxes", "drainTradeOutboxes", "drainAscensions"]) {
+      expect(sweep).toMatch(new RegExp(`await attempt\\('[^']+', \\(\\) => ${job}\\(\\)\\)`));
+    }
   });
 });

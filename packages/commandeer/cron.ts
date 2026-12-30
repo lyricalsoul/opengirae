@@ -9,7 +9,7 @@ import { AuctionsDB } from '@girae/database/auctions'
 import { DiscotecaDB } from '@girae/database/discoteca'
 import { PlayerSessionsDB } from '@girae/database/playerSessions'
 import { WantedDB } from '@girae/database/wanted'
-import { info } from '@girae/common/logger'
+import { error, info } from '@girae/common/logger'
 import { announceNewSubcategory, announceNewCardsGroup, groupCardsBySubcategory } from './services/cards/contentAnnouncements'
 import { announceNewVanityItems } from './services/vanity/vanityAnnouncements'
 import { announceNewArtist, announceNewEntriesGroup, groupEntriesByArtist } from './services/discoteca/discotecaAnnouncements'
@@ -22,6 +22,9 @@ import { drainTradeOutboxes, matchListings } from './services/trade/market'
 import { drainAscensions } from './services/prestige/ascension'
 
 const ANNOUNCEMENT_LOOKBACK_MS = 60 * 60 * 1000
+
+// one that always fails would stop everything after it, every minute, until someone noticed
+export const attempt = (what: string, run: () => Promise<void>) => run().catch(e => error('cron', `${what} failed: ${e}`))
 
 export class CronJobs {
   @DBOS.workflow()
@@ -86,9 +89,9 @@ export class CronJobs {
   @DBOS.workflow()
   static async runAuctionSweep(schedTime: Date) {
     await AuctionsDB.sweepExpiredAuctions(schedTime)
-    await drainAuctionOutboxes()
-    await drainTradeOutboxes()
-    await drainAscensions()
+    await attempt('auction messages', () => drainAuctionOutboxes())
+    await attempt('trade messages', () => drainTradeOutboxes())
+    await attempt('ascensions', () => drainAscensions())
   }
 
   // at noon in brazil, because the messages make a sound
