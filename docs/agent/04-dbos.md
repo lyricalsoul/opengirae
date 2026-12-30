@@ -388,6 +388,9 @@ it, and the version is a hash of all workflow code.
   doesn't get healthy stops the deploy there, with the rest still on the old version. So for a minute or two the old code runs on the new database and next to the
   new code: **a migration can only add**. Remove or rename a column in a later deploy, once no code uses it. The same goes for the shape of a queue's jobs.
 - Never run two containers with one `DBOS__VMID` to avoid a pause. A new service also has to be added to that command.
+- The command's last step runs `scripts/announceDeploy.ts <chat id> <topic id>` inside `commandeer-1`, which posts the new version and its commits to the
+  staff group. It ends in `|| true`, so it can't fail a deploy. The last announced commit is kept in `last-announced-commit` in the scratch volume.
+  Dokploy's start and stop buttons and crashes don't run this command, so they aren't announced.
 - Anything a workflow does outside a step runs again on resume. Wrap it in
   `maybeStep`, and don't start steps concurrently, since their ids are handed out
   in the order they start.
