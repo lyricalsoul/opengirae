@@ -3,14 +3,16 @@ import { redirect, type RequestEvent } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { warn } from '@girae/common/logger';
 import { PlayerSessionsDB } from '@girae/database/playerSessions';
+import { LOCALES, type Locale } from '@girae/i18n';
 import { screenQuery } from '../../app/screens';
+import { localized } from '../../i18n';
 import { findProvider, type ProviderId } from './providers';
 import { cookieName, cookieOptions, cookieToken, setSessionCookie } from './request';
 
 const FLOW = 'girae_login';
 const FLOW_SECONDS = 10 * 60;
 
-type Flow = { provider: ProviderId; state: string; verifier: string; nonce: string; screen: string; until: number };
+type Flow = { provider: ProviderId; state: string; verifier: string; nonce: string; screen: string; beta?: Locale; until: number };
 type Outcome = 'done' | 'cancelled' | 'failed' | 'never_played';
 type Event = Pick<RequestEvent, 'url' | 'cookies' | 'params'>;
 
@@ -44,7 +46,7 @@ export function startLogin({ url, cookies, params }: Event): Response {
 
 	const flow: Flow = {
 		provider: found.id, state: random(), verifier: random(), nonce: random(),
-		screen: screenQuery(url.searchParams).toString(), until: Date.now() + FLOW_SECONDS * 1000,
+		screen: screenQuery(url.searchParams).toString(), beta: LOCALES.find((l) => l === url.searchParams.get('beta')), until: Date.now() + FLOW_SECONDS * 1000,
 	};
 	cookies.set(cookieName(url, FLOW), seal(flow), { ...cookieOptions(url), maxAge: FLOW_SECONDS });
 	const challenge = createHash('sha256').update(flow.verifier).digest('base64url');
@@ -63,6 +65,8 @@ export async function finishLogin(event: Event): Promise<Response> {
 		const query = new URLSearchParams(flow?.screen);
 		query.set('login', login);
 		query.set('with', found.id);
+		// started on /beta/entrar, so it ends there too
+		if (flow?.beta) redirect(303, localized(login === 'done' ? '/beta/girar' : `/beta/entrar?${query}`, flow.beta));
 		redirect(303, `/app?${query}`);
 	};
 

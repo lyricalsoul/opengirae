@@ -1,0 +1,44 @@
+// emails about an account made on the site. they are plain text, so no markdown
+import "../../types/Text.pkl"
+
+// titles are drawings: after changing one, run website/scripts/lettering.py and then website/scripts/mail.ts
+
+why = new Text.Text {
+  pt = "Você recebeu este e-mail porque alguém usou este endereço em girae.io."
+  en = "You got this email because someone used this address on girae.io."
+}
+
+code = new Dynamic {
+  title = new Text.Text { pt = "Quem é você?"; en = "Who are you?" }
+  subject = new Text.Text { pt = "{code} é o seu código da Giraê"; en = "{code} is your Giraê code" }
+  valid = new Text.Text {
+    pt = "O código vale por {minutes} minutos e só funciona no navegador em que você o pediu."
+    en = "The code works for {minutes} minutes, only in the browser where you asked for it."
+  }
+  notYou = new Text.Text {
+    pt = "Se você não pediu, ignore este e-mail. Não mande o código para ninguém, nem para a equipe da Giraê."
+    en = "If you didn't ask for it, ignore this email. Don't send the code to anyone, not even Giraê's staff."
+  }
+}
+approved = new Dynamic {
+  title = new Text.Text { pt = "Ah, é você."; en = "Oh, it's you." }
+  subject = new Text.Text { pt = "Sua conta da Giraê foi liberada"; en = "Your Giraê account is ready" }
+  withCard = new Text.Text {
+    pt = "Sua conta foi liberada, e {card} já está na sua coleção."
+    en = "Your account is ready, and {card} is already in your collection."
+  }
+  body = new Text.Text { pt = "Sua conta foi liberada."; en = "Your account is ready." }
+  link = new Text.Text { pt = "Entrar na Giraê"; en = "Open Giraê" }
+}
+rejected = new Dynamic {
+  title = new Text.Text { pt = "Desta vez não."; en = "Not this time." }
+  subject = new Text.Text { pt = "Sua conta da Giraê não foi liberada"; en = "Your Giraê account wasn't approved" }
+  body = new Text.Text {
+    pt = "Sua conta não foi liberada. Ela parece ser de alguém que já joga. Se você já tem uma conta, entre por ela."
+    en = "Your account wasn't approved. It looks like it belongs to someone who already plays. If you already have an account, sign in with that one."
+  }
+  mistake = new Text.Text {
+    pt = "Se foi um engano, escreva para {contact}."
+    en = "If that's a mistake, write to {contact}."
+  }
+}

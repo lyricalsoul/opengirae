@@ -6,4 +6,5 @@ export const settings = pgTable("settings", {
   enableDiscoteca: boolean().notNull().default(true),
   enableTradeMarket: boolean().notNull().default(false),
   enablePrestige: boolean().notNull().default(false),
+  enableWebSignUps: boolean().notNull().default(false),
 });

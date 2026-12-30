@@ -15,7 +15,10 @@ import { renameClashingFolders } from "./folders";
 import type { DrizzleClient } from "./decorators";
 import { eq, sql, and, or, gte, ilike, desc, inArray, isNull, ne, gt } from "drizzle-orm";
 
-export type Platform = 'telegram' | 'discord' | 'none';
+// 'web' is an account made on the site, see webAccounts.ts. there is no bot there, so nothing can be sent to it
+export type Platform = 'telegram' | 'discord' | 'web' | 'none';
+
+type NewUser = { platform: Platform; platformId: string; displayName: string; avatarUrl: string; language?: string };
 
 type UserSortField = 'displayName' | 'coins' | 'usedDraws' | 'isBanned' | 'isAdmin';
 
@@ -369,7 +372,9 @@ export class UsersDB {
     };
   }
 
-  static ensureUser = maybeTransaction('ensureUser', async (client, data: { platform: Platform; platformId: string; displayName: string; avatarUrl: string; language?: string }) => {
+  static ensureUser = maybeTransaction('ensureUser', (client, data: NewUser) => UsersDB.ensureUserWithClient(client, data));
+
+  static async ensureUserWithClient(client: DrizzleClient, data: NewUser) {
     const [existingLink] = await client
       .select({ userId: linkedAccounts.userId })
       .from(linkedAccounts)
@@ -407,7 +412,7 @@ export class UsersDB {
       .where(and(eq(linkedAccounts.platform, data.platform), eq(linkedAccounts.platformId, data.platformId)))
       .limit(1)
       .then(rows => rows[0]?.users ?? null);
-  })
+  }
 
   static updateAvatar = maybeTransaction('updateAvatar', async (client, userId: number, avatarUrl: string) => {
     return await client

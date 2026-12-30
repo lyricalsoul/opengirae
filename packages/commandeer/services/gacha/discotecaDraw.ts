@@ -1,13 +1,11 @@
 import { DBOS } from '@dbos-inc/dbos-sdk'
-import { GachaLogic, type DrawUpgrades } from '@girae/database/gacha'
-import { DiscotecaDB } from '@girae/database/discoteca'
-import { UsersDB } from '@girae/database/users'
-import { DISCOTECA_GENRES_ON_DRAW, DRAW_TIMEOUT_SECONDS } from '@girae/database/constants'
+import { DISCOTECA_CATEGORY_ID, DRAW_TIMEOUT_SECONDS } from '@girae/database/constants'
 import { reply, buildInteractiveButtons } from '@girae/common/dbos/messaging'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { repliesIn } from '@girae/common/replies'
 import { TYPE_EMOJI } from '../labels'
+import { drawEntry, rollAndSpend, type Drawer } from './draw'
 import { updateGirarStep } from './girarClaim'
 import { emitDiscoNew } from '../../loaders/hooks'
 import { outOfDrawsMessage } from './outOfDraws'
@@ -15,41 +13,22 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 
 const GENRE_SELECTED_EVENT = 'discotecaGenreSelected'
 
-interface DiscotecaGenreOption {
-  id: number
-  name: string
-  emoji: string
-}
-
 export async function runDiscotecaDraw(
   ctx: IncomingCommand,
-  user: { id: number; luckModifier: number; notifyDrawsFull: boolean } & DrawUpgrades,
+  user: Drawer & { notifyDrawsFull: boolean },
   authorId: string,
   chatId: string,
   messageId: string | undefined,
 ): Promise<void> {
   const say = repliesIn(ctx.locale)
   const { t } = say
-  const [albumPool, singlePool] = await Promise.all([
-    GachaLogic.getDiscotecaSubcategoriesForDraw(true),
-    GachaLogic.getDiscotecaSubcategoriesForDraw(false),
-  ])
-
-  const albumGenres = GachaLogic.selectSubcategories(albumPool, DISCOTECA_GENRES_ON_DRAW, user.luckModifier)
-  const singleGenres = GachaLogic.selectSubcategories(singlePool, DISCOTECA_GENRES_ON_DRAW, user.luckModifier)
-
-  if (albumGenres.length === 0 && singleGenres.length === 0) {
-    await reply(ctx, { content: t.girar.discoteca.empty, editMessageId: messageId })
+  const rolled = await rollAndSpend(user, DISCOTECA_CATEGORY_ID)
+  if (rolled.state !== 'ok') {
+    await reply(ctx, rolled.state === 'spent' ? outOfDrawsMessage(say, user) : { content: t.girar.discoteca.empty, editMessageId: messageId })
     return
   }
-
-  if (!(await UsersDB.consumeDraw(user.id))) {
-    await reply(ctx, outOfDrawsMessage(say, user))
-    return
-  }
-
-  const albumOptions: DiscotecaGenreOption[] = albumGenres.map(g => ({ id: g.id, name: g.name, emoji: '💽' }))
-  const singleOptions: DiscotecaGenreOption[] = singleGenres.map(g => ({ id: g.id, name: g.name, emoji: '🎵' }))
+  const albumOptions = rolled.options.filter(g => g.entryType === 'album')
+  const singleOptions = rolled.options.filter(g => g.entryType === 'single')
 
   const options: { title: string; data: number }[] = []
   const rows: number[] = []
@@ -84,20 +63,14 @@ export async function runDiscotecaDraw(
   const subcategoryId = genreSelection.value
   const resultMessageId = genreSelection.messageId ?? messageId
 
-  const chosenGenre = [...albumOptions, ...singleOptions].find(g => g.id === subcategoryId)
+  const chosenGenre = rolled.options.find(g => g.id === subcategoryId)
 
-  const entryPool = await GachaLogic.getDiscotecaEntriesForDraw(subcategoryId)
-  const drawnEntry = GachaLogic.selectCard(entryPool, user.luckModifier, user)
-
-  if (!drawnEntry) {
+  const drawn = await drawEntry(user, subcategoryId)
+  if (!drawn) {
     await reply(ctx, { content: t.girar.discoteca.noEntries, editMessageId: resultMessageId })
     return
   }
-
-  const [gain, details] = await Promise.all([
-    DiscotecaDB.addUserDiscoteca(user.id, drawnEntry.id),
-    DiscotecaDB.getEntryWithDetails(drawnEntry.id),
-  ])
+  const { gain, details } = drawn
   if (!details) return
 
   const typeEmoji = TYPE_EMOJI[details.type]

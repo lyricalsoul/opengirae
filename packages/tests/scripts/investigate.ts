@@ -1,7 +1,8 @@
 // Read-only: prints every BullMQ/DBOS event matching a message/chat/user/workflow ID as one timeline.
 import { Pool } from 'pg'
-import { commandQueue, responseQueue, discordResponseQueue, resumeQueue, quickViewQueue, pageQueue } from '@girae/common/queue'
-import type { Queue, Job } from 'bullmq'
+import { commandQueue, responseQueue, discordResponseQueue, resumeQueue, quickViewQueue, pageQueue, connection } from '@girae/common/queue'
+import { SITE_QUEUE_NAME } from '@girae/common/queue/constants'
+import { Queue, type Job } from 'bullmq'
 
 const term = process.argv[2]
 if (!term) {
@@ -117,6 +118,7 @@ async function main() {
     scanQueue(resumeQueue, 'resume'),
     scanQueue(quickViewQueue, 'quickviews'),
     scanQueue(pageQueue, 'pages'),
+    scanQueue(new Queue(SITE_QUEUE_NAME, { connection }), 'site'),
     scanDBOS(),
   ])
 

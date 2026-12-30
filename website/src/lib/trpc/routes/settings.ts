@@ -17,4 +17,8 @@ export const settingsRouter = t.router({
 	setPrestigeEnabled: adminProcedure
 		.input(z.object({ enabled: z.boolean() }))
 		.mutation(({ input }) => SettingsDB.setPrestigeEnabled(input.enabled)),
+
+	setWebSignUpsEnabled: adminProcedure
+		.input(z.object({ enabled: z.boolean() }))
+		.mutation(({ input }) => SettingsDB.setWebSignUpsEnabled(input.enabled)),
 });

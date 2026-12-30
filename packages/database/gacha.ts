@@ -181,7 +181,24 @@ export class GachaLogic {
     return pool[pickWeighted(weights, totalWeight)]!;
   }
 
-  static getCardsForDraw = maybeTransaction('getCardsForDraw', async (client, subcategoryId: number): Promise<CardForDraw[]> => {
+  // for someone with no account: any normal category, and from there like a draw with no luck of its own. it has to have a picture
+  static async rollAnyCard(client: DrizzleClient): Promise<number | undefined> {
+    const withPicture = sql`EXISTS (SELECT 1 FROM card_subcategories cs JOIN cards c ON c.id = cs."cardId" WHERE cs."subcategoryId" = ${subcategories.id} AND c."imageUrl" IS NOT NULL)`;
+    const subs = await client
+      .select({ id: subcategories.id, name: subcategories.name, rarityModifier: subcategories.rarityModifier, categoryId: subcategories.categoryId })
+      .from(subcategories)
+      .innerJoin(categories, eq(categories.id, subcategories.categoryId))
+      .where(and(isOffered, isNormal(), withPicture));
+    const byCategory = [...Map.groupBy(subs, s => s.categoryId).values()];
+    const [sub] = GachaLogic.selectSubcategories(byCategory[Math.floor(Math.random() * byCategory.length)] ?? [], 1, 100);
+    if (!sub) return undefined;
+    const pool = (await GachaLogic.cardsForDraw(client, sub.id)).filter(c => c.imageUrl !== null);
+    return GachaLogic.selectCard(pool, 100)?.id;
+  }
+
+  static getCardsForDraw = maybeTransaction('getCardsForDraw', (client, subcategoryId: number) => GachaLogic.cardsForDraw(client, subcategoryId));
+
+  private static async cardsForDraw(client: DrizzleClient, subcategoryId: number): Promise<CardForDraw[]> {
     return await client
       .select({
         id: cards.id,
@@ -196,7 +213,7 @@ export class GachaLogic {
       .innerJoin(cardSubcategories, eq(cardSubcategories.cardId, cards.id))
       .innerJoin(rarities, eq(rarities.id, cards.rarityId))
       .where(eq(cardSubcategories.subcategoryId, subcategoryId));
-  })
+  }
 
   static getDiscotecaSubcategoriesForDraw = maybeTransaction('getDiscotecaSubcategoriesForDraw', async (client, isAlbum: boolean): Promise<SubcategoryForDraw[]> => {
     return await client

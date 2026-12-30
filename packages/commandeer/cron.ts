@@ -9,6 +9,7 @@ import { AuctionsDB } from '@girae/database/auctions'
 import { DiscotecaDB } from '@girae/database/discoteca'
 import { PlayerSessionsDB } from '@girae/database/playerSessions'
 import { WantedDB } from '@girae/database/wanted'
+import { WebAccountsDB } from '@girae/database/webAccounts'
 import { error, info } from '@girae/common/logger'
 import { announceNewSubcategory, announceNewCardsGroup, groupCardsBySubcategory } from './services/cards/contentAnnouncements'
 import { announceNewVanityItems } from './services/vanity/vanityAnnouncements'
@@ -20,6 +21,7 @@ import { deleteOldDbosRecords } from './services/dbosMaintenance'
 import { drainAuctionOutboxes } from './services/auctions/notifications'
 import { drainTradeOutboxes, matchListings } from './services/trade/market'
 import { drainAscensions } from './services/prestige/ascension'
+import { sendWebDecisions } from './services/users/webAccounts'
 
 const ANNOUNCEMENT_LOOKBACK_MS = 60 * 60 * 1000
 
@@ -32,6 +34,7 @@ export class CronJobs {
     info('cron', `Running midnight reset for ${schedTime.toISOString()}`)
     await UsersDB.resetMidnightStats()
     await PlayerSessionsDB.deleteExpired()
+    await WebAccountsDB.purge()
   }
 
   @DBOS.workflow()
@@ -92,6 +95,7 @@ export class CronJobs {
     await attempt('auction messages', () => drainAuctionOutboxes())
     await attempt('trade messages', () => drainTradeOutboxes())
     await attempt('ascensions', () => drainAscensions())
+    await attempt('web account emails', () => sendWebDecisions())
   }
 
   // at noon in brazil, because the messages make a sound

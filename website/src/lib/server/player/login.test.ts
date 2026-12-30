@@ -209,6 +209,15 @@ describe("player sign-in", () => {
 			expect([...to.searchParams.keys()].sort()).toEqual(["login", "with"]);
 		});
 
+		test("started on /beta, it ends on /beta in the same language, signed in or not", async () => {
+			expect((await signIn("discord", "?beta=en")).to.href).toBe(`${ORIGIN}/en/beta/girar`);
+			discordSays.id = "999999999999999999";
+			const { to } = await signIn("discord", "?beta=pt");
+			expect(to.pathname).toBe("/beta/entrar");
+			expect(outcome(to)).toBe("never_played");
+			expect((await signIn("discord", "?beta=https://evil.example")).to.pathname).toBe("/app");
+		});
+
 		test("saying no is a cancel", async () => {
 			const { jar, state } = await begin("discord");
 			const to = await locationOf(() => finishLogin(eventAt(`/api/player/discord/callback?error=access_denied&state=${state}`, { jar })));

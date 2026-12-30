@@ -55,7 +55,7 @@ cp .env.example .env
 |---|---|---|
 | `DATABASE_URL` | everything | `postgres://girae:girae@localhost:5433/girae` for local docker |
 | `DBOS_SYSTEM_DATABASE_URL` | `commandeer` | DBOS's own bookkeeping DB — same Postgres instance, different DB name (`girae_dbos_sys`), created automatically |
-| `REDIS_URL` | everything | `redis://localhost:6379` for local docker |
+| `REDIS_URL` | everything | `redis://localhost:6379` for local docker. `website/.env` needs it too, or `/beta/girar` can't draw |
 | `TELEGRAM_TOKEN` | Telegram bot | from [@BotFather](https://t.me/botfather) |
 | `TELEGRAM_WEBHOOK_URL` | — | leave unset for local dev — `telegram-inbound` falls back to long polling, no public URL needed |
 | `TELEGRAM_WEBHOOK_SECRET` | — | leave unset: one is made from the token, and updates without it are refused (`telegram-inbound/webhook.ts`). Anyone who could send one would be anyone they want, staff included |
@@ -175,6 +175,27 @@ Each part is off until its variables are set. Check the claim named in
 Keep `/` last: Discord uses the first prefix that matches.
 
 The list in code is `DEFAULT_HOSTS` (`website/src/lib/app/assets.ts`). Change both.
+
+### Turning on web accounts
+
+Accounts made at `/beta/criar` with only an email (see "Web accounts" in `02-architecture.md`). Everything below is needed: the
+pages say "closed" until it's all there.
+
+1. **Migrations `0084` and `0085`** first. They're safe alone.
+2. **Mail**, in both `.env` and `website/.env`, because the website sends codes and `commandeer` sends staff's decisions:
+   `MAIL_API_KEY` and `MAIL_FROM`. The API is Resend's. `MAIL_API_URL` points to another service with the same one.
+   The domain in `MAIL_FROM` needs SPF and DKIM, or codes land in spam.
+3. **`BETTER_AUTH_SECRET`** in `website/.env`. It also keys the hashes that tell repeated accounts apart, so changing it
+   makes everyone look new, and codes on their way stop working.
+4. **`ADDRESS_HEADER`** in `website/.env`: the header where the proxy puts the visitor's address (`cf-connecting-ip` behind
+   Cloudflare). The server must not be reachable around that proxy, or anyone can write the header. Not needed when
+   `ORIGIN` is localhost.
+
+5. **"Aceitar contas novas pelo site"** in `/admin/settings`, off by default. Migration `0085` adds it.
+
+New accounts wait in `/admin/contas`.
+
+Locally, `MAIL_TO_CONSOLE=1` prints the mails instead of sending them. It does nothing when `NODE_ENV=production`.
 
 ## 7. Run the tests
 

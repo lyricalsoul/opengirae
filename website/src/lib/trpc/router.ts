@@ -16,11 +16,13 @@ import { telegramInventoryRouter } from '$lib/trpc/routes/telegram/inventory';
 import { telegramStorefrontRouter } from '$lib/trpc/routes/telegram/storefront';
 import { telegramWantedRouter } from '$lib/trpc/routes/telegram/wanted';
 import { telegramTradesRouter } from '$lib/trpc/routes/telegram/trades';
+import { telegramDrawsRouter } from '$lib/trpc/routes/telegram/draws';
 import { telegramPrestigeRouter } from '$lib/trpc/routes/telegram/prestige';
 
 import { promoCodesRouter } from '$lib/trpc/routes/promoCodes';
 import { economyRouter } from '$lib/trpc/routes/economy';
 import { settingsRouter } from '$lib/trpc/routes/settings';
+import { webAccountsRouter } from '$lib/trpc/routes/webAccounts';
 
 export const router = t.router({
 	users: usersRouter,
@@ -34,6 +36,7 @@ export const router = t.router({
 	promoCodes: promoCodesRouter,
 	economy: economyRouter,
 	settings: settingsRouter,
+	webAccounts: webAccountsRouter,
 	telegram: t.router({
 		cards: telegramCardsRouter,
 		folders: telegramFoldersRouter,
@@ -45,6 +48,7 @@ export const router = t.router({
 		auctions: telegramAuctionsRouter,
 		trades: telegramTradesRouter,
 		prestige: telegramPrestigeRouter,
+		draws: telegramDrawsRouter,
 	}),
 });
 

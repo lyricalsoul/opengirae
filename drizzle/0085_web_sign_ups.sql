@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "enableWebSignUps" boolean DEFAULT false NOT NULL;

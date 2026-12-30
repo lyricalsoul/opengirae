@@ -36,9 +36,14 @@ ${fill(say.t.wanted.timeLeft, { time: timeLeft(say, wanted.endsAt) })}`
 
 // '' unless one of these cards is wanted and this player can still hand it in
 export async function wantedLine(say: Replies, userId: number, drawn: { id: number; name: string }[]): Promise<string> {
+  const wanted = await wantedAmong(userId, drawn)
+  return wanted ? fill(say.t.wanted.drawn, { name: escapeMarkdown(wanted.name), coins: say.num(wanted.reward) }) : ''
+}
+
+export async function wantedAmong(userId: number, drawn: { id: number; name: string }[]): Promise<{ name: string; reward: number } | undefined> {
   const wanted = await WantedDB.getOpen(userId)
   const card = wanted && !wanted.refusal && drawn.find(c => c.id === wanted.cardId)
-  return card ? fill(say.t.wanted.drawn, { name: escapeMarkdown(card.name), coins: say.num(wanted.reward) }) : ''
+  return card ? { name: card.name, reward: wanted.reward } : undefined
 }
 
 export async function announceWanted(chatId: string, threadId: string | undefined, wanted: { cardId: number; reward: number; endsAt: Date }) {

@@ -62,6 +62,7 @@ banned = new Text.Text { pt = "Você está banido de usar a Giraê."; en = "You'
 account = new Text.Text { pt = "Conta"; en = "Account" }
 viaTelegram = new Text.Text { pt = "Entrou com Telegram"; en = "Signed in with Telegram" }
 viaDiscord = new Text.Text { pt = "Entrou com Discord"; en = "Signed in with Discord" }
+viaWeb = new Text.Text { pt = "Entrou com e-mail"; en = "Signed in with email" }
 signOut = new Text.Text { pt = "Sair"; en = "Sign out" }
 signOutAll = new Text.Text { pt = "Sair de todos os aparelhos"; en = "Sign out on all devices" }
 signOutAllAsk = new Text.Text { pt = "Sair de todos os aparelhos?"; en = "Sign out on all devices?" }

@@ -2,7 +2,7 @@ import { Command } from '@girae/common/commands'
 import { reply } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
 import { MONTHLY_STREAK_DRAWS } from '@girae/database/constants'
-import { EconomyDB } from '@girae/database/economy'
+import { collectDaily } from '@girae/database/daily'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { fill } from '@girae/i18n'
 import { repliesIn, type Replies } from '@girae/common/replies'
@@ -40,38 +40,15 @@ export default class DailyCommand extends Command {
 
     const say = repliesIn(ctx.locale)
     const { t, num, pick } = say
-    const alreadyCollected = () => reply(ctx, alreadyCollectedText(say))
-    if (user.hasGottenDaily) {
-      await alreadyCollected()
+    const reward = await collectDaily(user)
+    if (!reward) {
+      await reply(ctx, alreadyCollectedText(say))
       return
     }
 
-    const streak = user.dailyStreak + 1
-    let added = 100
-    let extraDraws = 0
-    let weeklyBonus = ''
-
-    if (streak % 7 === 0) {
-      weeklyBonus = `${t.daily.weekly}\n\n`
-      added += 100
-    }
-
-    if (streak % 30 === 0) {
-      extraDraws = MONTHLY_STREAK_DRAWS
-      added += 400
-      weeklyBonus = `${fill(t.daily.monthly, { draws: MONTHLY_STREAK_DRAWS })}\n\n`
-    }
-
-    added = added * 2
-    added = await EconomyDB.applyIncomeInflation(added)
-    const daysToNextBonus = 7 - (streak % 7)
-
-    if (!(await UsersDB.claimDaily(user.id, { streak, coins: added, extraDraws }))) {
-      await alreadyCollected()
-      return
-    }
-
+    const { streak, coins } = reward
+    const bonus = reward.monthly ? `${fill(t.daily.monthly, { draws: MONTHLY_STREAK_DRAWS })}\n\n` : reward.weekly ? `${t.daily.weekly}\n\n` : ''
     const days = (count: number) => fill(pick(t.daily.days, count), { count })
-    await reply(ctx, `${fill(t.daily.got, { coins: num(added) })}\n\n${weeklyBonus}${fill(t.daily.nextBonus, { days: days(daysToNextBonus) })}\n${fill(t.daily.streak, { days: days(streak) })}`)
+    await reply(ctx, `${fill(t.daily.got, { coins: num(coins) })}\n\n${bonus}${fill(t.daily.nextBonus, { days: days(7 - (streak % 7)) })}\n${fill(t.daily.streak, { days: days(streak) })}`)
   }
 }

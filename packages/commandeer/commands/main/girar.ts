@@ -2,9 +2,7 @@ import { Command, Subcommand, Page } from '@girae/common/commands'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { DISCOTECA_CATEGORY_ID, DRAW_TIMEOUT_SECONDS } from '@girae/database/constants'
-import { EventsDB } from '@girae/database/events'
 import { EconomyDB } from '@girae/database/economy'
-import { SettingsDB } from '@girae/database/settings'
 import { GachaLogic } from '@girae/database/gacha'
 import { DBOS } from '@dbos-inc/dbos-sdk'
 import { reply, buildInteractiveButtons } from '@girae/common/dbos/messaging'
@@ -12,6 +10,7 @@ import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
 import { outOfDrawsMessage } from '../../services/gacha/outOfDraws'
+import { drawCard, offeredCategories, rollAndSpend } from '../../services/gacha/draw'
 import { claimGirar, getGirarActive, updateGirarStep, releaseGirar } from '../../services/gacha/girarClaim'
 import { completionLines, sendBulkDraws, bulkDrawPage } from '../../services/gacha/bulkDrawSummary'
 import { wantedLine } from '../../services/cards/wanted'
@@ -69,12 +68,8 @@ export default class GirarCommand extends Command {
     }
 
     try {
-      const events = await EventsDB.getActive()
-      const categories = (await CardsDB.getCategories())
-        .filter(c => !c.isHidden && !c.eventStartsAt)
-        .sort((a, b) => a.id - b.id)
+      const { events, categories, discoteca: discotecaEnabled } = await offeredCategories()
       const remainingDraws = user.maxDraws - user.usedDraws
-      const discotecaEnabled = await SettingsDB.isDiscotecaEnabled()
       const categoryOptions = [
         ...[...events, ...categories].map(c => ({ title: `${c.emoji} ${c.name}`, data: c.id })),
         ...(discotecaEnabled ? [{ title: '💽 Discoteca', data: DISCOTECA_CATEGORY_ID }] : []),
@@ -119,24 +114,16 @@ export default class GirarCommand extends Command {
       const category = await CardsDB.getCategory(categoryId);
       if (!category) return;
 
-      const rolled = await GachaLogic.rollOptions(categoryId, user.luckModifier, user);
-      if (rolled?.state === 'over') {
+      const rolled = await rollAndSpend(user, categoryId);
+      if (rolled.state === 'over') {
         await reply(ctx, { content: fill(t.girar.event.over, { emoji: rolled.emoji, name: escapeMarkdown(rolled.name) }), editMessageId: messageId });
         return;
       }
-      const missed = rolled?.missed;
-      const selectedSubcategories = rolled?.options ?? [];
-
-      if (selectedSubcategories.length === 0) {
-        await reply(ctx, t.girar.noCollections);
+      if (rolled.state !== 'ok') {
+        await reply(ctx, rolled.state === 'spent' ? outOfDrawsMessage(say, user) : t.girar.noCollections);
         return;
       }
-
-      // spent before the options are shown, so an expired prompt can't be used to reroll
-      if (!(await UsersDB.consumeDraw(user.id))) {
-        await reply(ctx, outOfDrawsMessage(say, user))
-        return
-      }
+      const { missed, options: selectedSubcategories } = rolled;
 
       const subcategoryList = selectedSubcategories
         .map((c, i) => `${GirarCommand.NUMBER_EMOJIS[i] ?? `${i + 1}.`} — ${missed ? `${c.emoji} ` : ''}**${escapeMarkdown(c.name)}**`)
@@ -168,26 +155,16 @@ export default class GirarCommand extends Command {
       const chosen = selectedSubcategories.find(s => s.id === subcategoryId)!
       messageId = subcategorySelection.messageId ?? messageId
 
-      const cardPool = await GachaLogic.getCardsForDraw(subcategoryId);
-      const drawnCard = GachaLogic.selectCard(cardPool, user.luckModifier, user);
-
-      if (!drawnCard) {
+      const drawn = await drawCard(user, chosen);
+      if (!drawn) {
         await reply(ctx, t.girar.noCards);
         return;
       }
-
-      // addCardDrawHistory/getCardWithDetails/getSecondarySubcategoryNames don't depend on the inflation rate or on each other - run alongside the addUserCard chain instead of after it.
-      const [userCard, , cardDetails, tags] = await Promise.all([
-        EconomyDB.getIncomeInflationRate().then(rate => CardsDB.addUserCard(user.id, drawnCard.id, rate)),
-        CardsDB.addCardDrawHistory(user.id, drawnCard.id, chosen.categoryId, subcategoryId),
-        CardsDB.getCardWithDetails(drawnCard.id),
-        CardsDB.getSecondarySubcategoryNames(drawnCard.id),
-      ]);
+      const { card: drawnCard, details: cardDetails, tags, count, previousCount, completed } = drawn;
 
       const subcategoryName = cardDetails?.subcategoryName ?? t.girar.unknownCollection;
-      const count = userCard?.count ?? 1;
       const subcategoryNames = [subcategoryName, ...tags].map(escapeMarkdown).join(' / ');
-      const extra = [completionLines(say, userCard?.completedSubcategories ?? []), await wantedLine(say, user.id, [drawnCard])].filter(Boolean).join('\n\n');
+      const extra = [completionLines(say, completed), await wantedLine(say, user.id, [drawnCard])].filter(Boolean).join('\n\n');
 
       const text = `${t.girar.won}
 
@@ -203,7 +180,7 @@ ${chosen.emoji} _${subcategoryNames}_
       });
 
       await emitCardsNew(user.id, authorId, ctx.message.author.name, ctx.message.platform, [
-        { cardId: drawnCard.id, previousCount: userCard?.previousCount ?? 0, newCount: userCard?.count ?? 1, completedSubcategories: userCard?.completedSubcategories },
+        { cardId: drawnCard.id, previousCount, newCount: count, completedSubcategories: completed },
       ]);
     } finally {
       await releaseGirar(authorId, chatId, ctx.workflowIDToBeAssigned);

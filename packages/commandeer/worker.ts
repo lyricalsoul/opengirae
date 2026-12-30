@@ -1,7 +1,8 @@
 import { submissionItem } from './services/cards/cativeiro'
 import { Worker, MetricsTime } from 'bullmq'
 import { connection, responseQueueOf } from '@girae/common/queue'
-import { COMMAND_QUEUE_NAME, RESUME_QUEUE_NAME, QUICKVIEW_QUEUE_NAME, PAGE_QUEUE_NAME, UPLOAD_QUEUE_NAME } from '@girae/common/queue/constants'
+import { answerSite } from './services/gacha/siteDraw'
+import { COMMAND_QUEUE_NAME, SITE_QUEUE_NAME, RESUME_QUEUE_NAME, QUICKVIEW_QUEUE_NAME, PAGE_QUEUE_NAME, UPLOAD_QUEUE_NAME } from '@girae/common/queue/constants'
 import { executeCommand } from './services/commands'
 import { DBOS } from '@girae/common/dbos'
 import { info, error } from '@girae/common/logger'
@@ -180,8 +181,14 @@ uploadWorker.on('failed', (job, err) => {
   error('commandeer', `Upload job ${job?.id} (card: ${job?.data?.cardId}, entry: ${job?.data?.entryId}) failed: ${err.message}`)
 })
 
+export const siteWorker = new Worker(SITE_QUEUE_NAME, async (job) => answerSite(job.data, job.timestamp), { connection, concurrency: 10, metrics: { maxDataPoints: MetricsTime.ONE_WEEK * 2 } })
+
+siteWorker.on('failed', (job, err) => {
+  error('commandeer', `Site job ${job?.id} (${job?.name}) failed: ${err.message}`)
+})
+
 const shutdown = async () => {
-  await Promise.all([commandWorker.close(), resumeWorker.close(), quickViewWorker.close(), pageWorker.close(), uploadWorker.close()])
+  await Promise.all([commandWorker.close(), resumeWorker.close(), quickViewWorker.close(), pageWorker.close(), uploadWorker.close(), siteWorker.close()])
   process.exit(0)
 }
 process.on('SIGTERM', shutdown)

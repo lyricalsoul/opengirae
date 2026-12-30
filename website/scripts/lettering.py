@@ -105,6 +105,12 @@ TITLES=[
     (["Gira aê."],CYAN|BIG), (["Take a spin."],CYAN|BIG),
     (["Como jogar."],CYAN|BIG), (["How to play."],CYAN|BIG),
     (["Comandos."],PINK|BIG), (["Commands."],PINK|BIG),
+    (["Crie sua","conta."],PINK|BIG), (["Make your","account."],PINK|BIG),
+    (["Ah, é você."],CYAN|BIG), (["Oh, it's you."],CYAN|BIG),
+    (["Abra seu","e-mail."],CYAN|BIG), (["Check your","email."],CYAN|BIG),
+    (["Quem é","você?"],CYAN|BIG), (["Who are","you?"],CYAN|BIG),
+    (["Na fila."],CYAN|BIG), (["In line."],CYAN|BIG),
+    (["Desta vez","não."],PINK|BIG), (["Not this","time."],PINK|BIG),
 ]
 WORDS=["Tem card de","dinossauro,","drag queen,","capacitor,","Saci,","Monster,","brainrot","e do Vasco.",
     "Pull cards of","dinosaurs,","drag queens,","capacitors,","and Vasco."]

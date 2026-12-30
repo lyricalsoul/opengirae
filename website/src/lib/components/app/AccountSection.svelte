@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { BlockTitle, Dialog, DialogButton, List, ListButton, ListItem, Preloader } from 'konsta/svelte';
-	import { auth, signOut, type ProviderId } from '$lib/app/auth.svelte';
+	import { auth, signOut } from '$lib/app/auth.svelte';
 	import { t } from '$lib/app/texts';
 
 	let asking = $state(false);
 	let busy = $state(false);
 
-	const VIA: Record<ProviderId, string> = { telegram: t.login.viaTelegram, discord: t.login.viaDiscord };
+	const VIA: Record<string, string> = { telegram: t.login.viaTelegram, discord: t.login.viaDiscord, web: t.login.viaWeb };
 	const red = { textIos: 'text-red-500', textMaterial: 'text-red-500' };
 
 	async function leave(everywhere: boolean) {
@@ -23,7 +23,7 @@
 
 <BlockTitle>{t.login.account}</BlockTitle>
 <List strong inset>
-	<ListItem title={auth.player?.name ?? ''} subtitle={VIA[auth.player?.platform as ProviderId] ?? ''} />
+	<ListItem title={auth.player?.name ?? ''} subtitle={VIA[auth.player?.platform ?? ''] ?? ''} />
 </List>
 <List strong inset>
 	<ListButton colors={red} onClick={() => leave(false)}>{t.login.signOut}</ListButton>

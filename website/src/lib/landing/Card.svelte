@@ -11,15 +11,22 @@
 	let {
 		id,
 		name = '',
+		// a card of the game, by its address. without it, one of the site's own pictures
+		src = cardImage(id),
 		frame = id % 3,
 		class: extra = '',
 		children,
 		...rest
-	}: { id: number; name?: string; frame?: number; children?: Snippet } & Omit<HTMLAttributes<HTMLDivElement>, 'id'> = $props();
+	}: { id: number; name?: string; src?: string; frame?: number; children?: Snippet } & Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'src'> = $props();
 </script>
 
 <div class="card f{frame} {extra}" {...rest}>
-	<img class="photo" draggable="false" src={cardImage(id)} alt={name} />
+	<!-- a few cards are videos -->
+	{#if src.endsWith('.mp4')}
+		<video {src} autoplay muted loop playsinline aria-label={name || undefined}></video>
+	{:else}
+		<img class="photo" draggable="false" {src} alt={name} />
+	{/if}
 	{@render children?.()}
 	<img class="frame" draggable="false" src={frames[frame]} alt="" />
 </div>

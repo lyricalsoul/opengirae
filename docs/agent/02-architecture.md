@@ -18,7 +18,7 @@ that another process needs to see.
 | `@girae/discord-inbounder` | Same job for Discord, via `discordeno`. Discord commands are real slash commands (registered every time it starts, and by the staff's `/sync`), not free-text `/name` parsing — see `packages/commandeer/services/discordCommands.ts`. `interactions.ts` has 3 seconds to confirm each command, then queues it; `cmd:` buttons go the same way, so they answer in a new message. |
 | `@girae/commandeer` | The actual command engine: loads every file under `commands/{all,isAdmin}/`, resolves `@CommandArgument`s, runs guards, dispatches to the matching `Command`/`@Subcommand`/`@QuickView`/`@Page` handler, and (for `useWorkflow: true` commands) launches a DBOS workflow. Pushes replies onto `responseQueue`. Also loads `hooks/*.ts` the same way (see "Hooks" below) and emits domain events (`cards:new`) from inside command bodies. |
 | `@girae/answerer` | Consumes `responseQueue` (Telegram) and `discordResponseQueue`, does platform-specific formatting (Markdown→Telegram, Markdown→Discord embed) and rate-limit-aware sending, retries on transient failure. |
-| `website` | SvelteKit app, two independent surfaces (plus the public pages under `src/routes/[[lang=lang]]/`: landing page at `/`, player guide at `/guia`, command list at `/commands`, privacy policy at `/privacy`, each also in English under `/en`; their texts are in `packages/i18n/texts/site/`, and the numbers in the landing copy are fixed text, not queries. `src/lib/server/locale.ts` sends a first visit to `/en` when the browser doesn't ask for Portuguese, and the header link saves the choice in the `lang` cookie. Titles are drawings found by their text, so a changed title needs `website/scripts/lettering.py`, and a test fails until it is drawn): the Mini App (`/app` routes — cards/collections/store/inventory, on Telegram, as a Discord Activity and in a browser, see "Player sessions") and an admin panel (`/admin` routes — cards/categories/users/promo-codes CRUD, `better-auth` + OIDC login). Talks to `@girae/database` directly via tRPC routers (`website/src/lib/trpc/routes/`), not through the bot's queues. |
+| `website` | SvelteKit app, two independent surfaces (plus the public pages under `src/routes/[[lang=lang]]/`: landing page at `/`, player guide at `/guia`, sign-up and sign-in with an email at `/beta/criar` and `/beta/entrar`, command list at `/commands`, privacy policy at `/privacy`, each also in English under `/en`; their texts are in `packages/i18n/texts/site/`, and the numbers in the landing copy are fixed text, not queries. `src/lib/server/locale.ts` sends a first visit to `/en` when the browser doesn't ask for Portuguese, and the header link saves the choice in the `lang` cookie. Titles are drawings found by their text, so a changed title needs `website/scripts/lettering.py`, and a test fails until it is drawn): the Mini App (`/app` routes — cards/collections/store/inventory, on Telegram, as a Discord Activity and in a browser, see "Player sessions") and an admin panel (`/admin` routes — cards/categories/users/promo-codes CRUD, `better-auth` + OIDC login). Talks to `@girae/database` directly via tRPC routers (`website/src/lib/trpc/routes/`), not through the bot's queues, except for draws ("Draws on the site"). |
 | `@girae/tests` | Shared test helpers: the engine shared by the test suite and the playground (`engine/`: fake Telegram, isolated environment, local file storage, tracing), `bootstrapCommandeerWorkers()` (spins up DBOS + the commandeer/answerer workers for tests that need a real reply round-trip). Also owns `scripts/investigate.ts` and the local playground (`playground/`) — see `05-debugging.md`. |
 
 ## Message flow
@@ -43,6 +43,8 @@ of three more BullMQ queues, all consumed by `commandeer`'s `worker.ts`:
 - `quickViewQueue` — `@QuickView` handlers (ephemeral popup answers)
 - `pageQueue` — `@Page` handlers (in-place pagination)
 - `resumeQueue` — resumes a suspended DBOS workflow via `DBOS.send`
+
+`worker.ts` also consumes `{site}`, where the website asks for draws and waits for the answer. See "Draws on the site".
 
 A `cmd:name:args` callback (a button that should behave like the clicker
 typed a command) goes back through `commandQueue`, indistinguishable from a
@@ -274,7 +276,7 @@ The code is `website/src/lib/server/player/`:
 |---|---|---|
 | Telegram Mini App | init-data, no session | `x-tma-init-data` |
 | Discord Activity | the SDK's code, exchanged at `/api/player/discord/activity` | `x-player-session`, kept in memory |
-| Browser | `/api/player/<provider>/start` and `/callback` | `__Host-girae_player` cookie |
+| Browser | `/api/player/<provider>/start` and `/callback`, or a code sent by email (next section) | `__Host-girae_player` cookie |
 
 `resolvePlayer` turns any of them into one player or one reason to refuse, and `AuthGate.svelte` has a screen for each.
 A new way in is a file in `providers/` that returns `{ platform, platformId }`, its line in `providers/index.ts`, and its
@@ -287,6 +289,46 @@ button. Nothing past that changes.
 - **Only the token's hash is stored**, and `create` doesn't make accounts: null means that identity never played.
 - **Staff login is separate.** Don't add a player provider to `website/src/lib/server/auth.ts`: `adminProcedure` and `/admin`
   accept any session from it, so every player would be an admin.
+
+## Web accounts
+
+For people without Telegram or Discord. At `/beta/criar` and `/beta/entrar`: nothing on the site or in `/app` links there, and search engines are
+told to stay out, but whoever has the address can use it. Closed until the variables in `01-setup.md` are set.
+New accounts also need the switch in `/admin/settings` (`settings.enableWebSignUps`, off by default). It doesn't stop anyone who has an account from signing in. `WebAccountsDB` (`packages/database/webAccounts.ts`) has the queries, `webAccountRules.ts` the limits and the risk
+levels, `website/src/lib/server/player/web/` the endpoints, and `lib/landing/account/` the page.
+
+First card, email, code, name, then it waits until staff approves it in `/admin/contas`.
+
+- **Before approval there is no `users` row.** `approve` creates the player, with platform `web` and the account's uuid as
+  `platformId`. So nothing in the game has to know about pending accounts. Don't create the player earlier.
+- **The server draws and keeps the first card.** The browser gets a picture and a random token. The same device, or a browser
+  that looks the same on the same network, gets the same card again. One card can be shown to two people that way, and
+  `isCopy` is what stops one of them from taking it from the other.
+- **Cookies are random tokens, and the database has only their hashes.** Nothing the browser sends says who someone is.
+- **IP, device and browser are kept only as keyed hashes** (`signals.ts`), deleted after `SIGNAL_DAYS`. They are for staff to
+  look at. They only set daily limits, and never refuse a person: a phone carrier puts thousands behind one address.
+- **Answers don't say whether an email has an account**, and errors go through `guarded`: drizzle's carry the email.
+- **The emails** are laid out in `composeMail` (`common/mail.ts`) with tables and inline styles, or Outlook and Gmail break them. Their
+  pictures come from `girae.io/mail/`, drawn by `website/scripts/mail.ts`, so they only show once the site is deployed.
+- **`web` has no chat.** `dmUser` skips it, so a web-only player gets no message at all. A feature that needs one has to
+  show it on the site too.
+- After signing in they land on `/beta/girar`, see "Draws on the site". New screens for them go under `/beta`.
+
+## Draws on the site
+
+`/beta/girar` (`website/src/lib/landing/play/`) is for every signed-in player, with the same draws as in the chats.
+
+- **Commandeer makes the draw.** The site puts a job on the `{site}` queue with `askCommandeer` (`common/queue/site.ts`) and waits
+  for its result. `SiteDraw` (`services/gacha/siteDraw.ts`) answers it. Nothing else in the website may spend or give anything
+  that a chat command also does through a workflow. Reading, and `/daily`, go straight to the database (`lib/server/player/draws.ts`).
+- **The rules are in `services/gacha/draw.ts`**, with no messages in it. `/girar`, `/girarauto` and the site all use it, so a new rule goes there.
+  `packages/database/daily.ts` is the same for the daily.
+- **One open draw per player.** `start` gives back the one that is open, so a refresh, a second tab or two clicks pay once.
+- **A job nobody took in 8 seconds is refused**, because the page has given up by then and nobody would see the draw.
+- **Category ids come from a page**, so `isKnown` checks them. An event that hasn't started answers like one that doesn't exist.
+- **There is no chat.** What a chat would get as a separate message (a finished collection, the wanted card) is in the answer.
+- **Import `common/queue/site`, never `common/queue`, in the website**: the other one connects to Redis when it's imported.
+- This page has its own font, Mona Sans (`play/*.woff2`, cut down and renamed as its license asks), and no drawn titles.
 
 ## Pastas
 

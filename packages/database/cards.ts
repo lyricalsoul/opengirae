@@ -20,6 +20,7 @@ import {
   auctionWatches,
   auctionWatchNotifications,
 } from "./schemas/cards";
+import { webAccounts, webFirstCards } from "./schemas/webAccounts";
 import { users } from "./schemas/users";
 import { eq, and, sql, ilike, desc, getTableColumns, gte, gt, inArray, isNull, lt, ne } from "drizzle-orm";
 import { CARD_DISCARD_REWARDS, SUBCATEGORY_COMPLETION_BONUS_MULTIPLIER, calculateCardDiscardReward } from "./constants";
@@ -1027,6 +1028,8 @@ export class CardsDB {
     await client.update(cardDrawHistory).set({ cardId: targetId }).where(eq(cardDrawHistory.cardId, sourceId));
     await client.update(cardCustomizationSubmissions).set({ cardId: targetId }).where(eq(cardCustomizationSubmissions.cardId, sourceId));
     await client.update(users).set({ favoriteCardId: targetId }).where(eq(users.favoriteCardId, sourceId));
+    await client.update(webAccounts).set({ firstCardId: targetId }).where(eq(webAccounts.firstCardId, sourceId));
+    await client.update(webFirstCards).set({ cardId: targetId }).where(eq(webFirstCards.cardId, sourceId));
 
     // the source's own subcategory tags aren't meaningful on the target (which has its own) - drop, don't move.
     await client.delete(cardSubcategories).where(eq(cardSubcategories.cardId, sourceId));
@@ -2070,6 +2073,43 @@ export class CardsDB {
 
     return { rows, total };
   })
+
+  // a few cards of each category or collection, for the site to show what is in there. the same ones all day, so browsers keep them
+  static getSampleCards = maybeTransaction('getSampleCards', async (client, of: 'category' | 'collection', ids: number[], each: number) => {
+    if (ids.length === 0) return [];
+    const group = of === 'category' ? subcategories.categoryId : subcategories.id;
+    const { rows } = await client.execute<{ groupId: number; id: number; name: string; imageUrl: string }>(sql`
+      SELECT * FROM (
+        SELECT ${group} AS "groupId", ${cards.id} AS id, ${cards.name} AS name, ${cards.imageUrl} AS "imageUrl",
+          row_number() OVER (PARTITION BY ${group} ORDER BY md5(${cards.id}::text || current_date::text)) AS place
+        FROM ${cardSubcategories} JOIN ${cards} ON ${cards.id} = ${cardSubcategories.cardId} JOIN ${subcategories} ON ${subcategories.id} = ${cardSubcategories.subcategoryId}
+        WHERE ${inArray(group, ids)} AND ${cards.imageUrl} IS NOT NULL AND ${cards.id} NOT IN ${unrevealedCards()} ${of === 'category' ? sql`AND ${cardSubcategories.isMain} AND NOT ${subcategories.isSecondary}` : sql``}
+      ) sampled WHERE place <= ${each} ORDER BY "groupId", place`);
+    return rows;
+  })
+
+  static getCollectionProgress = maybeTransaction('getCollectionProgress', async (client, userId: number, ids: number[]) => {
+    if (ids.length === 0) return [];
+    return await client
+      .select({
+        id: subcategories.id,
+        imageUrl: subcategories.imageUrl,
+        total: sql<number>`COUNT(*)::int`,
+        owned: sql<number>`(COUNT(*) FILTER (WHERE COALESCE(${userCards.count}, 0) > 0 OR ${inAuctionBy(userId, cardSubcategories.cardId)}))::int`,
+        isGoal: sql<boolean>`EXISTS (SELECT 1 FROM ${subcategoryGoals} WHERE ${subcategoryGoals.userId} = ${userId} AND ${subcategoryGoals.subcategoryId} = ${subcategories.id})`,
+      })
+      .from(subcategories)
+      .innerJoin(cardSubcategories, eq(cardSubcategories.subcategoryId, subcategories.id))
+      .leftJoin(userCards, and(eq(userCards.cardId, cardSubcategories.cardId), eq(userCards.userId, userId)))
+      .where(and(inArray(subcategories.id, ids), sql`${cardSubcategories.cardId} NOT IN ${unrevealedCards()}`))
+      .groupBy(subcategories.id);
+  })
+
+  static getLastDrawn = maybeTransaction('getLastDrawn', async (client, userId: number, limit: number) =>
+    client.select({ id: cards.id, name: cards.name, imageUrl: sql<string>`${cards.imageUrl}` })
+      .from(cardDrawHistory).innerJoin(cards, eq(cards.id, cardDrawHistory.cardId))
+      .where(and(eq(cardDrawHistory.userId, userId), sql`${cards.imageUrl} IS NOT NULL`))
+      .orderBy(desc(cardDrawHistory.id)).limit(limit))
 
   static getUserCollectionStats = maybeTransaction('getUserCollectionStats', async (client, userId: number, categoryId?: number) => {
     const perSubcategory = await client

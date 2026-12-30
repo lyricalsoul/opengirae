@@ -1,0 +1,77 @@
+// /beta/girar, where people draw on the site
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Girar"; en = "Draw" }
+description = new Text.Text { pt = "Gire cards da Giraê no navegador."; en = "Draw Giraê cards in your browser." }
+
+// the frame around every page of the web app
+cards = new Text.Text { pt = "Cards"; en = "Cards" }
+signOut = new Text.Text { pt = "Sair"; en = "Sign out" }
+signOutFailed = new Text.Text { pt = "Não foi possível sair. Tente de novo."; en = "Couldn't sign you out. Try again." }
+coins = new Text.Text { pt = "{coins} moedas"; en = "{coins} coins" }
+banned = new Text.Text { pt = "Você está banido de usar a Giraê."; en = "You're banned from using Giraê." }
+draws = new Text.Plural {
+  one { pt = "{count} giro"; en = "{count} draw" }
+  other { pt = "{count} giros"; en = "{count} draws" }
+}
+
+daily = new Dynamic {
+  collect = new Text.Text { pt = "Daily: {coins} moedas"; en = "Daily: {coins} coins" }
+  streak = new Text.Plural {
+    one { pt = "{count} dia seguido"; en = "{count} day in a row" }
+    other { pt = "{count} dias seguidos"; en = "{count} days in a row" }
+  }
+  got = new Text.Text { pt = "Você ganhou {coins} moedas."; en = "You got {coins} coins." }
+  extra = new Text.Text { pt = "Seu limite de giros aumentou em {draws}."; en = "Your draw limit went up by {draws}." }
+  already = new Text.Text { pt = "Você já pegou o daily de hoje."; en = "You already collected today's daily." }
+}
+
+pick = new Text.Text { pt = "Escolha uma categoria"; en = "Pick a category" }
+eventUntil = new Text.Text { pt = "até {date}, às {time}"; en = "until {date} at {time}" }
+until = new Text.Text { pt = "Escolha uma coleção até {time}."; en = "Pick a collection by {time}." }
+missed = new Text.Text { pt = "O evento não veio desta vez."; en = "The event didn't come up this time." }
+progress = new Text.Text { pt = "{owned} de {total}"; en = "{owned} of {total}" }
+favorite = new Text.Text { pt = "Favorita"; en = "Favorite" }
+
+isNew = new Text.Text { pt = "É seu."; en = "It's yours." }
+oneMore = new Text.Text { pt = "Mais um."; en = "One more." }
+noneLeft = new Text.Text { pt = "Acabaram os giros."; en = "Out of draws." }
+
+copies = new Text.Text { pt = "{count} de {needed} cópias para o cativeiro"; en = "{count} of {needed} copies for the cativeiro" }
+cativeiro = new Text.Text { pt = "Cativeiro, {count} cópias"; en = "Cativeiro, {count} copies" }
+completed = new Text.Text { pt = "Você completou {name} e ganhou {coins} moedas."; en = "You completed {name} and got {coins} coins." }
+wanted = new Text.Text { pt = "{name} é o card procurado da semana. Entregue uma cópia para ganhar {coins} moedas."; en = "{name} is this week's wanted card. Hand in a copy to get {coins} coins." }
+again = new Text.Text { pt = "Girar de novo"; en = "Draw again" }
+other = new Text.Text { pt = "Outra categoria"; en = "Another category" }
+next = new Text.Text { pt = "Continuar"; en = "Continue" }
+nextAt = new Text.Text { pt = "Mais {count} chegarão às {time}."; en = "{count} more will come at {time}." }
+buy = new Text.Text { pt = "Comprar giros na loja"; en = "Buy draws in the store" }
+
+many = new Dynamic {
+  start = new Text.Text { pt = "Girar vários de uma vez"; en = "Draw many at once" }
+  title = new Text.Text { pt = "Girar vários"; en = "Draw many" }
+  quantity = new Text.Text { pt = "Giros"; en = "Draws" }
+  where = new Text.Text { pt = "Onde"; en = "Where" }
+  favorites = new Text.Text { pt = "Nas suas favoritas"; en = "Your favorites" }
+  any = new Text.Text { pt = "Em qualquer categoria"; en = "Any category" }
+  go = new Text.Text { pt = "Girar"; en = "Draw" }
+  cancel = new Text.Text { pt = "Cancelar"; en = "Cancel" }
+  done = new Text.Text { pt = "Veja o que veio."; en = "Look what came." }
+  different = new Text.Plural {
+    one { pt = "{count} card diferente"; en = "{count} different card" }
+    other { pt = "{count} cards diferentes"; en = "{count} different cards" }
+  }
+  used = new Text.Text { pt = "{cards} em {draws}"; en = "{cards} in {draws}" }
+  isNew = new Text.Text { pt = "novo"; en = "new" }
+}
+
+problems = new Dynamic {
+  over = new Text.Text { pt = "O evento {name} acabou. Seu giro não foi gasto."; en = "The {name} event is over. You still have your draw." }
+  none = new Text.Text { pt = "Esta categoria não tem coleções para girar."; en = "This category has no collections to draw from." }
+  expired = new Text.Text { pt = "O tempo para escolher acabou, e este giro foi gasto."; en = "The time to pick ran out, and this draw was used." }
+  empty = new Text.Text { pt = "Nenhum card foi sorteado desta vez."; en = "No cards came out this time." }
+  unavailable = new Text.Text { pt = "Esta categoria não está disponível agora."; en = "This category isn't available right now." }
+  noFavorites = new Text.Text { pt = "Você ainda não tem coleções favoritas."; en = "You don't have favorite collections yet." }
+  favoritesUnavailable = new Text.Text { pt = "Suas favoritas são de categorias que não estão disponíveis agora."; en = "Your favorites are from categories that aren't available right now." }
+  failed = new Text.Text { pt = "Não foi possível girar agora. Tente de novo em alguns segundos."; en = "Couldn't draw right now. Try again in a few seconds." }
+}

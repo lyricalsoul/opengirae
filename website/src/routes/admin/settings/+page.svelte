@@ -36,6 +36,14 @@
 			save: (enabled: boolean) => trpc().settings.setPrestigeEnabled.mutate({ enabled }),
 			on: 'Prestígio ativado',
 			off: 'Prestígio desativado'
+		},
+		{
+			title: 'Aceitar contas novas pelo site',
+			help: 'Abre o cadastro por e-mail em /beta/criar. Quando desativado, quem já tem conta ainda poderá entrar, e os pedidos já feitos continuarão na página de contas.',
+			enabled: data.state.enableWebSignUps,
+			save: (enabled: boolean) => trpc().settings.setWebSignUpsEnabled.mutate({ enabled }),
+			on: 'Cadastro pelo site aberto',
+			off: 'Cadastro pelo site fechado'
 		}
 	]);
 

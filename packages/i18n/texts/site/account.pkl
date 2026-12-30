@@ -1,0 +1,95 @@
+// signing up and signing in on the site, at /beta/criar and /beta/entrar
+import "../../types/Text.pkl"
+
+// headings are drawings: after changing one, run website/scripts/lettering.py
+class Screen {
+  heading: Text.Text
+}
+
+create: Screen = new { heading { pt = "Crie sua conta."; en = "Make your account." } }
+enter: Screen = new { heading { pt = "Ah, é você."; en = "Oh, it's you." } }
+check: Screen = new { heading { pt = "Abra seu e-mail."; en = "Check your email." } }
+name: Screen = new { heading { pt = "Quem é você?"; en = "Who are you?" } }
+pending: Screen = new { heading { pt = "Na fila."; en = "In line." } }
+rejected: Screen = new { heading { pt = "Desta vez não."; en = "Not this time." } }
+
+title = new Text.Text { pt = "Criar uma conta na Giraê"; en = "Make a Giraê account" }
+enterTitle = new Text.Text { pt = "Entrar na Giraê"; en = "Sign in to Giraê" }
+description = new Text.Text {
+  pt = "Jogue a Giraê no navegador, sem precisar de Telegram nem de Discord."
+  en = "Play Giraê in your browser, no Telegram or Discord needed."
+}
+
+draw = new Text.Text { pt = "Girar agora"; en = "Draw a card" }
+drawFirst = new Text.Text { pt = "Gire uma vez antes de criar a conta."; en = "Draw a card before you make an account." }
+drawn = new Text.Text { pt = "Você tirou {name}. Crie uma conta para ficar com o card."; en = "You drew {name}. Make an account to keep the card." }
+keep = new Text.Text { pt = "Guardar meu card"; en = "Keep my card" }
+drawLimit = new Text.Text {
+  pt = "Muita gente girou nesta rede hoje. Crie a conta para receber o seu primeiro card."
+  en = "A lot of people drew on this network today. Make an account to get your first card."
+}
+
+reviewed = new Text.Text {
+  pt = "A equipe confere cada conta nova antes de liberar."
+  en = "The staff checks each new account before it can play."
+}
+email = new Text.Text { pt = "Seu e-mail"; en = "Your email" }
+notice = new Text.Text {
+  pt = "Para barrar contas repetidas, a Giraê guarda códigos feitos do seu IP e do seu navegador."
+  en = "To keep out repeated accounts, Giraê stores codes made from your IP and your browser."
+}
+noticeLink = new Text.Text { pt = "Veja o que ela guarda e por quanto tempo"; en = "See what she stores and for how long" }
+getCode = new Text.Text { pt = "Receber o código"; en = "Get the code" }
+alreadyPlay = new Text.Text { pt = "Se você já joga na bot, entre por ela para não começar do zero."; en = "If you already play with the bot, sign in with that account so you don't start over." }
+orWith = new Text.Text { pt = "Ou use a conta em que você joga:"; en = "Or use the account you play with:" }
+haveAccount = new Text.Text { pt = "Já tenho conta"; en = "I have an account" }
+newHere = new Text.Text { pt = "Criar uma conta nova"; en = "Make a new account" }
+
+sentTo = new Text.Text { pt = "Mandamos um código para {email}. Ele vale por {minutes} minutos."; en = "We sent a code to {email}. It works for {minutes} minutes." }
+code = new Text.Text { pt = "Código"; en = "Code" }
+next = new Text.Text { pt = "Continuar"; en = "Continue" }
+again = new Text.Text { pt = "Mandar de novo"; en = "Send it again" }
+againIn = new Text.Text { pt = "Mandar de novo em {seconds} s"; en = "Send it again in {seconds} s" }
+sentAgain = new Text.Text { pt = "Código enviado de novo."; en = "Sent again." }
+otherEmail = new Text.Text { pt = "Trocar o e-mail"; en = "Use another email" }
+
+yourName = new Text.Text { pt = "Nome"; en = "Name" }
+finish = new Text.Text { pt = "Criar minha conta"; en = "Make my account" }
+
+waiting = new Text.Text {
+  pt = "A equipe vai conferir a sua conta e mandar a resposta para {email}."
+  en = "The staff will check your account and send the answer to {email}."
+}
+kept = new Text.Text { pt = "Guardado"; en = "Saved" }
+refused = new Text.Text {
+  pt = "A equipe não liberou esta conta. Ela parece ser de alguém que já joga. Se foi um engano, escreva para {contact}."
+  en = "The staff didn't approve this account. It looks like it belongs to someone who already plays. If that's a mistake, write to {contact}."
+}
+otherAccount = new Text.Text { pt = "Entrar em outra conta"; en = "Use another account" }
+leave = new Text.Text { pt = "Sair"; en = "Sign out" }
+closed = new Text.Text {
+  pt = "A Giraê não está aceitando contas novas pelo site agora."
+  en = "Giraê isn't taking new accounts on the site right now."
+}
+playBot = new Text.Text { pt = "Jogar pela bot"; en = "Play with the bot" }
+
+errors = new Dynamic {
+  bad_email = new Text.Text { pt = "Este e-mail não parece certo. Confira e tente de novo."; en = "This email doesn't look right. Check it and try again." }
+  wait = new Text.Text { pt = "Acabamos de mandar um código. Espere 1 minuto para pedir outro."; en = "We just sent a code. Wait a minute to ask for another." }
+  limit = new Text.Text { pt = "Recebemos pedidos demais desta rede ou deste e-mail. Tente de novo mais tarde."; en = "We got too many requests from this network or email. Try again later." }
+  not_sent = new Text.Text { pt = "Não foi possível enviar o e-mail. Tente de novo em 1 minuto."; en = "Couldn't send the email. Try again in a minute." }
+  bad_code = new Text.Text { pt = "O código tem {digits} números."; en = "The code has {digits} digits." }
+  gone = new Text.Text { pt = "Este código não vale mais. Peça outro."; en = "This code doesn't work anymore. Ask for another." }
+  bad_name = new Text.Text { pt = "Escreva um nome de até {max} letras."; en = "Write a name of up to {max} characters." }
+  exists = new Text.Text { pt = "Este e-mail já tem uma conta. Entre com ele."; en = "This email already has an account. Sign in with it." }
+  unverified = new Text.Text { pt = "O seu código venceu. Peça outro."; en = "Your code expired. Ask for another." }
+  // coming back from telegram or discord
+  cancelled = new Text.Text { pt = "Você cancelou a entrada com o {provider}."; en = "You cancelled signing in with {provider}." }
+  provider = new Text.Text { pt = "Não foi possível entrar com o {provider}. Tente de novo."; en = "Couldn't sign you in with {provider}. Try again." }
+  never_played = new Text.Text { pt = "Esta conta do {provider} nunca usou a bot. Mande um comando para ela ou entre com o seu e-mail."; en = "This {provider} account has never used the bot. Send her a command or sign in with your email." }
+  failed = new Text.Text { pt = "Não foi possível concluir. Verifique a conexão e tente de novo."; en = "Couldn't finish. Check your connection and try again." }
+}
+wrong = new Text.Plural {
+  one { pt = "O código não é esse. Você tem mais {count} tentativa."; en = "That's not the code. You have {count} try left." }
+  other { pt = "O código não é esse. Você tem mais {count} tentativas."; en = "That's not the code. You have {count} tries left." }
+}

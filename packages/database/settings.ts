@@ -30,4 +30,12 @@ export class SettingsDB {
   static setPrestigeEnabled = maybeTransaction('setPrestigeEnabled', async (client, enabled: boolean) => {
     return await client.update(settings).set({ enablePrestige: enabled }).returning().then(rows => rows[0]);
   })
+
+  static areWebSignUpsEnabled = async (): Promise<boolean> => {
+    return (await SettingsDB.getState()).enableWebSignUps;
+  }
+
+  static setWebSignUpsEnabled = maybeTransaction('setWebSignUpsEnabled', async (client, enabled: boolean) => {
+    return await client.update(settings).set({ enableWebSignUps: enabled }).returning().then(rows => rows[0]);
+  })
 }

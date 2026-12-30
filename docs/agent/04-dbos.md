@@ -77,7 +77,9 @@ with multiple replicas).
   `/leilao wish` watch alerts) — add any new outbox *there*, not inline in `cron.ts`: a merge once
   dropped the watch drain from the sweep and the feature silently stopped notifying for weeks
   (`tests/auctions/outboxes.test.ts` now pins the wiring). The same tick drains the trade
-  market's messages (`drainTradeOutboxes`, `services/trade/market.ts`). The other schedules in
+  market's messages (`drainTradeOutboxes`, `services/trade/market.ts`), and ends with the emails about web accounts
+  (`sendWebDecisions`, `services/users/webAccounts.ts`). Its step takes only the account's id and reads the address inside,
+  because DBOS stores what steps take and return. The other schedules in
   `index.ts` are `storefront-refresh` (every 6h, also runs `announceNewContent`), `wanted-card`
   (every hour on Mondays from 03:00 UTC: the first run picks the week's card, the others only matter if that one was missed),
   `trade-matches` (daily at noon in Brazil, because its messages make a sound) and
@@ -118,7 +120,7 @@ with multiple replicas).
   `runMidnightReset` → `UsersDB.resetMidnightStats()` job, reset in the same
   bulk `UPDATE` that already clears `hasGottenDaily`, instead of registering
   a second midnight schedule. `runMidnightReset` also ends with
-  `PlayerSessionsDB.deleteExpired()`. Same reasoning for
+  `PlayerSessionsDB.deleteExpired()` and `WebAccountsDB.purge()`. Same reasoning for
   `EconomyDB.syncAllocations()` — called from inside the existing
   `runHourlyDrawDecay`, not a new `scheduleName`, since both already run
   hourly. The same job DMs whoever turned on `/avisargiros` (`users.notifyDrawsFull`) and just got every

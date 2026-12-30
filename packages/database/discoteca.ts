@@ -219,6 +219,7 @@ export class DiscotecaDB {
         artistId: discotecaArtists.id,
         artistName: discotecaArtists.name,
         rarityEmoji: rarities.emoji,
+        rarityName: rarities.name,
         cativeiroThreshold: rarities.cativeiroThreshold,
       })
       .from(discotecaEntries)
@@ -339,8 +340,8 @@ export class DiscotecaDB {
   })
 
   // how much of each genre the player has, the fullest first
-  static getGenreProgress = maybeTransaction('getGenreProgress', async (client, userId: number, { query, limit = 20, offset = 0 }: { query?: string; limit?: number; offset?: number } = {}) => {
-    const where = query ? sql`immutable_unaccent(${discotecaSubcategories.name}) ilike immutable_unaccent(${'%' + query + '%'})` : undefined;
+  static getGenreProgress = maybeTransaction('getGenreProgress', async (client, userId: number, { query, ids, limit = 20, offset = 0 }: { query?: string; ids?: number[]; limit?: number; offset?: number } = {}) => {
+    const where = ids ? inArray(discotecaSubcategories.id, ids) : query ? sql`immutable_unaccent(${discotecaSubcategories.name}) ilike immutable_unaccent(${'%' + query + '%'})` : undefined;
     const total = sql<number>`count(*)::int`;
     const owned = sql<number>`(count(*) FILTER (WHERE ${userDiscoteca.count} > 0))::int`;
     const rows = await client
@@ -362,6 +363,13 @@ export class DiscotecaDB {
       .limit(limit)
       .offset(offset);
     return { rows: rows.map(({ found: _, ...row }) => row), total: rows[0]?.found ?? 0 };
+  })
+
+  // a few covers, for the site to show what is in there. the same ones all day, so browsers keep them
+  static getSampleCovers = maybeTransaction('getSampleCovers', async (client, limit: number, genreId?: number) => {
+    const inGenre = genreId === undefined ? undefined : sql`EXISTS (SELECT 1 FROM ${discotecaEntrySubcategories} es WHERE es."entryId" = ${discotecaEntries.id} AND es."subcategoryId" = ${genreId})`;
+    return client.select({ id: discotecaEntries.id, name: discotecaEntries.name, imageUrl: sql<string>`${discotecaEntries.artworkUrl}` }).from(discotecaEntries)
+      .where(and(sql`${discotecaEntries.artworkUrl} IS NOT NULL`, inGenre)).orderBy(sql`md5(${discotecaEntries.id}::text || current_date::text)`).limit(limit);
   })
 
   static getArtistProgress = maybeTransaction('getArtistProgress', async (client, userId: number, { query, limit = 20, offset = 0 }: { query?: string; limit?: number; offset?: number } = {}) => {

@@ -145,6 +145,8 @@ const resolveButton = (cmd: IncomingCommand, b: ButtonSpec) => ({
 const isDiscordDm = ({ message }: IncomingCommand) => message.platform === 'discord' && message.chat.id === message.author.id || undefined
 
 export const reply = maybeStep('reply', async (cmd: IncomingCommand, content: MessageReply | InlineReplyOptions): Promise<string | undefined> => {
+    // an account made on the site has no chat, and the telegram queue would try its id for a minute
+    if (cmd.message.platform === 'web') return undefined
     const queue = responseQueueOf(cmd.message.platform)
     if (typeof content === 'string' || !('options' in content)) {
         const {

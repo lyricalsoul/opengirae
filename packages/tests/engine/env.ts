@@ -23,6 +23,10 @@ export function isolatedEnv(env: Record<string, string | undefined>, name: `${'t
     DISCORD_TOKEN: 'MQ.local.local',
     DOKPLOY_PROD_WEBHOOK_URL: '',
     GENERATED_MEDIA_DIR: '',
+    // no test can send an email
+    MAIL_API_KEY: '',
+    MAIL_FROM: '',
+    MAIL_TO_CONSOLE: '',
     // uploads land in a temp folder, see files.ts
     S3_ENDPOINT: `http://localhost:${port}/s3`,
     S3_BUCKET: 'files',

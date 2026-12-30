@@ -1,6 +1,6 @@
 import type { Locale } from '@girae/i18n'
 
-export type Platform = 'telegram' | 'discord' | 'none';
+export type Platform = 'telegram' | 'discord' | 'web' | 'none';
 
 export interface MessageAuthor {
   id: string;

@@ -1,0 +1,180 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { page } from '$app/state';
+	import { fill, plural, type Locale } from '@girae/i18n';
+	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
+	import type { DrawPage } from '$lib/server/player/draws';
+	import mark from '../art/mark.svg?url';
+	import Lights from '../Lights.svelte';
+	import '../landing.css';
+
+	// what is around every page of the web app
+	let { name, purse, children }: { name: string; purse?: DrawPage['purse']; children: Snippet } = $props();
+	const locale = $derived(page.data.locale as Locale);
+	const site = $derived(page.data.site as SiteTexts);
+	const t = $derived(site.draw);
+	const other = $derived<Locale>(locale === 'pt' ? 'en' : 'pt');
+	const num = (n: number) => n.toLocaleString(HTML_LANG[locale]);
+	const coins = $derived(purse && fill(t.coins, { coins: num(purse.coins) }));
+
+	let menu = $state<HTMLDetailsElement>();
+	let problem = $state('');
+	async function leave() {
+		const res = await fetch('/api/player/logout', { method: 'POST' }).catch(() => null);
+		if (res?.ok) location.assign(localized('/beta/entrar', locale));
+		else problem = t.signOutFailed;
+	}
+</script>
+
+<svelte:window onclick={(e) => { if (menu && !menu.contains(e.target as Node)) menu.open = false; }} />
+
+<div class="app">
+	<header class="top">
+		<a class="mark ink" href={localized('/beta/girar', locale)} aria-label="giraê" data-sveltekit-reload><img src={mark} alt="" width="619" height="301" /></a>
+		<nav aria-label={site.header.nav}>
+			<a href={localized('/beta/girar', locale)} aria-current="page" data-sveltekit-reload>{t.title}</a>
+			<!-- the app has its own styles, so it's a new page -->
+			<a href="/app" data-sveltekit-reload>{t.cards}</a>
+		</nav>
+		{#if purse}
+			<b class="left">{fill(plural(locale, t.draws, purse.left), { count: num(purse.left) })}</b>
+			<b class="coins">{coins}</b>
+		{/if}
+		<details bind:this={menu}>
+			<summary>{name}</summary>
+			<div>
+				{#if coins}<b>{coins}</b>{/if}
+				<a href="{page.url.pathname}?lang={other}" lang={HTML_LANG[other]} hreflang={HTML_LANG[other]} data-sveltekit-reload>{site.header.otherLanguage}</a>
+				<Lights />
+				<button onclick={leave}>{t.signOut}</button>
+				<p role="alert">{problem}</p>
+			</div>
+		</details>
+	</header>
+	<main>{@render children()}</main>
+</div>
+
+<style>
+	/* Mona Sans, cut down to the letters used here. OFL.txt */
+	@font-face {
+		font-family: 'Girae Text';
+		src: url('./text.woff2') format('woff2');
+		font-weight: 500 900;
+		font-display: swap;
+	}
+	@font-face {
+		font-family: 'Girae Title';
+		src: url('./title.woff2') format('woff2');
+		font-weight: 900;
+		font-style: italic;
+		font-display: swap;
+	}
+	.app {
+		--gut: max(clamp(1.25rem, 4vw, 4rem), calc(50vw - 40rem));
+		--bar: 4.25rem;
+		font-family: 'Girae Text', Helvetica, Arial, sans-serif;
+	}
+	.top {
+		position: relative;
+		inset: auto;
+		z-index: 5;
+		gap: 0.5rem 1.5rem;
+		min-height: var(--bar);
+		padding: 0 var(--gut);
+		border-bottom: 3px solid var(--fg);
+		font-size: 1.0625rem;
+	}
+	.top .mark {
+		width: 5.4rem;
+		flex: none;
+	}
+	.top nav {
+		gap: 0.25rem;
+		margin-right: auto;
+	}
+	.top nav a {
+		padding: 0 0.7rem;
+		text-decoration: none;
+	}
+	.top nav a:hover {
+		text-decoration: underline;
+	}
+	.top nav [aria-current] {
+		background: var(--magenta);
+		color: var(--ink);
+	}
+	.top b {
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+	details {
+		position: relative;
+		min-width: 0;
+	}
+	summary {
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
+		max-width: 12rem;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-weight: 700;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+		cursor: pointer;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	details div {
+		position: absolute;
+		right: 0;
+		top: calc(100% + 0.5rem);
+		display: grid;
+		justify-items: start;
+		width: max-content;
+		max-width: 16rem;
+		padding: 0.6rem 1.25rem;
+		border: 3px solid var(--fg);
+		border-radius: 0.6rem;
+		background: var(--bg);
+	}
+	details div > :is(a, :global(button)) {
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
+		font-weight: 700;
+	}
+	details div > b {
+		display: none;
+	}
+	details p:empty {
+		display: none;
+	}
+	@media (max-width: 820px) {
+		.top {
+			gap: 0.75rem;
+			font-size: 1rem;
+		}
+		.top .mark {
+			width: 4rem;
+		}
+		.top nav a {
+			padding: 0 0.45rem;
+		}
+		.top nav > * {
+			font-size: 1rem;
+		}
+		.top > .coins {
+			display: none;
+		}
+		details div > b {
+			display: block;
+			padding: 0.6rem 0;
+		}
+		summary {
+			max-width: 5.5rem;
+		}
+	}
+</style>

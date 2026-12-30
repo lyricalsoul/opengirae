@@ -9,6 +9,8 @@ export async function bootstrapCommandeerWorkers(name = 'openGIRAÊ-test') {
     await import("@girae/database/tradeBrowse")
     await import("@girae/database/stats")
     await import("@girae/database/playerSessions")
+    await import("@girae/database/webAccounts")
+    await import("@girae/commandeer/services/users/webAccounts")
     DBOS.setConfig({
       name,
       systemDatabaseUrl: process.env.DBOS_SYSTEM_DATABASE_URL!,
