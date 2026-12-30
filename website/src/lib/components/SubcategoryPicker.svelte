@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Combobox } from 'bits-ui';
-	import { trpc } from '$lib/trpc/client';
+	import { trpc } from '#lib/trpc/client.ts';
 
 	let {
 		selected = $bindable([]),

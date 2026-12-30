@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { t } from '$lib/trpc/t';
-import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
-import { daily, play } from '$lib/server/player/draws';
+import { t } from '#lib/trpc/t.ts';
+import { playerProcedure } from '#lib/trpc/middleware/playerAuth.ts';
+import { daily, play } from '#lib/server/player/draws.ts';
 
 const id = z.number().int();
 

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import Meta from '$lib/Meta.svelte';
-	import Frame from '$lib/landing/play/Frame.svelte';
-	import One from '$lib/landing/play/One.svelte';
+	import Meta from '#lib/Meta.svelte';
+	import Frame from '#lib/landing/play/Frame.svelte';
+	import One from '#lib/landing/play/One.svelte';
 
 	let { data } = $props();
 	const t = $derived(data.site.cards);

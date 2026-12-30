@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { fill, plural, type Locale } from '@girae/i18n';
-	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
-	import type { ProfilePage } from '$lib/server/player/profile';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
+	import type { ProfilePage } from '#lib/server/player/profile.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import PageTop from './PageTop.svelte';
 	import { thumbOf } from './keys';
 

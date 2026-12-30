@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import { actionsCell } from '$lib/actionsCell';
-	import { trpc } from '$lib/trpc/client';
-	import { toast } from '$lib/stores/toast.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import { actionsCell } from '#lib/actionsCell.ts';
+	import { trpc } from '#lib/trpc/client.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
 	import {
 		createGrid,
 		type GridApi,
@@ -11,8 +11,8 @@
 		type ICellRendererParams,
 		type IDatasource
 	} from 'ag-grid-community';
-	import { gridTheme } from '$lib/grid';
-	import { debounced } from '$lib/debounced.svelte';
+	import { gridTheme } from '#lib/grid.ts';
+	import { debounced } from '#lib/debounced.svelte.ts';
 
 	type SubcategoryRow = {
 		id: number;

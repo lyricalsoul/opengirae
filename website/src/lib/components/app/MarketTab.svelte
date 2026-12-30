@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { Page, SegmentedButton } from 'konsta/svelte';
-	import { market, type Screen } from '$lib/app/market.svelte';
-	import { t } from '$lib/app/texts';
-	import { wide } from '$lib/app/wide.svelte';
+	import { market, type Screen } from '#lib/app/market.svelte.ts';
+	import { t } from '#lib/app/texts.ts';
+	import { wide } from '#lib/app/wide.svelte.ts';
 	import LeilaoTab from './LeilaoTab.svelte';
 	import Segments from './Segments.svelte';
 	import HoldersView from './market/HoldersView.svelte';

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { pieces } from '$lib/guide';
+	import { pieces } from '#lib/guide.ts';
 
 	// without `commands`, the page with every command, they stay plain text
 	let { text, commands }: { text: string; commands?: string } = $props();

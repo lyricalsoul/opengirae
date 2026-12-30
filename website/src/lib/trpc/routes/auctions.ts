@@ -1,6 +1,6 @@
-import { t } from '$lib/trpc/t';
+import { t } from '#lib/trpc/t.ts';
 import { z } from 'zod';
-import { adminProcedure } from '$lib/trpc/middleware/auth';
+import { adminProcedure } from '#lib/trpc/middleware/auth.ts';
 import { AuctionsDB } from '@girae/database/auctions';
 
 const AUCTION_STATUS = z.enum(['active', 'sold', 'expired', 'cancelled']);

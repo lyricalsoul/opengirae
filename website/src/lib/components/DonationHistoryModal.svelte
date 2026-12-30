@@ -1,8 +1,8 @@
 <script lang="ts">
-	import Modal from '$lib/components/Modal.svelte';
+	import Modal from '#lib/components/Modal.svelte';
 	import { untrack } from 'svelte';
-	import { trpc } from '$lib/trpc/client';
-	import { toast } from '$lib/stores/toast.svelte';
+	import { trpc } from '#lib/trpc/client.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
 
 	// createdAt/revertedAt arrive as ISO strings over the wire, despite AuditDB's Date type.
 	type HistoryRow = {

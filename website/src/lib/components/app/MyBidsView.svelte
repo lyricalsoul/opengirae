@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { List } from 'konsta/svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { createPaginatedList } from '$lib/paginatedList.svelte';
-	import { statusLabel, type AuctionListItem } from '$lib/auction';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { createPaginatedList } from '#lib/paginatedList.svelte.ts';
+	import { statusLabel, type AuctionListItem } from '#lib/auction.ts';
 	import AuctionListRow from './AuctionListRow.svelte';
 	import AuctionStatusChip from './AuctionStatusChip.svelte';
 	import AuctionListPage from './AuctionListPage.svelte';
-	import { t } from '$lib/app/texts';
+	import { t } from '#lib/app/texts.ts';
 
 	type BidRow = AuctionListItem & { isLeading: boolean };
 

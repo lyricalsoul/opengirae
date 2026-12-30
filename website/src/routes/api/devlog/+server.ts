@@ -1,9 +1,8 @@
-import { dev } from '$app/environment';
-import { json } from '@sveltejs/kit';
+import { dev } from '$app/env';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request }) => {
-	if (!dev) return json({ ok: false }, { status: 404 });
+	if (!dev) return Response.json({ ok: false }, { status: 404 });
 
 	const { level, args } = await request.json();
 	const prefix = '[browser]';
@@ -13,5 +12,5 @@ export const POST: RequestHandler = async ({ request }) => {
 	else if (level === 'warn') console.warn(prefix, line);
 	else console.log(prefix, line);
 
-	return json({ ok: true });
+	return Response.json({ ok: true });
 };

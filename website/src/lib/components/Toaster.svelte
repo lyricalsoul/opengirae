@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { toasts } from '$lib/stores/toast.svelte';
+	import { toasts } from '#lib/stores/toast.svelte.ts';
 </script>
 
 <div class="fixed right-4 bottom-4 z-100 flex flex-col gap-2">

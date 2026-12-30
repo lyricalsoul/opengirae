@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { createPaginatedList } from '$lib/paginatedList.svelte';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { createPaginatedList } from '#lib/paginatedList.svelte.ts';
 	import AuctionRows from './AuctionRows.svelte';
-	import { createClock } from '$lib/clock.svelte';
-	import type { AuctionListItem } from '$lib/auction';
+	import { createClock } from '#lib/clock.svelte.ts';
+	import type { AuctionListItem } from '#lib/auction.ts';
 	import AuctionListPage from './AuctionListPage.svelte';
-	import { t } from '$lib/app/texts';
+	import { t } from '#lib/app/texts.ts';
 
 	let {
 		categoryId,

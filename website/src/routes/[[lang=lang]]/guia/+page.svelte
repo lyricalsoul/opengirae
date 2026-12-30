@@ -1,21 +1,21 @@
 <script lang="ts">
-	import Meta from '$lib/Meta.svelte';
-	import Chat from '$lib/guide/Chat.svelte';
-	import Rich from '$lib/guide/Rich.svelte';
-	import cardsEn from '$lib/guide/cards-en.webp';
-	import cardsPt from '$lib/guide/cards-pt.webp';
-	import collectionsEn from '$lib/guide/collections-en.webp';
-	import collectionsPt from '$lib/guide/collections-pt.webp';
-	import { guideSections, type SectionId } from '$lib/guide';
-	import { localized } from '$lib/i18n';
-	import Card from '$lib/landing/Card.svelte';
-	import Reading from '$lib/landing/Reading.svelte';
-	import { cardImage } from '$lib/landing/images';
-	import ze from '$lib/landing/art/ze.mp4?url';
-	import trade from '$lib/landing/art/trade.webp';
-	import tradeFrame from '$lib/landing/art/f-trade.svg?url';
-	import profile from '$lib/landing/art/p4.webp';
-	import profileFrame from '$lib/landing/art/f-profile.svg?url';
+	import Meta from '#lib/Meta.svelte';
+	import Chat from '#lib/guide/Chat.svelte';
+	import Rich from '#lib/guide/Rich.svelte';
+	import cardsEn from '#lib/guide/cards-en.webp';
+	import cardsPt from '#lib/guide/cards-pt.webp';
+	import collectionsEn from '#lib/guide/collections-en.webp';
+	import collectionsPt from '#lib/guide/collections-pt.webp';
+	import { guideSections, type SectionId } from '#lib/guide.ts';
+	import { localized } from '#lib/i18n.ts';
+	import Card from '#lib/landing/Card.svelte';
+	import Reading from '#lib/landing/Reading.svelte';
+	import { cardImage } from '#lib/landing/images.ts';
+	import ze from '#lib/landing/art/ze.mp4?url';
+	import trade from '#lib/landing/art/trade.webp';
+	import tradeFrame from '#lib/landing/art/f-trade.svg?url';
+	import profile from '#lib/landing/art/p4.webp';
+	import profileFrame from '#lib/landing/art/f-profile.svg?url';
 
 	const SCREENS = { pt: { cards: cardsPt, collections: collectionsPt }, en: { cards: cardsEn, collections: collectionsEn } };
 

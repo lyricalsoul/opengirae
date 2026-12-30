@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { List, ListItem, Stepper } from 'konsta/svelte';
 	import { MAX_COPIES_PER_ITEM } from '@girae/database/tradeRules';
-	import { rowKey, type Chosen } from '$lib/app/market.svelte';
+	import { rowKey, type Chosen } from '#lib/app/market.svelte.ts';
 
 	let { chosen, onCount }: { chosen: Chosen[]; onCount: (item: Chosen, count: number) => void } = $props();
 

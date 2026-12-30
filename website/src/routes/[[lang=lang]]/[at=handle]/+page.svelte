@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { fill } from '@girae/i18n';
-	import { localized } from '$lib/i18n';
-	import Meta from '$lib/Meta.svelte';
-	import Header from '$lib/landing/Header.svelte';
-	import Profile from '$lib/landing/play/Profile.svelte';
-	import '$lib/landing/play/play.css';
+	import { localized } from '#lib/i18n.ts';
+	import Meta from '#lib/Meta.svelte';
+	import Header from '#lib/landing/Header.svelte';
+	import Profile from '#lib/landing/play/Profile.svelte';
+	import '#lib/landing/play/play.css';
 
 	// what anyone sees at girae.io/@name. nothing here leads to /beta
 	let { data } = $props();

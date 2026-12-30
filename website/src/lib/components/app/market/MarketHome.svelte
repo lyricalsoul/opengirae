@@ -1,18 +1,18 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { Page, Navbar, Link, Searchbar, List, ListItem, BlockTitle, BlockFooter, Block, Preloader } from 'konsta/svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { createPaginatedList } from '$lib/paginatedList.svelte';
-	import { debounced } from '$lib/debounced.svelte';
-	import { namesOf, type Screen, type Trades } from '$lib/app/market.svelte';
-	import { fill, num, pick, t } from '$lib/app/texts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { createPaginatedList } from '#lib/paginatedList.svelte.ts';
+	import { debounced } from '#lib/debounced.svelte.ts';
+	import { namesOf, type Screen, type Trades } from '#lib/app/market.svelte.ts';
+	import { fill, num, pick, t } from '#lib/app/texts.ts';
 	import InfiniteScrollSentinel from '../InfiniteScrollSentinel.svelte';
 	import LoadError from '../LoadError.svelte';
 	import ItemGrid from './ItemGrid.svelte';
 	import TradeSides from './TradeSides.svelte';
-	import { assetUrl } from '$lib/app/assets';
-	import { saved, wide } from '$lib/app/wide.svelte';
-	import { shapeOf } from '$lib/app/shelf.svelte';
+	import { assetUrl } from '#lib/app/assets.ts';
+	import { saved, wide } from '#lib/app/wide.svelte.ts';
+	import { shapeOf } from '#lib/app/shelf.svelte.ts';
 
 	type Row = Trades['market'][number];
 

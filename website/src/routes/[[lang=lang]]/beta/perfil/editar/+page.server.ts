@@ -1,6 +1,6 @@
-import { purseOf } from '$lib/server/player/draws';
-import { signedIn } from '$lib/server/player/page';
-import { editorPage } from '$lib/server/player/profile';
+import { purseOf } from '#lib/server/player/draws.ts';
+import { signedIn } from '#lib/server/player/page.ts';
+import { editorPage } from '#lib/server/player/profile.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

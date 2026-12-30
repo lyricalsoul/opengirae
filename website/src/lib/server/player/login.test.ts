@@ -17,7 +17,7 @@ const ENV = {
 	TELEGRAM_OIDC_CLIENT_SECRET: "telegram-secret",
 };
 const env: Record<string, string | undefined> = { ...ENV };
-mock.module("$env/dynamic/private", () => ({ env }));
+mock.module("#lib/server/env.ts", () => ({ env }));
 const { startLogin, finishLogin } = await import("./oauth");
 const { describeSession, signOut, signInActivity } = await import("./endpoints");
 const { readCredentials } = await import("./request");

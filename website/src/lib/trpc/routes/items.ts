@@ -1,5 +1,5 @@
-import { t } from '$lib/trpc/t';
-import { adminProcedure } from '$lib/trpc/middleware/auth';
+import { t } from '#lib/trpc/t.ts';
+import { adminProcedure } from '#lib/trpc/middleware/auth.ts';
 import { VanitiesDB } from '@girae/database/vanities';
 import { z } from 'zod';
 

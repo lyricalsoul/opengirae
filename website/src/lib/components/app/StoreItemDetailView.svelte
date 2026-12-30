@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { bgImage } from '$lib/css';
+	import { bgImage } from '#lib/css.ts';
 	import { Page, Navbar, NavbarBackLink, Block, Button, Preloader, Dialog, DialogButton, List, ListItem } from 'konsta/svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { fill, num, t } from '$lib/app/texts';
-	import { wide } from '$lib/app/wide.svelte';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { fill, num, t } from '#lib/app/texts.ts';
+	import { wide } from '#lib/app/wide.svelte.ts';
 
 	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' | 'profile' };
 

@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { pictureProcedure, playerProcedure } from '$lib/trpc/middleware/playerAuth';
-import { t } from '$lib/trpc/t';
+import { pictureProcedure, playerProcedure } from '#lib/trpc/middleware/playerAuth.ts';
+import { t } from '#lib/trpc/t.ts';
 import { VanitiesDB } from '@girae/database/vanities';
 import { GIRO_PACKAGE_TIERS } from '@girae/database/constants';
 import { UsersDB } from '@girae/database/users';
 import { EconomyDB } from '@girae/database/economy';
 import { previewItem } from '@girae/common/ditto';
-import { nextMidnightUTC, withInflatedPrices } from '$lib/server/player/store';
+import { nextMidnightUTC, withInflatedPrices } from '#lib/server/player/store.ts';
 
 const typeInput = z.enum(['background', 'sticker', 'profile']);
 const pageInput = z.object({

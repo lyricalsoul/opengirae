@@ -2,8 +2,8 @@
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { fill, plural, type Locale } from '@girae/i18n';
-	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
-	import type { Purse } from '$lib/server/player/draws';
+	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
+	import type { Purse } from '#lib/server/player/draws.ts';
 	import mark from '../art/mark.svg?url';
 	import star from '../art/star.svg?url';
 	import coin from '../art/coin.svg?url';

@@ -1,4 +1,5 @@
-import { redirect, type Handle } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 import { LOCALES, toLocale, type Locale } from '@girae/i18n';
 import { HTML_LANG, localized } from '../i18n';
 

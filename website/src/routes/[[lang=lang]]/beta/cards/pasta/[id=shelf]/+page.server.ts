@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
-import { parseKey } from '$lib/landing/play/keys';
-import { purseOf } from '$lib/server/player/draws';
-import { signedIn } from '$lib/server/player/page';
-import { folderPage } from '$lib/server/player/shelf';
+import { parseKey } from '#lib/landing/play/keys.ts';
+import { purseOf } from '#lib/server/player/draws.ts';
+import { signedIn } from '#lib/server/player/page.ts';
+import { folderPage } from '#lib/server/player/shelf.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

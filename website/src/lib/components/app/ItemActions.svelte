@@ -5,10 +5,10 @@
 <script lang="ts">
 	import { Actions, ActionsGroup, ActionsButton, ActionsLabel, List, ListButton } from 'konsta/svelte';
 	import { LockFill } from 'framework7-icons/svelte';
-	import { assetUrl } from '$lib/app/assets';
-	import { emojiOf, rarityOf, shapeOf, type WishItem } from '$lib/app/shelf.svelte';
-	import { t } from '$lib/app/texts';
-	import { wide } from '$lib/app/wide.svelte';
+	import { assetUrl } from '#lib/app/assets.ts';
+	import { emojiOf, rarityOf, shapeOf, type WishItem } from '#lib/app/shelf.svelte.ts';
+	import { t } from '#lib/app/texts.ts';
+	import { wide } from '#lib/app/wide.svelte.ts';
 	import SidePanel from './SidePanel.svelte';
 
 	// what can be done with an item: a sheet from the bottom on a phone, a panel on the side on a computer

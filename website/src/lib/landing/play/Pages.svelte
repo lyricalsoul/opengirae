@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { fill, type Locale } from '@girae/i18n';
-	import { HTML_LANG, type SiteTexts } from '$lib/i18n';
+	import { HTML_LANG, type SiteTexts } from '#lib/i18n.ts';
 
 	let { of }: { of: { page: number; pages: number } } = $props();
 	const locale = $derived(page.data.locale as Locale);
 	const t = $derived((page.data.site as SiteTexts).cards);
 	const num = (n: number) => n.toLocaleString(HTML_LANG[locale]);
 	const to = (n: number) => {
-		const params = new URLSearchParams(page.url.searchParams);
+		const params = new URLSearchParams(page.url.search);
 		if (n > 1) params.set('pagina', String(n));
 		else params.delete('pagina');
 		return `?${params}`;

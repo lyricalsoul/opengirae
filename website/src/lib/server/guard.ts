@@ -1,4 +1,4 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 
 // a page asks for less than 20 things at once. without a limit, one request could be hundreds
 export const MAX_BATCH = 50;

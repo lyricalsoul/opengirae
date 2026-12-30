@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { assetUrl } from '$lib/app/assets';
+	import { assetUrl } from '#lib/app/assets.ts';
 	import { List, ListItem, Preloader } from 'konsta/svelte';
 	import { MAX_FOLDERS } from '@girae/database/folderRules';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import type { Kind } from '$lib/app/shelf.svelte';
-	import { countOf, type Folders } from '$lib/app/folders';
-	import { fill, t } from '$lib/app/texts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import type { Kind } from '#lib/app/shelf.svelte.ts';
+	import { countOf, type Folders } from '#lib/app/folders.ts';
+	import { fill, t } from '#lib/app/texts.ts';
 	import LoadError from '../LoadError.svelte';
 
 	let { kind, viewingUserId, onOpen }: { kind: Kind; viewingUserId?: number; onOpen: (id: number) => void } = $props();

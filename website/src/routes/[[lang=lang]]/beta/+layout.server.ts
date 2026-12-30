@@ -1,6 +1,6 @@
 import { NotificationsDB } from '@girae/database/notifications';
-import { readCredentials } from '$lib/server/player/request';
-import { resolvePlayer } from '$lib/server/player/resolve';
+import { readCredentials } from '#lib/server/player/request.ts';
+import { resolvePlayer } from '#lib/server/player/resolve.ts';
 import type { LayoutServerLoad } from './$types';
 
 // the number on the bell, on every page

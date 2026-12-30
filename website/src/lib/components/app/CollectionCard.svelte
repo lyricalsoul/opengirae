@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { bgImage } from '$lib/css';
+	import { bgImage } from '#lib/css.ts';
 	import { Card, Progressbar, Chip } from 'konsta/svelte';
 	import GoalButton from './GoalButton.svelte';
-	import type { Group, Kind } from '$lib/app/shelf.svelte';
-	import { fill, t } from '$lib/app/texts';
+	import type { Group, Kind } from '#lib/app/shelf.svelte.ts';
+	import { fill, t } from '#lib/app/texts.ts';
 
 	let { kind, collection, onOpen, onGoalChanged }: { kind: Kind; collection: Group; onOpen: (c: Group) => void; onGoalChanged: (isGoal: boolean) => void } = $props();
 

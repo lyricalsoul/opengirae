@@ -1,9 +1,9 @@
 import { redirect } from '@sveltejs/kit';
 import { SettingsDB } from '@girae/database/settings';
-import { localized } from '$lib/i18n';
-import { purseOf } from '$lib/server/player/draws';
-import { signedIn } from '$lib/server/player/page';
-import { ascensionOf } from '$lib/server/player/prestige';
+import { localized } from '#lib/i18n.ts';
+import { purseOf } from '#lib/server/player/draws.ts';
+import { signedIn } from '#lib/server/player/page.ts';
+import { ascensionOf } from '#lib/server/player/prestige.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

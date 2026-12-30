@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { List } from 'konsta/svelte';
-	import { formatTimeLeft, type AuctionListItem } from '$lib/auction';
+	import { formatTimeLeft, type AuctionListItem } from '#lib/auction.ts';
 	import AuctionListRow from './AuctionListRow.svelte';
-	import { t } from '$lib/app/texts';
+	import { t } from '#lib/app/texts.ts';
 
 	let { auctions, now, onOpen, onSeeMore }: { auctions: AuctionListItem[]; now: number; onOpen: (auctionId: number) => void; onSeeMore?: () => void } = $props();
 </script>

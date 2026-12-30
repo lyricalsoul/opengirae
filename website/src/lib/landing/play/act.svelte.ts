@@ -1,4 +1,4 @@
-import { invalidateAll } from '$app/navigation';
+import { refreshAll } from '$app/navigation';
 
 // false when it didn't work
 export async function signOut(to: string, everywhere = false) {
@@ -22,7 +22,7 @@ export function changes(failed: () => string) {
 			said = '';
 			try {
 				said = (await work()) ?? '';
-				await invalidateAll();
+				await refreshAll();
 				done?.();
 			} catch {
 				said = failed();

@@ -1,7 +1,7 @@
-import { env } from '$env/dynamic/private';
-import { authBypassEnabled } from '$lib/trpc/middleware/authBypass';
-import { configuredProviders } from '$lib/server/player/providers';
-import { activityHosts } from '$lib/server/activity';
+import { env } from '#lib/server/env.ts';
+import { authBypassEnabled } from '#lib/trpc/middleware/authBypass.ts';
+import { configuredProviders } from '#lib/server/player/providers/index.ts';
+import { activityHosts } from '#lib/server/activity.ts';
 
 export function load() {
 	return {

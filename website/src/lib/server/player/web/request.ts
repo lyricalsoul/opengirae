@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { json, type RequestEvent } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
+import type { RequestEvent } from '@sveltejs/kit';
+import { env } from '#lib/server/env.ts';
 import { mailConfigured } from '@girae/common/mail';
 import { SettingsDB } from '@girae/database/settings';
 import { cookieName, cookieOptions } from '../request';
@@ -28,7 +28,7 @@ export const keepToken = ({ cookies, url }: Jar, name: keyof typeof COOKIES, tok
 	cookies.set(cookieName(url, COOKIES[name]), token, { ...cookieOptions(url), maxAge: AGES[name] });
 export const dropToken = ({ cookies, url }: Jar, name: keyof typeof COOKIES) => cookies.delete(cookieName(url, COOKIES[name]), cookieOptions(url));
 
-export const answer = (body: object, status = 200) => json(body, { status, headers: { 'cache-control': 'no-store' } });
+export const answer = (body: object, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 

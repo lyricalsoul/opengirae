@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { t } from '$lib/trpc/t';
-import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
+import { t } from '#lib/trpc/t.ts';
+import { playerProcedure } from '#lib/trpc/middleware/playerAuth.ts';
 import { SettingsDB } from '@girae/database/settings';
 import { MAX_ITEMS_PER_TRADE_SIDE } from '@girae/database/constants';
 import { TradeBrowseDB } from '@girae/database/tradeBrowse';

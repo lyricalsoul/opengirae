@@ -8,8 +8,8 @@
 <script lang="ts">
 	import { BlockFooter, BlockTitle, List, ListItem } from 'konsta/svelte';
 	import { shownEffect, UPGRADE_IDS, upgradePrice, type UpgradeId } from '@girae/database/prestigeRules';
-	import { fill, t } from '$lib/app/texts';
-	import { bgImage } from '$lib/css';
+	import { fill, t } from '#lib/app/texts.ts';
+	import { bgImage } from '#lib/css.ts';
 
 	let { shop, onOpen }: { shop: Shop; onOpen: (what: UpgradeId | Design) => void } = $props();
 

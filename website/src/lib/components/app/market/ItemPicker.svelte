@@ -3,10 +3,10 @@
 	import { Page, Navbar, Link, Searchbar, Popup } from 'konsta/svelte';
 	import { MAX_ITEMS_PER_TRADE_SIDE } from '@girae/database/constants';
 	import { MAX_COPIES_PER_ITEM } from '@girae/database/tradeRules';
-	import { toast } from '$lib/stores/toast.svelte';
-	import { debounced } from '$lib/debounced.svelte';
-	import { isSame, type Chosen, type Pickable } from '$lib/app/market.svelte';
-	import { fill, t } from '$lib/app/texts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import { debounced } from '#lib/debounced.svelte.ts';
+	import { isSame, type Chosen, type Pickable } from '#lib/app/market.svelte.ts';
+	import { fill, t } from '#lib/app/texts.ts';
 	import CopySteppers from './CopySteppers.svelte';
 	import ItemGrid from './ItemGrid.svelte';
 

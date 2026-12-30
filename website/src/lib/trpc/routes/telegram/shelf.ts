@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
+import { playerProcedure } from '#lib/trpc/middleware/playerAuth.ts';
 import { UsersDB } from '@girae/database/users';
-import type { Player } from '$lib/server/player/resolve';
+import type { Player } from '#lib/server/player/resolve.ts';
 
 export const idInput = z.object({ id: z.number().int().positive() });
 

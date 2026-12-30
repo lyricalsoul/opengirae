@@ -1,5 +1,5 @@
-import { t } from '$lib/trpc/t';
-import { adminProcedure } from '$lib/trpc/middleware/auth';
+import { t } from '#lib/trpc/t.ts';
+import { adminProcedure } from '#lib/trpc/middleware/auth.ts';
 import { CardsDB } from '@girae/database/cards';
 import { z } from 'zod';
 

@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { assetUrl } from '$lib/app/assets';
+	import { assetUrl } from '#lib/app/assets.ts';
 	import { untrack } from 'svelte';
 	import { BlockTitle, Link, Navbar, Page, Popup, Preloader } from 'konsta/svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { toast } from '$lib/stores/toast.svelte';
-	import { PALETTES, refusal, type Colors, type OpenFolder } from '$lib/app/folders';
-	import { t } from '$lib/app/texts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import { PALETTES, refusal, type Colors, type OpenFolder } from '#lib/app/folders.ts';
+	import { t } from '#lib/app/texts.ts';
 	import ColorInput from '../ColorInput.svelte';
 
 	let { opened, folder, onClose, onSaved }: { opened: boolean; folder: OpenFolder; onClose: () => void; onSaved: (colors: Colors | null) => void } = $props();

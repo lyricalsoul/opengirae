@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { fill, plural, type Locale } from '@girae/i18n';
-	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
-	import type { AscensionState, StepOf } from '$lib/server/player/prestige';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
+	import type { AscensionState, StepOf } from '#lib/server/player/prestige.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import { changes } from './act.svelte';
 	import { news } from './live.svelte';
 
@@ -24,7 +24,7 @@
 
 	const act = changes(() => t.failed);
 	// someone may have answered since
-	const look = () => { if (shown.state === 'waiting' && !document.hidden && !act.busy) void invalidateAll(); };
+	const look = () => { if (shown.state === 'waiting' && !document.hidden && !act.busy) void refreshAll(); };
 	onMount(() => {
 		here = true;
 		document.addEventListener('visibilitychange', look);

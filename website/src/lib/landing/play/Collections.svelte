@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { fill, plural, type Locale } from '@girae/i18n';
-	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
-	import type { Collection } from '$lib/server/player/shelf';
+	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
+	import type { Collection } from '#lib/server/player/shelf.ts';
 	import { hueOf } from './keys';
 	import Picture from './Picture.svelte';
 

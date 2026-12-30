@@ -9,7 +9,7 @@ import { users } from "@girae/database/schemas/users";
 import { SettingsDB } from "@girae/database/settings";
 import { UsersDB } from "@girae/database/users";
 
-mock.module("$env/dynamic/private", () => ({ env: { TELEGRAM_TOKEN: "test-token-not-a-real-secret" } }));
+mock.module("#lib/server/env.ts", () => ({ env: { TELEGRAM_TOKEN: "test-token-not-a-real-secret" } }));
 const { createCaller } = await import("../../trpc/router");
 const { ascensionOf } = await import("./prestige");
 

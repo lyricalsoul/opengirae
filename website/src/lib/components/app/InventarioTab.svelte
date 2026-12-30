@@ -1,18 +1,18 @@
 <script lang="ts">
-	import { bgImage } from '$lib/css';
+	import { bgImage } from '#lib/css.ts';
 	import { Page, Navbar, Block, BlockFooter, SegmentedButton, Preloader, Toolbar, Button, List, ListItem, ListInput, Toggle } from 'konsta/svelte';
 	import ColorInput from './ColorInput.svelte';
 	import Segments from './Segments.svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import { MAX_BIO_LENGTH } from '@girae/database/constants';
-	import { createPaginatedList } from '$lib/paginatedList.svelte';
-	import { toast } from '$lib/stores/toast.svelte';
+	import { createPaginatedList } from '#lib/paginatedList.svelte.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import LoadError from './LoadError.svelte';
 	import FavoritePicker, { type FavoriteEntry, type FavoriteType } from './FavoritePicker.svelte';
-	import { t } from '$lib/app/texts';
-	import { auth } from '$lib/app/auth.svelte';
-	import { topbar, wide } from '$lib/app/wide.svelte';
+	import { t } from '#lib/app/texts.ts';
+	import { auth } from '#lib/app/auth.svelte.ts';
+	import { topbar, wide } from '#lib/app/wide.svelte.ts';
 	import AccountSection from './AccountSection.svelte';
 
 	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' | 'profile'; theme: string | null };

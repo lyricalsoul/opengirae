@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { bgImage } from '$lib/css';
+	import { bgImage } from '#lib/css.ts';
 	import { Sheet, BlockTitle, Block, Button, Preloader, Dialog, DialogButton } from 'konsta/svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { shapeOf, type StorefrontItem } from '$lib/app/shelf.svelte';
-	import { fill, num, t } from '$lib/app/texts';
-	import { wide } from '$lib/app/wide.svelte';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { shapeOf, type StorefrontItem } from '#lib/app/shelf.svelte.ts';
+	import { fill, num, t } from '#lib/app/texts.ts';
+	import { wide } from '#lib/app/wide.svelte.ts';
 	import SidePanel from './SidePanel.svelte';
 
 	let {

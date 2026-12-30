@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import { Star, StarFill } from 'framework7-icons/svelte';
-	import { toast } from '$lib/stores/toast.svelte';
-	import type { Kind } from '$lib/app/shelf.svelte';
-	import { t } from '$lib/app/texts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import type { Kind } from '#lib/app/shelf.svelte.ts';
+	import { t } from '#lib/app/texts.ts';
 
 	let { kind, id, isGoal, onChanged }: { kind: Kind; id: number; isGoal: boolean; onChanged: (isGoal: boolean) => void } = $props();
 

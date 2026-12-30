@@ -1,7 +1,7 @@
 import type { inferRouterOutputs } from '@trpc/server';
-import type { Router } from '$lib/trpc/router';
-import type { Kind } from '$lib/app/shelf.svelte';
-import { fill, pick, t } from '$lib/app/texts';
+import type { Router } from '#lib/trpc/router.ts';
+import type { Kind } from '#lib/app/shelf.svelte.ts';
+import { fill, pick, t } from '#lib/app/texts.ts';
 
 export type Folders = inferRouterOutputs<Router>['telegram']['folders'];
 export type OpenFolder = Folders['get'];

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { coins } from '$lib/app/texts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { coins } from '#lib/app/texts.ts';
 
 	let balance = $state<number | undefined>(undefined);
 	// purely decorative - a failed lookup just leaves the badge out

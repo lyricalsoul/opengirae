@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { assetUrl } from '$lib/app/assets';
+	import { assetUrl } from '#lib/app/assets.ts';
 	import { Page, Navbar, Link, List, ListItem, ListButton, BlockTitle, BlockFooter, Preloader } from 'konsta/svelte';
 	import { MAX_LISTING_OPTIONS } from '@girae/database/tradeRules';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { toast } from '$lib/stores/toast.svelte';
-	import { namesOf, refusal, rowKey, toItem, type Chosen, type Counted, type Trades } from '$lib/app/market.svelte';
-	import { shapeOf } from '$lib/app/shelf.svelte';
-	import { fill, num, pick, t } from '$lib/app/texts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import { namesOf, refusal, rowKey, toItem, type Chosen, type Counted, type Trades } from '#lib/app/market.svelte.ts';
+	import { shapeOf } from '#lib/app/shelf.svelte.ts';
+	import { fill, num, pick, t } from '#lib/app/texts.ts';
 	import LoadError from '../LoadError.svelte';
 	import ActionBar from './ActionBar.svelte';
 	import ItemPicker from './ItemPicker.svelte';

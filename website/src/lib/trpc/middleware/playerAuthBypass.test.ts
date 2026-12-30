@@ -2,7 +2,7 @@ import { test, expect, describe, mock } from "bun:test";
 
 // Separate file from playerAuth.test.ts because $env/dynamic/private is mocked once at
 // module-import time - this file needs the bypass flag set, the other needs it unset.
-mock.module("$env/dynamic/private", () => ({
+mock.module("#lib/server/env.ts", () => ({
 	env: {
 		TELEGRAM_TOKEN: "test-token-not-a-real-secret",
 		BYPASS_TELEGRAM_AUTH_DO_NOT_USE_THIS_IN_PROD_PRETTY_PLEASE: "1",
@@ -28,7 +28,7 @@ describe("resolvePlayer with the dev bypass flag set", () => {
 
 describe("authBypassEnabled", () => {
 	test("is on for the flag plus a localhost ORIGIN, off for the flag with a real deployment's ORIGIN", async () => {
-		const { env } = await import("$env/dynamic/private");
+		const { env } = await import("#lib/server/env.ts");
 		const { authBypassEnabled } = await import("./authBypass");
 		expect(authBypassEnabled()).toBe(true);
 

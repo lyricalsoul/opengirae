@@ -1,7 +1,7 @@
 <script lang="ts">
-	import Meta from '$lib/Meta.svelte';
-	import Frame from '$lib/landing/play/Frame.svelte';
-	import Notices from '$lib/landing/play/Notices.svelte';
+	import Meta from '#lib/Meta.svelte';
+	import Frame from '#lib/landing/play/Frame.svelte';
+	import Notices from '#lib/landing/play/Notices.svelte';
 
 	let { data } = $props();
 	const t = $derived(data.site.notices);

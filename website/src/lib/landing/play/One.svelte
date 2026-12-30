@@ -2,9 +2,9 @@
 	import { page } from '$app/state';
 	import { fill, plural, type Locale } from '@girae/i18n';
 	import { cleanFolderName, folderNameProblem, MAX_FOLDER_NAME } from '@girae/database/folderRules';
-	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
-	import type { ItemPage } from '$lib/server/player/shelf';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
+	import type { ItemPage } from '#lib/server/player/shelf.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import { changes } from './act.svelte';
 	import { hueOf, keyOf } from './keys';
 	import Picture from './Picture.svelte';

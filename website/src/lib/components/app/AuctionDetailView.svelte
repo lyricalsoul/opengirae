@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { assetUrl } from '$lib/app/assets';
+	import { assetUrl } from '#lib/app/assets.ts';
 	import { Page, Navbar, NavbarBackLink, Block, BlockTitle, Preloader, Button, Dialog, DialogButton } from 'konsta/svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import AuctionBalanceBadge from './AuctionBalanceBadge.svelte';
 	import LoadError from './LoadError.svelte';
-	import { bgImage } from '$lib/css';
-	import { createClock } from '$lib/clock.svelte';
-	import { formatTimeLeft, minimumBidFor, statusLabel } from '$lib/auction';
-	import { coins, fill, num, t } from '$lib/app/texts';
+	import { bgImage } from '#lib/css.ts';
+	import { createClock } from '#lib/clock.svelte.ts';
+	import { formatTimeLeft, minimumBidFor, statusLabel } from '#lib/auction.ts';
+	import { coins, fill, num, t } from '#lib/app/texts.ts';
 
 	let { auctionId, onBack, onChanged }: { auctionId: number; onBack: () => void; onChanged: () => void } = $props();
 

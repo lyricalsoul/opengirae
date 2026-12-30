@@ -6,12 +6,12 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { Page, Navbar, Link, Searchbar, List, ListItem, ListButton, Popup, Preloader } from 'konsta/svelte';
-	import { bgImage } from '$lib/css';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { createPaginatedList } from '$lib/paginatedList.svelte';
+	import { bgImage } from '#lib/css.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { createPaginatedList } from '#lib/paginatedList.svelte.ts';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import LoadError from './LoadError.svelte';
-	import { t } from '$lib/app/texts';
+	import { t } from '#lib/app/texts.ts';
 
 	let {
 		type,

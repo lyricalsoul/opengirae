@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { bgImage } from '$lib/css';
+	import { bgImage } from '#lib/css.ts';
 	import { List, Checkbox, Stepper } from 'konsta/svelte';
 	import { HammerFill, LockFill } from 'framework7-icons/svelte';
 	import { scale, slide } from 'svelte/transition';
-	import { emojiOf, isLocked, rarityOf, shapeOf, type ShelfItem } from '$lib/app/shelf.svelte';
-	import { t } from '$lib/app/texts';
-	import { wide } from '$lib/app/wide.svelte';
+	import { emojiOf, isLocked, rarityOf, shapeOf, type ShelfItem } from '#lib/app/shelf.svelte.ts';
+	import { t } from '#lib/app/texts.ts';
+	import { wide } from '#lib/app/wide.svelte.ts';
 
 	let {
 		cards,

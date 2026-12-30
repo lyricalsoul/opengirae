@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import type { Locale } from '@girae/i18n';
-	import { localized, type SiteTexts } from '$lib/i18n';
-	import Header from '$lib/landing/Header.svelte';
-	import '$lib/landing/play/play.css';
+	import { localized, type SiteTexts } from '#lib/i18n.ts';
+	import Header from '#lib/landing/Header.svelte';
+	import '#lib/landing/play/play.css';
 
 	const t = $derived((page.data.site as SiteTexts).profile.public);
 </script>

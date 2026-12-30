@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { assetUrl } from '$lib/app/assets';
+	import { assetUrl } from '#lib/app/assets.ts';
 	import { Page, Navbar, NavbarBackLink, List, ListItem, Preloader, Block, Button, BlockTitle } from 'konsta/svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { createPaginatedList } from '$lib/paginatedList.svelte';
-	import { shapeOf } from '$lib/app/shelf.svelte';
-	import type { Chosen, Screen, Trades } from '$lib/app/market.svelte';
-	import { t } from '$lib/app/texts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { createPaginatedList } from '#lib/paginatedList.svelte.ts';
+	import { shapeOf } from '#lib/app/shelf.svelte.ts';
+	import type { Chosen, Screen, Trades } from '#lib/app/market.svelte.ts';
+	import { t } from '#lib/app/texts.ts';
 	import InfiniteScrollSentinel from '../InfiniteScrollSentinel.svelte';
 	import LoadError from '../LoadError.svelte';
 

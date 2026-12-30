@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { assetUrl } from '$lib/app/assets';
+	import { assetUrl } from '#lib/app/assets.ts';
 	import { CheckmarkCircleFill } from 'framework7-icons/svelte';
-	import { shapeOf, type WishItem } from '$lib/app/shelf.svelte';
+	import { shapeOf, type WishItem } from '#lib/app/shelf.svelte.ts';
 
 	let { item, picked, note = '', disabled = false, onPick }: { item: Pick<WishItem, 'name' | 'imageUrl' | 'rarityEmoji'> & { type?: string | null }; picked: boolean; note?: string; disabled?: boolean; onPick: () => void } = $props();
 </script>

@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { trpc } from '$lib/trpc/client';
-	import { toast } from '$lib/stores/toast.svelte';
-	import Button from '$lib/components/Button.svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import ActionsMenu from '$lib/components/ActionsMenu.svelte';
+	import { trpc } from '#lib/trpc/client.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import Button from '#lib/components/Button.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import ActionsMenu from '#lib/components/ActionsMenu.svelte';
 
 	let { data } = $props();
 

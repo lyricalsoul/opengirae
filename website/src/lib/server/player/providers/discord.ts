@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/private';
+import { env } from '#lib/server/env.ts';
 import { PROVIDER_TIMEOUT_MS, type Identity, type LoginProvider } from './types';
 
 const API = 'https://discord.com/api';

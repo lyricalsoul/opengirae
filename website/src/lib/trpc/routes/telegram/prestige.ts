@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { t } from '$lib/trpc/t';
-import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
+import { t } from '#lib/trpc/t.ts';
+import { playerProcedure } from '#lib/trpc/middleware/playerAuth.ts';
 import { askCommandeer } from '@girae/common/queue/site';
 import { PrestigeDB } from '@girae/database/prestige';
 import { UPGRADE_IDS, UPGRADES, type UpgradeId } from '@girae/database/prestigeRules';
 import { SettingsDB } from '@girae/database/settings';
-import { prestigeShop } from '$lib/server/player/prestige';
+import { prestigeShop } from '#lib/server/player/prestige.ts';
 import { idInput, listInput } from './shelf';
 
 const prestigeProcedure = playerProcedure.use(async ({ ctx, next }) => {

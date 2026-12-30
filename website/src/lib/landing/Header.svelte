@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
+	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
 	import type { Locale } from '@girae/i18n';
 	import Lights from './Lights.svelte';
 	import './landing.css';

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { trpc } from '$lib/trpc/client';
-	import { toast } from '$lib/stores/toast.svelte';
+	import { trpc } from '#lib/trpc/client.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
 
 	let { data } = $props();
 

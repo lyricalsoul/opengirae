@@ -1,8 +1,8 @@
 import { createTRPCProxyClient, httpBatchLink, type TRPCLink } from '@trpc/client';
 import { observable } from '@trpc/server/observable';
-import type { Router } from '$lib/trpc/router';
-import { credentialHeaders, noticeError } from '$lib/app/credentials';
-import { saved } from '$lib/app/wide.svelte';
+import type { Router } from '#lib/trpc/router.ts';
+import { credentialHeaders, noticeError } from '#lib/app/credentials.ts';
+import { saved } from '#lib/app/wide.svelte.ts';
 
 // a ban or an expiry while the app is open goes back to the gate
 const watchAnswers: TRPCLink<Router> = () => ({ next, op }) =>

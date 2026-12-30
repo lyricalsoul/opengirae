@@ -2,8 +2,8 @@
 	import { untrack } from 'svelte';
 	import { Page, Navbar, Searchbar, Link, Preloader, BlockTitle, SegmentedButton } from 'konsta/svelte';
 	import Segments from './Segments.svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { createPaginatedList } from '$lib/paginatedList.svelte';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { createPaginatedList } from '#lib/paginatedList.svelte.ts';
 	import CategoryFilter from './CategoryFilter.svelte';
 	import CardRows from './CardRows.svelte';
 	import CardActionsSheet from './CardActionsSheet.svelte';
@@ -17,12 +17,12 @@
 	import FolderList from './folders/FolderList.svelte';
 	import FolderForm from './folders/FolderForm.svelte';
 	import FolderView from './folders/FolderView.svelte';
-	import { debounced } from '$lib/debounced.svelte';
-	import { toast } from '$lib/stores/toast.svelte';
-	import { shelf, wordsFor, type Kind, type ShelfItem, type WishItem } from '$lib/app/shelf.svelte';
-	import { createSelection } from '$lib/app/selection.svelte';
-	import { fill, t } from '$lib/app/texts';
-	import { topbar } from '$lib/app/wide.svelte';
+	import { debounced } from '#lib/debounced.svelte.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import { shelf, wordsFor, type Kind, type ShelfItem, type WishItem } from '#lib/app/shelf.svelte.ts';
+	import { createSelection } from '#lib/app/selection.svelte.ts';
+	import { fill, t } from '#lib/app/texts.ts';
+	import { topbar } from '#lib/app/wide.svelte.ts';
 
 	type Section = { subcategoryId: number; subcategoryName: string; categoryEmoji: string; categoryName: string; total: number; cards: ShelfItem[] };
 	type View = 'cards' | 'album' | 'single' | 'wishlist' | 'folders';

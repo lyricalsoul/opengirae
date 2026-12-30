@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { BlockTitle, Block, Card, Button, Preloader, Dialog, DialogButton } from 'konsta/svelte';
-	import { bgImage } from '$lib/css';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { toast } from '$lib/stores/toast.svelte';
-	import { fill, num, pick, t } from '$lib/app/texts';
+	import { bgImage } from '#lib/css.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import { fill, num, pick, t } from '#lib/app/texts.ts';
 
 	let { onHandedIn }: { onHandedIn: () => void } = $props();
 

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { Preloader } from 'konsta/svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { createPaginatedList } from '$lib/paginatedList.svelte';
-	import { isSame, rowKey, type Chosen, type Pickable, type Trades } from '$lib/app/market.svelte';
-	import { fill, num, t } from '$lib/app/texts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { createPaginatedList } from '#lib/paginatedList.svelte.ts';
+	import { isSame, rowKey, type Chosen, type Pickable, type Trades } from '#lib/app/market.svelte.ts';
+	import { fill, num, t } from '#lib/app/texts.ts';
 	import CategoryFilter from '../CategoryFilter.svelte';
 	import InfiniteScrollSentinel from '../InfiniteScrollSentinel.svelte';
 	import LoadError from '../LoadError.svelte';

@@ -2,8 +2,8 @@
 	import { untrack } from 'svelte';
 	import { Page, Navbar, Searchbar, Preloader, SegmentedButton, List, ListItem, Toggle } from 'konsta/svelte';
 	import Segments from './Segments.svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { createPaginatedList } from '$lib/paginatedList.svelte';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { createPaginatedList } from '#lib/paginatedList.svelte.ts';
 	import CategoryFilter from './CategoryFilter.svelte';
 	import CollectionCard from './CollectionCard.svelte';
 	import GroupDetailView from './GroupDetailView.svelte';
@@ -11,10 +11,10 @@
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import CardActionsSheet from './CardActionsSheet.svelte';
 	import LoadError from './LoadError.svelte';
-	import { debounced } from '$lib/debounced.svelte';
-	import { shelf, type Group, type Kind, type ShelfItem } from '$lib/app/shelf.svelte';
-	import { fill, t } from '$lib/app/texts';
-	import { topbar } from '$lib/app/wide.svelte';
+	import { debounced } from '#lib/debounced.svelte.ts';
+	import { shelf, type Group, type Kind, type ShelfItem } from '#lib/app/shelf.svelte.ts';
+	import { fill, t } from '#lib/app/texts.ts';
+	import { topbar } from '#lib/app/wide.svelte.ts';
 
 	type ViewMode = 'default' | 'closest' | 'completed' | 'genre' | 'artist';
 

@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { Combobox } from 'bits-ui';
-	import { debounced } from '$lib/debounced.svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import { trpc } from '$lib/trpc/client';
-	import { toast } from '$lib/stores/toast.svelte';
+	import { debounced } from '#lib/debounced.svelte.ts';
+	import Modal from '#lib/components/Modal.svelte';
+	import { trpc } from '#lib/trpc/client.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
 
 	type Collection = { id: number; name: string; appearsInId: number | null; appearsInName: string | null };
 	let { collection, onclose }: { collection: Collection; onclose: () => void } = $props();
@@ -35,7 +35,7 @@
 				toast.error('Não foi possível usar essa coleção');
 				return;
 			}
-			await invalidateAll();
+			await refreshAll();
 			onclose();
 		} catch {
 			toast.error('Não foi possível salvar');

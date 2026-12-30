@@ -7,7 +7,7 @@ import { WANTED_REWARD } from "@girae/database/constants";
 import { wantedClaims } from "@girae/database/schemas/wanted";
 
 const TOKEN = "test-token-not-a-real-secret";
-mock.module("$env/dynamic/private", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
+mock.module("#lib/server/env.ts", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
 const { telegramWantedRouter } = await import("./wanted");
 
 describe("the wanted card on the mini app", () => {

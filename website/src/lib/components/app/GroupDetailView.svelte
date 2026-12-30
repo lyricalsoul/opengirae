@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { Page, Navbar, NavbarBackLink, Button, SegmentedButton, Preloader } from 'konsta/svelte';
 	import Segments from './Segments.svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { createPaginatedList } from '$lib/paginatedList.svelte';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { createPaginatedList } from '#lib/paginatedList.svelte.ts';
 	import CardRows from './CardRows.svelte';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import LoadError from './LoadError.svelte';
 	import GoalButton from './GoalButton.svelte';
 	import BulkDiscardBar from './BulkDiscardBar.svelte';
-	import { createSelection } from '$lib/app/selection.svelte';
-	import type { Group, Kind, ShelfItem } from '$lib/app/shelf.svelte';
-	import { fill, t } from '$lib/app/texts';
+	import { createSelection } from '#lib/app/selection.svelte.ts';
+	import type { Group, Kind, ShelfItem } from '#lib/app/shelf.svelte.ts';
+	import { fill, t } from '#lib/app/texts.ts';
 
 	type Tab = 'owned' | 'missing';
 	type Result = { rows: ShelfItem[]; total: number; ownedCount: number; missingCount: number };

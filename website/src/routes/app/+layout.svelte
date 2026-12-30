@@ -5,21 +5,21 @@
 	import { App } from 'konsta/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { HTML_LANG } from '$lib/i18n';
-	import AppToast from '$lib/components/app/AppToast.svelte';
-	import AuthGate from '$lib/components/app/AuthGate.svelte';
-	import { auth, startAuth } from '$lib/app/auth.svelte';
-	import { detectSurface, type Surface } from '$lib/app/credentials';
-	import { screenFromLink } from '$lib/app/screens';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { locale, useLanguage } from '$lib/app/texts';
+	import { HTML_LANG } from '#lib/i18n.ts';
+	import AppToast from '#lib/components/app/AppToast.svelte';
+	import AuthGate from '#lib/components/app/AuthGate.svelte';
+	import { auth, startAuth } from '#lib/app/auth.svelte.ts';
+	import { detectSurface, type Surface } from '#lib/app/credentials.ts';
+	import { screenFromLink } from '#lib/app/screens.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { locale, useLanguage } from '#lib/app/texts.ts';
 
 	let { children, data } = $props();
 	const authBypassed = data.authBypassed;
 
 	let isDark = $state(typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
-	function linkedScreen(surface: Surface, query: URLSearchParams): URLSearchParams {
+	function linkedScreen(surface: Surface, query: Pick<URLSearchParams, 'get' | 'has'>): URLSearchParams {
 		if (query.has('id')) return new URLSearchParams();
 		if (surface === 'discord') return screenFromLink(query.get('custom_id'));
 		if (surface !== 'telegram') return new URLSearchParams();
@@ -33,7 +33,7 @@
 	}
 
 	async function openGate(surface: Surface) {
-		const url = new URL(page.url);
+		const url = new URL(page.url.href);
 		const [login, provider] = [url.searchParams.get('login'), url.searchParams.get('with')];
 		// said once: a reload shouldn't say it again
 		url.searchParams.delete('login');
@@ -41,7 +41,7 @@
 		for (const [key, value] of linkedScreen(surface, page.url.searchParams)) url.searchParams.set(key, value);
 		try {
 			// the tabs read `id` once, when they mount, so it has to be in place before they do
-			if (url.search !== page.url.search) await goto(`${url.pathname}${url.search}`, { replaceState: true, noScroll: true, keepFocus: true });
+			if (url.search !== page.url.search) await goto(`${url.pathname}${url.search}`, { replace: true, reset: false });
 		} catch (e) {
 			console.log('[startParam] could not open the linked page', e);
 		}

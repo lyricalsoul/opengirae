@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { publicPage } from '$lib/server/player/profile';
+import { publicPage } from '#lib/server/player/profile.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, setHeaders }) => {

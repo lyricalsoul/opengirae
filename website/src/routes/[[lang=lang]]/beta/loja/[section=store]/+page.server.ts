@@ -1,7 +1,7 @@
-import type { StoreSection } from '$lib/landing/play/keys';
-import { purseOf } from '$lib/server/player/draws';
-import { signedIn } from '$lib/server/player/page';
-import { sectionPage } from '$lib/server/player/store';
+import type { StoreSection } from '#lib/landing/play/keys.ts';
+import { purseOf } from '#lib/server/player/draws.ts';
+import { signedIn } from '#lib/server/player/page.ts';
+import { sectionPage } from '#lib/server/player/store.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

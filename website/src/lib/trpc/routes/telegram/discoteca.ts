@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
-import { t } from '$lib/trpc/t';
+import { playerProcedure } from '#lib/trpc/middleware/playerAuth.ts';
+import { t } from '#lib/trpc/t.ts';
 import { DiscotecaDB } from '@girae/database/discoteca';
 import { SettingsDB } from '@girae/database/settings';
 import { groupInput, idInput, listInput, resolveViewSubject, shelfProcedures, viewingInput } from './shelf';

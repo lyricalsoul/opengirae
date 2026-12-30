@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { Locale } from '@girae/i18n';
-	import { localized, type SiteTexts } from '$lib/i18n';
-	import type { NoticeRow, NoticesPage } from '$lib/server/player/notices';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { localized, type SiteTexts } from '#lib/i18n.ts';
+	import type { NoticeRow, NoticesPage } from '#lib/server/player/notices.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import { changes } from './act.svelte';
 	import { news } from './live.svelte';
 	import Picture from './Picture.svelte';
@@ -39,7 +39,7 @@
 		void seen();
 	});
 	$effect(() => {
-		if (notices.isFirst && (news.now?.newest ?? 0) > newest && !act.busy) void invalidateAll();
+		if (notices.isFirst && (news.now?.newest ?? 0) > newest && !act.busy) void refreshAll();
 	});
 
 	const answer = (id: number, accept: boolean) => act.run(async () => {

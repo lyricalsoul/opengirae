@@ -1,8 +1,8 @@
 <script lang="ts">
-	import Modal from '$lib/components/Modal.svelte';
-	import { fromInput, toInput } from '$lib/eventDates';
-	import { trpc } from '$lib/trpc/client';
-	import { toast } from '$lib/stores/toast.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import { fromInput, toInput } from '#lib/eventDates.ts';
+	import { trpc } from '#lib/trpc/client.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
 
 	type Event = { id: number; name: string; emoji: string; drawImageUrl: string | null; eventStartsAt: Date | null; eventEndsAt: Date | null };
 

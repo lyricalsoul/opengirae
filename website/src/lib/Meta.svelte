@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { LOCALES, type Locale } from '@girae/i18n';
 	import { page } from '$app/state';
-	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
-	import { previewImage, type Preview } from '$lib/preview';
+	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
+	import { previewImage, type Preview } from '#lib/preview.ts';
 
 	let { title, description, preview }: { title: string; description: string; preview: Preview } = $props();
 	const locale = $derived(page.data.locale as Locale);

@@ -7,7 +7,7 @@ import { users } from "@girae/database/schemas/users";
 import { UsersDB } from "@girae/database/users";
 
 const TOKEN = "test-token-not-a-real-secret";
-mock.module("$env/dynamic/private", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
+mock.module("#lib/server/env.ts", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
 const { router, createCaller } = await import("../router");
 
 const procedures = Object.keys(router._def.procedures).filter((path) => path.startsWith("telegram."));

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import ItemActions, { type ItemAction } from './ItemActions.svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { toast } from '$lib/stores/toast.svelte';
-	import { kindOf, type WishItem } from '$lib/app/shelf.svelte';
-	import { findTrade, market } from '$lib/app/market.svelte';
-	import { t } from '$lib/app/texts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import { kindOf, type WishItem } from '#lib/app/shelf.svelte.ts';
+	import { findTrade, market } from '#lib/app/market.svelte.ts';
+	import { t } from '#lib/app/texts.ts';
 
 	let {
 		card,

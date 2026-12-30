@@ -1,7 +1,7 @@
 <script lang="ts">
-	import Meta from '$lib/Meta.svelte';
-	import Frame from '$lib/landing/play/Frame.svelte';
-	import Prestige from '$lib/landing/play/Prestige.svelte';
+	import Meta from '#lib/Meta.svelte';
+	import Frame from '#lib/landing/play/Frame.svelte';
+	import Prestige from '#lib/landing/play/Prestige.svelte';
 
 	let { data } = $props();
 	const t = $derived(data.site.prestige);

@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { pictureProcedure, playerProcedure } from '$lib/trpc/middleware/playerAuth';
-import { t } from '$lib/trpc/t';
+import { pictureProcedure, playerProcedure } from '#lib/trpc/middleware/playerAuth.ts';
+import { t } from '#lib/trpc/t.ts';
 import { LOCALES } from '@girae/i18n';
 import { CardsDB } from '@girae/database/cards';
 import { VanitiesDB } from '@girae/database/vanities';
-import type { Player } from '$lib/server/player/resolve';
+import type { Player } from '#lib/server/player/resolve.ts';
 import { UsersDB } from '@girae/database/users';
 import { DiscotecaDB } from '@girae/database/discoteca';
 import { MAX_BIO_LENGTH } from '@girae/database/constants';

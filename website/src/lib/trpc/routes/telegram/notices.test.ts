@@ -11,7 +11,7 @@ import { SettingsDB } from "@girae/database/settings";
 import { UsersDB } from "@girae/database/users";
 
 const TOKEN = "test-token-not-a-real-secret";
-mock.module("$env/dynamic/private", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
+mock.module("#lib/server/env.ts", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
 const { telegramNoticesRouter } = await import("./notices");
 
 const fx = new TestFixtures();

@@ -4,7 +4,7 @@
 	import type { Locale } from '@girae/i18n';
 	import { fill, plural } from '@girae/i18n';
 	import { CODE_LENGTH, CODE_MINUTES, CODE_WAIT_SECONDS, MAX_WEB_NAME, cleanWebName, normalizeEmail } from '@girae/database/webAccountRules';
-	import { localized, type SiteTexts } from '$lib/i18n';
+	import { localized, type SiteTexts } from '#lib/i18n.ts';
 	import button from '../art/btn.svg?url';
 	import Card from '../Card.svelte';
 	import Header from '../Header.svelte';

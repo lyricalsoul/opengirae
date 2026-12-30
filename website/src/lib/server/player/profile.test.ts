@@ -9,7 +9,7 @@ import { boughtItems, storeItems } from "@girae/database/schemas/vanities";
 import { UsersDB } from "@girae/database/users";
 
 const TOKEN = "test-token-not-a-real-secret";
-mock.module("$env/dynamic/private", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
+mock.module("#lib/server/env.ts", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
 const { telegramInventoryRouter } = await import("../../trpc/routes/telegram/inventory");
 const { telegramCardsRouter } = await import("../../trpc/routes/telegram/cards");
 const { editorPage, profilePage, publicPage, settingsPage } = await import("./profile");

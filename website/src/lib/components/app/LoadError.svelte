@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Button } from 'konsta/svelte';
-	import { t } from '$lib/app/texts';
+	import { t } from '#lib/app/texts.ts';
 
 	let { onRetry, message = t.common.loadFailed }: { onRetry: () => void; message?: string } = $props();
 </script>

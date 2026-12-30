@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { fill } from '@girae/i18n';
-	import Meta from '$lib/Meta.svelte';
-	import Reading from '$lib/landing/Reading.svelte';
-	import { commandGroups, searchCommands } from '$lib/commands';
-	import { localized } from '$lib/i18n';
+	import Meta from '#lib/Meta.svelte';
+	import Reading from '#lib/landing/Reading.svelte';
+	import { commandGroups, searchCommands } from '#lib/commands.ts';
+	import { localized } from '#lib/i18n.ts';
 
 	let { data } = $props();
 	const t = $derived(data.site.commandsPage);

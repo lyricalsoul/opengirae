@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { Link } from 'konsta/svelte';
 	import { Xmark } from 'framework7-icons/svelte';
-	import { t } from '$lib/app/texts';
+	import { t } from '#lib/app/texts.ts';
 
 	// `bare` is for a view that already has its own page and way back
 	let { onClose, bare = false, children }: { onClose: () => void; bare?: boolean; children: Snippet } = $props();

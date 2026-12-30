@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { eventState } from '@girae/database/eventRules';
-	import CollectionLinkDialog from '$lib/components/CollectionLinkDialog.svelte';
-	import EventBadge from '$lib/components/EventBadge.svelte';
-	import EventDialog from '$lib/components/EventDialog.svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import { bgImage } from '$lib/css';
-	import { dayAndTime } from '$lib/eventDates';
-	import { trpc } from '$lib/trpc/client';
-	import { toast } from '$lib/stores/toast.svelte';
+	import CollectionLinkDialog from '#lib/components/CollectionLinkDialog.svelte';
+	import EventBadge from '#lib/components/EventBadge.svelte';
+	import EventDialog from '#lib/components/EventDialog.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import { bgImage } from '#lib/css.ts';
+	import { dayAndTime } from '#lib/eventDates.ts';
+	import { trpc } from '#lib/trpc/client.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
 
 	let { data } = $props();
 	const event = $derived(data.event);
@@ -25,7 +25,7 @@
 		try {
 			if (await trpc().events.end.mutate({ id: event.id })) toast.success('Evento encerrado');
 			else toast.error('Este evento já não está ativo');
-			await invalidateAll();
+			await refreshAll();
 			close();
 		} catch {
 			toast.error('Não foi possível encerrar o evento');
@@ -89,7 +89,7 @@
 {/if}
 
 {#if dialog === 'edit' || dialog === 'bringBack'}
-	<EventDialog {event} bringBack={dialog === 'bringBack' ? { cardCount } : undefined} onclose={close} onsaved={invalidateAll} />
+	<EventDialog {event} bringBack={dialog === 'bringBack' ? { cardCount } : undefined} onclose={close} onsaved={refreshAll} />
 {/if}
 
 {#if linking}

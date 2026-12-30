@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { BlockFooter, BlockTitle, List, ListItem, Navbar, NavbarBackLink, Page, Preloader, Searchbar } from 'konsta/svelte';
 	import { shownEffect } from '@girae/database/prestigeRules';
-	import { bgImage } from '$lib/css';
-	import { debounced } from '$lib/debounced.svelte';
-	import { createPaginatedList } from '$lib/paginatedList.svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { toast } from '$lib/stores/toast.svelte';
-	import { fill, num, pick, t } from '$lib/app/texts';
+	import { bgImage } from '#lib/css.ts';
+	import { debounced } from '#lib/debounced.svelte.ts';
+	import { createPaginatedList } from '#lib/paginatedList.svelte.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import { fill, num, pick, t } from '#lib/app/texts.ts';
 	import InfiniteScrollSentinel from '../InfiniteScrollSentinel.svelte';
 	import LoadError from '../LoadError.svelte';
 	import type { Shop } from './PrestigeShop.svelte';

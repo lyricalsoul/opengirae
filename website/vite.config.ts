@@ -19,12 +19,7 @@ export default defineConfig({
 			},
 
 			// runs as a plain Node/Bun server in Docker, see website/Dockerfile
-			adapter: adapter(),
-			typescript: {
-				config: (config) => {
-					config.include.push('../drizzle.config.ts');
-				}
-			}
+			adapter: adapter()
 		})
 	],
 });

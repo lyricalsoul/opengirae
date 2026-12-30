@@ -2,9 +2,9 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { fill, type Locale } from '@girae/i18n';
-	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
-	import type { SectionPage } from '$lib/server/player/store';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
+	import type { SectionPage } from '#lib/server/player/store.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import { changes } from './act.svelte';
 	import Pages from './Pages.svelte';
 
@@ -51,7 +51,7 @@
 	const search = (e: SubmitEvent) => {
 		e.preventDefault();
 		picked = undefined;
-		void goto(to(shown.sort === 'seus' ? undefined : shown.sort, typed.trim()), { keepFocus: true });
+		void goto(to(shown.sort === 'seus' ? undefined : shown.sort, typed.trim()), { reset: false });
 	};
 
 	const act = changes(() => t.failed);

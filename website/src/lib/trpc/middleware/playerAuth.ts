@@ -1,7 +1,7 @@
-import { t } from '$lib/trpc/t';
+import { t } from '#lib/trpc/t.ts';
 import { TRPCError } from '@trpc/server';
-import { limiter } from '$lib/server/guard';
-import { resolvePlayer, type Player, type Resolved } from '$lib/server/player/resolve';
+import { limiter } from '#lib/server/guard.ts';
+import { resolvePlayer, type Player, type Resolved } from '#lib/server/player/resolve.ts';
 
 // the app's gate reads `message` to know which screen to show
 const CODES = {

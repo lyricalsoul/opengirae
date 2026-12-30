@@ -1,5 +1,5 @@
 import { warn } from '@girae/common/logger';
-import { THUMB_FILE, thumb } from '$lib/server/thumbs';
+import { THUMB_FILE, thumb } from '#lib/server/thumbs.ts';
 import type { RequestHandler } from './$types';
 
 // a card picture never changes: a new one gets a new name. ending in .webp is what makes cloudflare keep it

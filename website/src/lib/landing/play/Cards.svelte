@@ -2,8 +2,8 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { fill, plural, type Locale } from '@girae/i18n';
-	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
-	import type { CardsPage } from '$lib/server/player/shelf';
+	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
+	import type { CardsPage } from '#lib/server/player/shelf.ts';
 	import Collections from './Collections.svelte';
 	import Pages from './Pages.svelte';
 	import { thumbOf } from './keys';
@@ -35,7 +35,7 @@
 	}
 	const search = (e: SubmitEvent) => {
 		e.preventDefault();
-		void goto(to({ q: typed.trim() || undefined, completas: undefined, ver: shelf.view === 'pastas' ? undefined : shelf.view }), { keepFocus: true });
+		void goto(to({ q: typed.trim() || undefined, completas: undefined, ver: shelf.view === 'pastas' ? undefined : shelf.view }), { reset: false });
 	};
 	const empty = $derived(
 		shelf.query ? fill(t.none.search, { query: shelf.query }) : shelf.view ? t.none[shelf.view] : shelf.done ? t.none.completas : t.none.incompletas
@@ -64,7 +64,7 @@
 		</nav>
 		{#if shelf.sorts.length}
 			<label>{t.sortBy}
-				<select value={shelf.sort} onchange={(e) => goto(to({ ordem: e.currentTarget.value === shelf.sorts[0] ? undefined : e.currentTarget.value }), { keepFocus: true, noScroll: true })}>
+				<select value={shelf.sort} onchange={(e) => goto(to({ ordem: e.currentTarget.value === shelf.sorts[0] ? undefined : e.currentTarget.value }), { reset: false })}>
 					{#each shelf.sorts as s (s)}<option value={s}>{t.sorts[s]}</option>{/each}
 				</select>
 			</label>

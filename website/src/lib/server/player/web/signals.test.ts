@@ -1,7 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 
 const env: Record<string, string | undefined> = { BETTER_AUTH_SECRET: "test-secret-not-a-real-one" };
-mock.module("$env/dynamic/private", () => ({ env }));
+mock.module("#lib/server/env.ts", () => ({ env }));
 const { BROWSER_TRAITS, describeDevice, keyed, networkOf, readTraits, signalsOf } = await import("./signals");
 
 const TRAITS = Object.fromEntries(BROWSER_TRAITS.map((name) => [name, name])) as any;

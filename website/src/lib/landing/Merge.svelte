@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import video from './art/ze.mp4?url';
-	import type { SiteTexts } from '$lib/i18n';
+	import type { SiteTexts } from '#lib/i18n.ts';
 	import Card from './Card.svelte';
 
 	const ZE = 13723;

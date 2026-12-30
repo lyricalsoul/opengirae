@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
-import { t } from '$lib/trpc/t';
+import { playerProcedure } from '#lib/trpc/middleware/playerAuth.ts';
+import { t } from '#lib/trpc/t.ts';
 import { AuctionsDB } from '@girae/database/auctions';
 
 export const telegramAuctionsRouter = t.router({

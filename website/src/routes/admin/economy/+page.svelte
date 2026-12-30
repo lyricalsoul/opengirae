@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { trpc } from '$lib/trpc/client';
+	import { trpc } from '#lib/trpc/client.ts';
 	import type { AllocationId } from '@girae/database/schemas/economy';
-	import { toast } from '$lib/stores/toast.svelte';
-	import Modal from '$lib/components/Modal.svelte';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import Modal from '#lib/components/Modal.svelte';
 	import { Pencil } from 'lucide-svelte';
 
 	let { data } = $props();

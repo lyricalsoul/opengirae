@@ -2,9 +2,9 @@
 	import { page } from '$app/state';
 	import { MAX_PAGE_STICKERS, STICKER_PLACE, STICKER_SIZE, type PageFont, type PagePart } from '@girae/database/pageStyle';
 	import { fill, plural, type Locale } from '@girae/i18n';
-	import { bgImage } from '$lib/css';
-	import { HTML_LANG, type SiteTexts } from '$lib/i18n';
-	import type { PageLook, PageSticker } from '$lib/server/player/profile';
+	import { bgImage } from '#lib/css.ts';
+	import { HTML_LANG, type SiteTexts } from '#lib/i18n.ts';
+	import type { PageLook, PageSticker } from '#lib/server/player/profile.ts';
 	import { inkOn, type Favorite } from './keys';
 	import { FONTS, nameSize } from './fonts';
 	import Picture from './Picture.svelte';

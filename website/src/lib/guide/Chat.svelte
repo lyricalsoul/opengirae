@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Section } from '$lib/guide';
+	import type { Section } from '#lib/guide.ts';
 	import Rich from './Rich.svelte';
 
 	let { messages, meaning }: NonNullable<Section['chat']> = $props();

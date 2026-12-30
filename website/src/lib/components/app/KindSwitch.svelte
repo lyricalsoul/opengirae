@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { SegmentedButton } from 'konsta/svelte';
 	import Segments from './Segments.svelte';
-	import { shelf } from '$lib/app/shelf.svelte';
-	import { t } from '$lib/app/texts';
+	import { shelf } from '#lib/app/shelf.svelte.ts';
+	import { t } from '#lib/app/texts.ts';
 </script>
 
 <Segments class="w-48! h-11">

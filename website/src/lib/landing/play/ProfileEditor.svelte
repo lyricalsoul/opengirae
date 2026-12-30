@@ -5,10 +5,10 @@
 	import { MAX_BIO_LENGTH } from '@girae/database/constants';
 	import { MAX_PAGE_STICKERS, PAGE_FONTS } from '@girae/database/pageStyle';
 	import { fill, type Locale } from '@girae/i18n';
-	import { debounced } from '$lib/debounced.svelte';
-	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
-	import type { EditorPage, PageSticker } from '$lib/server/player/profile';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { debounced } from '#lib/debounced.svelte.ts';
+	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
+	import type { EditorPage, PageSticker } from '#lib/server/player/profile.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import { changes } from './act.svelte';
 	import { FONTS, nameSize } from './fonts';
 	import { EDITOR, inkOn, thumbOf, type EditorTab } from './keys';
@@ -162,7 +162,7 @@
 		clearTimeout(typing);
 		const from = shown.tab;
 		typing = setTimeout(() => {
-			if (shown.tab === from) void goto(to(from) + (query.trim() ? `&q=${encodeURIComponent(query.trim())}` : ''), { keepFocus: true, noScroll: true, replaceState: true });
+			if (shown.tab === from) void goto(to(from) + (query.trim() ? `&q=${encodeURIComponent(query.trim())}` : ''), { reset: false, replace: true });
 		}, wait);
 	}
 	onMount(() => () => clearTimeout(typing));
@@ -191,8 +191,8 @@
 	<div class="side">
 		<div class="bar">
 			<nav class="which" aria-label={site.profile.edit}>
-				<a href={to('fundo')} aria-current={onCard ? undefined : 'true'} data-sveltekit-noscroll>{t.page}</a>
-				<a href={to('card-visual')} aria-current={onCard ? 'true' : undefined} data-sveltekit-noscroll>{site.profile.card.title}</a>
+				<a href={to('fundo')} aria-current={onCard ? undefined : 'true'} data-sveltekit-reset="false">{t.page}</a>
+				<a href={to('card-visual')} aria-current={onCard ? 'true' : undefined} data-sveltekit-reset="false">{site.profile.card.title}</a>
 			</nav>
 			{#if changed.length}
 				<button class="link" onclick={() => (edits = {})} disabled={act.busy}>{t.undo}</button>
@@ -223,7 +223,7 @@
 
 	<nav class={{ tabs: true, few: onCard }} aria-label={onCard ? site.profile.card.title : t.page}>
 		{#each tabs as k (k)}
-			<a class={k} href={to(k)} aria-current={k === shown.tab ? 'true' : undefined} data-sveltekit-noscroll>
+			<a class={k} href={to(k)} aria-current={k === shown.tab ? 'true' : undefined} data-sveltekit-reset="false">
 				<i aria-hidden="true">
 					{#if k === 'cor' || k === 'card-cores'}<span class="dot" style="background: {k === 'cor' ? now.pageColor : now.color}"></span>
 					{:else if k === 'letra'}<span style="font: {FONTS[now.pageFont].css}; font-size: 1.6rem; line-height: 1">Aa</span>

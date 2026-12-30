@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { BlockFooter, List, ListItem, Navbar, NavbarBackLink, Page } from 'konsta/svelte';
 	import { shownEffect, UPGRADES, upgradePrice, type UpgradeId } from '@girae/database/prestigeRules';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { toast } from '$lib/stores/toast.svelte';
-	import { fill, num, t } from '$lib/app/texts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import { fill, num, t } from '#lib/app/texts.ts';
 	import ActionBar from '../market/ActionBar.svelte';
 	import type { Shop } from './PrestigeShop.svelte';
 

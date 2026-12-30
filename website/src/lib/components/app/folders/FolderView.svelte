@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { Button, Link, Navbar, NavbarBackLink, Page, Preloader } from 'konsta/svelte';
 	import { playerHtml } from '@girae/common/utilities/markdown';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { toast } from '$lib/stores/toast.svelte';
-	import { countOf, type OpenFolder } from '$lib/app/folders';
-	import type { Kind, WishItem } from '$lib/app/shelf.svelte';
-	import { fill, t } from '$lib/app/texts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import { countOf, type OpenFolder } from '#lib/app/folders.ts';
+	import type { Kind, WishItem } from '#lib/app/shelf.svelte.ts';
+	import { fill, t } from '#lib/app/texts.ts';
 	import LoadError from '../LoadError.svelte';
 	import WishlistActionsSheet from '../WishlistActionsSheet.svelte';
 	import WishlistGrid from '../WishlistGrid.svelte';

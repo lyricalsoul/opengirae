@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ChartConfiguration } from 'chart.js';
-	import Chart from '$lib/components/Chart.svelte';
+	import Chart from '#lib/components/Chart.svelte';
 
 	let { data } = $props();
 	// svelte-ignore state_referenced_locally -- no reactive updates needed

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { Page, Navbar, NavbarBackLink, SegmentedButton, Button, Block, Preloader, Dialog, DialogButton } from 'konsta/svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { toast } from '$lib/stores/toast.svelte';
-	import { createPaginatedList } from '$lib/paginatedList.svelte';
-	import { namesOf, refusal, type Screen, type Trades } from '$lib/app/market.svelte';
-	import { fill, t } from '$lib/app/texts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import { createPaginatedList } from '#lib/paginatedList.svelte.ts';
+	import { namesOf, refusal, type Screen, type Trades } from '#lib/app/market.svelte.ts';
+	import { fill, t } from '#lib/app/texts.ts';
 	import Segments from '../Segments.svelte';
 	import InfiniteScrollSentinel from '../InfiniteScrollSentinel.svelte';
 	import LoadError from '../LoadError.svelte';

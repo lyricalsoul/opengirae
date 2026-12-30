@@ -65,6 +65,11 @@ file imports may open a connection or a listener at import time either: the repl
 
 ## Mini App / website conventions
 
+- **SvelteKit 3.** Imports from `src/lib` are `#lib/...` with the extension (`#lib/app/texts.ts`), and matchers are all in `src/params.ts`.
+- **A new environment variable has to be in `src/env.ts`**, or it's undefined with no error. Read it through `#lib/server/env.ts`, which is also what tests replace.
+- **better-auth waits for the staff sign-in server when the site starts**, so `hooks.server.ts` only asks it for a session when there is a staff cookie.
+  Without that, every page would hang when that server does.
+
 - **Rules shared with the server live in `@girae/database/auctionRules`** (pure, no db
   imports, safe in the browser bundle): `computeMinimumBid` is what `placeBid`, `/leilao lance`
   and the site's "lance mínimo" button all use. Don't re-implement a server rule in a `.svelte`
@@ -133,7 +138,7 @@ file imports may open a connection or a listener at import time either: the repl
 - **Links between public pages go through `localized('/commands', data.locale)`** (`lib/i18n.ts`), or an English
   reader lands on the Portuguese page. A new public page goes under `routes/[[lang=lang]]/`.
 - **Mini App texts** are in `packages/i18n/texts/app/`, one file per tab plus `common.pkl`. A component imports
-  `{ t, fill, num, coins, pick }` from `$lib/app/texts` and reads `t.store.title`; numbers go through `num` or `coins`.
+  `{ t, fill, num, coins, pick }` from `#lib/app/texts.ts` and reads `t.store.title`; numbers go through `num` or `coins`.
   `texts.test.ts` fails when a component has text of its own. The language is the `/idioma` choice, which the layout asks for
   before drawing any tab, then what Telegram reports, then the browser's. `t` and `locale` change at that moment, so read them inside
   components and functions, never in a module-level constant. Names from the
@@ -228,7 +233,7 @@ the offer was accepted. Anything that deletes or merges a card, an entry or a us
 
 In the app it is the Mercado tab (`MarketTab.svelte`, screens in `components/app/market/`), which also holds the
 auctions. With the setting off the same tab is Leilão, as before. To open one of its screens from anywhere else,
-set `market.open` (`$lib/app/market.svelte.ts`). The bot links to it with `startapp=trocas` and
+set `market.open` (`#lib/app/market.svelte.ts`). The bot links to it with `startapp=trocas` and
 `startapp=troca_<offer id>`. Every route in `telegram.trades` except `enabled` refuses while the setting is off.
 
 ## Prestige (Prestígio)

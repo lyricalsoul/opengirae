@@ -1,4 +1,5 @@
-import { redirect, type Handle } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 import type { HostMapping } from '../app/assets';
 
 // discord opens an activity at the root of what its mapping points to, and the app is at /app.

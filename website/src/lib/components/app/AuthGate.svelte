@@ -2,9 +2,9 @@
 	import { Button, Page, Preloader } from 'konsta/svelte';
 	import { miniApp } from '@tma.js/sdk-svelte';
 	import { page } from '$app/state';
-	import { auth, chooseAccount, retry, type ProviderId } from '$lib/app/auth.svelte';
-	import { screenQuery } from '$lib/app/screens';
-	import { fill, t } from '$lib/app/texts';
+	import { auth, chooseAccount, retry, type ProviderId } from '#lib/app/auth.svelte.ts';
+	import { screenQuery } from '#lib/app/screens.ts';
+	import { fill, t } from '#lib/app/texts.ts';
 	import LoadError from './LoadError.svelte';
 
 	const TELEGRAM_BOT = 'https://t.me/giraebot';

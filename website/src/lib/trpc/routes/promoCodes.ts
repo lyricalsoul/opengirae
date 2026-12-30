@@ -1,6 +1,6 @@
-import { t } from '$lib/trpc/t';
+import { t } from '#lib/trpc/t.ts';
 import { z } from 'zod';
-import { adminProcedure } from '$lib/trpc/middleware/auth';
+import { adminProcedure } from '#lib/trpc/middleware/auth.ts';
 import { PromoDB } from '@girae/database/promo';
 import { PromoRewardType } from '@girae/database/schemas/promo';
 

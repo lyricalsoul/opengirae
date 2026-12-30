@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { assetUrl } from '$lib/app/assets';
+	import { assetUrl } from '#lib/app/assets.ts';
 	import { dndzone } from 'svelte-dnd-action';
 	import type { DndEvent } from 'svelte-dnd-action';
-	import { shapeOf, type WishItem } from '$lib/app/shelf.svelte';
+	import { shapeOf, type WishItem } from '#lib/app/shelf.svelte.ts';
 
 	let {
 		items = $bindable(),

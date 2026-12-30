@@ -1,9 +1,9 @@
 <script lang="ts" generics="T extends { id: number; name: string; imageUrl: string | null }">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { debounced } from '$lib/debounced.svelte';
-	import type { SiteTexts } from '$lib/i18n';
-	import { createPaginatedList } from '$lib/paginatedList.svelte';
+	import { debounced } from '#lib/debounced.svelte.ts';
+	import type { SiteTexts } from '#lib/i18n.ts';
+	import { createPaginatedList } from '#lib/paginatedList.svelte.ts';
 	import { thumbOf } from './keys';
 
 	// it opens when it's put on the page, and `onclose` is for taking it off

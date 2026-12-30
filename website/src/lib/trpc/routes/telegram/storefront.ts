@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
-import { t } from '$lib/trpc/t';
+import { playerProcedure } from '#lib/trpc/middleware/playerAuth.ts';
+import { t } from '#lib/trpc/t.ts';
 import { StorefrontDB, StorefrontUnavailableError } from '@girae/database/storefront';
 import { SettingsDB } from '@girae/database/settings';
 import { EconomyDB } from '@girae/database/economy';
-import { storefrontFor, storefrontPrice } from '$lib/server/player/store';
+import { storefrontFor, storefrontPrice } from '#lib/server/player/store.ts';
 
 export const telegramStorefrontRouter = t.router({
 	list: playerProcedure.query(({ ctx }) => storefrontFor(ctx.player.user.id)),

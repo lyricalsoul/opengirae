@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import type { Locale } from '@girae/i18n';
-	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
-	import type { Item } from '$lib/server/player/shelf';
+	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
+	import type { Item } from '#lib/server/player/shelf.ts';
 	import Picture from './Picture.svelte';
 
 	// `slots`: a missing card is a space with its name, instead of a faded picture

@@ -9,7 +9,7 @@ import { PlayerSessionsDB } from "@girae/database/playerSessions";
 import { UsersDB } from "@girae/database/users";
 
 const TOKEN = "test-token-not-a-real-secret";
-mock.module("$env/dynamic/private", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
+mock.module("#lib/server/env.ts", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
 const { router, createCaller } = await import("../router");
 
 const INVALID_INIT_DATA = "user=%7B%22id%22%3A123%7D&auth_date=1700000000&hash=0000000000000000000000000000000000000000000000000000000000000000";

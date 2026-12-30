@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import EventBadge from '$lib/components/EventBadge.svelte';
-	import EventDialog from '$lib/components/EventDialog.svelte';
-	import { shortDate } from '$lib/eventDates';
+	import EventBadge from '#lib/components/EventBadge.svelte';
+	import EventDialog from '#lib/components/EventDialog.svelte';
+	import { shortDate } from '#lib/eventDates.ts';
 
 	let { data } = $props();
 	let creating = $state(false);

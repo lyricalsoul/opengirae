@@ -3,9 +3,9 @@
 	import { page } from '$app/state';
 	import { fill, type Locale } from '@girae/i18n';
 	import { cleanFolderName, folderNameProblem, MAX_FOLDER_NAME } from '@girae/database/folderRules';
-	import { localized, type SiteTexts } from '$lib/i18n';
-	import type { FolderPage } from '$lib/server/player/shelf';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { localized, type SiteTexts } from '#lib/i18n.ts';
+	import type { FolderPage } from '#lib/server/player/shelf.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import { changes } from './act.svelte';
 	import Tiles from './Tiles.svelte';
 

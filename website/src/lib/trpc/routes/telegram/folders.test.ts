@@ -7,7 +7,7 @@ import { folders } from "@girae/database/schemas/folders";
 import { users } from "@girae/database/schemas/users";
 
 const TOKEN = "test-token-not-a-real-secret";
-mock.module("$env/dynamic/private", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
+mock.module("#lib/server/env.ts", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
 const { telegramFoldersRouter } = await import("./folders");
 
 describe("pastas on the mini app", () => {

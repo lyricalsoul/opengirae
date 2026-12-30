@@ -1,4 +1,4 @@
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 
 export function installDevConsoleForward() {
 	if (!dev || typeof window === 'undefined') return;

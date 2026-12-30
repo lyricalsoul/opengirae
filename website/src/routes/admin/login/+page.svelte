@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { authClient } from '$lib/client/auth-client';
-	import Button from '$lib/components/Button.svelte';
+	import { authClient } from '#lib/client/auth-client.ts';
+	import Button from '#lib/components/Button.svelte';
 
 	function signIn() {
 		authClient.signIn.social({ provider: 'oidc', callbackURL: '/admin' });

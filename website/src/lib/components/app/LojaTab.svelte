@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { assetUrl } from '$lib/app/assets';
+	import { assetUrl } from '#lib/app/assets.ts';
 	import { Page, Navbar, Searchbar, SegmentedButton, BlockTitle, Link, Preloader, Card, Block, Button, Dialog, DialogButton } from 'konsta/svelte';
 	import Segments from './Segments.svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import StoreItemCard from './StoreItemCard.svelte';
 	import StoreItemDetailView from './StoreItemDetailView.svelte';
 	import StorefrontCardDetailView from './StorefrontCardDetailView.svelte';
@@ -14,12 +14,12 @@
 	import WantedCard from './WantedCard.svelte';
 	import LoadError from './LoadError.svelte';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
-	import { createPaginatedList } from '$lib/paginatedList.svelte';
-	import { HTML_LANG } from '$lib/i18n';
-	import { debounced } from '$lib/debounced.svelte';
-	import { shapeOf, type StorefrontItem } from '$lib/app/shelf.svelte';
-	import { coins, fill, locale, num, t } from '$lib/app/texts';
-	import { topbar, wide } from '$lib/app/wide.svelte';
+	import { createPaginatedList } from '#lib/paginatedList.svelte.ts';
+	import { HTML_LANG } from '#lib/i18n.ts';
+	import { debounced } from '#lib/debounced.svelte.ts';
+	import { shapeOf, type StorefrontItem } from '#lib/app/shelf.svelte.ts';
+	import { coins, fill, locale, num, t } from '#lib/app/texts.ts';
+	import { topbar, wide } from '#lib/app/wide.svelte.ts';
 	import SidePanel from './SidePanel.svelte';
 
 	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: 'background' | 'sticker' | 'profile' };

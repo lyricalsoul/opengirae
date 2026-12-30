@@ -8,7 +8,7 @@ import { discotecaWishlist, userDiscoteca } from "@girae/database/schemas/discot
 import { DiscotecaDB } from "@girae/database/discoteca";
 
 const TOKEN = "test-token-not-a-real-secret";
-mock.module("$env/dynamic/private", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
+mock.module("#lib/server/env.ts", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
 const { telegramDiscotecaRouter } = await import("./discoteca");
 
 describe("the discoteca on the mini app", () => {

@@ -1,5 +1,5 @@
 import { parse, validate } from '@tma.js/init-data-node';
-import { env } from '$env/dynamic/private';
+import { env } from '#lib/server/env.ts';
 import { PlayerSessionsDB, type PlayerSession } from '@girae/database/playerSessions';
 import { UsersDB, type Platform } from '@girae/database/users';
 import { authBypassEnabled } from '../../trpc/middleware/authBypass';

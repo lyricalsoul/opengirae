@@ -1,12 +1,7 @@
-import type { Router } from '$lib/trpc/router';
-import { createTRPCClient, type TRPCClientInit } from 'trpc-sveltekit';
+import type { Router } from '#lib/trpc/router.ts';
+import { createTRPCProxyClient, httpBatchLink } from '@trpc/client';
 
-let browserClient: ReturnType<typeof createTRPCClient<Router>>;
+// only for the browser. a page's data on the server comes from `createCaller`
+const client = createTRPCProxyClient<Router>({ links: [httpBatchLink({ url: '/trpc' })] });
 
-export function trpc(init?: TRPCClientInit) {
-	const isBrowser = typeof window !== 'undefined';
-	if (isBrowser && browserClient) return browserClient;
-	const client = createTRPCClient<Router>({ init });
-	if (isBrowser) browserClient = client;
-	return client;
-}
+export const trpc = () => client;

@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import Modal from '$lib/components/Modal.svelte';
-	import { trpc } from '$lib/trpc/client';
-	import { toast } from '$lib/stores/toast.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import { trpc } from '#lib/trpc/client.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
 	import {
 		createGrid,
 		type GridApi,
 		type GridOptions,
 		type ICellRendererParams
 	} from 'ag-grid-community';
-	import { gridTheme } from '$lib/grid';
+	import { gridTheme } from '#lib/grid.ts';
 
 	let { data } = $props();
 

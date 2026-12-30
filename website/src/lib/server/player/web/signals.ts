@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { isIPv6 } from 'node:net';
 import type { RequestEvent } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
+import { env } from '#lib/server/env.ts';
 import type { Signals } from '@girae/database/webAccounts';
 
 // the key makes them useless outside of here: an IP alone could be found again by hashing all of them.

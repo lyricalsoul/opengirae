@@ -1,8 +1,8 @@
-import { toast } from '$lib/stores/toast.svelte';
-import { t, useLanguage } from '$lib/app/texts';
-import { mapAssets, type HostMapping } from '$lib/app/assets';
-import { credentialHeaders, detectSurface, onRefused, setDiscordToken, type Surface } from '$lib/app/credentials';
-import { signInWithActivity } from '$lib/app/discord';
+import { toast } from '#lib/stores/toast.svelte.ts';
+import { t, useLanguage } from '#lib/app/texts.ts';
+import { mapAssets, type HostMapping } from '#lib/app/assets.ts';
+import { credentialHeaders, detectSurface, onRefused, setDiscordToken, type Surface } from '#lib/app/credentials.ts';
+import { signInWithActivity } from '#lib/app/discord.ts';
 
 export type ProviderId = 'telegram' | 'discord';
 export type Gate =

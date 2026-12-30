@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { Block, Navbar, NavbarBackLink, Page, Preloader } from 'konsta/svelte';
-	import { bgImage } from '$lib/css';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { toast } from '$lib/stores/toast.svelte';
-	import { fill, num, t } from '$lib/app/texts';
+	import { bgImage } from '#lib/css.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import { fill, num, t } from '#lib/app/texts.ts';
 	import ActionBar from '../market/ActionBar.svelte';
 	import type { Design } from './PrestigeShop.svelte';
 

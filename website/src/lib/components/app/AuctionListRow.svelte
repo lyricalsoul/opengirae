@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { bgImage } from '$lib/css';
-	import { num, t } from '$lib/app/texts';
+	import { bgImage } from '#lib/css.ts';
+	import { num, t } from '#lib/app/texts.ts';
 
 	let { imageUrl, title, price, onclick, subtitle }: { imageUrl: string | null; title: string; price: number; onclick: () => void; subtitle: Snippet } = $props();
 </script>

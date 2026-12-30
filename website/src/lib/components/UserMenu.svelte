@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { DropdownMenu } from 'bits-ui';
-	import { authClient } from '$lib/client/auth-client';
+	import { authClient } from '#lib/client/auth-client.ts';
 	import { goto } from '$app/navigation';
 
 	let { name, image }: { name: string; image?: string | null } = $props();

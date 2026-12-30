@@ -1,5 +1,5 @@
-import { drawPage } from '$lib/server/player/draws';
-import { signedIn } from '$lib/server/player/page';
+import { drawPage } from '#lib/server/player/draws.ts';
+import { signedIn } from '#lib/server/player/page.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

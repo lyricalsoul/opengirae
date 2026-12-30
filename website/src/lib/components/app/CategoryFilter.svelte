@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Button } from 'konsta/svelte';
-	import { t } from '$lib/app/texts';
+	import { t } from '#lib/app/texts.ts';
 
 	// the discoteca has no category of its own, so its id is null. undefined is everything
 	let { categories, value = $bindable() }: { categories: { id: number | null; name: string | null; emoji: string | null }[]; value: number | null | undefined } = $props();

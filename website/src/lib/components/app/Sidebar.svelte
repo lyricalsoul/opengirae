@@ -1,10 +1,10 @@
 <script lang="ts" generics="Tab extends string">
 	import type { Component } from 'svelte';
 	import { MenuList, MenuListItem } from 'konsta/svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { auth } from '$lib/app/auth.svelte';
-	import { coins, t } from '$lib/app/texts';
-	import { saved } from '$lib/app/wide.svelte';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { auth } from '#lib/app/auth.svelte.ts';
+	import { coins, t } from '#lib/app/texts.ts';
+	import { saved } from '#lib/app/wide.svelte.ts';
 
 	let {
 		tabs,

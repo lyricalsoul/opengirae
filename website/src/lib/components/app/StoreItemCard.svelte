@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { bgImage } from '$lib/css';
+	import { bgImage } from '#lib/css.ts';
 	import { Card } from 'konsta/svelte';
-	import { coins, t } from '$lib/app/texts';
+	import { coins, t } from '#lib/app/texts.ts';
 
 	type Item = { id: number; title: string; description: string; price: number; itemURL: string; type: string };
 

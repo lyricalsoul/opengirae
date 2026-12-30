@@ -5,7 +5,7 @@ const LINKED_TABS = ['cards', 'colecoes', 'loja', 'leilao', 'inventario'];
 const LINKED_ID = /^(trocas|pastas|troca_\d{1,9}|\d{1,10})$/;
 
 // what of a query names a screen. anything else is dropped, so a link can't carry more through sign-in
-export function screenQuery(params: URLSearchParams): URLSearchParams {
+export function screenQuery(params: Pick<URLSearchParams, 'get'>): URLSearchParams {
 	const kept = new URLSearchParams();
 	const tab = params.get('tab');
 	const id = params.get('id');

@@ -2,9 +2,9 @@
 	import { page } from '$app/state';
 	import { cleanHandle, HANDLE_LENGTH } from '@girae/database/handleRules';
 	import { fill, LOCALES, type Locale } from '@girae/i18n';
-	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
-	import type { SettingsPage } from '$lib/server/player/profile';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
+	import type { SettingsPage } from '#lib/server/player/profile.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import { changes, signOut } from './act.svelte';
 
 	let { shown }: { shown: SettingsPage } = $props();

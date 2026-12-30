@@ -5,9 +5,9 @@ import { CardsDB } from '@girae/database/cards';
 import { DiscotecaDB } from '@girae/database/discoteca';
 import { cleanFolderName, folderNameProblem, MAX_FOLDER_ITEMS, MAX_FOLDER_TEXT } from '@girae/database/folderRules';
 import { FoldersDB, type Folder } from '@girae/database/folders';
-import { pictureProcedure, playerProcedure } from '$lib/trpc/middleware/playerAuth';
-import { t } from '$lib/trpc/t';
-import type { WishItem } from '$lib/app/shelf.svelte';
+import { pictureProcedure, playerProcedure } from '#lib/trpc/middleware/playerAuth.ts';
+import { t } from '#lib/trpc/t.ts';
+import type { WishItem } from '#lib/app/shelf.svelte.ts';
 import { hexColorInput } from './inventory';
 import { idInput, resolveViewSubject } from './shelf';
 

@@ -1,10 +1,10 @@
-import { json, type RequestEvent } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
+import type { RequestEvent } from '@sveltejs/kit';
+import { env } from '#lib/server/env.ts';
 import { LiveDB } from '@girae/database/live';
 import { readCredentials } from './request';
 import { resolvePlayer } from './resolve';
 
-const answer = (body: object, status = 200) => json(body, { status, headers: { 'cache-control': 'no-store' } });
+const answer = (body: object, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
 // the login never leaves this server: what the live service gets is a ticket that works once, for 30 seconds
 export async function giveLiveTicket(event: Pick<RequestEvent, 'url' | 'cookies' | 'request'>) {

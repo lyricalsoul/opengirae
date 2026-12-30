@@ -1,7 +1,7 @@
 import { resolveDisplayEmoji } from '@girae/common/utilities/customEmoji';
-import { telegramTrpc } from '$lib/trpc/telegramClient';
-import { t } from '$lib/app/texts';
-import { assetUrl } from '$lib/app/assets';
+import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+import { t } from '#lib/app/texts.ts';
+import { assetUrl } from '#lib/app/assets.ts';
 
 export type Kind = 'cards' | 'discoteca';
 

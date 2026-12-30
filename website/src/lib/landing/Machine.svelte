@@ -4,7 +4,7 @@
 	import arrowDesktop from './art/aim-d.svg?url';
 	import arrowMobile from './art/aim-m.svg?url';
 	import { fill } from '@girae/i18n';
-	import type { SiteTexts } from '$lib/i18n';
+	import type { SiteTexts } from '#lib/i18n.ts';
 	import Card from './Card.svelte';
 	import { drawCard, POOL, type PoolCard } from './cards';
 	import { cardImage } from './images';

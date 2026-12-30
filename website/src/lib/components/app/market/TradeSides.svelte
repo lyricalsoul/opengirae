@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { assetUrl } from '$lib/app/assets';
+	import { assetUrl } from '#lib/app/assets.ts';
 	import { Card, Icon } from 'konsta/svelte';
 	import { ArrowRightArrowLeft } from 'framework7-icons/svelte';
-	import { shapeOf } from '$lib/app/shelf.svelte';
-	import { rowKey, type Counted } from '$lib/app/market.svelte';
-	import { t } from '$lib/app/texts';
+	import { shapeOf } from '#lib/app/shelf.svelte.ts';
+	import { rowKey, type Counted } from '#lib/app/market.svelte.ts';
+	import { t } from '#lib/app/texts.ts';
 
 	type Side = { items: Counted[]; label: string };
 

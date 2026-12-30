@@ -9,7 +9,7 @@ import { StorefrontDB } from "@girae/database/storefront";
 import { UsersDB } from "@girae/database/users";
 import { VanitiesDB } from "@girae/database/vanities";
 
-mock.module("$env/dynamic/private", () => ({ env: { TELEGRAM_TOKEN: "test-token-not-a-real-secret" } }));
+mock.module("#lib/server/env.ts", () => ({ env: { TELEGRAM_TOKEN: "test-token-not-a-real-secret" } }));
 const { createCaller } = await import("../../trpc/router");
 const { sectionPage, storePage } = await import("./store");
 

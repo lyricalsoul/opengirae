@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { Page, Navbar, Searchbar, Preloader, BlockTitle } from 'konsta/svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { createPaginatedList } from '$lib/paginatedList.svelte';
-	import { debounced } from '$lib/debounced.svelte';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { createPaginatedList } from '#lib/paginatedList.svelte.ts';
+	import { debounced } from '#lib/debounced.svelte.ts';
 	import AuctionRows from './AuctionRows.svelte';
 	import CategoryAuctionsView from './CategoryAuctionsView.svelte';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
@@ -12,10 +12,10 @@
 	import MyBidsView from './MyBidsView.svelte';
 	import AuctionBalanceBadge from './AuctionBalanceBadge.svelte';
 	import LoadError from './LoadError.svelte';
-	import { createClock } from '$lib/clock.svelte';
-	import type { AuctionListItem } from '$lib/auction';
-	import { t } from '$lib/app/texts';
-	import { topbar, wide } from '$lib/app/wide.svelte';
+	import { createClock } from '#lib/clock.svelte.ts';
+	import type { AuctionListItem } from '#lib/auction.ts';
+	import { t } from '#lib/app/texts.ts';
+	import { topbar, wide } from '#lib/app/wide.svelte.ts';
 	import SidePanel from './SidePanel.svelte';
 
 	type Section = { categoryId: number; categoryName: string; categoryEmoji: string; total: number; auctions: AuctionListItem[] };

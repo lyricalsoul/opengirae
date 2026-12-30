@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import type { SiteTexts } from '$lib/i18n';
+	import type { SiteTexts } from '#lib/i18n.ts';
 	import { FACES } from './cards';
 	import { cardImage } from './images';
 

@@ -1,4 +1,4 @@
-import { json, type RequestEvent } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
 import { warn } from '@girae/common/logger';
 import { PlayerSessionsDB } from '@girae/database/playerSessions';
 import { activityEnabled, identifyActivity } from './providers/discord';
@@ -7,7 +7,7 @@ import { resolvePlayer } from './resolve';
 
 type Event = Pick<RequestEvent, 'url' | 'cookies' | 'request'>;
 
-const answer = (body: object, status = 200) => json(body, { status, headers: { 'cache-control': 'no-store' } });
+const answer = (body: object, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
 // what the gate shows
 export async function describeSession(event: Event) {

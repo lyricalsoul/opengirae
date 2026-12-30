@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { fill, plural, type Locale } from '@girae/i18n';
-	import { HTML_LANG, type SiteTexts } from '$lib/i18n';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { HTML_LANG, type SiteTexts } from '#lib/i18n.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import Picker from './Picker.svelte';
 
 	type Collection = { id: number; name: string; imageUrl: string | null; categoryName: string; cardCount: number };

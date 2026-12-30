@@ -4,8 +4,8 @@ import { PrestigeDB } from '@girae/database/prestige';
 import { SettingsDB } from '@girae/database/settings';
 import { UsersDB } from '@girae/database/users';
 import { askCommandeer } from '@girae/common/queue/site';
-import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
-import { t } from '$lib/trpc/t';
+import { playerProcedure } from '#lib/trpc/middleware/playerAuth.ts';
+import { t } from '#lib/trpc/t.ts';
 import { idInput } from './shelf';
 
 export const telegramNoticesRouter = t.router({

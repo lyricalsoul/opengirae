@@ -3,12 +3,12 @@
 	import { CheckmarkCircleFill } from 'framework7-icons/svelte';
 	import { MAX_ITEMS_PER_TRADE_SIDE } from '@girae/database/constants';
 	import { sameItems } from '@girae/database/tradeRules';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { toast } from '$lib/stores/toast.svelte';
-	import { debounced } from '$lib/debounced.svelte';
-	import { isSame, namesOf, refusal, toItem, type Chosen, type Pickable, type Screen, type Trades } from '$lib/app/market.svelte';
-	import { fill, num, t } from '$lib/app/texts';
-	import { wide } from '$lib/app/wide.svelte';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import { debounced } from '#lib/debounced.svelte.ts';
+	import { isSame, namesOf, refusal, toItem, type Chosen, type Pickable, type Screen, type Trades } from '#lib/app/market.svelte.ts';
+	import { fill, num, t } from '#lib/app/texts.ts';
+	import { wide } from '#lib/app/wide.svelte.ts';
 	import Segments from '../Segments.svelte';
 	import LoadError from '../LoadError.svelte';
 	import ActionBar from './ActionBar.svelte';

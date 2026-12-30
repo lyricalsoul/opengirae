@@ -1,8 +1,8 @@
 <script lang="ts" generics="Row extends AuctionListItem">
 	import type { Snippet } from 'svelte';
 	import { Page, Navbar, NavbarBackLink, Preloader } from 'konsta/svelte';
-	import type { createPaginatedList } from '$lib/paginatedList.svelte';
-	import type { AuctionListItem } from '$lib/auction';
+	import type { createPaginatedList } from '#lib/paginatedList.svelte.ts';
+	import type { AuctionListItem } from '#lib/auction.ts';
 	import InfiniteScrollSentinel from './InfiniteScrollSentinel.svelte';
 	import AuctionBalanceBadge from './AuctionBalanceBadge.svelte';
 	import LoadError from './LoadError.svelte';

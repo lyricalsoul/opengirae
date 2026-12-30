@@ -1,8 +1,8 @@
 <script lang="ts">
 	import './admin.css';
 	import { page, navigating } from '$app/state';
-	import UserMenu from '$lib/components/UserMenu.svelte';
-	import Toaster from '$lib/components/Toaster.svelte';
+	import UserMenu from '#lib/components/UserMenu.svelte';
+	import Toaster from '#lib/components/Toaster.svelte';
 
 	let { children, data } = $props();
 

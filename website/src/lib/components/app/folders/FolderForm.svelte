@@ -2,11 +2,11 @@
 	import { untrack } from 'svelte';
 	import { BlockTitle, Dialog, DialogButton, Link, List, ListButton, ListInput, Navbar, Page, Popup, SegmentedButton } from 'konsta/svelte';
 	import { MAX_FOLDER_NAME, MAX_FOLDER_TEXT } from '@girae/database/folderRules';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { toast } from '$lib/stores/toast.svelte';
-	import { refusal, type OpenFolder } from '$lib/app/folders';
-	import { shelf, type Kind } from '$lib/app/shelf.svelte';
-	import { fill, t } from '$lib/app/texts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
+	import { refusal, type OpenFolder } from '#lib/app/folders.ts';
+	import { shelf, type Kind } from '#lib/app/shelf.svelte.ts';
+	import { fill, t } from '#lib/app/texts.ts';
 	import Segments from '../Segments.svelte';
 
 	// without a folder it makes a new one

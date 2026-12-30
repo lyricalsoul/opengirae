@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { redirect, type RequestEvent } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
+import { env } from '#lib/server/env.ts';
 import { warn } from '@girae/common/logger';
 import { PlayerSessionsDB } from '@girae/database/playerSessions';
 import { LOCALES, type Locale } from '@girae/i18n';
@@ -50,7 +50,7 @@ export function startLogin({ url, cookies, params }: Event): Response {
 	};
 	cookies.set(cookieName(url, FLOW), seal(flow), { ...cookieOptions(url), maxAge: FLOW_SECONDS });
 	const challenge = createHash('sha256').update(flow.verifier).digest('base64url');
-	redirect(303, found.provider.authorizeUrl({ state: flow.state, nonce: flow.nonce, challenge, redirectUri: redirectUriOf(url, found.id) }).toString());
+	redirect(303, found.provider.authorizeUrl({ state: flow.state, nonce: flow.nonce, challenge, redirectUri: redirectUriOf(url, found.id) }).toString(), { external: true });
 }
 
 export async function finishLogin(event: Event): Promise<Response> {

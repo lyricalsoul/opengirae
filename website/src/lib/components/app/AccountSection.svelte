@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { BlockTitle, Dialog, DialogButton, List, ListButton, ListItem, Preloader } from 'konsta/svelte';
-	import { auth, signOut } from '$lib/app/auth.svelte';
-	import { t } from '$lib/app/texts';
+	import { auth, signOut } from '#lib/app/auth.svelte.ts';
+	import { t } from '#lib/app/texts.ts';
 
 	let asking = $state(false);
 	let busy = $state(false);

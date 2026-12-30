@@ -3,9 +3,9 @@
 	import { page } from '$app/state';
 	import { ASCENSION_WAIT_DAYS, POINTS_FOR_FIRST, pointsFor, shownEffect, UPGRADE_IDS, UPGRADES, upgradeEffect, upgradePrice, type UpgradeId } from '@girae/database/prestigeRules';
 	import { fill, plural, type Locale } from '@girae/i18n';
-	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
-	import type { AscensionState, PrestigeShop, StepOf } from '$lib/server/player/prestige';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
+	import type { AscensionState, PrestigeShop, StepOf } from '#lib/server/player/prestige.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import { changes } from './act.svelte';
 	import CollectionPicker from './CollectionPicker.svelte';
 	import { HUES } from './keys';

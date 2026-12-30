@@ -1,7 +1,7 @@
 <script lang="ts">
-	import Meta from '$lib/Meta.svelte';
-	import Frame from '$lib/landing/play/Frame.svelte';
-	import Store from '$lib/landing/play/Store.svelte';
+	import Meta from '#lib/Meta.svelte';
+	import Frame from '#lib/landing/play/Frame.svelte';
+	import Store from '#lib/landing/play/Store.svelte';
 
 	let { data } = $props();
 	const t = $derived(data.site.store);

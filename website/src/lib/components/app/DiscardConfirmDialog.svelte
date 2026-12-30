@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { Dialog, DialogButton, Preloader, Stepper } from 'konsta/svelte';
 	import { CARD_DISCARD_REWARDS } from '@girae/database/constants';
-	import { emojiOf, kindOf, wordsFor, type ShelfItem } from '$lib/app/shelf.svelte';
-	import { fill, num, pick, t } from '$lib/app/texts';
+	import { emojiOf, kindOf, wordsFor, type ShelfItem } from '#lib/app/shelf.svelte.ts';
+	import { fill, num, pick, t } from '#lib/app/texts.ts';
 
 	let {
 		opened,

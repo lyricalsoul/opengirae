@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Meta from '$lib/Meta.svelte';
+	import Meta from '#lib/Meta.svelte';
 
 	let { data } = $props();
 </script>

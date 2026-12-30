@@ -1,5 +1,5 @@
 <script lang="ts">
-	import CardsGrid from '$lib/components/CardsGrid.svelte';
+	import CardsGrid from '#lib/components/CardsGrid.svelte';
 
 	let { data } = $props();
 </script>

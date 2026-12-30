@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { assetUrl } from '$lib/app/assets';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { toast } from '$lib/stores/toast.svelte';
+	import { assetUrl } from '#lib/app/assets.ts';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
 	import DiscardConfirmDialog from './DiscardConfirmDialog.svelte';
 	import ItemActions, { type ItemAction } from './ItemActions.svelte';
-	import { clipUrl, isLocked, kindOf, setTradable, wordsFor, type ShelfItem } from '$lib/app/shelf.svelte';
-	import { findTrade, market } from '$lib/app/market.svelte';
-	import { fill, t } from '$lib/app/texts';
-	import { wide } from '$lib/app/wide.svelte';
+	import { clipUrl, isLocked, kindOf, setTradable, wordsFor, type ShelfItem } from '#lib/app/shelf.svelte.ts';
+	import { findTrade, market } from '#lib/app/market.svelte.ts';
+	import { fill, t } from '#lib/app/texts.ts';
+	import { wide } from '#lib/app/wide.svelte.ts';
 
 	let {
 		card,

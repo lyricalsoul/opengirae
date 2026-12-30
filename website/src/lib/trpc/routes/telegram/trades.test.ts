@@ -8,7 +8,7 @@ import { users } from "@girae/database/schemas/users";
 import { SettingsDB } from "@girae/database/settings";
 
 const TOKEN = "test-token-not-a-real-secret";
-mock.module("$env/dynamic/private", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
+mock.module("#lib/server/env.ts", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
 const { telegramTradesRouter } = await import("./trades");
 
 const c = (cardId: number, count = 1) => ({ cardId, entryId: null, count });

@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { readCredentials } from '$lib/server/player/request';
+import { readCredentials } from '#lib/server/player/request.ts';
 
 export async function createContext(event: RequestEvent) {
 	return {

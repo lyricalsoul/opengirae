@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { Page, Navbar, Preloader } from 'konsta/svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import ShelfView from './ShelfView.svelte';
 	import LoadError from './LoadError.svelte';
-	import { shelf } from '$lib/app/shelf.svelte';
-	import { t } from '$lib/app/texts';
+	import { shelf } from '#lib/app/shelf.svelte.ts';
+	import { t } from '#lib/app/texts.ts';
 
 	let { viewingUserId }: { viewingUserId?: number } = $props();
 

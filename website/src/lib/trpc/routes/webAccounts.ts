@@ -1,6 +1,6 @@
-import { t } from '$lib/trpc/t';
+import { t } from '#lib/trpc/t.ts';
 import { z } from 'zod';
-import { adminProcedure } from '$lib/trpc/middleware/auth';
+import { adminProcedure } from '#lib/trpc/middleware/auth.ts';
 import { EconomyDB } from '@girae/database/economy';
 import { riskOf } from '@girae/database/webAccountRules';
 import { WebAccountsDB } from '@girae/database/webAccounts';

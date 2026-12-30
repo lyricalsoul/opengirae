@@ -11,7 +11,7 @@ import { eq } from "drizzle-orm";
 
 const TOKEN = "test-token-not-a-real-secret";
 const env: Record<string, string | undefined> = {};
-mock.module("$env/dynamic/private", () => ({ env }));
+mock.module("#lib/server/env.ts", () => ({ env }));
 const { giveLiveTicket } = await import("./live");
 
 const ORIGIN = "https://girae.io";

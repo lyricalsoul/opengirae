@@ -1,7 +1,7 @@
-import { t } from '$lib/trpc/t';
+import { t } from '#lib/trpc/t.ts';
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { adminProcedure } from '$lib/trpc/middleware/auth';
+import { adminProcedure } from '#lib/trpc/middleware/auth.ts';
 import { EconomyDB } from '@girae/database/economy';
 import { AllocationId } from '@girae/database/schemas/economy';
 

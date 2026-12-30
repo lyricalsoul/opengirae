@@ -1,29 +1,29 @@
-import { t } from '$lib/trpc/t';
-import { usersRouter } from '$lib/trpc/routes/users';
-import { itemsRouter } from '$lib/trpc/routes/items';
-import { statsRouter } from '$lib/trpc/routes/stats';
-import { categoriesRouter } from '$lib/trpc/routes/categories';
-import { cardsRouter } from '$lib/trpc/routes/cards';
-import { eventsRouter } from '$lib/trpc/routes/events';
-import { raritiesRouter } from '$lib/trpc/routes/rarities';
-import { auctionsRouter } from '$lib/trpc/routes/auctions';
-import { telegramAuctionsRouter } from '$lib/trpc/routes/telegram/auctions';
-import { telegramCardsRouter } from '$lib/trpc/routes/telegram/cards';
-import { telegramFoldersRouter } from '$lib/trpc/routes/telegram/folders';
-import { telegramDiscotecaRouter } from '$lib/trpc/routes/telegram/discoteca';
-import { telegramStoreRouter } from '$lib/trpc/routes/telegram/store';
-import { telegramInventoryRouter } from '$lib/trpc/routes/telegram/inventory';
-import { telegramStorefrontRouter } from '$lib/trpc/routes/telegram/storefront';
-import { telegramWantedRouter } from '$lib/trpc/routes/telegram/wanted';
-import { telegramTradesRouter } from '$lib/trpc/routes/telegram/trades';
-import { telegramDrawsRouter } from '$lib/trpc/routes/telegram/draws';
-import { telegramPrestigeRouter } from '$lib/trpc/routes/telegram/prestige';
-import { telegramNoticesRouter } from '$lib/trpc/routes/telegram/notices';
+import { t } from '#lib/trpc/t.ts';
+import { usersRouter } from '#lib/trpc/routes/users.ts';
+import { itemsRouter } from '#lib/trpc/routes/items.ts';
+import { statsRouter } from '#lib/trpc/routes/stats.ts';
+import { categoriesRouter } from '#lib/trpc/routes/categories.ts';
+import { cardsRouter } from '#lib/trpc/routes/cards.ts';
+import { eventsRouter } from '#lib/trpc/routes/events.ts';
+import { raritiesRouter } from '#lib/trpc/routes/rarities.ts';
+import { auctionsRouter } from '#lib/trpc/routes/auctions.ts';
+import { telegramAuctionsRouter } from '#lib/trpc/routes/telegram/auctions.ts';
+import { telegramCardsRouter } from '#lib/trpc/routes/telegram/cards.ts';
+import { telegramFoldersRouter } from '#lib/trpc/routes/telegram/folders.ts';
+import { telegramDiscotecaRouter } from '#lib/trpc/routes/telegram/discoteca.ts';
+import { telegramStoreRouter } from '#lib/trpc/routes/telegram/store.ts';
+import { telegramInventoryRouter } from '#lib/trpc/routes/telegram/inventory.ts';
+import { telegramStorefrontRouter } from '#lib/trpc/routes/telegram/storefront.ts';
+import { telegramWantedRouter } from '#lib/trpc/routes/telegram/wanted.ts';
+import { telegramTradesRouter } from '#lib/trpc/routes/telegram/trades.ts';
+import { telegramDrawsRouter } from '#lib/trpc/routes/telegram/draws.ts';
+import { telegramPrestigeRouter } from '#lib/trpc/routes/telegram/prestige.ts';
+import { telegramNoticesRouter } from '#lib/trpc/routes/telegram/notices.ts';
 
-import { promoCodesRouter } from '$lib/trpc/routes/promoCodes';
-import { economyRouter } from '$lib/trpc/routes/economy';
-import { settingsRouter } from '$lib/trpc/routes/settings';
-import { webAccountsRouter } from '$lib/trpc/routes/webAccounts';
+import { promoCodesRouter } from '#lib/trpc/routes/promoCodes.ts';
+import { economyRouter } from '#lib/trpc/routes/economy.ts';
+import { settingsRouter } from '#lib/trpc/routes/settings.ts';
+import { webAccountsRouter } from '#lib/trpc/routes/webAccounts.ts';
 
 export const router = t.router({
 	users: usersRouter,

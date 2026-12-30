@@ -13,7 +13,7 @@ import { UsersDB } from "@girae/database/users";
 
 const ENV = { BETTER_AUTH_SECRET: "test-secret-not-a-real-one", TELEGRAM_TOKEN: "t", ADDRESS_HEADER: "cf-connecting-ip", ORIGIN: "https://girae.io" };
 const env: Record<string, string | undefined> = { ...ENV };
-mock.module("$env/dynamic/private", () => ({ env }));
+mock.module("#lib/server/env.ts", () => ({ env }));
 const web = await import("./endpoints");
 const { BROWSER_TRAITS, keyed, networkOf } = await import("./signals");
 const { describeSession } = await import("../endpoints");

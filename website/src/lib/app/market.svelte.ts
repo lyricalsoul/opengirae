@@ -1,9 +1,9 @@
 import type { inferRouterOutputs } from '@trpc/server';
-import type { Router } from '$lib/trpc/router';
+import type { Router } from '#lib/trpc/router.ts';
 import { itemKey, type TradeItem } from '@girae/database/tradeRules';
-import { telegramTrpc } from '$lib/trpc/telegramClient';
-import type { WishItem } from '$lib/app/shelf.svelte';
-import { fill, t } from '$lib/app/texts';
+import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+import type { WishItem } from '#lib/app/shelf.svelte.ts';
+import { fill, t } from '#lib/app/texts.ts';
 
 export type Trades = inferRouterOutputs<Router>['telegram']['trades'];
 export type Pickable = Trades['items']['rows'][number];

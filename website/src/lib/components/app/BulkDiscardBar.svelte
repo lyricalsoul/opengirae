@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { Toolbar, ToolbarPane, Button } from 'konsta/svelte';
-	import { telegramTrpc } from '$lib/trpc/telegramClient';
-	import { toast } from '$lib/stores/toast.svelte';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { toast } from '#lib/stores/toast.svelte.ts';
 	import { CARD_DISCARD_REWARDS } from '@girae/database/constants';
 	import DiscardConfirmDialog from './DiscardConfirmDialog.svelte';
-	import { kindOf, wordsFor, type ShelfItem } from '$lib/app/shelf.svelte';
-	import { fill, num, pick, t } from '$lib/app/texts';
+	import { kindOf, wordsFor, type ShelfItem } from '#lib/app/shelf.svelte.ts';
+	import { fill, num, pick, t } from '#lib/app/texts.ts';
 
 	let {
 		selectedCards,
