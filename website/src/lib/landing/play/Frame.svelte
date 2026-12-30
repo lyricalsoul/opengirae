@@ -5,6 +5,9 @@
 	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
 	import type { Purse } from '$lib/server/player/draws';
 	import mark from '../art/mark.svg?url';
+	import star from '../art/star.svg?url';
+	import coin from '../art/coin.svg?url';
+	import bellIcon from '../art/bell.svg?url';
 	import Lights from '../Lights.svelte';
 	import { listen, news } from './live.svelte';
 	import '../landing.css';
@@ -20,6 +23,12 @@
 	const num = (n: number) => n.toLocaleString(HTML_LANG[locale]);
 	const coins = $derived(purse && fill(t.coins, { coins: num(purse.coins) }));
 	const draws = $derived(purse && fill(plural(locale, t.draws, purse.left), { count: num(purse.left) }));
+
+	// phones have less room for a big number, and the smallest ones even less
+	const short = (n: number) => n.toLocaleString(HTML_LANG[locale], { notation: 'compact' });
+	const amounts = $derived(purse ? [{ icon: star, n: purse.left, text: draws }, { icon: coin, n: purse.coins, text: coins }] : []);
+	let failed = $state<string>();
+	const face = $derived(purse?.face === failed ? undefined : purse?.face);
 
 	const at = $derived(/\/beta\/(card|loja|notificacoes)?/.exec(page.url.pathname)?.[1]);
 	const current = (here?: boolean) => (here ? 'page' : undefined);
@@ -65,14 +74,24 @@
 			{#each [girar, ...sections] as s (s.href)}<a href={s.href} aria-current={current(s.here)} data-sveltekit-reload={s.app || undefined}>{s.text}</a>{/each}
 		</nav>
 		{#if purse}
-			<div class="purse"><b>{draws}</b><b>{coins}</b></div>
+			<div class="purse">
+				{#each amounts as { icon, n, text } (icon)}
+					<b class={{ big: n >= 100_000, huge: n >= 1_000_000 }} title={text}>
+						<img class="icon" src={icon} alt="" width="400" height="400" />
+						<span class="full" aria-hidden="true">{num(n)}</span><span class="short" aria-hidden="true">{short(n)}</span><span class="sr">{text}</span>
+					</b>
+				{/each}
+			</div>
 			<a class="bell" href={localized('/beta/notificacoes', locale)} aria-label={bell} aria-current={current(at === 'notificacoes')}>
-				<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V10a6 6 0 0 1 12 0v7l2 1H4z" /><path d="M10 21.5h4" /></svg>
+				<img class="icon" src={bellIcon} alt="" width="400" height="400" />
 				{#if unread}<b>{unread > 99 ? '99+' : unread}</b>{/if}
 			</a>
 		{/if}
 		<details bind:this={menu}>
-			<summary>{name}</summary>
+			<summary>
+				<span class="face" aria-hidden="true">{#if face}<img src={face} alt="" onerror={() => (failed = face)} />{:else}{[...name.trim()][0]?.toUpperCase()}{/if}</span>
+				<span class="name">{name}</span>
+			</summary>
 			<div>
 				<a href="{page.url.pathname}?lang={other}" lang={HTML_LANG[other]} hreflang={HTML_LANG[other]} data-sveltekit-reload>{site.header.otherLanguage}</a>
 				<Lights />
@@ -160,6 +179,22 @@
 	.top b {
 		white-space: nowrap;
 	}
+	.purse b {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+	.icon {
+		width: 1.6rem;
+		flex: none;
+	}
+	:global([data-theme='dark']) .icon {
+		filter: drop-shadow(1px 0 0 var(--fg)) drop-shadow(-1px 0 0 var(--fg)) drop-shadow(0 1px 0 var(--fg)) drop-shadow(0 -1px 0 var(--fg));
+	}
+	.short {
+		display: none;
+	}
 	.top .bell {
 		display: flex;
 		align-items: center;
@@ -171,9 +206,8 @@
 		padding: 0;
 		text-decoration: none;
 	}
-	.bell svg {
-		width: 1.5rem;
-		flex: none;
+	.bell .icon {
+		width: 1.75rem;
 	}
 	.bell b {
 		min-width: 1.5rem;
@@ -191,16 +225,40 @@
 		min-width: 0;
 	}
 	summary {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
 		list-style: none;
 		line-height: 2.75rem;
 		max-width: 12rem;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.name {
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
-		font-weight: 700;
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
-		cursor: pointer;
+	}
+	.face {
+		display: grid;
+		place-items: center;
+		width: 2.4rem;
+		height: 2.4rem;
+		flex: none;
+		overflow: hidden;
+		border: 3px solid var(--fg);
+		border-radius: 50%;
+		background: var(--yellow);
+		color: var(--ink);
+		font-weight: 900;
+		line-height: 1;
+	}
+	.face img {
+		height: 100%;
+		object-fit: cover;
 	}
 	summary::-webkit-details-marker {
 		display: none;
@@ -281,29 +339,59 @@
 			display: none;
 		}
 		.purse {
-			display: block;
 			margin-left: auto;
-			font-size: 0.875rem;
-			line-height: 1.25;
-			text-align: right;
 		}
-		.purse b {
-			display: block;
-		}
+	}
+	@media (max-width: 600px) {
 		.top {
-			gap: 0.75rem;
-			font-size: 1rem;
+			gap: 0.6rem;
+			font-size: 0.9375rem;
 		}
 		.top .mark {
 			width: 4rem;
 		}
+		.purse {
+			gap: 0.7rem;
+		}
+		.purse b {
+			gap: 0.25rem;
+		}
+		.purse .icon {
+			width: 1.35rem;
+		}
+		.top .bell {
+			position: relative;
+		}
+		.bell b {
+			position: absolute;
+			top: 0;
+			left: 55%;
+			min-width: 1.2rem;
+			padding: 0 0.25rem;
+			font-size: 0.75rem;
+			line-height: 1.2rem;
+		}
+		.huge .full {
+			display: none;
+		}
+		.huge .short {
+			display: inline;
+		}
+		.name {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			clip-path: inset(50%);
+		}
 		summary {
-			max-width: 5.5rem;
+			min-width: 2.75rem;
+			justify-content: flex-end;
 		}
 	}
-	@media (max-width: 350px) {
+	@media (max-width: 380px) {
 		.top {
-			gap: 0.5rem;
+			gap: 0.35rem;
+			font-size: 0.875rem;
 		}
 		.top .mark {
 			width: 3.4rem;
@@ -311,8 +399,11 @@
 		.top .bell {
 			min-width: 2.25rem;
 		}
-		.purse {
-			font-size: 0.8125rem;
+		.big .full {
+			display: none;
+		}
+		.big .short {
+			display: inline;
 		}
 	}
 </style>

@@ -16,7 +16,10 @@ const LAST = 4;
 // the page also works without knowing about an open draw: starting another one gives it back
 const CURRENT_WAIT_MS = 2_500;
 
-export const purseOf = (user: User) => ({ left: Math.max(0, user.maxDraws - user.usedDraws), max: user.maxDraws, coins: user.coins });
+// the hosts player pictures are kept on. any other address shows the letter
+export const faceOf = (url: string) => (/^https:\/\/cdn\.(girae\.io|discordapp\.com)\//.test(url) ? url : null);
+
+export const purseOf = (user: User) => ({ left: Math.max(0, user.maxDraws - user.usedDraws), max: user.maxDraws, coins: user.coins, face: faceOf(user.avatarUrl) });
 
 export type Purse = ReturnType<typeof purseOf>;
 
