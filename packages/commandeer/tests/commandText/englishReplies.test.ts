@@ -188,7 +188,7 @@ describe("the replies of the translated commands, in english", () => {
   });
 
   test("a DM is in the language of who receives it", async () => {
-    await dmUser(userId, ({ t }) => t.auction.dm.watched);
+    await dmUser(userId, 'saved', ({ t }) => t.auction.dm.watched);
     await waitFor(() => sentMessages.some(m => plain(m).includes("Card up for auction!")), { timeoutMs: 3000, label: "the DM in english" });
   });
 

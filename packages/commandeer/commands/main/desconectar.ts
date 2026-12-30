@@ -31,6 +31,6 @@ export default class DesconectarCommand extends Command {
 
     const other = (await UsersDB.getUserById(id))!
     await reply(ctx, fill(texts.disconnected, { account: accountLabel(other) }))
-    await dmUser(id, ({ t }) => fill(t.accounts.disconnected, { account: accountLabel(me) }))
+    await dmUser(id, { kind: 'disconnected', by: me.id }, ({ t }) => fill(t.accounts.disconnected, { account: accountLabel(me) }))
   }
 }

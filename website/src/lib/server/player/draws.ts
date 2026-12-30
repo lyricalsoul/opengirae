@@ -58,7 +58,7 @@ async function dress(userId: number, answer: SiteAnswer | undefined) {
 }
 
 // the answer and what is left after it
-export async function play(userId: number, ask: SiteAsk) {
+export async function play(userId: number, ask: Exclude<SiteAsk, { do: 'answer' }>) {
 	const answer = await dress(userId, await askCommandeer(ask));
 	return { answer, purse: await purse(userId) };
 }

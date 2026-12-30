@@ -5,7 +5,7 @@ import { fill } from '@girae/i18n'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { confirmByAuthor } from '../prompts'
-import { dmUser } from '../users/dm'
+import { dmUser, oneItem } from '../users/dm'
 import type { ItemKind } from '../items'
 import { copies } from '../labels'
 
@@ -51,7 +51,7 @@ export async function undoDonation(ctx: IncomingCommand, kind: ItemKind, eventNa
   // the donor gets back exactly what they gave, whatever the recipient paid with
   const returned = tally(result.units.map(u => u.itemId))
   const list = (await kind.byIds([...returned.keys()])).map(i => `${i.label}${copies(returned.get(i.id)!)}`).join(', ')
-  await dmUser(result.donorId, ({ t }) => fill(t.notices.donationReverted, { list }))
+  await dmUser(result.donorId, { kind: 'donationReverted', count: result.units.length, ...oneItem(kind.what, result.units[0]!.itemId) }, ({ t }) => fill(t.notices.donationReverted, { list }))
 
   const charged = [...tally(result.units.map(u => u.penalty))].map(([penalty, count]) => `${count}x ${PENALTY_LABEL[penalty] ?? penalty}`).join(', ')
   await reply(ctx, `↩️ Doação \`${auditLogId}\` desfeita: **${escapeMarkdown(donor?.displayName ?? '?')}** recebeu de volta o que doou para **${escapeMarkdown(recipient?.displayName ?? '?')}**.\n\nCobrado do destinatário: ${charged}.`)

@@ -1,7 +1,8 @@
+import type { Notice } from '@girae/database/notifications'
 import { SettingsDB } from '@girae/database/settings'
 import { TradeMarketDB, type Offer } from '@girae/database/tradeMarket'
 import type { TradeItem } from '@girae/database/tradeRules'
-import { reply, type ButtonSpec, type MessageReply } from '@girae/common/dbos/messaging'
+import { type ButtonSpec, type MessageReply } from '@girae/common/dbos/messaging'
 import { generateTradeImage } from '@girae/common/ditto'
 import type { Platform } from '@girae/common/commands/types'
 import type { Replies } from '@girae/common/replies'
@@ -12,7 +13,7 @@ import { emitCardsNew, emitDiscoNew } from '../../loaders/hooks'
 import { appLink, hasApp } from '../botInfo'
 import { cardItems, discotecaItems, type Item } from '../items'
 import { copies } from '../labels'
-import { dmCtx } from '../users/dm'
+import { dmUser, hookTarget } from '../users/dm'
 
 export const OFFER_PAGE = 'troca'
 
@@ -49,18 +50,15 @@ async function tradeImage({ me, other, give, receive }: Viewed): Promise<string 
   return (await generateTradeImage({ user1: side(me, give), user2: side(other, receive), square: [...give, ...receive].every(i => i.square) }))?.url
 }
 
-async function message(userId: number, build: (say: Replies, platform: Platform, platformId: string) => Promise<Exclude<MessageReply, string>>) {
-  const dm = await dmCtx(userId)
-  if (!dm) return
-  const { platform, author } = dm.ctx.message
-  await reply(dm.ctx, { sound: true, ...await build(dm.say, platform, author.id) })
-}
+const message = (userId: number, notice: Notice, build: (say: Replies, platform: Platform) => Promise<Exclude<MessageReply, string>>) =>
+  dmUser(userId, notice, async (say, platform) => ({ sound: true, ...await build(say, platform) }))
 
 async function sendOffer(offer: Offer): Promise<void> {
   // answered or taken back before the message went out
   if (offer.status !== 'waiting' || offer.expiresAt <= new Date()) return
   const viewed = await viewedBy(offer.to.id, offer)
-  await message(offer.to.id, async (say, platform, platformId) => {
+  const kind = offer.kind === 'match' ? 'match' : offer.isCounter ? 'counter' : 'offer'
+  await message(offer.to.id, { kind, offerId: offer.id, by: offer.from.id }, async (say, platform) => {
     const { t } = say
     const title = offer.kind === 'match' ? t.market.matched : offer.isCounter ? t.market.counter : t.market.offer
     const answer = (text: string, action: 'a' | 'd', color: ButtonSpec['color']): ButtonSpec =>
@@ -78,7 +76,7 @@ async function sendOffer(offer: Offer): Promise<void> {
 // whoever pressed the button already saw the answer, so this goes to the other one
 async function sendAnswer(offer: Offer): Promise<void> {
   const viewed = await viewedBy(offer.from.id, offer)
-  await message(viewed.me.id, async say => {
+  await message(viewed.me.id, { kind: offer.status === 'declined' ? 'declined' : 'accepted', offerId: offer.id, by: viewed.other.id }, async say => {
     const { t } = say
     const { name } = inBold(viewed.other)
     if (offer.status === 'declined') return { content: fill(t.market.declined, { name, given: list(viewed.give, ', '), picked: list(viewed.receive, ', ') }) }
@@ -90,11 +88,9 @@ async function sendAnswer(offer: Offer): Promise<void> {
 // finished collections and personalized cards, for both players
 async function announceGains({ from, to }: Offer, gains: NonNullable<Offer['gains']>): Promise<void> {
   for (const { id, name } of [from, to]) {
-    const dm = await dmCtx(id)
-    if (!dm) continue
-    const { platform, author } = dm.ctx.message
-    await emitCardsNew(id, author.id, name, platform, gains.cards.filter(g => g.userId === id))
-    await emitDiscoNew(id, author.id, name, platform, gains.entryGains.filter(g => g.userId === id))
+    const { id: chatId, platform } = await hookTarget(id)
+    await emitCardsNew(id, chatId, name, platform, gains.cards.filter(g => g.userId === id))
+    await emitDiscoNew(id, chatId, name, platform, gains.entryGains.filter(g => g.userId === id))
   }
 }
 

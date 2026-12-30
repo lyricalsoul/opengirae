@@ -1,15 +1,18 @@
-import { test, expect, describe, beforeAll } from "bun:test";
-import { sentMessages } from "@girae/tests";
+import { test, expect, describe, beforeAll, afterAll } from "bun:test";
+import { sentMessages, TestFixtures } from "@girae/tests";
 import CollectionCompletionNotifyHook from "../../hooks/collectionCompletionNotify";
 
-// Purely reactive - no DB fixtures needed, the hook only reads event.completedSubcategories.
 describe("CollectionCompletionNotifyHook.onCardsNew", () => {
+  const fx = new TestFixtures();
+  let userId: number;
   beforeAll(async () => {
+    userId = (await fx.user({ displayName: "Test Collection Hook User" })).id;
     await import("@girae/answerer/index");
   });
+  afterAll(() => fx.cleanup());
 
   const baseEvent = () => ({
-    userId: 1, cardId: 1, previousCount: 0, newCount: 1,
+    userId, cardId: 1, previousCount: 0, newCount: 1,
     telegramId: `test-collection-hook-${Bun.randomUUIDv7()}`, displayName: "Test Collection Hook User", platform: 'telegram' as const,
   });
 

@@ -182,7 +182,8 @@ fill(pick(t.daily.days, count), { count })                            // pick: o
 - **Someone other than the author reads their own language:** a DM, a hook, a `@Page` or `@QuickView` (they get no ctx)
   use `await repliesFor(platform, platformId)`. `ctx.locale` is the author's even in a ctx made by `sideCtx`.
 - **Staff read Portuguese**: staff commands and messages to the review group keep their text in the code. What a staff
-  command sends to a *player* doesn't: use `dmUser` and `texts/replies/notices.pkl`. In a public
+  command sends to a *player* doesn't: use `dmUser(userId, notice, content)` and `texts/replies/notices.pkl`. The notice is what the
+  site shows ("Notifications" in `02-architecture.md`), or `'saved'` if it was already saved. A test lists the files that write to a player without it. In a public
   command's file, end those lines with `// staff`, or the test takes them for a forgotten translation.
 - Usage: `replyUsage(ctx, XCommand.info)`, and pass `ctx.locale` to the `resolve...ByIdOrName` helpers, or their errors come in Portuguese.
 - **List filters** (`pageFilters.ts`) name what they show with `is: 'rare'`, one of the entries of `texts/replies/filters.pkl`. Pass

@@ -1,3 +1,4 @@
+import { NotificationsDB, type Notice } from '@girae/database/notifications'
 import { UsersDB } from '@girae/database/users'
 import { reply, type MessageReply } from '@girae/common/dbos/messaging'
 import { repliesFor, type Replies } from '@girae/common/replies'
@@ -15,7 +16,18 @@ export async function dmCtx(userId: number): Promise<{ ctx: IncomingCommand; say
   }
 }
 
-export async function dmUser(userId: number, content: (say: Replies, platform: Platform) => MessageReply | Promise<MessageReply>): Promise<boolean> {
+// the picture of a notice
+export const oneItem = (what: 'cards' | 'disco', id: number) => what === 'cards' ? { cardId: id } : { entryId: id }
+
+// where cards:new and disco:new tell a player about it. without a chat it is only the list on the site, see tests/users/notices.test.ts
+export async function hookTarget(userId: number): Promise<{ id: string; name: string; platform: Platform }> {
+  const dm = await dmCtx(userId)
+  return dm ? { ...dm.ctx.message.author, platform: dm.ctx.message.platform } : { id: '', name: '', platform: 'web' }
+}
+
+// every private message also goes to the player's list on the site. 'saved': whatever caused it already put it there
+export async function dmUser(userId: number, notice: Notice | 'saved', content: (say: Replies, platform: Platform) => MessageReply | Promise<MessageReply>): Promise<boolean> {
+  if (notice !== 'saved') await NotificationsDB.add(userId, notice)
   const dm = await dmCtx(userId)
   if (!dm) return false
   await reply(dm.ctx, await content(dm.say, dm.ctx.message.platform))

@@ -7,7 +7,7 @@ import { UsersDB } from '@girae/database/users'
 import { SITE_JOB_MAX_AGE_MS, type DrawnMany, type DrawnOne, type NoDraw, type OpenDraw, type SiteAnswer, type SiteAsk, type SiteCollection } from '@girae/common/queue/site'
 import { emitCardsNew, emitDiscoNew } from '../../loaders/hooks'
 import { wantedAmong } from '../cards/wanted'
-import { dmCtx } from '../users/dm'
+import { hookTarget } from '../users/dm'
 import { drawCard, drawEntry, planBatch, rollAndSpend, runBatch, type Choice } from './draw'
 import { claimGirar, getGirarActive, releaseGirar } from './girarClaim'
 
@@ -29,13 +29,11 @@ const shown = ({ id, name, emoji, categoryId, entryType }: Choice): SiteCollecti
 
 type Gains = { cards: Parameters<typeof emitCardsNew>[4]; entries: Parameters<typeof emitDiscoNew>[4] }
 
-// the notices of a full collection or a cativeiro go to the player's chat, when they have one. the page says it too
+// the notices of a full collection or a cativeiro. the page says it too
 async function notify(userId: number, { cards, entries }: Gains) {
-  const dm = await dmCtx(userId)
-  if (!dm) return
-  const { author, platform } = dm.ctx.message
-  await emitCardsNew(userId, author.id, author.name, platform, cards)
-  await emitDiscoNew(userId, author.id, author.name, platform, entries)
+  const { id, name, platform } = await hookTarget(userId)
+  await emitCardsNew(userId, id, name, platform, cards)
+  await emitDiscoNew(userId, id, name, platform, entries)
 }
 
 const completedOf = (completed: { subcategoryName: string; coinsAwarded: number }[]) => completed.map(c => ({ name: c.subcategoryName, coins: c.coinsAwarded }))
@@ -169,7 +167,7 @@ async function many(userId: number, quantity: number, where: Extract<SiteAsk, { 
   return { state: 'many', used: draws.length, cards, completed: completedOf(countsByCard.flatMap(c => c.completedSubcategories ?? [])), wanted }
 }
 
-export async function answerSite(ask: SiteAsk, askedAt: number): Promise<SiteAnswer> {
+export async function answerSite(ask: Exclude<SiteAsk, { do: 'answer' }>, askedAt: number): Promise<SiteAnswer> {
   if (Date.now() - askedAt > SITE_JOB_MAX_AGE_MS) return { state: 'failed' }
   if (ask.do === 'current') return await openDraw(ask.userId) ?? { state: 'none' }
   if (ask.do === 'start') return start(ask.userId, ask.categoryId)

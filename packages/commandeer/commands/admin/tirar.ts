@@ -42,7 +42,7 @@ export default class TirarCommand extends Command {
 
     await AuditDB.log(staff.id, 'coins.confiscate', { targetUserId: target.id, amount: args.amount })
 
-    await dmUser(target.id, ({ t, pick, num }) => fill(pick(t.notices.taken.coins, args.amount), { count: num(args.amount) }))
+    await dmUser(target.id, { kind: 'takenCoins', count: args.amount }, ({ t, pick, num }) => fill(pick(t.notices.taken.coins, args.amount), { count: num(args.amount) }))
 
     await reply(ctx, `💸 Pronto! **${args.amount}** moedas foram tiradas de **${escapeMarkdown(target.displayName)}**.`)
   }
@@ -60,7 +60,7 @@ export default class TirarCommand extends Command {
     await UsersDB.takeTemporaryDraws(target.id, args.amount)
     await AuditDB.log(staff.id, 'draws.confiscate', { targetUserId: target.id, amount: args.amount })
 
-    await dmUser(target.id, ({ t, pick, num }) => fill(pick(t.notices.taken.draws, args.amount), { count: num(args.amount) }))
+    await dmUser(target.id, { kind: 'takenDraws', count: args.amount }, ({ t, pick, num }) => fill(pick(t.notices.taken.draws, args.amount), { count: num(args.amount) }))
 
     await reply(ctx, `🎲 Pronto! **${args.amount}** giros foram tirados de **${escapeMarkdown(target.displayName)}**.`)
   }
@@ -89,7 +89,7 @@ export default class TirarCommand extends Command {
 
     await AuditDB.log(staff.id, 'card.confiscate', { targetUserId: target.id, cardId: card.id, amount: args.amount })
 
-    await dmUser(target.id, ({ t }) => fill(t.notices.taken.card, { card: cardLabel(card), count: args.amount }))
+    await dmUser(target.id, { kind: 'takenCard', cardId: card.id, count: args.amount }, ({ t }) => fill(t.notices.taken.card, { card: cardLabel(card), count: args.amount }))
 
     await reply(ctx, `🃏 Pronto! **${args.amount}x** ${card.rarityEmoji} **${escapeMarkdown(card.name)}** foram tirados de **${escapeMarkdown(target.displayName)}**.`)
   }

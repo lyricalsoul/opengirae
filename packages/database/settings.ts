@@ -38,4 +38,8 @@ export class SettingsDB {
   static setWebSignUpsEnabled = maybeTransaction('setWebSignUpsEnabled', async (client, enabled: boolean) => {
     return await client.update(settings).set({ enableWebSignUps: enabled }).returning().then(rows => rows[0]);
   })
+
+  static setLiveEnabled = maybeTransaction('setLiveEnabled', async (client, enabled: boolean) => {
+    return await client.update(settings).set({ enableLive: enabled }).returning().then(rows => rows[0]);
+  })
 }

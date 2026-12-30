@@ -7,7 +7,7 @@ export default class CollectionCompletionNotifyHook {
   @Hook('cards:new')
   static async onCardsNew(event: CardsNewEvent) {
     for (const c of event.completedSubcategories ?? []) {
-      await sendCollectionReward(event.platform, event.telegramId, event.displayName, c.subcategoryName, c.coinsAwarded)
+      await sendCollectionReward(event, c)
     }
   }
 }

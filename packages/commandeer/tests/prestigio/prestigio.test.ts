@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { bootstrapCommandeerWorkers, fakeCtx, sentMessages, TestFixtures, waitFor, designId } from "@girae/tests";
 import { eq } from "drizzle-orm";
 import { db } from "@girae/database/index";
+import { NotificationsDB } from "@girae/database/notifications";
 import { PrestigeDB } from "@girae/database/prestige";
 import { userCards } from "@girae/database/schemas/cards";
 import { ascensionAccounts, ascensions } from "@girae/database/schemas/prestige";
@@ -116,6 +117,23 @@ describe("/ascender and /prestigio", () => {
     const done = textOf(await said(me.platformId, 'Você ascendeu e recebeu **2**'));
     expect(done).toContain('Suas contas voltaram ao zero.');
     expect([await coins(me), await coins(alt)]).toEqual([0, 0]);
+  });
+
+  test("an account with no chat is asked on the site, and the request waits for it", async () => {
+    const me = await player("Test bia", { coins: 150_000 });
+    const alt = await fx.user({ displayName: "Test site", platform: 'web', platformId: `test-${Bun.randomUUIDv7()}` });
+    await db.update(users).set({ coins: 12_300 }).where(eq(users.id, alt.id));
+    await UsersDB.connectAccounts(me.id, alt.id);
+    const id = Number(argOf(await press(me, await ask(me))).slice(1));
+    const [saved] = await waitFor(async () => { const found = await NotificationsDB.list(alt.id, 1); return found.length ? found : null; }, { label: 'the notice' });
+    expect(saved!.notice).toEqual({ kind: 'ascendAsk', by: me.id, ascensionId: id });
+    expect(await PrestigeDB.getUnanswered(alt.id, [id])).toEqual([id]);
+
+    // what the button on the site does
+    await PrestigeDB.accept(alt.id, id);
+    await drainAscensions();
+    await said(me.platformId, 'Você ascendeu e recebeu');
+    expect(await UsersDB.getUserById(me.id)).toMatchObject({ coins: 0 });
   });
 
   test("the last two accounts accepting at the same moment still finish it, once", async () => {

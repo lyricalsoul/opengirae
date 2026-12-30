@@ -66,6 +66,10 @@ asked = new Text.Text {
   pt = "📨 Pedido enviado para {account}. Aceite no privado dessa conta em até 1 hora."
   en = "📨 Request sent to {account}. Accept it in that account's private chat within an hour."
 }
+askedOnSite = new Text.Text {
+  pt = "📨 Pedido enviado para {account}. Aceite nas notificações do site, com essa conta, em até 1 dia."
+  en = "📨 Request sent to {account}. Accept it in the notifications on the website, from that account, within a day."
+}
 ask = new Text.Text {
   pt = "👥 {account} quer se conectar a esta conta.\n\nContas conectadas podem coletar os giros umas das outras. Cards e moedas não mudam de dono.\n\n⚠️ Aceite só se as duas contas forem suas."
   en = "👥 {account} wants to connect to this account.\n\nConnected accounts can collect each other's draws. Cards and coins stay where they are.\n\n⚠️ Only accept if both accounts are yours."

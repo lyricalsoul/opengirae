@@ -3,6 +3,7 @@ import { DBOS } from '@dbos-inc/dbos-sdk'
 import { UsersDB } from '@girae/database/users'
 import { MIN_PIX_COINS } from '@girae/database/constants'
 import { AuditDB } from '@girae/database/audit'
+import { NotificationsDB } from '@girae/database/notifications'
 import { reply } from '@girae/common/dbos/messaging'
 import { buildCtx } from '../../services/syntheticCtx'
 import { confirmByAuthor } from '../../services/prompts'
@@ -91,6 +92,7 @@ export default class PixCommand extends Command {
 
     await AuditDB.log(sender.id, 'coins.pix', { recipientUserId: recipient.id, amount })
 
+    await NotificationsDB.add(recipient.id, { kind: 'pix', by: sender.id, coins: amount })
     const theirs = await repliesFor(platform, args.target)
     const dm = buildCtx(platform, args.target, recipient.displayName, args.target)
     await reply(dm, fill(theirs.t.pix.received, { name: mention(platform, ctx.message.author.id, sender.displayName), coins: theirs.num(amount) }))

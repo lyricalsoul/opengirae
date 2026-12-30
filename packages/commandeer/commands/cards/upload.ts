@@ -3,10 +3,12 @@ import { reply, deleteMsg } from '@girae/common/dbos/messaging'
 import { CardsDB } from '@girae/database/cards'
 import { UsersDB } from '@girae/database/users'
 import { AuditDB } from '@girae/database/audit'
+import { NotificationsDB } from '@girae/database/notifications'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { mention } from '@girae/common/utilities/mention'
 import { STAFF_GROUP_CHAT_ID } from '../../services/guards'
 import { buildCtx } from '../../services/syntheticCtx'
+import { oneItem } from '../../services/users/dm'
 import { cardCativeiro, cativeiroEligibilityGuard, submissionItem, uploadMedia, type Customizable } from '../../services/cards/cativeiro'
 import type { cardCustomizationSubmissions } from '@girae/database/schemas/cards'
 import { fill } from '@girae/i18n'
@@ -63,6 +65,7 @@ async function review(
   await AuditDB.log(reviewer.id, approve ? 'cativeiro.approve' : 'cativeiro.reject', { submissionId, ...item.kind.target(item.id), userId: submission.userId })
   await postDecisionMessage(submission, item, approve ? 'aprovou' : 'rejeitou', approve ? 'APROVAÇÃO' : 'REJEIÇÃO', reviewer.displayName, clickerUserId, platform) // staff
 
+  await NotificationsDB.add(submission.userId, { kind: approve ? 'uploadApproved' : 'uploadRejected', ...oneItem(item.kind.what, item.id) })
   const submitterPlatform = submission.submitterPlatform as Platform
   const texts = (await repliesFor(submitterPlatform, submission.submitterPlatformId)).t.cativeiro[item.kind.what]
   // exclusively the player's own private chat, never wherever /upload was run from.

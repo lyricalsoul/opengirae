@@ -8,6 +8,7 @@ import { eq, and, or, sql, gte, lte, inArray, ilike, desc, asc, isNull } from "d
 import { EconomyDB } from "./economy";
 import { computeMinimumBid, ANTI_SNIPE_EXTENSION_MS, ANTI_SNIPE_WINDOW_MS, AUCTION_DURATION_MS, CAP_MULTIPLIER, MAX_AUCTIONS_PER_DAY, RELIST_COOLDOWN_MS } from "./auctionRules";
 import { CardsDB } from "./cards";
+import { saveNotice } from "./notifications";
 
 export type Auction = typeof auctions.$inferSelect;
 
@@ -435,6 +436,10 @@ export class AuctionsDB {
 
     await AuctionsDB.retireUnqualifiableBids(client, auctionId, { bidderId });
     await client.insert(auctionBids).values({ auctionId, bidderId, amount });
+    // the message of the bot goes out with the next sweep, and the list on the site shouldn't wait for it
+    if (auction.currentBidderId !== null && auction.currentBid !== null && auction.currentBidderId !== bidderId) {
+      await saveNotice(client, auction.currentBidderId, { kind: 'outbid', auctionId, cardId: auction.cardId, amount: auction.currentBid, current: amount });
+    }
 
     if (amount === auction.capPrice) {
       const settled = await AuctionsDB.settleAuction(client, updated!, 'sold');
@@ -515,6 +520,9 @@ export class AuctionsDB {
     if (auction.expiresAt > schedTime) return; // anti-snipe extension landed while we waited for the lock
     await AuctionsDB.settleAuction(client, auction, auction.currentBid !== null ? 'sold' : 'expired');
   })
+
+  static getActiveAmong = maybeTransaction('getActiveAuctionsAmong', async (client, ids: number[]): Promise<number[]> =>
+    ids.length ? (await client.select({ id: auctions.id }).from(auctions).where(and(inArray(auctions.id, ids), eq(auctions.status, 'active')))).map(a => a.id) : [])
 
   static cancelAuction = async (auctionId: number, requestedBy: number, opts: { asAdmin: boolean }) => {
     try {

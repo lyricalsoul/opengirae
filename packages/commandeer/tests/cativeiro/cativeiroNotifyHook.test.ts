@@ -9,10 +9,11 @@ import CativeiroNotifyHook from "../../hooks/cativeiroNotify";
 // hook never throws across the shapes it can be called with.
 describe("CativeiroNotifyHook.onCardsNew", () => {
   const fx = new TestFixtures();
-  let cardId: number;
+  let cardId: number, userId: number;
 
   beforeAll(async () => {
     await import("@girae/answerer/index");
+    userId = (await fx.user({ displayName: "Test Hook User" })).id;
     const rarityId = (await fx.rarity({ name: "Test Hook Rarity", cativeiroThreshold: 5 })).id;
     cardId = (await fx.card({ name: "Test Hook Card", rarityId })).id;
   });
@@ -20,7 +21,7 @@ describe("CativeiroNotifyHook.onCardsNew", () => {
   afterAll(() => fx.cleanup());
 
   const baseEvent = () => ({
-    userId: 1, cardId, telegramId: `test-hook-${Bun.randomUUIDv7()}`, displayName: "Test Hook User", platform: 'none' as const,
+    userId, cardId, telegramId: `test-hook-${Bun.randomUUIDv7()}`, displayName: "Test Hook User", platform: 'none' as const,
   });
 
   test("a crossing (previousCount below, newCount at/above threshold) resolves without throwing", async () => {

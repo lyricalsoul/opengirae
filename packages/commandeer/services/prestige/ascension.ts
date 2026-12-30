@@ -1,4 +1,5 @@
 import { DBOS } from '@dbos-inc/dbos-sdk'
+import { NotificationsDB, type Notice } from '@girae/database/notifications'
 import { PrestigeDB, type Ascension, type AscensionAccount, type AscensionPreview, type AscensionRefusal } from '@girae/database/prestige'
 import { ASCENSION_WAIT_DAYS, POINTS_FOR_FIRST, pointsFor } from '@girae/database/prestigeRules'
 import { SettingsDB } from '@girae/database/settings'
@@ -8,7 +9,7 @@ import { repliesIn, type Replies } from '@girae/common/replies'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { fill, type Locale } from '@girae/i18n'
 import { accountLabel } from '../users/accounts'
-import { dmCtx } from '../users/dm'
+import { dmCtx, dmUser } from '../users/dm'
 
 export const ASCENSION_PAGE = 'ascender'
 const QUESTION_MS = 60 * 60 * 1000
@@ -75,10 +76,22 @@ export async function waitingView({ t }: Replies, { id }: Ascension): Promise<Vi
   return { content: `${t.prestige.waiting}\n\n${lines.join('\n')}`, extraRows: [[button(t.common.cancel, `c${id}`)]] }
 }
 
+type Members = Awaited<ReturnType<typeof PrestigeDB.getMembers>>
+
+// who refused, or didn't answer in time
+const whoStopped = (members: Members, { status, refusedBy }: Ascension) => members.find(m => status === 'refused' ? m.id === refusedBy : !m.acceptedAt)
+
+function endedNotice(members: Members, ascension: Ascension): Notice {
+  const by = whoStopped(members, ascension)?.id ?? 0
+  if (ascension.status === 'refused') return { kind: 'ascendRefused', by }
+  if (ascension.status === 'expired') return { kind: 'ascendExpired', by }
+  return ascension.status === 'done' ? { kind: 'ascended', prestige: ascension.received ?? 0 } : { kind: 'ascendChanged' }
+}
+
 // how it ended, for the player who asked
-async function endedText({ t, date, pick }: Replies, { id, status, promised, received, refusedBy }: Ascension): Promise<string | undefined> {
-  const members = await PrestigeDB.getMembers(id)
-  const who = members.find(m => status === 'refused' ? m.id === refusedBy : !m.acceptedAt)
+function endedText({ t, date, pick }: Replies, members: Members, ascension: Ascension): string | undefined {
+  const { status, promised, received } = ascension
+  const who = whoStopped(members, ascension)
   const account = who ? accountLabel(who) : '?'
   if (status === 'refused' || status === 'expired') return fill(t.prestige[status], { account })
   if (status === 'changed') return received === null ? t.prestige.changed : fill(t.prestige.worthLess, { now: received, before: promised })
@@ -96,13 +109,16 @@ async function start(locale: Locale, userId: number, promised: number): Promise<
     return { content: refusal ? refusalText(say, userId, result.preview, refusal) : fill(t.prestige.worthLess, { now: prestige, before: promised }) }
   }
   const { ascension, accounts } = result
-  if (ascension.status !== 'waiting') return { content: (await endedText(say, ascension))! }
+  if (ascension.status !== 'waiting') return { content: endedText(say, await PrestigeDB.getMembers(ascension.id), ascension)! }
 
   const me = accounts.find(a => a.id === userId)!
   for (const account of accounts.filter(a => a.asked && a.id !== userId)) {
+    await NotificationsDB.add(account.id, { kind: 'ascendAsk', by: userId, ascensionId: ascension.id })
     const dm = await dmCtx(account.id)
-    const theirs = dm?.say.t
-    const sent = dm && theirs && await reply(dm.ctx, {
+    // without a chat, they answer on the site
+    if (!dm) continue
+    const theirs = dm.say.t
+    const sent = await reply(dm.ctx, {
       sound: true,
       content: [
         fill(theirs.prestige.askOther, { account: accountLabel(me) }),
@@ -150,8 +166,7 @@ export async function drainAscensions(): Promise<void> {
   if (!await SettingsDB.isPrestigeEnabled()) return
   await PrestigeDB.expireOld()
   for (const ascension of await PrestigeDB.claimEnded()) {
-    const dm = await dmCtx(ascension.userId)
-    const content = dm && await endedText(dm.say, ascension)
-    if (content) await reply(dm.ctx, { sound: true, content })
+    const members = await PrestigeDB.getMembers(ascension.id)
+    await dmUser(ascension.userId, endedNotice(members, ascension), say => ({ sound: true, content: endedText(say, members, ascension)! }))
   }
 }

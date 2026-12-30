@@ -197,6 +197,24 @@ New accounts wait in `/admin/contas`.
 
 Locally, `MAIL_TO_CONSOLE=1` prints the mails instead of sending them. It does nothing when `NODE_ENV=production`.
 
+### Turning on live notifications
+
+`/beta/notificacoes` works without this, and only changes when a page is opened. The live service (`live/`) needs, in this order:
+
+1. **Migration `0086`.**
+2. **Its database user**: `bun scripts/liveUser.ts` prints `LIVE_DATABASE_URL` once. `DATABASE_URL` has to be a user that can create others.
+   Running it again changes the password. If it lists things the user can reach, fix those first.
+3. **The container**: `COMPOSE_PROFILES=live` and `LIVE_DATABASE_URL` in the `.env` next to `docker-compose.yaml`. `ORIGIN` is
+   `https://girae.io` if unset. The proxy sends `girae.io/live` to its port 4000, keeping the path.
+   Production doesn't use this repo's `docker-compose.yaml`: Dokploy has its own, with the images `docker-publish.yml` builds on every push
+   to `main` (`bot-main`, `website-main`, `live-main`). There, step 2 is `docker exec <a commandeer container> bun scripts/liveUser.ts`, after a deploy ran the migration.
+4. **`LIVE_URL=wss://girae.io/live/websocket`** in the website's env.
+5. **"Atualizar notificações na hora"** in `/admin/settings`, off by default. Turning it off disconnects everyone.
+
+Locally, with Elixir 1.20: `cd live && mix deps.get && LIVE_DATABASE_URL=... ORIGIN=http://localhost:5173 mix run --no-halt`, and
+`LIVE_URL=ws://localhost:4000/live/websocket` in `website/.env`. `live/test/live.test.ts` runs the real service, and is skipped
+until `mix deps.get` was run there.
+
 ## 7. Run the tests
 
 ```sh

@@ -120,7 +120,7 @@ with multiple replicas).
   `runMidnightReset` → `UsersDB.resetMidnightStats()` job, reset in the same
   bulk `UPDATE` that already clears `hasGottenDaily`, instead of registering
   a second midnight schedule. `runMidnightReset` also ends with
-  `PlayerSessionsDB.deleteExpired()` and `WebAccountsDB.purge()`. Same reasoning for
+  `PlayerSessionsDB.deleteExpired()`, `WebAccountsDB.purge()`, `NotificationsDB.purge()` and `LiveDB.purge()`. Same reasoning for
   `EconomyDB.syncAllocations()` — called from inside the existing
   `runHourlyDrawDecay`, not a new `scheduleName`, since both already run
   hourly. The same job DMs whoever turned on `/avisargiros` (`users.notifyDrawsFull`) and just got every

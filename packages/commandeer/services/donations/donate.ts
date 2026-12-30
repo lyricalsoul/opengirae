@@ -3,6 +3,7 @@ import { DiscotecaDB } from '@girae/database/discoteca'
 import { UsersDB } from '@girae/database/users'
 import { EconomyDB } from '@girae/database/economy'
 import { AuditDB } from '@girae/database/audit'
+import { NotificationsDB } from '@girae/database/notifications'
 import { reply } from '@girae/common/dbos/messaging'
 import { fill } from '@girae/i18n'
 import { repliesIn, repliesFor, type Replies } from '@girae/common/replies'
@@ -17,6 +18,7 @@ import { cardItems, discotecaItems, type ItemKind } from '../items'
 import { copies } from '../labels'
 import { confirmByAuthor, reportTransferFailure } from '../prompts'
 import { buildCtx } from '../syntheticCtx'
+import { oneItem } from '../users/dm'
 
 type Offer = Map<number, number>
 interface Giver { id: number; name: string }
@@ -103,6 +105,7 @@ async function finish(ctx: IncomingCommand, command: string, kind: DonationKind,
   const received = collection
     ? fill(sourceTexts(theirs, kind, collection).receivedFrom, { user, collection: escapeMarkdown(collection.name), amount })
     : fill(theirs.t.donate.received, { user, amount })
+  await NotificationsDB.add(recipient.id, { kind: 'donation', by: donor.id, count: [...offer.values()].reduce((a, b) => a + b, 0), ...oneItem(kind.what, [...offer.keys()][0]!) })
   await reply(buildCtx(platform, recipient.platformId, recipient.name, recipient.platformId), [received, list].filter(Boolean).join('\n\n'))
 
   const values = { amount: describeAmount(say, kind, offer), name: escapeMarkdown(recipient.name) }

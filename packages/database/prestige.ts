@@ -190,6 +190,11 @@ export class PrestigeDB {
       .from(ascensionAccounts).innerJoin(users, eq(users.id, ascensionAccounts.userId))
       .where(eq(ascensionAccounts.ascensionId, id)).orderBy(users.id))
 
+  // which of these still wait for this account's answer
+  static getUnanswered = maybeTransaction('getUnansweredAscensions', async (client, userId: number, ids: number[]): Promise<number[]> =>
+    ids.length ? (await client.select({ id: ascensions.id }).from(ascensions).innerJoin(ascensionAccounts, eq(ascensionAccounts.ascensionId, ascensions.id))
+      .where(and(open(), inArray(ascensions.id, ids), eq(ascensionAccounts.userId, userId), isNull(ascensionAccounts.acceptedAt)))).map(a => a.id) : [])
+
   static getWaiting = maybeTransaction('getWaitingAscension', async (client, userId: number): Promise<Ascension | undefined> =>
     client.select().from(ascensions).where(and(eq(ascensions.userId, userId), open())).then(rows => rows[0]))
 

@@ -44,6 +44,14 @@
 			save: (enabled: boolean) => trpc().settings.setWebSignUpsEnabled.mutate({ enabled }),
 			on: 'Cadastro pelo site aberto',
 			off: 'Cadastro pelo site fechado'
+		},
+		{
+			title: 'Atualizar notificações na hora',
+			help: 'As páginas em /beta mostram uma notificação nova sem recarregar. Precisa do serviço live e de LIVE_URL no site. Quando desativado, o número só muda ao abrir uma página.',
+			enabled: data.state.enableLive,
+			save: (enabled: boolean) => trpc().settings.setLiveEnabled.mutate({ enabled }),
+			on: 'Notificações na hora ativadas',
+			off: 'Notificações na hora desativadas'
 		}
 	]);
 

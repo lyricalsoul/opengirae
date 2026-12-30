@@ -1,0 +1,238 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
+	import type { Locale } from '@girae/i18n';
+	import { localized, type SiteTexts } from '$lib/i18n';
+	import type { NoticeRow, NoticesPage } from '$lib/server/player/notices';
+	import { telegramTrpc } from '$lib/trpc/telegramClient';
+	import { changes } from './act.svelte';
+	import { news } from './live.svelte';
+	import Picture from './Picture.svelte';
+
+	let { notices }: { notices: NoticesPage } = $props();
+	const locale = $derived(page.data.locale as Locale);
+	const t = $derived((page.data.site as SiteTexts).notices);
+	const here = $derived(localized('/beta/notificacoes', locale));
+	const act = changes(() => t.failed);
+	const newest = $derived(notices.rows[0]?.id ?? 0);
+
+	// the ones that were new when they showed up here stay marked until the page is left
+	const fresh = new Set<number>();
+	const isNew = (row: NoticeRow) => {
+		if (row.isNew) fresh.add(row.id);
+		return fresh.has(row.id);
+	};
+
+	// seen, but only while someone is looking
+	async function seen() {
+		if (document.hidden || !notices.isFirst || !notices.rows.some((r) => r.isNew)) return;
+		await telegramTrpc.telegram.notices.markRead.mutate({ id: newest }).catch(() => {});
+		news.now = { unread: 0, newest: Math.max(newest, news.now?.newest ?? 0) };
+	}
+	onMount(() => {
+		document.addEventListener('visibilitychange', seen);
+		return () => document.removeEventListener('visibilitychange', seen);
+	});
+	$effect(() => {
+		void newest;
+		void seen();
+	});
+	$effect(() => {
+		if (notices.isFirst && (news.now?.newest ?? 0) > newest && !act.busy) void invalidateAll();
+	});
+
+	const answer = (id: number, accept: boolean) => act.run(async () => {
+		const result = await telegramTrpc.telegram.notices.answer.mutate({ id, accept });
+		return result ? t.answers[result] : t.failed;
+	});
+	let asking = $state<HTMLDialogElement>();
+	let asked = $state<NoticeRow>();
+	const accept = (row: NoticeRow) => {
+		if (!row.ask?.confirm) return void answer(row.id, true);
+		asked = row;
+		asking?.showModal();
+	};
+
+	let choosing = $state<HTMLDialogElement>();
+	const alerting = changes(() => t.failed);
+	const set = (alerts: { drawsFull?: boolean; wishInStore?: boolean }) => alerting.run(async () => void (await telegramTrpc.telegram.notices.setAlerts.mutate(alerts)));
+</script>
+
+<section>
+	<div class="head">
+		<h1 class="title">{t.title}</h1>
+		<button class="link" onclick={() => choosing?.showModal()}>{t.switches.link}</button>
+	</div>
+	<p class="said" role="status">{act.said}</p>
+	{#if notices.rows.length}
+		<ol>
+			{#each notices.rows as row (row.id)}
+				{const marked = $derived(isNew(row))}
+				<li class={{ marked }}>
+					{#if row.picture}
+						<span class="side"><Picture id={row.picture.id} name={row.picture.name} src={row.picture.imageUrl} square={row.picture.square} small /></span>
+					{:else}
+						<span></span>
+					{/if}
+					<div>
+						<h2>{#if row.href}<a href={row.href}>{row.title}</a>{:else}{row.title}{/if}{#if marked}<i><span class="sr">{t.isNew}</span></i>{/if}</h2>
+						{#each row.body as line (line)}<p>{line}</p>{/each}
+						<time datetime={row.at}>{row.ago}</time>
+						{#if row.ask}
+							<div class="answer">
+								<button class="btn pink" disabled={act.busy} onclick={() => accept(row)}>{t.actions.accept}</button>
+								<button class="btn" disabled={act.busy} onclick={() => answer(row.id, false)}>{t.actions.refuse}</button>
+							</div>
+						{:else if row.link}
+							<div class="answer"><a class={{ btn: true, pink: row.link.strong }} href={row.link.href} data-sveltekit-reload={row.link.app || undefined}>{row.link.text}</a></div>
+						{/if}
+					</div>
+				</li>
+			{/each}
+		</ol>
+	{:else}
+		<p>{t.none}</p>
+	{/if}
+	<div class="more">
+		{#if !notices.isFirst}<a href={here}>{t.newest}</a>{/if}
+		{#if notices.older}<a href="{here}?antes={notices.older}">{t.older}</a>{/if}
+	</div>
+</section>
+
+<dialog bind:this={asking} aria-labelledby="asking">
+	<h2 id="asking">{asked?.title}</h2>
+	<p>{asked?.ask?.confirm}</p>
+	<div class="row">
+		<button class="btn pink" onclick={() => { asking?.close(); if (asked) void answer(asked.id, true); }}>{t.actions.accept}</button>
+		<button class="link" onclick={() => asking?.close()}>{t.actions.cancel}</button>
+	</div>
+</dialog>
+
+<dialog bind:this={choosing} aria-labelledby="choosing">
+	<h2 id="choosing">{t.switches.title}</h2>
+	<label class="check"><input type="checkbox" checked={notices.alerts.drawsFull} disabled={alerting.busy} onchange={(e) => set({ drawsFull: e.currentTarget.checked })} />{t.switches.drawsFull}</label>
+	<label class="check"><input type="checkbox" checked={notices.alerts.wishInStore} disabled={alerting.busy} onchange={(e) => set({ wishInStore: e.currentTarget.checked })} />{t.switches.wishInStore}</label>
+	<p>{t.switches.help}</p>
+	<p role="alert">{alerting.said}</p>
+	<button class="link" onclick={() => choosing?.close()}>{t.switches.close}</button>
+</dialog>
+
+<style>
+	section {
+		max-width: calc(44rem + 2 * var(--gut));
+		margin: 0 auto;
+		padding: clamp(1.5rem, 4vw, 2.75rem) max(1.25rem, var(--gut)) 4rem;
+		font-size: 1.0625rem;
+	}
+	.head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0 1.5rem;
+	}
+	.said:empty {
+		display: none;
+	}
+	.said {
+		margin-top: 0.75rem;
+		font-weight: 700;
+	}
+	ol {
+		margin-top: 1rem;
+		padding: 0;
+		border-bottom: 3px solid var(--fg);
+		list-style: none;
+	}
+	li {
+		display: grid;
+		grid-template-columns: 3.6rem minmax(0, 1fr);
+		gap: 1.1rem;
+		padding: 1.15rem 0;
+		border-top: 3px solid var(--fg);
+	}
+	li h2 {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+		font-weight: 600;
+		font-size: 1.125rem;
+		line-height: 1.3;
+		letter-spacing: 0;
+		overflow-wrap: anywhere;
+	}
+	.marked h2 {
+		font-weight: 800;
+	}
+	li a:not(.btn) {
+		text-decoration: none;
+	}
+	li a:not(.btn):hover {
+		text-decoration: underline;
+	}
+	i {
+		flex: none;
+		width: 0.8rem;
+		height: 0.8rem;
+		border-radius: 50%;
+		background: var(--magenta);
+	}
+	li p {
+		margin-top: 0.2rem;
+		line-height: 1.45;
+		overflow-wrap: anywhere;
+	}
+	time {
+		display: block;
+		margin-top: 0.2rem;
+		font-size: 0.9375rem;
+	}
+	time::first-letter {
+		text-transform: uppercase;
+	}
+	.answer {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+		margin-top: 0.75rem;
+	}
+	.answer .btn {
+		min-height: 2.75rem;
+		padding: 0 1.1rem;
+		font-size: 1.0625rem;
+	}
+	.more {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	.more a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		margin-top: 0.5rem;
+		font-weight: 700;
+	}
+	dialog p {
+		margin-top: 1rem;
+	}
+	dialog p:empty {
+		display: none;
+	}
+	.check {
+		display: flex;
+		align-items: center;
+		gap: 0.8rem;
+		min-height: 2.75rem;
+	}
+	.check input {
+		flex: none;
+		width: 1.4rem;
+		min-height: 1.4rem;
+		height: 1.4rem;
+		margin: 0;
+		accent-color: var(--magenta);
+	}
+</style>

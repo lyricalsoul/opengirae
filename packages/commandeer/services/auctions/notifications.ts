@@ -18,7 +18,7 @@ export async function sendOutbidNotifications(limit = 50): Promise<void> {
     const details = await AuctionsDB.getAuction(bid.auctionId)
     // nothing to render (card/auction gone) - mark it anyway or it is re-read every minute forever
     if (details) {
-      await dmUser(bid.bidderId, say => ({
+      await dmUser(bid.bidderId, 'saved', say => ({
         content: fill(say.t.auction.dm.outbid, {
           id: bid.auctionId, amount: say.num(bid.amount), current: say.num(details.auction.currentBid ?? 0), card: auctionCard(details.rarityEmoji, details.cardName),
         }),
@@ -31,18 +31,19 @@ export async function sendOutbidNotifications(limit = 50): Promise<void> {
 
 async function describeResolution(auction: Auction, card: string): Promise<void> {
   const { id, sellerId, currentBidderId, currentBid, saleFeePaid } = auction
+  const about = { auctionId: id, cardId: auction.cardId }
 
   if (auction.status === 'sold') {
-    await dmUser(sellerId, ({ t, num }) => [
+    await dmUser(sellerId, { kind: 'sold', ...about, amount: currentBid!, fee: saleFeePaid ?? 0 }, ({ t, num }) => [
       fill(t.auction.dm.sold, { id, card, amount: num(currentBid!) }),
       saleFeePaid ? fill(t.auction.dm.fee, { fee: num(saleFeePaid), payout: num(currentBid! - saleFeePaid) }) : '',
     ].filter(Boolean).join('\n'))
-    if (currentBidderId !== null) await dmUser(currentBidderId, ({ t }) => fill(t.auction.dm.won, { id, card }))
+    if (currentBidderId !== null) await dmUser(currentBidderId, { kind: 'won', ...about }, ({ t }) => fill(t.auction.dm.won, { id, card }))
   } else if (auction.status === 'expired') {
-    await dmUser(sellerId, ({ t }) => fill(t.auction.dm.expired, { id, card }))
+    await dmUser(sellerId, { kind: 'auctionExpired', ...about }, ({ t }) => fill(t.auction.dm.expired, { id, card }))
   } else if (auction.status === 'cancelled') {
-    await dmUser(sellerId, ({ t }) => fill(t.auction.dm.cancelled, { id, card }))
-    if (currentBidderId !== null) await dmUser(currentBidderId, ({ t }) => fill(t.auction.dm.bidReturned, { id, card }))
+    await dmUser(sellerId, { kind: 'auctionCancelled', ...about }, ({ t }) => fill(t.auction.dm.cancelled, { id, card }))
+    if (currentBidderId !== null) await dmUser(currentBidderId, { kind: 'bidReturned', ...about, amount: currentBid! }, ({ t }) => fill(t.auction.dm.bidReturned, { id, card }))
   }
 }
 
@@ -62,7 +63,7 @@ export async function sendAuctionWatchNotifications(limit = 50): Promise<void> {
   for (const alert of pending) {
     const details = await AuctionsDB.getAuction(alert.auctionId)
     if (details) {
-      await dmUser(alert.userId, say => ({
+      await dmUser(alert.userId, { kind: 'watched', auctionId: alert.auctionId, cardId: details.auction.cardId, by: details.auction.sellerId }, say => ({
         content: fill(say.t.auction.dm.watched, { seller: `**${escapeMarkdown(details.sellerName)}**`, card: auctionCard(details.rarityEmoji, details.cardName) }),
         buttons: [seeButton(say, alert.auctionId), bidButton(say, alert.auctionId)],
       }))

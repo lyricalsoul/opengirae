@@ -10,3 +10,5 @@ website/build
 **/*.log
 packages/i18n/generated
 packages/i18n/.build
+live/_build
+live/deps

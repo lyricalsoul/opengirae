@@ -19,6 +19,7 @@ that another process needs to see.
 | `@girae/commandeer` | The actual command engine: loads every file under `commands/{all,isAdmin}/`, resolves `@CommandArgument`s, runs guards, dispatches to the matching `Command`/`@Subcommand`/`@QuickView`/`@Page` handler, and (for `useWorkflow: true` commands) launches a DBOS workflow. Pushes replies onto `responseQueue`. Also loads `hooks/*.ts` the same way (see "Hooks" below) and emits domain events (`cards:new`) from inside command bodies. |
 | `@girae/answerer` | Consumes `responseQueue` (Telegram) and `discordResponseQueue`, does platform-specific formatting (Markdown→Telegram, Markdown→Discord embed) and rate-limit-aware sending, retries on transient failure. |
 | `website` | SvelteKit app, two independent surfaces (plus the public pages under `src/routes/[[lang=lang]]/`: landing page at `/`, player guide at `/guia`, sign-up and sign-in with an email at `/beta/criar` and `/beta/entrar`, command list at `/commands`, privacy policy at `/privacy`, each also in English under `/en`; their texts are in `packages/i18n/texts/site/`, and the numbers in the landing copy are fixed text, not queries. `src/lib/server/locale.ts` sends a first visit to `/en` when the browser doesn't ask for Portuguese, and the header link saves the choice in the `lang` cookie. Titles are drawings found by their text, so a changed title needs `website/scripts/lettering.py`, and a test fails until it is drawn): the Mini App (`/app` routes — cards/collections/store/inventory, on Telegram, as a Discord Activity and in a browser, see "Player sessions") and an admin panel (`/admin` routes — cards/categories/users/promo-codes CRUD, `better-auth` + OIDC login). Talks to `@girae/database` directly via tRPC routers (`website/src/lib/trpc/routes/`), not through the bot's queues, except for draws ("Draws on the site"). |
+| `live/` | Small Phoenix service that tells open pages of the site something new arrived. The only part in Elixir, and not a bun package. See "Notifications". |
 | `@girae/tests` | Shared test helpers: the engine shared by the test suite and the playground (`engine/`: fake Telegram, isolated environment, local file storage, tracing), `bootstrapCommandeerWorkers()` (spins up DBOS + the commandeer/answerer workers for tests that need a real reply round-trip). Also owns `scripts/investigate.ts` and the local playground (`playground/`) — see `05-debugging.md`. |
 
 ## Message flow
@@ -310,8 +311,8 @@ First card, email, code, name, then it waits until staff approves it in `/admin/
 - **Answers don't say whether an email has an account**, and errors go through `guarded`: drizzle's carry the email.
 - **The emails** are laid out in `composeMail` (`common/mail.ts`) with tables and inline styles, or Outlook and Gmail break them. Their
   pictures come from `girae.io/mail/`, drawn by `website/scripts/mail.ts`, so they only show once the site is deployed.
-- **`web` has no chat.** `dmUser` skips it, so a web-only player gets no message at all. A feature that needs one has to
-  show it on the site too.
+- **`web` has no chat.** What `dmUser` can't send is still saved for `/beta/notificacoes`, see "Notifications". A question that needs
+  an answer needs buttons there too, as `connectAsk` and `ascendAsk` have.
 - After signing in they land on `/beta/girar`, see "Draws on the site". New screens for them go under `/beta`.
 
 ## Draws on the site
@@ -329,6 +330,27 @@ First card, email, code, name, then it waits until staff approves it in `/admin/
 - **There is no chat.** What a chat would get as a separate message (a finished collection, the wanted card) is in the answer.
 - **Import `common/queue/site`, never `common/queue`, in the website**: the other one connects to Redis when it's imported.
 - The pages with `play/Frame.svelte` have their own font, Mona Sans (`play/*.woff2`, cut down and renamed as its license asks), and no drawn titles.
+
+## Notifications
+
+What the bot says to one player in private is also saved in `notifications`, for everyone, and shown at `/beta/notificacoes`.
+Kept 90 days (`NOTICE_DAYS`).
+
+- **Saving is part of sending.** `dmUser` takes the notice first, then the message. `NoticeData` in `packages/database/notifications.ts`
+  has every kind. What must not be lost is saved in the same transaction as what it's about, like being outbid (`placeBidTx`).
+- **A notice has ids and numbers, never names or text.** `noticesPage` (`website/src/lib/server/player/notices.ts`) looks up names and
+  pictures and writes it in the reader's language, so it must also work after the card or the player was deleted. A new kind needs its text in
+  `texts/site/notices.pkl`; the type check fails without it.
+- **Reading happens in the browser, after the page shows.** The link is preloaded when the mouse is over it, so a GET can't mark anything as read.
+- **Questions.** `/conectar` waits in a workflow, so the site answers through `askCommandeer({ do: 'answer' })`. An ascension's answer is
+  only a row, so the site calls `PrestigeDB` and the every-minute job tells whoever asked.
+- **Live is extra.** Without it the number on the bell changes when a page is opened. With it: the page asks `POST /api/player/live` for a
+  ticket (works once, 30 seconds), opens `wss://girae.io/live/websocket` and sends it. `live/` trades it for a key, and once a second asks Postgres about
+  every key at once (`live.look`). The page gets `{unread, newest}` and loads the rest from the site.
+- **The live service can't read anything.** Its database user (`scripts/liveUser.ts`) only runs the functions of the `live` schema, which
+  are in migration `0086`. None takes a player's id. A new function there gets `SECURITY DEFINER`, an empty `search_path`, a `REVOKE` from
+  `PUBLIC`, and needs `scripts/liveUser.ts` again. Don't give the service the bot's `.env`.
+- Signing out, a ban, or the switch in `/admin/settings` end the connection within a second.
 
 ## Cards on the site
 
@@ -362,7 +384,7 @@ In the app they are a view of `ShelfView.svelte`, with the screens in `component
 `services/cards/cativeiro.ts`, `services/vanity/vanityWizard.ts`,
 `services/gacha/girarClaim.ts`, `services/auctions/notifications.ts` — see
 `04-dbos.md`'s "Scheduled workflows" section for the notification-outbox
-pattern this one implements). Cross-command helpers sit beside them: `users/dm.ts`'s `dmUser` (DM a user on
+pattern this one implements). Cross-command helpers sit beside them: `users/dm.ts`'s `dmUser` (save a notice and DM a user on
 whichever platform they're linked on - use it, don't re-loop over platforms) and
 `donations/shared.ts` (`resolveDonationParties`/`confirmByAuthor` for the `/doar` family,
 `reportTransferFailure` for any donation/trade that fails unexpectedly - never echo

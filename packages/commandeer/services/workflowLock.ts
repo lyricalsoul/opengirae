@@ -9,9 +9,9 @@ const isFinished = async (workflowID: string) =>
   DBOS.isInitialized() && FINISHED.has((await DBOS.getWorkflowStatus(workflowID))?.status ?? '')
 
 // a lock whose value names the workflow holding it. If that workflow is over (a deploy cancelled it, it crashed), the lock is taken over instead of blocking the user until the ttl.
-export async function acquireWorkflowLock(key: string, value: { workflowID: string }): Promise<boolean> {
+export async function acquireWorkflowLock(key: string, value: { workflowID: string }, seconds = WORKFLOW_LOCK_TTL_SECONDS): Promise<boolean> {
   for (let attempt = 0; attempt < 3; attempt++) {
-    if (await rawClient.set(key, JSON.stringify(value), { NX: true, EX: WORKFLOW_LOCK_TTL_SECONDS }) === 'OK') return true
+    if (await rawClient.set(key, JSON.stringify(value), { NX: true, EX: seconds }) === 'OK') return true
 
     const held = await rawClient.get(key)
     if (!held) continue

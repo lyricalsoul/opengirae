@@ -7,6 +7,8 @@ import { CardsDB } from '@girae/database/cards'
 import { VanitiesDB } from '@girae/database/vanities'
 import { AuctionsDB } from '@girae/database/auctions'
 import { DiscotecaDB } from '@girae/database/discoteca'
+import { LiveDB } from '@girae/database/live'
+import { NotificationsDB } from '@girae/database/notifications'
 import { PlayerSessionsDB } from '@girae/database/playerSessions'
 import { WantedDB } from '@girae/database/wanted'
 import { WebAccountsDB } from '@girae/database/webAccounts'
@@ -35,6 +37,8 @@ export class CronJobs {
     await UsersDB.resetMidnightStats()
     await PlayerSessionsDB.deleteExpired()
     await WebAccountsDB.purge()
+    await NotificationsDB.purge()
+    await LiveDB.purge()
   }
 
   @DBOS.workflow()

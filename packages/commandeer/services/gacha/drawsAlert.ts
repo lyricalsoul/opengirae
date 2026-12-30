@@ -13,7 +13,7 @@ export async function sendDrawsFull(userIds: number[]): Promise<void> {
   for (const userId of userIds) {
     const user = await UsersDB.getUserById(userId)
     if (!user) continue
-    await dmUser(userId, say => ({
+    await dmUser(userId, { kind: 'drawsFull', count: user.maxDraws }, say => ({
       content: fill(say.t.girar.alert.full, { max: say.num(user.maxDraws) }),
       buttons: [drawButton(say), alertButton(say, 'off')],
       sound: true,

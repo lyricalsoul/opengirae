@@ -188,6 +188,9 @@ export class TradeMarketDB {
   // the ...WithClient reads are also used by tradeBrowse.ts
   static offerItemsWithClient = offerItems;
 
+  static getOfferItems = maybeTransaction('getTradeOfferItems', async (client, offerIds: number[]) =>
+    offerIds.length ? client.select().from(tradeOfferItems).where(inArray(tradeOfferItems.offerId, offerIds)).orderBy(asc(tradeOfferItems.id)) : [])
+
   static listingsWithClient = async (client: DrizzleClient, ids: number[]): Promise<Listing[]> =>
     ids.length ? withItems(client, await client.select().from(tradeListings).where(and(inArray(tradeListings.id, ids), openListing()))) : [];
 

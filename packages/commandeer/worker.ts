@@ -1,7 +1,9 @@
 import { submissionItem } from './services/cards/cativeiro'
-import { Worker, MetricsTime } from 'bullmq'
+import { Worker, MetricsTime, type Job } from 'bullmq'
 import { connection, responseQueueOf } from '@girae/common/queue'
 import { answerSite } from './services/gacha/siteDraw'
+import { answerConnect } from './services/users/connectAnswer'
+import type { SiteAsk } from '@girae/common/queue/site'
 import { COMMAND_QUEUE_NAME, SITE_QUEUE_NAME, RESUME_QUEUE_NAME, QUICKVIEW_QUEUE_NAME, PAGE_QUEUE_NAME, UPLOAD_QUEUE_NAME } from '@girae/common/queue/constants'
 import { executeCommand } from './services/commands'
 import { DBOS } from '@girae/common/dbos'
@@ -181,7 +183,7 @@ uploadWorker.on('failed', (job, err) => {
   error('commandeer', `Upload job ${job?.id} (card: ${job?.data?.cardId}, entry: ${job?.data?.entryId}) failed: ${err.message}`)
 })
 
-export const siteWorker = new Worker(SITE_QUEUE_NAME, async (job) => answerSite(job.data, job.timestamp), { connection, concurrency: 10, metrics: { maxDataPoints: MetricsTime.ONE_WEEK * 2 } })
+export const siteWorker = new Worker(SITE_QUEUE_NAME, async (job: Job<SiteAsk>) => job.data.do === 'answer' ? answerConnect(job.data) : answerSite(job.data, job.timestamp), { connection, concurrency: 10, metrics: { maxDataPoints: MetricsTime.ONE_WEEK * 2 } })
 
 siteWorker.on('failed', (job, err) => {
   error('commandeer', `Site job ${job?.id} (${job?.name}) failed: ${err.message}`)

@@ -7,4 +7,5 @@ export const settings = pgTable("settings", {
   enableTradeMarket: boolean().notNull().default(false),
   enablePrestige: boolean().notNull().default(false),
   enableWebSignUps: boolean().notNull().default(false),
+  enableLive: boolean().notNull().default(false),
 });

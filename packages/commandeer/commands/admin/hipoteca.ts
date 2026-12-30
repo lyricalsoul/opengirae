@@ -57,7 +57,7 @@ export default class HipotecaCommand extends Command {
 
     await AuditDB.log(staffId, 'user.hipotecaApply', { targetUserId: target.id, cardCount: result.cards.length })
 
-    await dmUser(target.id, ({ t }) => t.notices.cardsHeld)
+    await dmUser(target.id, { kind: 'cardsHeld' }, ({ t }) => t.notices.cardsHeld)
 
     await reply(ctx, `🔒 Pronto! **${result.cards.length}** card(s) lendário(s) de **${escapeMarkdown(target.displayName)}** foram hipotecados.`)
   }
@@ -79,7 +79,7 @@ export default class HipotecaCommand extends Command {
 
     await AuditDB.log(staffId, 'user.hipotecaReturn', { targetUserId: target.id, cardCount: result.cards.length })
 
-    await dmUser(target.id, ({ t }) => t.notices.cardsReturned)
+    await dmUser(target.id, { kind: 'cardsReturned' }, ({ t }) => t.notices.cardsReturned)
 
     await reply(ctx, `🔓 Pronto! **${result.cards.length}** card(s) lendário(s) foram devolvidos para **${escapeMarkdown(target.displayName)}**.`)
   }

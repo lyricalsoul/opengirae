@@ -4,6 +4,7 @@ import { userCards, wishlist, cardDrawHistory, trades } from "./schemas/cards";
 import { boughtItems, storeItems } from "./schemas/vanities";
 import { ascensions } from "./schemas/prestige";
 import { folders } from "./schemas/folders";
+import { notifications } from "./schemas/notifications";
 import { auditLogs } from "./schemas/audit";
 import { EconomyDB } from "./economy";
 import { economy } from "./schemas/economy";
@@ -43,6 +44,7 @@ type MergeSnapshot = {
   // these are missing in merges from before the new year's update
   folders?: Array<{ id: number; name: string }>
   connections?: { theirs: number[]; newToMain: number[] }
+  notificationIds?: number[]
   // the ones from before designs were store items have ownsEdgy and no itemIds
   mainBefore?: { ascendedAt: Date | null; ownsEdgy?: boolean; itemIds?: number[] }
 }
@@ -91,6 +93,7 @@ export const MERGE_PLAIN_REFS: ReadonlyArray<{ table: string; column: string }> 
   { table: 'trade_offers', column: 'fromUserId' },
   { table: 'trade_offers', column: 'toUserId' },
   { table: 'folders', column: 'userId' },
+  { table: 'notifications', column: 'userId' },
   { table: 'ascensions', column: 'userId' },
   { table: 'ascensions', column: 'refusedBy' },
 ];
@@ -686,6 +689,7 @@ export class UsersDB {
     await closeForMerge(client, mainUserId, secondaryUserId);
     const secondaryFolders = await client.select({ id: folders.id, name: folders.name }).from(folders).where(eq(folders.userId, secondaryUserId));
     await renameClashingFolders(client, mainUserId, secondaryUserId);
+    const secondaryNotifications = await client.select({ id: notifications.id }).from(notifications).where(eq(notifications.userId, secondaryUserId));
 
     for (const { table, keys } of MERGE_KEYED_TABLES) {
       const t = sql.identifier(table);
@@ -733,6 +737,7 @@ export class UsersDB {
       tradesAsUser1Ids, tradesAsUser2Ids,
       linkedAccounts: secondaryLinkedAccounts,
       folders: secondaryFolders,
+      notificationIds: secondaryNotifications.map(n => n.id),
       connections: { theirs, newToMain: theirs.filter(id => id !== mainUserId && !ofMain.includes(id)) },
       mainBefore: { ascendedAt: main.ascendedAt, itemIds: mainBought.map(b => b.itemId) },
     };
@@ -820,6 +825,9 @@ export class UsersDB {
     }
     for (const { id, name } of snap.folders ?? []) {
       await client.update(folders).set({ userId: newSecondaryId, name }).where(and(eq(folders.id, id), eq(folders.userId, snapMainId)));
+    }
+    if (snap.notificationIds?.length) {
+      await client.update(notifications).set({ userId: newSecondaryId }).where(and(inArray(notifications.id, snap.notificationIds), eq(notifications.userId, snapMainId)));
     }
     if (snap.connections) {
       const { theirs, newToMain } = snap.connections;

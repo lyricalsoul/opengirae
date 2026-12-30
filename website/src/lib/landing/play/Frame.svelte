@@ -6,6 +6,7 @@
 	import type { Purse } from '$lib/server/player/draws';
 	import mark from '../art/mark.svg?url';
 	import Lights from '../Lights.svelte';
+	import { listen, news } from './live.svelte';
 	import '../landing.css';
 	import './play.css';
 
@@ -18,8 +19,14 @@
 	const other = $derived<Locale>(locale === 'pt' ? 'en' : 'pt');
 	const num = (n: number) => n.toLocaleString(HTML_LANG[locale]);
 	const coins = $derived(purse && fill(t.coins, { coins: num(purse.coins) }));
+	const draws = $derived(purse && fill(plural(locale, t.draws, purse.left), { count: num(purse.left) }));
 
-	const onCards = $derived(page.url.pathname.includes('/beta/card'));
+	const at = $derived(/\/beta\/(card|notificacoes)?/.exec(page.url.pathname)?.[1]);
+	const current = (here: boolean) => (here ? 'page' : undefined);
+
+	const unread = $derived(news.now?.unread ?? (page.data.unread as number));
+	const bell = $derived(unread ? fill(plural(locale, site.notices.bell, unread), { count: num(unread) }) : site.notices.title);
+	$effect(() => (purse ? listen() : undefined));
 
 	let menu = $state<HTMLDetailsElement>();
 	let problem = $state('');
@@ -36,17 +43,21 @@
 	<header class="top">
 		<a class="mark ink" href={localized('/beta/girar', locale)} aria-label="giraê"><img src={mark} alt="" width="619" height="301" /></a>
 		<nav aria-label={site.header.nav}>
-			<a href={localized('/beta/girar', locale)} aria-current={onCards ? undefined : 'page'}>{t.title}</a>
-			<a href={localized('/beta/cards', locale)} aria-current={onCards ? 'page' : undefined}>{t.cards}</a>
+			<a href={localized('/beta/girar', locale)} aria-current={current(!at)}>{t.title}</a>
+			<a href={localized('/beta/cards', locale)} aria-current={current(at === 'card')}>{t.cards}</a>
 		</nav>
 		{#if purse}
-			<b class="left">{fill(plural(locale, t.draws, purse.left), { count: num(purse.left) })}</b>
+			<b class="left">{draws}</b>
 			<b class="coins">{coins}</b>
+			<a class="bell" href={localized('/beta/notificacoes', locale)} aria-label={bell} aria-current={current(at === 'notificacoes')}>
+				<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V10a6 6 0 0 1 12 0v7l2 1H4z" /><path d="M10 21.5h4" /></svg>
+				{#if unread}<b>{unread > 99 ? '99+' : unread}</b>{/if}
+			</a>
 		{/if}
 		<details bind:this={menu}>
 			<summary>{name}</summary>
 			<div>
-				{#if coins}<b>{coins}</b>{/if}
+				{#if purse}<b>{draws}<br />{coins}</b>{/if}
 				<a href="{page.url.pathname}?lang={other}" lang={HTML_LANG[other]} hreflang={HTML_LANG[other]} data-sveltekit-reload>{site.header.otherLanguage}</a>
 				<!-- the app has its own styles, so it's a new page -->
 				<a href="/app?tab=loja" data-sveltekit-reload>{t.rest}</a>
@@ -117,14 +128,39 @@
 		white-space: nowrap;
 		font-variant-numeric: tabular-nums;
 	}
+	.top .bell {
+		display: flex;
+		align-items: center;
+		gap: 0.3rem;
+		width: auto;
+		min-width: 2.75rem;
+		min-height: 2.75rem;
+		justify-content: center;
+		padding: 0;
+		text-decoration: none;
+	}
+	.bell svg {
+		width: 1.5rem;
+		flex: none;
+	}
+	.bell b {
+		min-width: 1.5rem;
+		padding: 0 0.35rem;
+		border-radius: 0.45rem;
+		background: var(--magenta);
+		color: var(--ink);
+		font-size: 0.9375rem;
+		font-weight: 900;
+		line-height: 1.5rem;
+		text-align: center;
+	}
 	details {
 		position: relative;
 		min-width: 0;
 	}
 	summary {
-		display: flex;
-		align-items: center;
-		min-height: 2.75rem;
+		list-style: none;
+		line-height: 2.75rem;
 		max-width: 12rem;
 		overflow: hidden;
 		white-space: nowrap;
@@ -170,13 +206,16 @@
 		.top .mark {
 			width: 4rem;
 		}
+		.top nav {
+			flex-wrap: nowrap;
+		}
 		.top nav a {
 			padding: 0 0.45rem;
 		}
 		.top nav > * {
 			font-size: 1rem;
 		}
-		.top > .coins {
+		.top > :is(.left, .coins) {
 			display: none;
 		}
 		details div > b {

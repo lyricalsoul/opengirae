@@ -104,6 +104,26 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # new notifications without reloading. only runs with COMPOSE_PROFILES=live, see docs/agent/01-setup.md
+  live:
+    profiles: [live]
+    build: ./live
+    # its own short list instead of the .env: this one faces the internet and needs none of the rest
+    environment:
+      LIVE_DATABASE_URL: ${LIVE_DATABASE_URL:-}
+      ORIGIN: ${ORIGIN:-https://girae.io}
+    # only for the proxy
+    expose: ["4000"]
+    depends_on:
+      db-push:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    restart: unless-stopped
+
 volumes:
   dragonfly-data:
   scratch:

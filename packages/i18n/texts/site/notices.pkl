@@ -1,0 +1,179 @@
+// /beta/notificacoes: what the game told the player. the kinds are the ones of NoticeData, in packages/database/notifications.ts
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Notificações"; en = "Notifications" }
+description = new Text.Text { pt = "O que aconteceu na sua conta da Giraê."; en = "What happened in your Giraê account." }
+bell = new Text.Plural {
+  one { pt = "Notificações, {count} nova"; en = "Notifications, {count} new" }
+  other { pt = "Notificações, {count} novas"; en = "Notifications, {count} new" }
+}
+isNew = new Text.Text { pt = "Nova"; en = "New" }
+none = new Text.Text { pt = "Você ainda não tem notificações."; en = "You have no notifications yet." }
+older = new Text.Text { pt = "Ver mais antigas"; en = "See older ones" }
+newest = new Text.Text { pt = "Ver as mais novas"; en = "See the newest ones" }
+now = new Text.Text { pt = "agora"; en = "now" }
+failed = new Text.Text { pt = "Não foi possível fazer isso. Tente de novo."; en = "Couldn't do that. Try again." }
+// what is said when a card or a player isn't in the game anymore
+someCard = new Text.Text { pt = "um card"; en = "a card" }
+someEntry = new Text.Text { pt = "um disco"; en = "a record" }
+someCollection = new Text.Text { pt = "uma coleção"; en = "a collection" }
+someone = new Text.Text { pt = "alguém"; en = "someone" }
+andMore = new Text.Text { pt = "{first} e mais {more}"; en = "{first} and {more} more" }
+
+switches = new Dynamic {
+  link = new Text.Text { pt = "Escolher avisos"; en = "Choose alerts" }
+  title = new Text.Text { pt = "Avisos"; en = "Alerts" }
+  drawsFull = new Text.Text { pt = "Me avise quando meus giros estiverem cheios"; en = "Tell me when my draws are full" }
+  wishInStore = new Text.Text { pt = "Me avise quando algo da minha lista de desejos estiver na loja"; en = "Tell me when something on my wish list is in the store" }
+  help = new Text.Text { pt = "Vale para esta página e para as mensagens da bot."; en = "Applies to this page and the bot's messages." }
+  close = new Text.Text { pt = "Fechar"; en = "Close" }
+}
+
+actions = new Dynamic {
+  bidAgain = new Text.Text { pt = "Dar outro lance"; en = "Bid again" }
+  auction = new Text.Text { pt = "Ver o leilão"; en = "See the auction" }
+  trade = new Text.Text { pt = "Ver a troca"; en = "See the trade" }
+  draw = new Text.Text { pt = "Girar"; en = "Draw" }
+  store = new Text.Text { pt = "Abrir a loja"; en = "Open the store" }
+  accept = new Text.Text { pt = "Aceitar"; en = "Accept" }
+  refuse = new Text.Text { pt = "Recusar"; en = "Decline" }
+  cancel = new Text.Text { pt = "Cancelar"; en = "Cancel" }
+}
+
+// what the page says after an answer
+answers = new Dynamic {
+  ok = new Text.Text { pt = "As contas estão conectadas."; en = "The accounts are connected." }
+  refused = new Text.Text { pt = "Pedido recusado."; en = "Request declined." }
+  gone = new Text.Text { pt = "Esse pedido não está mais aberto."; en = "That request isn't open anymore." }
+  already = new Text.Text { pt = "As contas já estavam conectadas."; en = "The accounts were already connected." }
+  elsewhere = new Text.Text { pt = "Uma das contas já está conectada a outras."; en = "One of the accounts is already connected to others." }
+  full = new Text.Text { pt = "Uma das contas já tem o máximo de contas conectadas."; en = "One of the accounts already has as many connected accounts as it can." }
+  accepted = new Text.Text { pt = "Você aceitou. A ascensão acontecerá quando todas as contas aceitarem."; en = "You accepted. It happens once every account accepts." }
+}
+closed = new Text.Text { pt = "Esse pedido não está mais aberto."; en = "That request isn't open anymore." }
+
+kinds = new Dynamic {
+  outbid = new Dynamic {
+    title = new Text.Text { pt = "Deram um lance maior no leilão de {card}"; en = "Someone outbid you on {card}" }
+    body = new Text.Text { pt = "Você deu {amount}, agora está em {current}. Suas moedas voltaram para você."; en = "You bid {amount}, and now it's at {current}. You got your coins back." }
+  }
+  sold = new Dynamic {
+    title = new Text.Text { pt = "Seu leilão de {card} terminou"; en = "Your auction of {card} is over" }
+    body = new Text.Text { pt = "O lance final foi de {amount} moedas, e você recebeu {payout}."; en = "The last bid was {amount} coins, and you got {payout}." }
+  }
+  won = new Dynamic {
+    title = new Text.Text { pt = "Você venceu o leilão de {card}"; en = "You won the auction of {card}" }
+    body = new Text.Text { pt = "O card já está na sua coleção."; en = "The card is in your collection." }
+  }
+  auctionExpired = new Dynamic {
+    title = new Text.Text { pt = "Seu leilão de {card} terminou sem lances"; en = "Your auction of {card} ended with no bids" }
+    body = new Text.Text { pt = "O card voltou para a sua coleção."; en = "The card is back in your collection." }
+  }
+  auctionCancelled = new Dynamic {
+    title = new Text.Text { pt = "Seu leilão de {card} foi cancelado"; en = "Your auction of {card} was cancelled" }
+    body = new Text.Text { pt = "O card voltou para a sua coleção."; en = "The card is back in your collection." }
+  }
+  bidReturned = new Dynamic {
+    title = new Text.Text { pt = "O leilão de {card} foi cancelado"; en = "The auction of {card} was cancelled" }
+    body = new Text.Text { pt = "As {amount} moedas do seu lance voltaram para você."; en = "You got back the {amount} coins you bid." }
+  }
+  watched = new Dynamic {
+    title = new Text.Text { pt = "{card} está em leilão"; en = "{card} is up for auction" }
+    body = new Text.Text { pt = "Quem vende é {by}."; en = "{by} is selling it." }
+  }
+  offer = new Dynamic {
+    title = new Text.Text { pt = "{by} quer trocar com você"; en = "{by} wants to trade with you" }
+    body = new Text.Text { pt = "Você receberá {receive} e dará {give}."; en = "You'll get {receive} and give {give}." }
+  }
+  counter = new Dynamic {
+    title = new Text.Text { pt = "{by} fez uma contraproposta"; en = "{by} made a counteroffer" }
+    body = new Text.Text { pt = "Você receberá {receive} e dará {give}."; en = "You'll get {receive} and give {give}." }
+  }
+  match = new Dynamic {
+    title = new Text.Text { pt = "{by} tem algo que você quer"; en = "{by} has something you want" }
+    body = new Text.Text { pt = "Você receberá {receive} e dará {give}."; en = "You'll get {receive} and give {give}." }
+  }
+  accepted = new Dynamic {
+    title = new Text.Text { pt = "{by} aceitou sua troca"; en = "{by} accepted your trade" }
+    body = new Text.Text { pt = "Você recebeu {receive} e deu {give}."; en = "You got {receive} and gave {give}." }
+  }
+  declined = new Dynamic {
+    title = new Text.Text { pt = "{by} recusou sua troca"; en = "{by} declined your trade" }
+    body = new Text.Text { pt = "Você daria {give} e receberia {receive}."; en = "You would give {give} and get {receive}." }
+  }
+  drawsFull = new Dynamic {
+    title = new Text.Text { pt = "Seus giros estão cheios"; en = "Your draws are full" }
+    body = new Text.Text { pt = "Você tem {count} giros para usar."; en = "You have {count} draws to use." }
+  }
+  wishesOnSale = new Dynamic {
+    title = new Text.Text { pt = "Na loja: {items}"; en = "In the store: {items}" }
+    body = new Text.Text { pt = "Está na sua lista de desejos. A loja muda a cada 6 horas."; en = "It's on your wish list. The store changes every 6 hours." }
+  }
+  pix = new Dynamic {
+    title = new Text.Text { pt = "{by} mandou {coins} moedas para você"; en = "{by} sent you {coins} coins" }
+  }
+  donation = new Dynamic {
+    title = new Text.Text { pt = "{by} doou {items} para você"; en = "{by} gave you {items}" }
+  }
+  donationReverted = new Dynamic {
+    title = new Text.Text { pt = "A staff desfez sua doação"; en = "The staff undid your donation" }
+    body = new Text.Text { pt = "Você recebeu de volta {items}."; en = "You got back {items}." }
+  }
+  collection = new Dynamic {
+    title = new Text.Text { pt = "Você completou {collection}"; en = "You completed {collection}" }
+    body = new Text.Text { pt = "Você recebeu {coins} moedas."; en = "You got {coins} coins." }
+  }
+  cativeiro = new Dynamic {
+    title = new Text.Text { pt = "{card} já pode ser personalizado"; en = "You can now customize {card}" }
+    body = new Text.Text { pt = "Você chegou a {count} cópias."; en = "You reached {count} copies." }
+  }
+  uploadApproved = new Dynamic {
+    title = new Text.Text { pt = "A staff aprovou sua imagem de {card}"; en = "The staff approved your picture of {card}" }
+  }
+  uploadRejected = new Dynamic {
+    title = new Text.Text { pt = "A staff recusou sua imagem de {card}"; en = "The staff turned down your picture of {card}" }
+  }
+  givenCoins = new Dynamic { title = new Text.Text { pt = "A staff deu moedas para você: {count}"; en = "The staff gave you coins: {count}" } }
+  givenDraws = new Dynamic { title = new Text.Text { pt = "A staff deu giros para você: {count}"; en = "The staff gave you draws: {count}" } }
+  givenCard = new Dynamic { title = new Text.Text { pt = "A staff deu {items} para você"; en = "The staff gave you {items}" } }
+  takenCoins = new Dynamic { title = new Text.Text { pt = "A staff tirou moedas da sua conta: {count}"; en = "The staff took coins from your account: {count}" } }
+  takenDraws = new Dynamic { title = new Text.Text { pt = "A staff tirou giros da sua conta: {count}"; en = "The staff took draws from your account: {count}" } }
+  takenCard = new Dynamic { title = new Text.Text { pt = "A staff tirou {items} da sua coleção"; en = "The staff took {items} from your collection" } }
+  cardsHeld = new Dynamic {
+    title = new Text.Text { pt = "A staff guardou seus cards lendários por enquanto"; en = "The staff is holding your legendary cards for now" }
+    body = new Text.Text { pt = "Você receberá um aviso quando eles voltarem."; en = "We'll tell you when they're back." }
+  }
+  cardsReturned = new Dynamic { title = new Text.Text { pt = "Seus cards lendários voltaram para a sua coleção"; en = "Your legendary cards are back in your collection" } }
+  connectAsk = new Dynamic {
+    title = new Text.Text { pt = "{by} (conta {id}) quer se conectar a esta conta"; en = "{by} (account {id}) wants to connect to this account" }
+    body = new Text.Text { pt = "Contas conectadas podem coletar os giros umas das outras. Cards e moedas não mudam de dono. Aceite só se as duas contas forem suas."; en = "Connected accounts can collect each other's draws. Cards and coins stay where they are. Only accept if both accounts are yours." }
+    prestige = new Text.Text { pt = "Se uma delas ascender, a outra também voltará ao zero, mesmo depois de desconectadas. Antes disso, você precisará confirmar."; en = "If one of them ascends, the other goes back to zero too, even after they're disconnected. We'll ask you to confirm first." }
+  }
+  connected = new Dynamic {
+    title = new Text.Text { pt = "Esta conta está conectada a {by}"; en = "This account is connected to {by}" }
+    body = new Text.Text { pt = "Mande /coletar para a bot para juntar os giros."; en = "Send /coletar to the bot to pool your draws." }
+  }
+  connectRefused = new Dynamic { title = new Text.Text { pt = "{by} recusou se conectar à sua conta"; en = "{by} declined to connect to your account" } }
+  disconnected = new Dynamic { title = new Text.Text { pt = "Esta conta não está mais conectada a {by}"; en = "This account is no longer connected to {by}" } }
+  ascendAsk = new Dynamic {
+    title = new Text.Text { pt = "{by} (conta {id}) quer ascender"; en = "{by} (account {id}) wants to ascend" }
+    body = new Text.Text { pt = "As duas contas já foram conectadas, então esta também voltará ao zero: você perderá suas moedas, seus cards e seus discos. Só os cards de eventos ficarão. O prestígio irá para {by}."; en = "The two accounts have been connected, so this one goes back to zero too: you'll lose your coins, cards and records. Only event cards stay. The prestige goes to {by}." }
+    confirm = new Text.Text { pt = "Aceite só se as duas contas forem suas. Não será possível desfazer esta ação."; en = "Only accept if both accounts are yours. This can't be undone." }
+  }
+  ascended = new Dynamic {
+    title = new Text.Text { pt = "Você ascendeu"; en = "You ascended" }
+    body = new Text.Text { pt = "Prestígio recebido: {prestige}."; en = "Prestige received: {prestige}." }
+  }
+  ascendRefused = new Dynamic {
+    title = new Text.Text { pt = "{by} recusou sua ascensão"; en = "{by} declined your ascension" }
+    body = new Text.Text { pt = "Nenhuma conta mudou."; en = "No account changed." }
+  }
+  ascendExpired = new Dynamic {
+    title = new Text.Text { pt = "{by} não respondeu a tempo sobre a ascensão"; en = "{by} didn't answer about the ascension in time" }
+    body = new Text.Text { pt = "Nenhuma conta mudou."; en = "No account changed." }
+  }
+  ascendChanged = new Dynamic {
+    title = new Text.Text { pt = "A ascensão foi cancelada"; en = "The ascension was cancelled" }
+    body = new Text.Text { pt = "As contas mudaram enquanto você esperava as respostas. Peça de novo com /ascender."; en = "The accounts changed while you waited for the answers. Ask again with /ascender." }
+  }
+}

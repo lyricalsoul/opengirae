@@ -11,7 +11,8 @@ export const storeAlertButton = ({ t }: Replies, turn: 'on' | 'off'): ButtonSpec
 export async function sendWishesOnSale(sound: boolean): Promise<void> {
   for (const { userId, cardIds, entryIds } of await StorefrontDB.getWishers()) {
     const items = [...await cardItems.byIds(cardIds), ...await discotecaItems.byIds(entryIds)]
-    await dmUser(userId, async (say, platform) => ({
+    const picture = cardIds.length ? { cardId: cardIds[0]! } : { entryId: entryIds[0]! }
+    await dmUser(userId, { kind: 'wishesOnSale', count: items.length, ...picture }, async (say, platform) => ({
       content: `${say.t.wish.alert.onSale}\n\n${items.map(i => i.label).join('\n')}\n\n${say.t.wish.alert.untilNext}`,
       buttonRows: [[{ text: say.t.wish.alert.openStore, url: await appLink(platform, 'loja') }], [storeAlertButton(say, 'off')]],
       sound,

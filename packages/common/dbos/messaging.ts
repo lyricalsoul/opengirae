@@ -245,7 +245,7 @@ export const deleteMsg = maybeStep('deleteMsg', async (cmd: IncomingCommand, mes
 })
 
 // waits for a prompt's answer for as long as its buttons work; a bare DBOS.recv gives up after 60s. null = it expired.
-export const recvPrompt = <T>(eventName: string) => DBOS.recv<T>(eventName, WORKFLOW_TTL_SECONDS)
+export const recvPrompt = <T>(eventName: string, seconds = WORKFLOW_TTL_SECONDS) => DBOS.recv<T>(eventName, seconds)
 
 export async function awaitMultiPartyChoice<T>(
     cmd: IncomingCommand,

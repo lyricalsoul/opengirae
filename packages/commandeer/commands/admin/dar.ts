@@ -39,7 +39,7 @@ export default class DarCommand extends Command {
     await UsersDB.addCoins(target.id, args.amount)
     await AuditDB.log(staff.id, 'coins.grant', { targetUserId: target.id, amount: args.amount })
 
-    await dmUser(target.id, ({ t, pick, num }) => fill(pick(t.notices.given.coins, args.amount), { count: num(args.amount) }))
+    await dmUser(target.id, { kind: 'givenCoins', count: args.amount }, ({ t, pick, num }) => fill(pick(t.notices.given.coins, args.amount), { count: num(args.amount) }))
 
     await reply(ctx, `💰 Pronto! **${args.amount}** moedas foram dadas para **${escapeMarkdown(target.displayName)}**.`)
   }
@@ -57,7 +57,7 @@ export default class DarCommand extends Command {
     await UsersDB.giveTemporaryDraws(target.id, args.amount)
     await AuditDB.log(staff.id, 'draws.grant', { targetUserId: target.id, amount: args.amount })
 
-    await dmUser(target.id, ({ t, pick, num }) => fill(pick(t.notices.given.draws, args.amount), { count: num(args.amount) }))
+    await dmUser(target.id, { kind: 'givenDraws', count: args.amount }, ({ t, pick, num }) => fill(pick(t.notices.given.draws, args.amount), { count: num(args.amount) }))
 
     await reply(ctx, `🎲 Pronto! **${args.amount}** giros foram dados para **${escapeMarkdown(target.displayName)}**.`)
   }
@@ -87,7 +87,7 @@ export default class DarCommand extends Command {
 
     await AuditDB.log(staff.id, 'card.grant', { targetUserId: target.id, cardId: card.id, amount: args.amount })
 
-    await dmUser(target.id, ({ t }) => fill(t.notices.given.card, { card: cardLabel(card), count: args.amount }))
+    await dmUser(target.id, { kind: 'givenCard', cardId: card.id, count: args.amount }, ({ t }) => fill(t.notices.given.card, { card: cardLabel(card), count: args.amount }))
 
     await reply(ctx, `🃏 Pronto! **${args.amount}x** ${card.rarityEmoji} **${escapeMarkdown(card.name)}** foram dados para **${escapeMarkdown(target.displayName)}**.`)
   }
