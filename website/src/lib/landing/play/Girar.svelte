@@ -250,7 +250,7 @@
 			{@render tag()}
 			<h1 class="title" tabindex="-1" bind:this={heading}>{t.noneLeft}</h1>
 			<p>{now ? fill(t.nextAt, { count: Math.min(game.perHour, purse.max), time: time(nextHour) }) : ''}</p>
-			<a class="btn pink" href="/app?tab=loja" data-sveltekit-reload>{t.buy}</a>
+			<a class="btn pink" href={localized('/beta/loja', locale)}>{t.buy}</a>
 		</div>
 		<div class="lately" aria-hidden="true">{#each last as card (card.id)}<Picture {...card} src={card.imageUrl} small />{/each}</div>
 	</section>

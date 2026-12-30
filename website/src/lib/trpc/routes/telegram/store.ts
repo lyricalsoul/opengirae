@@ -6,6 +6,7 @@ import { GIRO_PACKAGE_TIERS } from '@girae/database/constants';
 import { UsersDB } from '@girae/database/users';
 import { EconomyDB } from '@girae/database/economy';
 import { previewItem } from '@girae/common/ditto';
+import { nextMidnightUTC, withInflatedPrices } from '$lib/server/player/store';
 
 const typeInput = z.enum(['background', 'sticker', 'profile']);
 const pageInput = z.object({
@@ -14,19 +15,6 @@ const pageInput = z.object({
 	limit: z.number().int().positive().max(100).optional(),
 	offset: z.number().int().nonnegative().optional(),
 });
-
-async function withInflatedPrices<T extends { price: number }>(result: { rows: T[]; total: number }) {
-	const rate = await EconomyDB.getInflationRate();
-	return { ...result, rows: result.rows.map(row => ({ ...row, price: Math.round(row.price * rate) })) };
-}
-
-// same 03:00 UTC boundary CronJobs.runMidnightReset runs on (packages/commandeer/index.ts)
-function nextMidnightUTC(): Date {
-	const now = new Date();
-	const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 3, 0, 0, 0));
-	if (now.getUTCHours() >= 3) next.setUTCDate(next.getUTCDate() + 1);
-	return next;
-}
 
 export const telegramStoreRouter = t.router({
 	popular: playerProcedure.input(pageInput).query(async ({ input }) =>
@@ -91,8 +79,10 @@ export const telegramStoreRouter = t.router({
 		};
 	}),
 
-	buyGiroTier: playerProcedure.mutation(async ({ ctx }) => {
+	// tierIndex is the pack the player saw. without it, another tab could make them pay for a dearer one
+	buyGiroTier: playerProcedure.input(z.object({ tierIndex: z.number().int().nonnegative() }).optional()).mutation(async ({ ctx, input }) => {
 		const { user } = ctx.player;
+		if (input && input.tierIndex !== user.giroPackagesBoughtToday) return { ok: false as const, reason: 'race' as const };
 		const tier = GIRO_PACKAGE_TIERS[user.giroPackagesBoughtToday];
 		if (!tier) return { ok: false as const, reason: 'exhausted' as const };
 

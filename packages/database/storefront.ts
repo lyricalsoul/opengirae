@@ -45,6 +45,17 @@ export class StorefrontDB {
     return row!;
   }
 
+  // pictures of any cards, only to look at. the ones of events stay out, or they would show before it starts
+  // ponytail: sorts every card, a few ms for tens of thousands. pick by random ids if that grows a lot
+  static randomPictures = maybeTransaction('randomCardPictures', async (client, count: number): Promise<string[]> =>
+    (await client.select({ imageUrl: cards.imageUrl }).from(cards)
+      .where(sql`${cards.imageUrl} LIKE 'https://%.webp' AND ${cards.id} NOT IN ${eventCards}`)
+      .orderBy(sql`random()`).limit(count)).map((row) => row.imageUrl!))
+
+  static listBought = maybeTransaction('listStorefrontBought', async (client, userId: number, storefrontId: number) =>
+    client.select({ cardId: storefrontPurchases.cardId, entryId: storefrontPurchases.entryId }).from(storefrontPurchases)
+      .where(and(eq(storefrontPurchases.userId, userId), eq(storefrontPurchases.storefrontId, storefrontId))))
+
   // who asked to be told, and what of their wishlists is on sale now
   static getWishers = maybeTransaction('getStorefrontWishers', async (client) =>
     (await client.execute<{ userId: number; cardIds: number[]; entryIds: number[] }>(sql`

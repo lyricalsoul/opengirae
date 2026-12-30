@@ -115,7 +115,7 @@ function describe({ id, notice, createdAt, readAt }: SavedNotice, locale: Locale
 		case 'outbid': values.current = num(notice.current); break;
 		case 'sold': values.payout = num(notice.amount - notice.fee); break;
 		case 'drawsFull': link = { href: to('/beta/girar'), text: t.actions.draw, app: false, strong: false }; break;
-		case 'wishesOnSale': link = { href: '/app?tab=loja', text: t.actions.store, app: true, strong: false }; break;
+		case 'wishesOnSale': link = { href: to('/beta/loja'), text: t.actions.store, app: false, strong: false }; break;
 		case 'collection': {
 			const collection = found.collection(notice.subcategoryId);
 			values.collection = collection?.name ?? t.someCollection;

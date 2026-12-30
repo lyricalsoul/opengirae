@@ -21,7 +21,7 @@
 	const coins = $derived(purse && fill(t.coins, { coins: num(purse.coins) }));
 	const draws = $derived(purse && fill(plural(locale, t.draws, purse.left), { count: num(purse.left) }));
 
-	const at = $derived(/\/beta\/(card|notificacoes)?/.exec(page.url.pathname)?.[1]);
+	const at = $derived(/\/beta\/(card|loja|notificacoes)?/.exec(page.url.pathname)?.[1]);
 	const current = (here?: boolean) => (here ? 'page' : undefined);
 
 	// the ones in /app don't have a page here yet. it has its own styles, so going there loads a new page
@@ -29,7 +29,7 @@
 	const girar = $derived<Section>({ href: localized('/beta/girar', locale), text: t.title, here: !at, icon: lever });
 	const sections = $derived<Section[]>([
 		{ href: localized('/beta/cards', locale), text: t.cards, here: at === 'card', icon: cardsIcon },
-		{ href: '/app?tab=loja', text: t.store, app: true, icon: bagIcon },
+		{ href: localized('/beta/loja', locale), text: t.store, here: at === 'loja', icon: bagIcon },
 		{ href: '/app?tab=leilao', text: t.market, app: true, icon: arrowsIcon },
 		{ href: '/app?tab=inventario', text: t.profile, app: true, icon: personIcon }
 	]);
@@ -159,7 +159,6 @@
 	}
 	.top b {
 		white-space: nowrap;
-		font-variant-numeric: tabular-nums;
 	}
 	.top .bell {
 		display: flex;

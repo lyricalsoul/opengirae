@@ -25,3 +25,8 @@ export function thumbOf(url: string): string {
 	if (file) return `/api/thumb/${file}`;
 	return /^https:\/\/[\w-]+\.mzstatic\.com\//.test(url) ? url.replace(/\/\d+x\d+bb\.(\w+)$/, '/360x360bb.$1') : url;
 }
+
+// the parts of the store with a page, by their address, and what each one sells
+export const STORE = { fundos: 'background', stickers: 'sticker', visuais: 'profile' } as const;
+export type StoreSection = keyof typeof STORE;
+export const isStoreSection = (name: string): name is StoreSection => Object.hasOwn(STORE, name);

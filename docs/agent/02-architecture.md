@@ -337,6 +337,7 @@ First card, email, code, name, then it waits until staff approves it in `/admin/
 What the bot says to one player in private is also saved in `notifications`, for everyone, and shown at `/beta/notificacoes`.
 Kept 90 days (`NOTICE_DAYS`).
 
+- **"Limpar tudo" deletes**, up to the newest one the player saw. A question still waiting for an answer stays (`NotificationsDB.clear`), so a new kind of question has to be added there.
 - **Saving is part of sending.** `dmUser` takes the notice first, then the message. `NoticeData` in `packages/database/notifications.ts`
   has every kind. What must not be lost is saved in the same transaction as what it's about, like being outbid (`placeBidTx`).
 - **A notice has ids and numbers, never names or text.** `noticesPage` (`website/src/lib/server/player/notices.ts`) looks up names and
@@ -366,6 +367,20 @@ Kept 90 days (`NOTICE_DAYS`).
 - **Lists use small pictures**: `/api/thumb/<file>.webp` (`lib/server/thumbs.ts`) makes a 360 px copy the first time and keeps it in the temp folder.
   It only accepts names of card pictures from our CDN. Use `<Picture small>`.
 - Every page under `/beta` that needs a player starts with `signedIn` (`lib/server/player/page.ts`).
+
+## Store on the site
+
+`/beta/loja` (packs, legendaries, and a way into each section) and `/beta/loja/{fundos,stickers,visuais}` (`STORE` in `play/keys.ts`).
+
+- **`lib/server/player/store.ts` only reads**, and `/app` uses its prices and showcase too. Buying goes through `telegram.store` and `telegram.storefront`.
+- **A pack is bought with the `tierIndex` the player saw.** The packs get dearer, so without it a second tab could charge more than was confirmed.
+- **What is for sale is previewed with `store.preview`**, which puts the generator's notice on the player's own profile. What they already have uses
+  `inventory.render`, without the notice, because it says to go on and buy.
+- **The cards beside the pack are random pictures** (`StorefrontDB.randomPictures`), without names or ids, and never of an event.
+- A computer only shows the pack on sale. A phone also lists the day's five.
+- **`storefront_purchases` is emptied at each refresh**, every 6 hours, so it says nothing about how much legendaries sell.
+- On a computer the legendaries come first, on a phone (820px) the packs do. It's the same markup.
+- Prestige is still only in `/app`.
 
 ## Pastas
 

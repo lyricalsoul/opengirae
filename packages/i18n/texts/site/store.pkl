@@ -1,0 +1,75 @@
+// /beta/loja and what is under it
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Loja"; en = "Store" }
+description = new Text.Text { pt = "Compre giros, cards lendários e itens para o seu perfil na Giraê."; en = "Buy draws, legendary cards and items for your Giraê profile." }
+prestige = new Text.Text { pt = "Prestígio: {count}"; en = "Prestige: {count}" }
+
+packs = new Dynamic {
+  title = new Text.Text { pt = "Giros"; en = "Draws" }
+  rule = new Text.Text { pt = "Compre até {count} giros por dia"; en = "Buy up to {count} draws a day" }
+  buy = new Text.Text { pt = "Comprar {count}"; en = "Buy {count}" }
+  bought = new Text.Text { pt = "Comprado"; en = "Bought" }
+  unit = new Text.Text { pt = "giros"; en = "draws" }
+  soldOut = new Text.Text { pt = "Você já comprou os pacotes de hoje. Volte às {time}."; en = "You've bought all of today's packs. Come back at {time}." }
+  ask = new Text.Text { pt = "Comprar {count} giros?"; en = "Buy {count} draws?" }
+  done = new Text.Text { pt = "Você comprou {count} giros."; en = "You bought {count} draws." }
+}
+
+legendaries = new Dynamic {
+  title = new Text.Text { pt = "Lendários"; en = "Legendaries" }
+  rule = new Text.Text { pt = "{price} moedas cada. Mudam às {time}"; en = "{price} coins each. New ones at {time}" }
+  none = new Text.Text { pt = "Nenhum card lendário na loja agora."; en = "No legendary cards on sale right now." }
+  bought = new Text.Text { pt = "Você já comprou este. Os próximos chegarão às {time}."; en = "You already bought this one. New ones arrive at {time}." }
+}
+
+sections = new Dynamic {
+  fundos = new Dynamic {
+    title = new Text.Text { pt = "Fundos"; en = "Wallpapers" }
+    about = new Text.Text { pt = "{count} para o seu perfil"; en = "{count} for your profile" }
+  }
+  stickers = new Dynamic {
+    title = new Text.Text { pt = "Stickers"; en = "Stickers" }
+    about = new Text.Text { pt = "{count} para colar no seu perfil"; en = "{count} to stick on your profile" }
+  }
+  visuais = new Dynamic {
+    title = new Text.Text { pt = "Visuais"; en = "Designs" }
+    about = new Text.Text { pt = "{count} jeitos de montar o seu perfil"; en = "{count} ways to lay out your profile" }
+  }
+}
+
+search = new Text.Text { pt = "Procurar"; en = "Search" }
+popular = new Text.Text { pt = "Mais comprados"; en = "Most bought" }
+sorts = new Dynamic {
+  novos = new Text.Text { pt = "Novos"; en = "New" }
+  baratos = new Text.Text { pt = "Mais baratos"; en = "Cheapest" }
+  seus = new Text.Text { pt = "Seus"; en = "Yours" }
+}
+noneFound = new Text.Text { pt = "Nada encontrado para “{query}”."; en = "Nothing found for “{query}”." }
+noneOwned = new Text.Text { pt = "Você ainda não comprou nenhum."; en = "You haven't bought any yet." }
+noneOnSale = new Text.Text { pt = "Nada à venda aqui agora."; en = "Nothing on sale here right now." }
+
+preview = new Text.Text { pt = "Seu perfil com {name}"; en = "Your profile with {name}" }
+previewFailed = new Text.Text { pt = "Não foi possível montar a prévia. Este é só o item."; en = "Couldn't make the preview. This is just the item." }
+price = new Text.Text { pt = "{price} moedas"; en = "{price} coins" }
+buy = new Text.Text { pt = "Comprar"; en = "Buy" }
+ask = new Text.Text { pt = "Comprar {name}?"; en = "Buy {name}?" }
+missing = new Text.Text { pt = "Faltam {coins} moedas."; en = "You need {coins} more coins." }
+done = new Text.Text { pt = "Você comprou {name}."; en = "You bought {name}." }
+owned = new Text.Text { pt = "Você tem"; en = "You have it" }
+use = new Text.Text { pt = "Usar agora"; en = "Use it now" }
+inUse = new Text.Text { pt = "Em uso"; en = "In use" }
+takeOff = new Text.Text { pt = "Tirar do perfil"; en = "Take it off" }
+standard = new Text.Text { pt = "Voltar ao visual padrão"; en = "Go back to the standard design" }
+cancel = new Text.Text { pt = "Cancelar"; en = "Cancel" }
+close = new Text.Text { pt = "Fechar"; en = "Close" }
+
+refusals = new Dynamic {
+  insufficient_funds = new Text.Text { pt = "Você não tem moedas suficientes."; en = "You don't have enough coins." }
+  already_owned = new Text.Text { pt = "Você já tem este item."; en = "You already have this item." }
+  not_found = new Text.Text { pt = "Este item não está mais à venda."; en = "This item is no longer on sale." }
+  unavailable = new Text.Text { pt = "Este card não está mais na loja. Nada foi cobrado."; en = "This card is no longer in the store. You weren't charged." }
+  exhausted = new Text.Text { pt = "Você já comprou os pacotes de hoje."; en = "You've bought all of today's packs." }
+  race = new Text.Text { pt = "O pacote à venda mudou. Nada foi cobrado, confira o novo preço."; en = "The pack on sale changed. You weren't charged, check the new price." }
+}
+failed = new Text.Text { pt = "Algo deu errado. Atualize a página e confira suas moedas antes de tentar de novo."; en = "Something went wrong. Refresh the page and check your coins before trying again." }
