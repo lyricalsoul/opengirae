@@ -85,6 +85,7 @@ artist = new Text.Text { pt = "Não encontrei esse artista."; en = "I couldn't f
 results = new Text.Text { pt = "🔎 Encontrei **{count}** resultados:"; en = "🔎 I found **{count}** results:" }
 moreResults = new Text.Text { pt = "_e mais {count}..._"; en = "_and {count} more..._" }
 useId = new Text.Text { pt = "Use o ID para escolher um."; en = "Use the ID to pick one." }
+useName = new Text.Text { pt = "Use o nome completo para escolher um."; en = "Use the full name to pick one." }
 tooManyIds = new Text.Text {
   pt = "Você só pode escolher até {max} por vez."
   en = "You can only pick up to {max} at a time."

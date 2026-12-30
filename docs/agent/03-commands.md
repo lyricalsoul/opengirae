@@ -195,6 +195,8 @@ fill(pick(t.daily.days, count), { count })                            // pick: o
   arrow buttons) and `pageOf` (the "page 1 of 3" line), `confirmByAuthor` and `askAuthor` in `services/prompts.ts` (a
   yes/no question that is deleted, or edited into the result), `cardLabel`, `entryLabel` and `copies` in `services/labels.ts` (how a card, an album or "3x" is written), and `dmUser` in
   `services/users/dm.ts` (a DM in the reader's language).
+- A number a reply shows has to open the same thing when typed back. `/disco 3` used to look only for the artist whose *card* is 3, while its
+  lists showed entry and artist ids. Now it's the entry, and the card only when no entry has that id. Don't show Discoteca artist ids to players.
 - Card ids and Discoteca entry ids overlap. A batch from `GachaLogic.runBulkDraws` can hold both: `entryType` is set on the entries,
   and only the rest may go to card hooks, `wantedLine` or anything else that takes a card id.
 - A command that exists for cards and for the Discoteca has one body that takes an `ItemKind` (`cardItems` or

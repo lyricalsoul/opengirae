@@ -40,7 +40,9 @@ any = new Dynamic {
 of = new Dynamic {
   bg = new Dynamic { item = new Text.Text { pt = "ID ou nome do papel de parede"; en = "Wallpaper ID or name" } }
   sticker = new Dynamic { item = new Text.Text { pt = "ID ou nome do sticker"; en = "Sticker ID or name" } }
-  disco = new Dynamic { query = new Text.Text { pt = "Nome ou ID do artista"; en = "Artist name or ID" } }
+  disco = new Dynamic {
+    query = new Text.Text { pt = "Nome do artista, ou ID do álbum ou single"; en = "Artist name, or the ID of an album or single" }
+  }
   profile = new Dynamic { target = new Text.Text { pt = "De quem é o perfil (vazio mostra o seu)"; en = "Whose profile (empty shows yours)" } }
   girarauto = new Dynamic {
     quantidade = new Text.Text { pt = "Quantos giros, ou * para usar todos"; en = "How many draws, or * to use them all" }

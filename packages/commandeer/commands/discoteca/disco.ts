@@ -73,7 +73,7 @@ async function renderArtistsPage(userId: number, page: number, say: Replies) {
   const lines = rows.map(a => {
     const emoji = a.rarityEmoji ?? '🎧'
     const pct = a.totalWorks > 0 ? Math.round((a.ownedWorks / a.totalWorks) * 100) : 0
-    return `${emoji} \`${a.id}\`. **${escapeMarkdown(a.name)}** (${a.ownedWorks}/${a.totalWorks}) _${pct}%_`
+    return `${emoji} **${escapeMarkdown(a.name)}** (${a.ownedWorks}/${a.totalWorks}) _${pct}%_`
   }).join('\n')
   const marker = renderCollectionMarker(overall.total, overall.owned, 'both', say)
 
@@ -163,13 +163,26 @@ ${genresLines}${linkedSinglesBlock}
 
 type Artist = NonNullable<Awaited<ReturnType<typeof DiscotecaDB.getArtist>>>
 
-async function resolveDiscoArtist(raw: string, { t, locale }: Replies): Promise<{ ok: true; artist: Artist } | { ok: false; message: string }> {
-  const results = /^\d+$/.test(raw) ? [] : await DiscotecaDB.searchArtistsByName(raw, 100)
-  if (results.length > 1) {
-    const lines = results.map(a => a.cardId ? `🎧 \`${a.cardId}\`. **${escapeMarkdown(a.name)}**` : `🎧 **${escapeMarkdown(a.name)}**`)
-    return { ok: false, message: ambiguousResultsMessage(lines, locale) }
+type DiscoQuery = { ok: true; artist: Artist } | { ok: true; entry: EntryDetails } | { ok: false; message: string }
+
+const plainName = (name: string) => name.normalize('NFKD').replace(/\p{M}/gu, '').trim().toLowerCase()
+
+async function resolveDiscoQuery(raw: string, { t, locale }: Replies): Promise<DiscoQuery> {
+  if (/^\d+$/.test(raw)) {
+    // the lists show the ids of titles, and cards have the same numbers, so the title comes first
+    const entry = await DiscotecaDB.getEntryWithDetails(toId(raw))
+    if (entry) return { ok: true, entry }
+    const artist = await DiscotecaDB.getArtistByCardId(toId(raw))
+    return artist ? { ok: true, artist } : { ok: false, message: t.arguments.notFound.entry.id }
   }
-  const artist = results[0] ? await DiscotecaDB.getArtist(results[0].id) : /^\d+$/.test(raw) ? await DiscotecaDB.getArtistByCardId(toId(raw)) : null
+
+  const results = await DiscotecaDB.searchArtistsByName(raw, 100)
+  const exact = results.filter(a => plainName(a.name) === plainName(raw))
+  const found = exact.length === 1 ? exact : results
+  if (found.length > 1) {
+    return { ok: false, message: ambiguousResultsMessage(found.map(a => `🎧 **${escapeMarkdown(a.name)}**`), locale, t.arguments.useName) }
+  }
+  const artist = found[0] ? await DiscotecaDB.getArtist(found[0].id) : null
   return artist ? { ok: true, artist } : { ok: false, message: t.arguments.artist }
 }
 
@@ -205,8 +218,9 @@ export default class DiscoCommand extends Command {
   static override async execute(ctx: IncomingCommand, args: { query?: string }) {
     const say = repliesIn(ctx.locale)
     if (args.query) {
-      const resolved = await resolveDiscoArtist(args.query, say)
+      const resolved = await resolveDiscoQuery(args.query.trim(), say)
       if (!resolved.ok) { await reply(ctx, resolved.message); return }
+      if ('entry' in resolved) return showEntry(ctx, resolved.entry)
 
       const arg = buildFilterArg([], String(resolved.artist.id))
       const page = await renderArtistCollectionPage(arg, 0, ctx.message.author.id, ctx.message.platform, say)

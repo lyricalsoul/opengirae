@@ -62,12 +62,12 @@ function parseNumber(raw: string): ParseOutcome {
 const AMBIGUOUS_RESULTS_SHOWN = 15
 
 // telegram caps messages at 4096 chars - a raw dump of up to 100 matches has hit that limit in prod
-export function ambiguousResultsMessage(lines: string[], locale?: Locale): string {
+export function ambiguousResultsMessage(lines: string[], locale?: Locale, howToPick?: string): string {
   const t = repliesIn(locale).t.arguments
   const shown = lines.slice(0, AMBIGUOUS_RESULTS_SHOWN)
   const rest = lines.length - shown.length
   const extra = rest > 0 ? `\n\n${fill(t.moreResults, { count: rest })}` : ''
-  return `${fill(t.results, { count: lines.length })}\n\n${shown.join('\n')}${extra}\n\n${t.useId}`
+  return `${fill(t.results, { count: lines.length })}\n\n${shown.join('\n')}${extra}\n\n${howToPick ?? t.useId}`
 }
 
 // `23137:15` is 15 copies, and a repeated id adds up. undefined when any token is something else

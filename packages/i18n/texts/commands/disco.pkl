@@ -9,12 +9,12 @@ description {
 commands {
   ["disco"] {
     description {
-      pt = "Mostra sua discoteca, ou busca um artista específico"
-      en = "Shows your Discoteca, or searches for an artist"
+      pt = "Mostra sua discoteca, um artista, ou um álbum ou single pelo ID"
+      en = "Shows your Discoteca, an artist, or an album or single by its ID"
     }
     usage {
-      pt = "/disco [artista]"
-      en = "/disco [artist]"
+      pt = "/disco [artista ou ID]"
+      en = "/disco [artist or ID]"
     }
   }
   ["albuns"] {

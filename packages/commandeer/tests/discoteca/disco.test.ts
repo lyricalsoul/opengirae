@@ -1,6 +1,7 @@
 import { test, expect, describe, beforeAll, afterAll } from "bun:test";
 import { sentMessages, bootstrapCommandeerWorkers, fakeCtx, TestFixtures, anyRarityId, lastReply } from "@girae/tests";
 import { DiscotecaDB } from "@girae/database/discoteca";
+import { CardsDB } from "@girae/database/cards";
 import { db } from "@girae/database/index";
 import { discotecaEntries, userDiscoteca } from "@girae/database/schemas/discoteca";
 import { and, eq } from "drizzle-orm";
@@ -42,8 +43,8 @@ describe("/disco", () => {
     for (let p = 1; p < (first?.totalPages ?? 1); p++) pages.push((await DiscoCommand.discoPage(String(userId), p, 'x', 'telegram'))?.content ?? '');
     const content = pages.join('\n');
 
-    expect(content).toContain(`\`${artistOwnedId}\`. **${ownedName}** (1/1)`);
-    expect(content).toContain(`\`${artistUnownedId}\`. **${unownedName}** (0/1)`);
+    expect(content).toContain(`🎧 **${ownedName}** (1/1)`);
+    expect(content).toContain(`🎧 **${unownedName}** (0/1)`);
   });
 
   test("numeric arg resolves via the linked card id, sends the artist's banner", async () => {
@@ -60,6 +61,45 @@ describe("/disco", () => {
     const text = last.text ?? last.caption ?? '';
     expect(text).toContain('Test Disco Album');
     expect(last.photo).toBe("https://example.com/artist-banner.jpg");
+  });
+
+  test("a number is the title with that id, even when an artist's card has the same one", async () => {
+    const other = await fx.discotecaArtist({ name: `Test Disco Card Clash ${Date.now()}` });
+    const artist = await fx.discotecaArtist({ name: `Test Disco Title Artist ${Date.now()}` });
+    const entry = await fx.discotecaEntry({ name: "Test Disco Title By Id", artistId: artist.id, type: 'album' });
+
+    // the ids of cards and titles overlap, so an old card usually has this one
+    if (await CardsDB.getCard(entry.id)) await DiscotecaDB.setArtistCard(other.id, entry.id);
+
+    sentMessages.length = 0;
+    await DiscoCommand.execute(fakeCtx({ name: 'disco', authorId: userPlatformId, args: [String(entry.id)], platform: 'telegram' }), { query: String(entry.id) });
+    const last = await lastReply(sentMessages);
+    expect(last.text ?? last.caption).toContain(`<code>${entry.id}</code>. <strong>Test Disco Title By Id</strong>`);
+  });
+
+  test("a number nothing has: says the title wasn't found", async () => {
+    sentMessages.length = 0;
+    await DiscoCommand.execute(fakeCtx({ name: 'disco', authorId: userPlatformId, args: ['2147483000'], platform: 'telegram' }), { query: '2147483000' });
+    const last = await lastReply(sentMessages);
+    expect(last.text ?? last.caption).toContain('com esse ID');
+  });
+
+  test("an exact name wins over the artists that contain it, and the list of options has no ids", async () => {
+    const name = `Tdx${Date.now()}`;
+    await fx.discotecaArtist({ name });
+    await fx.discotecaArtist({ name: `${name} Longer` });
+    await fx.discotecaArtist({ name: `${name} Other` });
+
+    sentMessages.length = 0;
+    await DiscoCommand.execute(fakeCtx({ name: 'disco', authorId: userPlatformId, args: [name], platform: 'telegram' }), { query: name.toLowerCase() });
+    let last = await lastReply(sentMessages);
+    expect(last.text ?? last.caption).toContain(`🎧 <strong>${name}</strong>\n🎲`);
+
+    sentMessages.length = 0;
+    await DiscoCommand.execute(fakeCtx({ name: 'disco', authorId: userPlatformId, args: [`${name} `], platform: 'telegram' }), { query: name.slice(0, -1) });
+    last = await lastReply(sentMessages);
+    expect(last.text ?? last.caption).toContain(`🎧 <strong>${name} Longer</strong>`);
+    expect(last.text ?? last.caption).toContain('Use o nome completo');
   });
 
   test("fuzzy name search resolves a unique match", async () => {
