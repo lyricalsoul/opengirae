@@ -5,7 +5,7 @@ import { CardsDB } from '@girae/database/cards';
 import { DiscotecaDB } from '@girae/database/discoteca';
 import { cleanFolderName, folderNameProblem, MAX_FOLDER_ITEMS, MAX_FOLDER_TEXT } from '@girae/database/folderRules';
 import { FoldersDB, type Folder } from '@girae/database/folders';
-import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
+import { pictureProcedure, playerProcedure } from '$lib/trpc/middleware/playerAuth';
 import { t } from '$lib/trpc/t';
 import type { WishItem } from '$lib/app/shelf.svelte';
 import { hexColorInput } from './inventory';
@@ -69,7 +69,7 @@ export const telegramFoldersRouter = t.router({
 	reorder: playerProcedure.input(itemsInput).mutation(async ({ ctx, input }) => FoldersDB.reorder(ctx.player.user.id, input.id, input.ids)),
 
 	// the picture /pasta sends, with colors that weren't saved yet
-	preview: playerProcedure.input(idInput.extend({ colors })).query(async ({ ctx, input }) => {
+	preview: pictureProcedure.input(idInput.extend({ colors })).query(async ({ ctx, input }) => {
 		const folder = await findFolder(input.id);
 		if (folder.userId !== ctx.player.user.id) throw new TRPCError({ code: 'FORBIDDEN' });
 		const items = await itemsOf(folder, PICTURE_ITEMS);

@@ -397,6 +397,15 @@ Kept 90 days (`NOTICE_DAYS`).
   delivered cancels a request made in the bot, and not one made on the site.
 - **`promised` is what the player saw when the confirmation opened.** If it would pay less by then, nothing happens and the page shows the new numbers.
 
+## What protects the site
+
+- **`lib/server/guard.ts`** goes around every request: security headers, nobody but `/app` inside another site, and at most 50 calls in one tRPC request.
+- **An unexpected error says only `internal`** (`t.ts`). Its text can be a whole query, so it goes to the log, without the values. Throw a `TRPCError`
+  without a `cause` for anything the page has to know about.
+- **Every route in `trpc/routes/` is `adminProcedure`, and every one in `telegram/` is `playerProcedure`.** `playerAuth.test.ts` tries all of them signed out and as a player.
+- **What makes the generator draw is `pictureProcedure`**: 60 a minute for each player, because the bot waits for the same generator.
+- `+layout.server.ts` in `/admin` only sends people to the sign-in page. What keeps the data safe is that each page loads it with `createCaller`.
+
 ## Profile on the site
 
 `/beta/perfil` (the page, favorites, the card and completed collections), `/beta/perfil/editar`, and `/beta/perfil/configuracoes` for what

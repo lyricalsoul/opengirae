@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
+import { pictureProcedure, playerProcedure } from '$lib/trpc/middleware/playerAuth';
 import { t } from '$lib/trpc/t';
 import { VanitiesDB } from '@girae/database/vanities';
 import { GIRO_PACKAGE_TIERS } from '@girae/database/constants';
@@ -48,7 +48,7 @@ export const telegramStoreRouter = t.router({
 		return user.coins;
 	}),
 
-	preview: playerProcedure
+	preview: pictureProcedure
 		.input(z.object({ itemId: z.number().int().positive() }))
 		.query(({ ctx, input }) => previewItem(ctx.player.platform, ctx.player.platformId, input.itemId)),
 

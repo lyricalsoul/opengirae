@@ -1,5 +1,6 @@
 import { t } from '$lib/trpc/t';
 import { TRPCError } from '@trpc/server';
+import { limiter } from '$lib/server/guard';
 import { resolvePlayer, type Player, type Resolved } from '$lib/server/player/resolve';
 
 // the app's gate reads `message` to know which screen to show
@@ -19,4 +20,11 @@ export const playerProcedure = t.procedure.use(async ({ ctx, next }) => {
 
 	const player: Player = { user: found.user, platform: found.platform, platformId: found.platformId };
 	return next({ ctx: { ...ctx, player } });
+});
+
+// each picture is work for the generator, and the bot waits for the same one
+const mayDraw = limiter(60, 60_000);
+export const pictureProcedure = playerProcedure.use(({ ctx, next }) => {
+	if (!mayDraw(ctx.player.user.id)) throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'slow_down' });
+	return next({ ctx });
 });

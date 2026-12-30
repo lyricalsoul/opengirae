@@ -2,7 +2,8 @@ services:
   dragonfly:
     image: docker.dragonflydb.io/dragonflydb/dragonfly:latest
     ports:
-      - "6379:6379"
+      # only from this machine: it has no password
+      - "127.0.0.1:6379:6379"
     volumes:
       - dragonfly-data:/data
     command: --cluster_mode=emulated --lock_on_hashtags
@@ -11,7 +12,8 @@ services:
   queue:
     image: ghcr.io/alexbudure/queuedash:latest
     ports:
-      - "3000:3000"
+      # only from this machine: it has no sign-in
+      - "127.0.0.1:3000:3000"
     environment:
       QUEUES_CONFIG_JSON: '{"queues":[{"name":"{commands}","displayName":"Pending Commands","type":"bullmq","connectionUrl":"${REDIS_URL}"}, {"name":"{responses}","displayName":"Pending Responses","type":"bullmq","connectionUrl":"${REDIS_URL}"}, {"name":"{responses-discord}","displayName":"Pending Discord Responses","type":"bullmq","connectionUrl":"${REDIS_URL}"},{"name":"{resume}","displayName":"Pending DBOS workflow events","type":"bullmq","connectionUrl":"${REDIS_URL}"},{"name":"{site}","displayName":"Draws from the site","type":"bullmq","connectionUrl":"${REDIS_URL}"}]}'
     depends_on:

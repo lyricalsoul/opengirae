@@ -119,6 +119,16 @@ describe("playerProcedure", () => {
 		}
 	});
 
+	const staff = Object.keys(router._def.procedures).filter((path) => !path.startsWith("telegram."));
+	test("there are staff routes to check", () => expect(staff.length).toBeGreaterThan(40));
+	// a new router that forgets adminProcedure fails here
+	test.each(staff)("%s refuses a player and someone signed out", async (path) => {
+		for (const credentials of [{ sessionToken: dcSession }, {}]) {
+			const call = path.split(".").reduce<any>((at, key) => at[key], as(credentials));
+			expect(await caught(call())).toMatchObject({ code: "UNAUTHORIZED" });
+		}
+	});
+
 	test("staff are never a player", async () => {
 		expect(await refusal({ session: { id: "staff" }, user: { id: "staff" } })).toBe("UNAUTHORIZED signed_out");
 	});

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
-import { playerProcedure } from '$lib/trpc/middleware/playerAuth';
+import { pictureProcedure, playerProcedure } from '$lib/trpc/middleware/playerAuth';
 import { t } from '$lib/trpc/t';
 import { LOCALES } from '@girae/i18n';
 import { CardsDB } from '@girae/database/cards';
@@ -94,7 +94,7 @@ export const telegramInventoryRouter = t.router({
 		};
 	}),
 
-	render: playerProcedure
+	render: pictureProcedure
 		.input(z.object({
 			backgroundId: z.number().int().positive().optional(),
 			stickerId: idInput,
