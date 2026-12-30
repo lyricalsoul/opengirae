@@ -27,6 +27,22 @@ export type Paged<T> = { rows: T[]; total: number; page: number; pages: number }
 export const VIEWS = ['repetidos', 'desejos', 'pastas'] as const;
 export type View = (typeof VIEWS)[number];
 
+// what each list can be ordered by, in the address as ?ordem=. the first is how it comes, and isn't in the address
+const SORTS = {
+	collections: { perto: 'closest', falta: 'missing', nome: 'name', novas: 'newest' },
+	completas: { novas: 'newest', nome: 'name' },
+	repetidos: { copias: undefined, raridade: 'rarity', nome: 'name', novas: 'newest' },
+	desejos: { sua: undefined, raridade: 'rarity', nome: 'name', novas: 'newest' },
+} as const;
+type SortKey = { [K in keyof typeof SORTS]: keyof (typeof SORTS)[K] }[keyof typeof SORTS];
+type SortBy = 'closest' | 'missing' | 'rarity' | 'name' | 'newest';
+function sortIn(list: keyof typeof SORTS, url: URL) {
+	const from: Partial<Record<SortKey, SortBy>> = SORTS[list];
+	const sorts = Object.keys(from) as SortKey[];
+	const sort = sorts.find((s) => s === url.searchParams.get('ordem')) ?? sorts[0]!;
+	return { sorts, sort, sortBy: from[sort] };
+}
+
 const paged = <T>(rows: T[], total: number, page: number, size: number): Paged<T> => ({ rows, total, page, pages: Math.max(1, Math.ceil(total / size)) });
 
 // which color each category has. the same places as in /beta/girar: events are black and don't count
@@ -46,10 +62,10 @@ type Peek = { groupId: number; id: number; name: string; imageUrl: string | null
 const hidden = <T extends { imageUrl: string | null }>(item: T, owned: boolean): T => (owned ? item : { ...item, imageUrl: null });
 const peeksOf = (peeks: Peek[], groupId: number) => peeks.filter((p) => p.groupId === groupId).slice(0, PEEKS).map(({ id, name, imageUrl, owned }) => hidden({ id, name, imageUrl, owned }, owned));
 
-async function cardCollections(userId: number, place: Shelves['place'], opts: { query?: string; categoryId?: number; page: number; done: boolean | undefined; limit?: number }) {
-	const { page, done, limit = COLLECTIONS_PER_PAGE, ...rest } = opts;
+async function cardCollections(userId: number, place: Shelves['place'], opts: { query?: string; categoryId?: number; page: number; done: boolean | undefined; limit?: number; sortBy?: 'closest' | 'missing' | 'name' | 'newest' }) {
+	const { page, done, limit = COLLECTIONS_PER_PAGE, sortBy = 'closest', ...rest } = opts;
 	const { rows, total } = await CardsDB.getUserCollectionProgress(userId, {
-		...rest, limit, offset: (page - 1) * limit, sortBy: 'closest', completionFilter: done === undefined ? 'all' : done ? 'completed' : 'incomplete',
+		...rest, limit, offset: (page - 1) * limit, sortBy, completionFilter: done === undefined ? 'all' : done ? 'completed' : 'incomplete',
 	});
 	const peeks = await CardsDB.getCollectionPeeks(userId, rows.map((r) => r.subcategoryId), PEEKS - 1, PEEKS);
 	return paged(rows.map((r): Collection => ({
@@ -58,9 +74,15 @@ async function cardCollections(userId: number, place: Shelves['place'], opts: { 
 }
 
 // 40 genres, so all of them at once
-async function genreCollections(userId: number, hue: number, opts: { query?: string; done?: boolean }) {
+async function genreCollections(userId: number, hue: number, opts: { query?: string; done?: boolean; sortBy?: 'closest' | 'missing' | 'name' | 'newest' }) {
 	const { rows } = await DiscotecaDB.getGenreProgress(userId, { query: opts.query, limit: 200 });
-	const kept = rows.filter((g) => opts.done === undefined || (g.owned === g.total) === opts.done).sort((a, b) => b.owned / b.total - a.owned / a.total);
+	const orders: Record<NonNullable<typeof opts.sortBy>, (a: (typeof rows)[number], b: (typeof rows)[number]) => number> = {
+		closest: (a, b) => b.owned / b.total - a.owned / a.total,
+		missing: (a, b) => a.total - a.owned - (b.total - b.owned) || b.total - a.total,
+		name: (a, b) => plainName(a.name).localeCompare(plainName(b.name), 'pt'),
+		newest: (a, b) => b.id - a.id,
+	};
+	const kept = rows.filter((g) => opts.done === undefined || (g.owned === g.total) === opts.done).sort(orders[opts.sortBy ?? 'closest']);
 	const peeks = await DiscotecaDB.getGenrePeeks(userId, kept.map((g) => g.id), PEEKS - 1, PEEKS);
 	return kept.map((g): Collection => ({
 		key: keyOf('discoteca', g.id), name: plainName(g.name), hue, owned: g.owned, total: g.total, isGoal: g.isGoal, square: true, cards: peeksOf(peeks, g.id),
@@ -93,8 +115,12 @@ export async function cardsPage(user: User, url: URL) {
 	const categoryId = category && Number(category.key);
 	const done = asked.get('completas') === '1';
 	const count = await CardsDB.getUserCardsCount(user.id);
+	// a search and the folders have an order of their own
+	const { sortBy, ...order } = view === 'pastas' || (query && !view) ? { sorts: [], sort: undefined, sortBy: undefined } : sortIn(view ?? (done ? 'completas' : 'collections'), url);
+	const wallSort = sortBy === 'rarity' ? undefined : sortBy;
+	const cardSort = sortBy === 'closest' || sortBy === 'missing' ? undefined : sortBy;
 	const about = {
-		count, view, query, done, category: inDiscoteca ? 'discoteca' : category?.key,
+		...order, count, view, query, done, category: inDiscoteca ? 'discoteca' : category?.key,
 		categories: [...shelf.categories, ...(shelf.discoteca && view !== 'repetidos' ? [{ key: 'discoteca', name: 'Discoteca' }] : [])],
 	};
 	const offset = (page - 1) * CARDS_PER_PAGE;
@@ -102,13 +128,13 @@ export async function cardsPage(user: User, url: URL) {
 
 	if (view === 'pastas') return { ...about, show: 'folders' as const, folders: (await FoldersDB.list(user.id)).filter((f) => f.kind === 'cards' || shelf.discoteca) };
 	if (view === 'repetidos') {
-		const { rows, total } = await CardsDB.getDuplicateCards(user.id, { categoryId, query, ...items });
+		const { rows, total } = await CardsDB.getDuplicateCards(user.id, { categoryId, query, sortBy: cardSort, ...items });
 		return { ...about, show: 'items' as const, items: paged(rows.map((r) => cardItem(r, r.ownedCount)), total, page, CARDS_PER_PAGE), collections: [], albums: [] };
 	}
 	if (view === 'desejos') {
 		const { rows, total } = inDiscoteca
-			? await DiscotecaDB.getWishlist(user.id, items).then((w) => ({ rows: w.rows.map(entryItem), total: w.total }))
-			: await CardsDB.getWishlist(user.id, { categoryId, query, viewerId: user.id, ...items }).then((w) => ({ rows: w.rows.map((r) => cardItem(r, Number(r.viewerOwnedCount))), total: w.total }));
+			? await DiscotecaDB.getWishlist(user.id, { sortBy: cardSort, ...items }).then((w) => ({ rows: w.rows.map(entryItem), total: w.total }))
+			: await CardsDB.getWishlist(user.id, { categoryId, query, viewerId: user.id, sortBy: cardSort, ...items }).then((w) => ({ rows: w.rows.map((r) => cardItem(r, Number(r.viewerOwnedCount))), total: w.total }));
 		return { ...about, show: 'items' as const, items: paged(rows, total, page, CARDS_PER_PAGE), collections: [], albums: [] };
 	}
 	if (query && inDiscoteca) {
@@ -130,10 +156,10 @@ export async function cardsPage(user: User, url: URL) {
 		};
 	}
 	if (inDiscoteca) {
-		const rows = await genreCollections(user.id, shelf.discotecaPlace, { done });
+		const rows = await genreCollections(user.id, shelf.discotecaPlace, { done, sortBy: wallSort });
 		return { ...about, show: 'collections' as const, collections: { rows, total: rows.length, page: 1, pages: 1 } };
 	}
-	return { ...about, show: 'collections' as const, collections: await cardCollections(user.id, shelf.place, { categoryId, page, done }) };
+	return { ...about, show: 'collections' as const, collections: await cardCollections(user.id, shelf.place, { categoryId, page, done, sortBy: wallSort }) };
 }
 
 export async function collectionPage(user: User, { kind, id }: { kind: Kind; id: number }, url: URL) {

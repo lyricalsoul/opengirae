@@ -16,6 +16,16 @@ collections = new Text.Text { pt = "Coleções"; en = "Collections" }
 all = new Text.Text { pt = "Tudo"; en = "All" }
 categories = new Text.Text { pt = "Categorias"; en = "Categories" }
 searchIn = new Text.Text { pt = "Procurar card ou coleção"; en = "Search cards or collections" }
+sortBy = new Text.Text { pt = "Ordenar por"; en = "Sort by" }
+sorts = new Dynamic {
+  perto = new Text.Text { pt = "Mais completas"; en = "Most complete" }
+  falta = new Text.Text { pt = "Menos cards faltando"; en = "Fewest missing" }
+  copias = new Text.Text { pt = "Mais cópias"; en = "Most copies" }
+  sua = new Text.Text { pt = "Sua ordem"; en = "Your order" }
+  raridade = new Text.Text { pt = "Raridade"; en = "Rarity" }
+  nome = new Text.Text { pt = "Nome"; en = "Name" }
+  novas = new Text.Text { pt = "Novidades"; en = "Newest" }
+}
 complete = new Text.Text { pt = "Completas"; en = "Complete" }
 progress = new Text.Text { pt = "{owned} de {total}"; en = "{owned} of {total}" }
 left = new Text.Plural {

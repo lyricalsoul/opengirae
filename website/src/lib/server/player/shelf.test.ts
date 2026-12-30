@@ -52,6 +52,25 @@ test("the wall says how far each collection is, and moves a full one", async () 
 	for (const id of ids.slice(0, 2)) await CardsDB.removeUserCards(me.id, id, 1);
 });
 
+test("each list is in the order that was asked, and a search has its own", async () => {
+	await CardsDB.addToWishlist(me.id, ids[0]!);
+	await CardsDB.addToWishlist(me.id, ids[1]!);
+	const second = (await fx.subcategory({ categoryId, name: "Test Shelf Another" })).id;
+	await fx.card({ name: "Test Shelf 4", subcategoryId: second });
+	const names = async (query: string) => {
+		const page = await cardsPage(me, at(`?categoria=${categoryId}${query}`));
+		return page.show === "items" ? page.items.rows.map((r) => r.name) : page.show === "collections" ? page.collections.rows.map((r) => r.name) : [];
+	};
+	const [far, near] = ["Test Shelf Another", "Test Shelf Collection"];
+	// 1 of 3 is more complete, and 0 of 1 has less missing
+	for (const [query, expected] of [["", [near, far]], ["&ordem=falta", [far, near]], ["&ordem=nome", [far, near]], ["&ordem=novas", [far, near]], ["&ordem=raridade", [near, far]], ["&ordem=constructor", [near, far]]] as const)
+		expect(await names(query)).toEqual([...expected]);
+	expect(await names("&ver=desejos&ordem=novas")).toEqual(["Test Shelf 2", "Test Shelf 1"]);
+	expect(await names("&ver=desejos&ordem=nome")).toEqual(["Test Shelf 1", "Test Shelf 2"]);
+	expect(await names("&ver=repetidos&ordem=raridade")).toEqual(["Test Shelf 3"]);
+	expect((await cardsPage(me, at("?q=Test&ordem=nome"))).sorts).toEqual([]);
+});
+
 test("odd addresses are read as the first page", async () => {
 	for (const query of ["?pagina=-3", "?pagina=abc", "?pagina=1e99", "?categoria=drop", "?ver=nada"]) expect((await cardsPage(me, at(query))).show).toBe("collections");
 	const search = await cardsPage(me, at("?q=Test%20Shelf%203"));

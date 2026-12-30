@@ -121,6 +121,9 @@ async function insertSubcategory(client: DrizzleClient, name: string, categoryId
   return await client.insert(subcategories).values({ name, categoryId, imageUrl, appearsInId }).returning().then(a => a?.[0]);
 }
 
+const CARD_SORTS = { rarity: [desc(cards.rarityId), cards.name], name: [cards.name], newest: [desc(cards.id)] };
+export type CardSort = keyof typeof CARD_SORTS;
+
 export class CardsDB {
   static getCategory = maybeTransaction('getCategory', async (client, id: number) => {
     return await client
@@ -1380,10 +1383,10 @@ export class CardsDB {
   })
 
   static getDuplicateCards = maybeTransaction('getDuplicateCards', async (
-    client, userId: number, opts: { query?: string; categoryId?: number; limit?: number; offset?: number; moreThan?: number } = {},
+    client, userId: number, opts: { query?: string; categoryId?: number; limit?: number; offset?: number; moreThan?: number; sortBy?: CardSort } = {},
   ) => {
     // 0 is every card they have
-    const { query, categoryId, limit = 20, offset = 0, moreThan = 1 } = opts;
+    const { query, categoryId, limit = 20, offset = 0, moreThan = 1, sortBy } = opts;
     const where = and(
       eq(userCards.userId, userId),
       gt(userCards.count, moreThan),
@@ -1411,7 +1414,7 @@ export class CardsDB {
         .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
         .leftJoin(categories, eq(categories.id, subcategories.categoryId))
         .where(where)
-        .orderBy(desc(userCards.count), desc(cards.rarityId), cards.id)
+        .orderBy(...(sortBy ? CARD_SORTS[sortBy] : [desc(userCards.count), desc(cards.rarityId)]), cards.id)
         .limit(limit)
         .offset(offset),
       client
@@ -1688,9 +1691,9 @@ export class CardsDB {
   // same as CardsDB.compareWishlists' ownedCount. -1 (no real user has this id) keeps the join
   // a no-op instead of branching the query shape when the caller doesn't pass one.
   static getWishlist = maybeTransaction('getWishlist', async (
-    client, userId: number, opts: { query?: string; categoryId?: number; owned?: boolean; limit?: number; offset?: number; viewerId?: number } = {},
+    client, userId: number, opts: { query?: string; categoryId?: number; owned?: boolean; limit?: number; offset?: number; viewerId?: number; sortBy?: CardSort } = {},
   ) => {
-    const { query, categoryId, owned, limit = 20, offset = 0, viewerId } = opts;
+    const { query, categoryId, owned, limit = 20, offset = 0, viewerId, sortBy } = opts;
     const where = and(
       eq(wishlist.userId, userId),
       query ? ilike(cards.name, `%${query}%`) : undefined,
@@ -1719,7 +1722,7 @@ export class CardsDB {
         .leftJoin(categories, eq(categories.id, subcategories.categoryId))
         .leftJoin(userCards, and(eq(userCards.cardId, cards.id), eq(userCards.userId, viewerId ?? -1)))
         .where(where)
-        .orderBy(wishlist.position, cards.id)
+        .orderBy(...(sortBy ? CARD_SORTS[sortBy] : [wishlist.position]), cards.id)
         .limit(limit)
         .offset(offset),
       client
@@ -2023,7 +2026,7 @@ export class CardsDB {
   static getUserCollectionProgress = maybeTransaction('getUserCollectionProgress', async (
     client, userId: number,
     opts: {
-      query?: string; categoryId?: number; limit?: number; offset?: number; sortBy?: 'default' | 'closest';
+      query?: string; categoryId?: number; limit?: number; offset?: number; sortBy?: 'default' | 'closest' | 'missing' | 'name' | 'newest';
       completionFilter?: 'all' | 'incomplete' | 'completed';
     } = {},
   ) => {
@@ -2056,9 +2059,13 @@ export class CardsDB {
       .where(where)
       .groupBy(subcategories.id, categories.id)
       .having(having)
-      .orderBy(sortBy === 'closest'
-        ? sql`(${ownedExpr}::float / NULLIF(${totalExpr}, 0)) DESC, (${totalExpr} - ${ownedExpr}) ASC, ${subcategories.id} ASC`
-        : sql`${subcategories.id} ASC`)
+      .orderBy({
+        default: sql`${subcategories.id} ASC`,
+        closest: sql`(${ownedExpr}::float / NULLIF(${totalExpr}, 0)) DESC, (${totalExpr} - ${ownedExpr}) ASC, ${subcategories.id} ASC`,
+        missing: sql`(${totalExpr} - ${ownedExpr}) ASC, ${totalExpr} DESC, ${subcategories.id} ASC`,
+        name: sql`${subcategories.name} ASC, ${subcategories.id} ASC`,
+        newest: sql`${subcategories.id} DESC`,
+      }[sortBy])
       .limit(limit)
       .offset(offset);
 

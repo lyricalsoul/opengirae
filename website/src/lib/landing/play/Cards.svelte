@@ -28,8 +28,8 @@
 	};
 
 	// what stays the same when one thing changes. a page number never does
-	function to(change: Partial<Record<'ver' | 'categoria' | 'q' | 'completas', string | undefined>>) {
-		const all = { ver: shelf.view, categoria: shelf.category, q: shelf.query, completas: shelf.done ? '1' : undefined, ...change };
+	function to(change: Partial<Record<'ver' | 'categoria' | 'q' | 'completas' | 'ordem', string | undefined>>) {
+		const all = { ver: shelf.view, categoria: shelf.category, q: shelf.query, completas: shelf.done ? '1' : undefined, ordem: shelf.sort === shelf.sorts[0] ? undefined : shelf.sort, ...change };
 		const params = new URLSearchParams(Object.entries(all).filter((e): e is [string, string] => !!e[1]));
 		return localized('/beta/cards', locale) + (params.size ? `?${params}` : '');
 	}
@@ -57,10 +57,19 @@
 </section>
 
 {#if shelf.show !== 'folders'}
-	<nav class="cats" {@attach showChosen} aria-label={t.categories}>
-		<a href={to({ categoria: undefined })} aria-current={shelf.category ? undefined : 'true'}>{t.all}</a>
-		{#each shelf.categories as c (c.key)}<a href={to({ categoria: c.key })} aria-current={shelf.category === c.key ? 'true' : undefined}>{c.name}</a>{/each}
-	</nav>
+	<div class="bar">
+		<nav class="cats" {@attach showChosen} aria-label={t.categories}>
+			<a href={to({ categoria: undefined })} aria-current={shelf.category ? undefined : 'true'}>{t.all}</a>
+			{#each shelf.categories as c (c.key)}<a href={to({ categoria: c.key })} aria-current={shelf.category === c.key ? 'true' : undefined}>{c.name}</a>{/each}
+		</nav>
+		{#if shelf.sorts.length}
+			<label>{t.sortBy}
+				<select value={shelf.sort} onchange={(e) => goto(to({ ordem: e.currentTarget.value === shelf.sorts[0] ? undefined : e.currentTarget.value }), { keepFocus: true, noScroll: true })}>
+					{#each shelf.sorts as s (s)}<option value={s}>{t.sorts[s]}</option>{/each}
+				</select>
+			</label>
+		{/if}
+	</div>
 {/if}
 
 {#if shelf.show === 'folders'}
@@ -133,10 +142,31 @@
 		color: var(--fg);
 		opacity: 0.7;
 	}
+	.bar {
+		display: flex;
+		align-items: center;
+		gap: 0 2rem;
+		padding-bottom: 0.6rem;
+	}
+	.bar label {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: 0.7rem;
+		margin: 0 var(--gut) 0 0;
+		white-space: nowrap;
+	}
+	.bar select {
+		width: auto;
+		min-height: 2.75rem;
+		margin: 0;
+	}
 	.cats {
 		display: flex;
+		flex: 1;
 		gap: 0.25rem;
-		padding: 0 calc(var(--gut) - 0.75rem) 0.6rem;
+		min-width: 0;
+		padding: 0 calc(var(--gut) - 0.75rem);
 		overflow-x: auto;
 		scrollbar-width: none;
 	}
@@ -218,6 +248,16 @@
 		form {
 			width: 100%;
 			margin: 0.2rem 0 0.3rem;
+		}
+		.bar {
+			display: block;
+		}
+		.bar label {
+			margin: 0.5rem var(--gut) 0;
+		}
+		.bar select {
+			flex: 1;
+			min-width: 0;
 		}
 		.folders {
 			grid-template-columns: repeat(2, minmax(0, 1fr));

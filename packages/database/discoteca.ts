@@ -1081,9 +1081,9 @@ export class DiscotecaDB {
   })
 
   static getWishlist = maybeTransaction('getWishlist', async (
-    client, userId: number, opts: { owned?: boolean; limit?: number; offset?: number; viewerId?: number } = {},
+    client, userId: number, opts: { owned?: boolean; limit?: number; offset?: number; viewerId?: number; sortBy?: 'rarity' | 'name' | 'newest' } = {},
   ) => {
-    const { owned, limit = 20, offset = 0, viewerId = userId } = opts;
+    const { owned, limit = 20, offset = 0, viewerId = userId, sortBy } = opts;
     const where = and(eq(discotecaWishlist.userId, userId),
       owned ? inArray(discotecaWishlist.entryId, client.select({ id: userDiscoteca.entryId }).from(userDiscoteca).where(eq(userDiscoteca.userId, userId))) : undefined);
 
@@ -1100,7 +1100,9 @@ export class DiscotecaDB {
         .leftJoin(subcategories, eq(subcategories.id, cardSubcategories.subcategoryId))
         .leftJoin(categories, eq(categories.id, subcategories.categoryId))
         .where(where)
-        .orderBy(discotecaWishlist.position, discotecaEntries.id)
+        .orderBy(...{
+          default: [discotecaWishlist.position], rarity: [desc(discotecaEntries.rarityId), discotecaEntries.name], name: [discotecaEntries.name], newest: [desc(discotecaEntries.id)],
+        }[sortBy ?? 'default'], discotecaEntries.id)
         .limit(limit)
         .offset(offset),
       client.select({ total: sql<number>`count(*)::int` }).from(discotecaWishlist).where(where).then(a => a?.[0]),
