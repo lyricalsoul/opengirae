@@ -10,8 +10,8 @@
 	import Picture from './Picture.svelte';
 
 	// the top of a player's page. with `onstickers`, the stickers can be moved
-	let { name, face, bio, look, card, numbers, onstickers }: {
-		name: string; face?: string | null; bio: string; look: Omit<PageLook, 'font'> & { font: PageFont }; card: Favorite | null;
+	let { name, handle, face, bio, look, card, numbers, onstickers }: {
+		name: string; handle?: string | null; face?: string | null; bio: string; look: Omit<PageLook, 'font'> & { font: PageFont }; card: Favorite | null;
 		numbers: { count: number; completed: number; prestige: number | null; reputation: number };
 		onstickers?: (stickers: PageSticker[]) => void;
 	} = $props();
@@ -136,6 +136,7 @@
 			<div class="words">
 				<span class="face" aria-hidden="true">{#if face && face !== brokenFace}<img src={face} alt="" draggable="false" onerror={() => (brokenFace = face)} />{:else}{[...name.trim()][0]?.toUpperCase()}{/if}</span>
 				<svelte:element this={onstickers ? 'p' : 'h1'} class="name" style="font: {FONTS[look.font].css}; font-size: calc(var(--name) * 1cqi); --name: {nameSize(name, look.font, 33, 88)}; --alone: {nameSize(name, look.font, 42, 184)}; line-height: 1">{name}</svelte:element>
+				{#if handle}<p class="at">@{handle}</p>{/if}
 				{#if bio}<p class="bio">{bio}</p>{/if}
 				<dl>{#each counts as [n, what] (what)}<div><dt>{what}</dt><dd>{num(n)}</dd></div>{/each}</dl>
 			</div>
@@ -252,6 +253,13 @@
 		margin-top: 2cqi;
 		letter-spacing: -0.01em;
 		overflow-wrap: anywhere;
+	}
+	.at {
+		max-width: none;
+		margin-top: 0.4cqi;
+		font-weight: 700;
+		font-size: max(1.0625rem, 1.5cqi);
+		opacity: 0.8;
 	}
 	.bio {
 		max-width: none;

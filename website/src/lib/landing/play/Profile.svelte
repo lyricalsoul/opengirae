@@ -7,7 +7,8 @@
 	import PageTop from './PageTop.svelte';
 	import { thumbOf } from './keys';
 
-	let { shown, name }: { shown: ProfilePage; name: string } = $props();
+	// not `mine`: girae.io/@name, for anyone, so there is nothing to edit and nowhere to go
+	let { shown, name, face = page.data.purse?.face, handle, mine = true }: { shown: ProfilePage; name: string; face?: string | null; handle?: string | null; mine?: boolean } = $props();
 	const locale = $derived(page.data.locale as Locale);
 	const site = $derived(page.data.site as SiteTexts);
 	const t = $derived(site.profile);
@@ -16,11 +17,12 @@
 
 	// one that is up there on the page isn't repeated
 	const cardOnTop = $derived(!!shown.favorites.card && shown.look.stickers.some((s) => s.id === 'card'));
-	const favorites = $derived(([...(cardOnTop ? [] : ['card' as const]), ...(shown.discoteca ? (['album', 'song'] as const) : [])]).map((kind) => ({ kind, is: shown.favorites[kind] })));
+	const favorites = $derived(([...(cardOnTop ? [] : ['card' as const]), ...(shown.discoteca ? (['album', 'song'] as const) : [])]).map((kind) => ({ kind, is: shown.favorites[kind] })).filter((f) => mine || f.is));
 
 	// the same picture as /profile's
 	let picture = $state.raw<{ url?: string }>();
 	$effect(() => {
+		if (!mine) return;
 		const { album, song } = shown.favorites;
 		let stale = false;
 		telegramTrpc.telegram.inventory.render.query({ favoriteAlbumId: album?.id ?? null, favoriteSongId: song?.id ?? null })
@@ -31,13 +33,13 @@
 
 </script>
 
-<PageTop {name} face={page.data.purse?.face} bio={shown.bio} look={shown.look} card={shown.favorites.card} numbers={{ ...shown, completed: shown.completed.total }} />
+<PageTop {name} {face} {handle} bio={shown.bio} look={shown.look} card={shown.favorites.card} numbers={{ ...shown, completed: shown.completed.total }} />
 
-<div class="both">
-	<div class="edit">
+{#if mine || favorites.length}<div class={['both', { alone: !mine }]}>
+	{#if mine}<div class="edit">
 		<a class="btn" href={editor}>{t.edit}</a>
 		<a class="btn gear" href={localized('/beta/perfil/configuracoes', locale)} aria-label={t.settings.title}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M18 7h2M4 17h2M12 17h8" /><circle cx="15" cy="7" r="3" /><circle cx="9" cy="17" r="3" /></svg></a>
-	</div>
+	</div>{/if}
 	{#if favorites.length}
 		<section class="favorites">
 			<h2 class="title">{t.favorites}</h2>
@@ -55,7 +57,7 @@
 			</ul>
 		</section>
 	{/if}
-	<section>
+	{#if mine}<section>
 		<h2 class="title">{t.card.title}</h2>
 		<div class="card-too">
 			<div class="picture" aria-busy={!picture}>
@@ -67,21 +69,21 @@
 				<a class="link" href="{editor}?ver=card-visual">{t.card.edit}</a>
 			</div>
 		</div>
-	</section>
-</div>
+	</section>{/if}
+</div>{/if}
 
-<section class="band completed">
+{#if mine || shown.completed.total}<section class="band completed">
 	{#if shown.completed.total}
 		<div class="head">
 			<h2 class="title">{fill(plural(locale, t.completed, shown.completed.total), { count: num(shown.completed.total) })}</h2>
-			{#if shown.completed.total > shown.completed.rows.length}<a class="link" href="{localized('/beta/cards', locale)}?completas=1">{t.seeAll}</a>{/if}
+			{#if mine && shown.completed.total > shown.completed.rows.length}<a class="link" href="{localized('/beta/cards', locale)}?completas=1">{t.seeAll}</a>{/if}
 		</div>
 		<ul>
 			{#each shown.completed.rows as c (c.id)}
-				<li><a href={localized(`/beta/cards/${c.id}`, locale)}>
+				<li><svelte:element this={mine ? 'a' : 'span'} href={mine ? localized(`/beta/cards/${c.id}`, locale) : undefined}>
 					{#if c.imageUrl?.endsWith('.mp4')}<video src={c.imageUrl} muted autoplay loop playsinline disablepictureinpicture aria-hidden="true"></video>{:else if c.imageUrl}<img src={thumbOf(c.imageUrl)} alt="" loading="lazy" />{:else}<i></i>{/if}
 					<b>{c.name}</b>
-				</a></li>
+				</svelte:element></li>
 			{/each}
 		</ul>
 	{:else}
@@ -90,7 +92,7 @@
 			<a class="link" href={localized('/beta/cards', locale)}>{t.closest}</a>
 		</div>
 	{/if}
-</section>
+</section>{/if}
 
 <style>
 	.edit {
@@ -117,6 +119,12 @@
 		gap: 2.5rem 4rem;
 		padding: 2.4rem var(--gut) 3rem;
 		border-top: 4px solid var(--ink);
+	}
+	.alone {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.alone ul {
+		max-width: 44rem;
 	}
 	.card-too {
 		display: grid;
@@ -183,7 +191,7 @@
 	.completed ul {
 		grid-template-columns: repeat(6, minmax(0, 1fr));
 	}
-	li a {
+	li :is(a, span) {
 		display: block;
 		text-decoration: none;
 	}

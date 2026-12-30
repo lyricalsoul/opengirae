@@ -1,3 +1,24 @@
+/* Mona Sans, cut down to the letters used here. OFL.txt */
+@font-face {
+	font-family: 'Girae Text';
+	src: url('./text.woff2') format('woff2');
+	font-weight: 500 900;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Girae Title';
+	src: url('./title.woff2') format('woff2');
+	font-weight: 900;
+	font-style: italic;
+	font-display: swap;
+}
+:where(.app) {
+	--gut: max(clamp(1.25rem, 4vw, 4rem), calc(50vw - 40rem));
+	--bar: 4.25rem;
+	--bottom: 0px;
+	--room: calc(100svh - var(--bar) - var(--bottom));
+	font-family: 'Girae Text', Helvetica, Arial, sans-serif;
+}
 /* what the pages under /beta share. `:where` keeps it weak, so a component can change any of it */
 :where(.app) h1 {
 	font-weight: 900;
@@ -87,4 +108,17 @@
 	background: var(--bg);
 	color: var(--fg);
 	font: inherit;
+}
+
+/* the home page's header, on girae.io/@name. there it lies over the drawing, and here it can't cover a player's picture */
+.app > header:not(.top) {
+	position: static;
+	min-height: 4.25rem;
+	padding-block: 0.6rem;
+	border-bottom: 3px solid var(--fg);
+	background: var(--bg);
+	color: var(--fg);
+}
+.app > header:not(.top) .ink {
+	width: 5.4rem;
 }

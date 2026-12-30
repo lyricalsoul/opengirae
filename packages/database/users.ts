@@ -14,6 +14,8 @@ import { maybeTransaction } from "./decorators";
 import { db } from "./index";
 import { closeForMerge } from "./tradeCleanup";
 import { renameClashingFolders } from "./folders";
+import { HANDLE_DAYS } from "./handleRules";
+import { isUniqueViolation } from "./errors";
 import type { DrizzleClient } from "./decorators";
 import { eq, sql, and, or, gte, ilike, desc, inArray, isNull, ne, gt } from "drizzle-orm";
 
@@ -442,6 +444,28 @@ export class UsersDB {
       .then(rows => rows[0]);
   })
 
+  // the rules about names are in handleRules.ts, and whoever calls checks them
+  static setHandle = async (userId: number, handle: string): Promise<{ ok: true } | { ok: false; reason: 'taken' } | { ok: false; reason: 'too_soon'; until: Date }> => {
+    try {
+      const [changed] = await db.update(users)
+        .set({ handle, handleChangedAt: sql`now()` })
+        .where(and(eq(users.id, userId), sql`${users.handle} IS DISTINCT FROM ${handle}`,
+          or(isNull(users.handleChangedAt), sql`${users.handleChangedAt} < now() - make_interval(days => ${HANDLE_DAYS})`)))
+        .returning({ id: users.id });
+      if (changed) return { ok: true };
+    } catch (e) {
+      if (isUniqueViolation(e)) return { ok: false, reason: 'taken' };
+      throw e;
+    }
+    const mine = await UsersDB.getUserById(userId);
+    return mine?.handle === handle ? { ok: true } : { ok: false, reason: 'too_soon', until: new Date((mine?.handleChangedAt ?? new Date()).getTime() + HANDLE_DAYS * 24 * 60 * 60 * 1000) };
+  }
+
+  // undefined too when nobody else may see it
+  static getByHandle = maybeTransaction('getByHandle', async (client, handle: string) =>
+    client.select({ user: users, profile: userProfiles }).from(users).innerJoin(userProfiles, eq(userProfiles.userId, users.id))
+      .where(and(eq(users.handle, handle), eq(users.isBanned, false), eq(users.privacyMode, false))).then(r => r[0]))
+
   // only what is in `change`, in one write, so two tabs don't undo each other
   static updatePageStyle = maybeTransaction('updatePageStyle', async (client, userId: number, change: PageStyle) => {
     await client
@@ -738,6 +762,7 @@ export class UsersDB {
     // main's singular fields already win by construction - just delete what's left of secondary.
     await client.delete(userProfiles).where(eq(userProfiles.userId, secondaryUserId));
     await client.delete(users).where(eq(users.id, secondaryUserId));
+    if (!main.handle && secondaryUser.handle) await client.update(users).set({ handle: secondaryUser.handle, handleChangedAt: secondaryUser.handleChangedAt }).where(eq(users.id, mainUserId));
 
     const snapshot: MergeSnapshot = {
       mainUserId, secondaryUserId,
@@ -789,7 +814,7 @@ export class UsersDB {
     const snap = claimed.metadata as MergeSnapshot;
     const { mainUserId: snapMainId, secondaryUserId, secondaryUser, secondaryProfile } = snap;
 
-    const { id: _oldId, createdAt, updatedAt: _updatedAt, avatarUpdatedAt, supportChannelCheckedAt, ascendedAt, coins: secondaryCoins, ...secondaryUserRest } = secondaryUser;
+    const { id: _oldId, createdAt, updatedAt: _updatedAt, avatarUpdatedAt, supportChannelCheckedAt, ascendedAt, coins: secondaryCoins, handle: _handle, handleChangedAt: _handleChangedAt, ...secondaryUserRest } = secondaryUser;
 
     // FOR UPDATE: the clamp below reads main's balance and then subtracts it, so main can't spend in between
     const [mainUserRow] = await client.select({ coins: users.coins, ascendedAt: users.ascendedAt }).from(users).where(eq(users.id, snapMainId)).for('update');
@@ -805,6 +830,7 @@ export class UsersDB {
       coins: coinsReturned,
       boostedSubcategoryId: null, // it may be gone, and picking it again is free
       connectionId: null, // its old group may be full by now
+      // the @ stays with main or with whoever has it by now, and this one can pick another
     }).returning();
     const newSecondaryId = newSecondary!.id;
     await client.update(users).set({ coins: sql`${users.coins} - ${coinsReturned}` }).where(eq(users.id, snapMainId));

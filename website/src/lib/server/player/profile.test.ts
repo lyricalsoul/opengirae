@@ -12,7 +12,7 @@ const TOKEN = "test-token-not-a-real-secret";
 mock.module("$env/dynamic/private", () => ({ env: { TELEGRAM_TOKEN: TOKEN } }));
 const { telegramInventoryRouter } = await import("../../trpc/routes/telegram/inventory");
 const { telegramCardsRouter } = await import("../../trpc/routes/telegram/cards");
-const { editorPage, profilePage, settingsPage } = await import("./profile");
+const { editorPage, profilePage, publicPage, settingsPage } = await import("./profile");
 
 const fx = new TestFixtures();
 const platformId = String(920_000_000_000 + Math.floor(Math.random() * 1e9));
@@ -108,4 +108,35 @@ test("the editor's search looks only at the player's own items", async () => {
 	const found = await editor(`?ver=stickers&q=${encodeURIComponent(mark.toLowerCase())}`);
 	expect(found.items.rows.map((r) => r.id)).toEqual([made[0]!.id]);
 	expect((await editor("?ver=stickers&q=nothing-like-this")).items.total).toBe(0);
+});
+
+test("the @ has rules, one owner and a wait, and its page respects who wants to be private", async () => {
+	const handle = `t${platformId.slice(-10)}`;
+	for (const [typed, reason] of [["ab", "length"], ["a".repeat(21), "length"], ["josé", "letters"], ["a b c", "letters"], ["<script>", "letters"], ["gıraê", "letters"], ["Admin", "reserved"], ["girae_oficial", "reserved"], ["_mod_", "reserved"], ["___", "reserved"]] as const)
+		expect(await inventory.saveHandle({ handle: typed })).toEqual({ ok: false, reason });
+	expect(await publicPage(`@${handle}`)).toBeUndefined();
+
+	expect(await inventory.saveHandle({ handle: ` @${handle.toUpperCase()} ` })).toEqual({ ok: true });
+	const seen = (await publicPage(`@${handle.toUpperCase()}`))!;
+	expect(seen).toMatchObject({ name: "Test Profile Page", handle });
+	// this goes to anyone, so a new thing in it has to be put here on purpose
+	expect(Object.keys(seen).sort()).toEqual(["face", "handle", "name", "shown"]);
+	expect(Object.keys(seen.shown).sort()).toEqual(["bio", "completed", "count", "discoteca", "favorites", "look", "prestige", "reputation"]);
+
+	expect(await inventory.saveHandle({ handle })).toEqual({ ok: true });
+	expect(await inventory.saveHandle({ handle: `${handle}x` })).toMatchObject({ ok: false, reason: "too_soon" });
+	const other = (await fx.user({ displayName: "Test Handle Other" })).id;
+	expect(await UsersDB.setHandle(other, handle)).toEqual({ ok: false, reason: "taken" });
+	const both = await Promise.all([UsersDB.setHandle(other, `${handle}y`), UsersDB.setHandle((await fx.user({ displayName: "Test Handle Third" })).id, `${handle}y`)]);
+	expect(both.filter((r) => r.ok)).toHaveLength(1);
+
+	await UsersDB.setPrivacyMode(userId, true);
+	expect(await publicPage(handle)).toBeUndefined();
+	await UsersDB.setPrivacyMode(userId, false);
+	await UsersDB.setBanned(userId, true);
+	expect(await publicPage(handle)).toBeUndefined();
+	await UsersDB.setBanned(userId, false);
+	await db.update(users).set({ handleChangedAt: new Date(Date.now() - 31 * 86_400_000) }).where(eq(users.id, userId));
+	expect(await inventory.saveHandle({ handle: `${handle}x` })).toEqual({ ok: true });
+	expect(await publicPage(handle)).toBeUndefined();
 });

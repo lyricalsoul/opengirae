@@ -6,5 +6,5 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async (event) => {
 	const { player, ban } = await signedIn(event);
 	if (!player) return { name: ban.name, message: ban.message, shown: null };
-	return { name: player.user.displayName, purse: purseOf(player.user), shown: await profilePage(player) };
+	return { name: player.user.displayName, handle: player.user.handle, purse: purseOf(player.user), shown: await profilePage(player) };
 };

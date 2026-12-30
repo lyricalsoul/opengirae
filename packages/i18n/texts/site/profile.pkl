@@ -36,12 +36,29 @@ seeAll = new Text.Text { pt = "Ver todas"; en = "See all" }
 noneCompleted = new Text.Text { pt = "Nenhuma coleção completa ainda"; en = "No completed collections yet" }
 closest = new Text.Text { pt = "Ver as que estão mais perto"; en = "See the closest ones" }
 
+public = new Dynamic {
+  description = new Text.Text { pt = "Veja o perfil de {name} na Giraê."; en = "See {name}'s profile on Giraê." }
+  none = new Text.Text { pt = "Este perfil não existe ou é privado."; en = "This profile doesn't exist or is private." }
+  home = new Text.Text { pt = "Conhecer a Giraê"; en = "See what Giraê is" }
+}
+
 settings = new Dynamic {
   title = new Text.Text { pt = "Configurações"; en = "Settings" }
   description = new Text.Text { pt = "Configurações da sua conta na Giraê."; en = "Your Giraê account settings." }
   privacy = new Text.Text { pt = "Privacidade"; en = "Privacy" }
   siteAndBot = new Text.Text { pt = "Site e bot"; en = "Site and bot" }
   account = new Text.Text { pt = "Conta"; en = "Account" }
+  handle = new Text.Text { pt = "Seu @"; en = "Your @" }
+  handleAbout = new Text.Text { pt = "Você poderá trocar de novo depois de 30 dias."; en = "You'll be able to change it again after 30 days." }
+  handleSave = new Text.Text { pt = "Salvar"; en = "Save" }
+  handleSaved = new Text.Text { pt = "Seu perfil está em"; en = "Your profile is at" }
+  handleProblems = new Dynamic {
+    length = new Text.Text { pt = "Use de 3 a 20 letras, números ou _."; en = "Use 3 to 20 letters, numbers or _." }
+    letters = new Text.Text { pt = "Use só letras sem acento, números e _."; en = "Use only plain letters, numbers and _." }
+    reserved = new Text.Text { pt = "Este nome é reservado. Escolha outro."; en = "This name is reserved. Choose another one." }
+    taken = new Text.Text { pt = "Alguém já usa este nome. Escolha outro."; en = "Someone already uses this name. Choose another one." }
+    too_soon = new Text.Text { pt = "Você poderá trocar o seu @ a partir de {date}."; en = "You'll be able to change your @ from {date}." }
+  }
   visible = new Text.Text { pt = "Deixar outros jogadores verem meu perfil"; en = "Let other players see my profile" }
   drawsFull = new Text.Text { pt = "Avisar quando meus giros voltarem"; en = "Tell me when my draws are back" }
   language = new Text.Text { pt = "Idioma do site e da bot"; en = "Language of the site and the bot" }

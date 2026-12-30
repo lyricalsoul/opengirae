@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { LOCALES, type Locale } from '@girae/i18n';
+	import { cleanHandle, HANDLE_LENGTH } from '@girae/database/handleRules';
+	import { fill, LOCALES, type Locale } from '@girae/i18n';
 	import { HTML_LANG, localized, type SiteTexts } from '$lib/i18n';
 	import type { SettingsPage } from '$lib/server/player/profile';
 	import { telegramTrpc } from '$lib/trpc/telegramClient';
@@ -22,6 +23,18 @@
 		location.assign(`${page.url.pathname}?lang=${language}`);
 	});
 
+	// svelte-ignore state_referenced_locally
+	let typed = $state(shown.handle ?? '');
+	const address = $derived(`${page.url.host}/@${shown.handle}`);
+	const saveHandle = (e: SubmitEvent) => {
+		e.preventDefault();
+		void act.run(async () => {
+			const result = await inventory.saveHandle.mutate({ handle: typed });
+			if (result.ok) return void (typed = cleanHandle(typed));
+			return result.reason === 'too_soon' ? fill(t.handleProblems.too_soon, { date: new Date(result.until).toLocaleDateString(HTML_LANG[locale]) }) : t.handleProblems[result.reason];
+		});
+	};
+
 	let dialog = $state<HTMLDialogElement>();
 	let problem = $state('');
 	async function leave(everywhere: boolean) {
@@ -34,6 +47,17 @@
 	<a class="link" href={localized('/beta/perfil', locale)}>{site.profile.editor.back}</a>
 	<h1 class="title">{t.title}</h1>
 	<p role="status">{act.said || problem}</p>
+	<form class="group" onsubmit={saveHandle}>
+		<h2><label for="handle">{t.handle}</label></h2>
+		<div class="handle">
+			<span aria-hidden="true">@</span>
+			<input id="handle" bind:value={typed} required maxlength={HANDLE_LENGTH.max + 1} autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="handle-about" />
+			<button class="btn" disabled={act.busy || cleanHandle(typed) === (shown.handle ?? '')}>{t.handleSave}</button>
+		</div>
+		<small id="handle-about">
+			{#if shown.handle && !shown.isPrivate}{t.handleSaved} <a href={localized(`/@${shown.handle}`, locale)}>{address}</a>.{' '}{/if}{t.handleAbout}
+		</small>
+	</form>
 	<div class="group">
 		<h2>{t.privacy}</h2>
 		<label>{t.visible}<input type="checkbox" role="switch" checked={!shown.isPrivate} disabled={act.busy} onchange={(e) => setVisible(e.currentTarget.checked)} /></label>
@@ -107,6 +131,30 @@
 	.group select {
 		width: auto;
 		margin: 0;
+	}
+	.group h2 label {
+		margin: 0;
+		font-weight: inherit;
+	}
+	.handle {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		margin-bottom: 0.7rem;
+		font-weight: 800;
+		font-size: 1.35rem;
+	}
+	.handle input {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+	}
+	.handle .btn {
+		flex: none;
+	}
+	small {
+		font-weight: 600;
+		font-size: 1rem;
 	}
 	.out {
 		display: flex;

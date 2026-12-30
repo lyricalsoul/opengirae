@@ -1,11 +1,13 @@
 import { CardsDB } from '@girae/database/cards';
 import { DEFAULT_BIO } from '@girae/database/constants';
 import { DiscotecaDB } from '@girae/database/discoteca';
+import { cleanHandle } from '@girae/database/handleRules';
 import { SettingsDB } from '@girae/database/settings';
 import { UsersDB } from '@girae/database/users';
 import { VanitiesDB } from '@girae/database/vanities';
 import type { PageStyle, PlacedSticker } from '@girae/database/pageStyle';
 import { EDITOR, type EditorTab, type Favorite } from '../../landing/play/keys';
+import { faceOf } from './draws';
 import type { Player } from './resolve';
 import { ITEMS_PER_PAGE } from './store';
 
@@ -33,10 +35,16 @@ async function pageOf(userId: number, { pageStyle, favoriteColor }: { pageStyle:
 }
 export type PageLook = Awaited<ReturnType<typeof pageOf>>;
 
+type User = Player['user'];
+
 async function mine({ user, platform, platformId }: Player) {
-	const [row, discoteca] = await Promise.all([UsersDB.getUserProfileByPlatformAccount(platform, platformId), SettingsDB.isDiscotecaEnabled()]);
+	const row = await UsersDB.getUserProfileByPlatformAccount(platform, platformId);
 	if (!row) throw new Error(`player ${user.id} has no profile`);
-	const profile = row.user_profiles;
+	return shownOf(user, row.user_profiles);
+}
+
+async function shownOf(user: User, profile: NonNullable<Awaited<ReturnType<typeof UsersDB.getByHandle>>>['profile']) {
+	const discoteca = await SettingsDB.isDiscotecaEnabled();
 	const [look, card, album, song] = await Promise.all([
 		pageOf(user.id, profile),
 		user.favoriteCardId ? CardsDB.getCardWithDetails(user.favoriteCardId) : undefined,
@@ -47,7 +55,7 @@ async function mine({ user, platform, platformId }: Player) {
 	return { profile, discoteca, favorites, look, bio: profile.bio === DEFAULT_BIO ? '' : profile.bio };
 }
 
-async function numbersOf({ user }: Player) {
+async function numbersOf(user: User) {
 	const [count, completed, prestige] = await Promise.all([CardsDB.getUserCardsCount(user.id), completedOf(user.id), SettingsDB.isPrestigeEnabled()]);
 	return { count, completed, prestige: prestige ? user.prestige : null };
 }
@@ -59,14 +67,23 @@ async function completedOf(userId: number) {
 }
 
 export async function profilePage(player: Player) {
-	const [{ profile, discoteca, favorites, look, bio }, numbers] = await Promise.all([mine(player), numbersOf(player)]);
+	const [{ profile, discoteca, favorites, look, bio }, numbers] = await Promise.all([mine(player), numbersOf(player.user)]);
 	return { bio, look, ...numbers, favorites, discoteca, reputation: profile.reputation };
 }
 export type ProfilePage = Awaited<ReturnType<typeof profilePage>>;
 
+// girae.io/@name, for anyone. the same undefined for a name nobody has, a private player and a banned one
+export async function publicPage(handle: string) {
+	const found = await UsersDB.getByHandle(cleanHandle(handle));
+	if (!found) return undefined;
+	const { user, profile } = found;
+	const [{ discoteca, favorites, look, bio }, numbers] = await Promise.all([shownOf(user, profile), numbersOf(user)]);
+	return { name: user.displayName, handle: user.handle!, face: faceOf(user.avatarUrl), shown: { bio, look, ...numbers, favorites, discoteca, reputation: profile.reputation } };
+}
+
 export async function settingsPage({ user }: Player) {
 	const platforms = await UsersDB.getPlatforms(user.id);
-	return { platforms: platforms.filter((p) => p !== 'none'), isPrivate: user.privacyMode, drawsFull: user.notifyDrawsFull };
+	return { platforms: platforms.filter((p) => p !== 'none'), isPrivate: user.privacyMode, drawsFull: user.notifyDrawsFull, handle: user.handle };
 }
 export type SettingsPage = Awaited<ReturnType<typeof settingsPage>>;
 
@@ -78,7 +95,7 @@ export async function editorPage(player: Player, url: URL) {
 	const page = Number.isInteger(at) && at > 0 ? Math.min(at, 1000) : 1;
 	const query = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
 
-	const [{ profile, discoteca, favorites, look, bio }, numbers] = await Promise.all([mine(player), numbersOf(player)]);
+	const [{ profile, discoteca, favorites, look, bio }, numbers] = await Promise.all([mine(player), numbersOf(player.user)]);
 	const equipped = UsersDB.getEquippedItemIds(profile);
 	const [{ rows, total }, worn] = await Promise.all([
 		type ? VanitiesDB.listOwnedStoreItems(player.user.id, type, { query, limit: ITEMS_PER_PAGE, offset: (page - 1) * ITEMS_PER_PAGE, equippedId: tab === 'fundo' ? look.background?.id : equipped[type] }) : { rows: [], total: 0 },

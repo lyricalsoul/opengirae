@@ -21,7 +21,10 @@ import type { PageStyle } from "../pageStyle";
 
 export const users = pgTable("users", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
-  username: text(),
+  username: text(), // telegram's
+  // the one they pick here, for girae.io/@name. see handleRules.ts
+  handle: text().unique(),
+  handleChangedAt: timestamp(),
   isBanned: boolean().notNull().default(false),
   banMessage: text(),
   obscureMode: boolean().notNull().default(false),
@@ -68,6 +71,7 @@ export const users = pgTable("users", {
 }, (t) => [
   index("users_username_lower_idx").on(sql`lower(${t.username})`),
   index("users_boosted_subcategory_idx").on(t.boostedSubcategoryId).where(sql`${t.boostedSubcategoryId} IS NOT NULL`),
+  check("users_handle_shape", sql`${t.handle} ~ '^[a-z0-9_]{3,20}$'`),
   check("users_prestige_not_negative", sql`${t.prestige} >= 0`),
   index("users_connection_idx").on(t.connectionId).where(sql`${t.connectionId} IS NOT NULL`),
 ]);

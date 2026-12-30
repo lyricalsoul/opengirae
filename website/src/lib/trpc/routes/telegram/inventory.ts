@@ -9,6 +9,7 @@ import type { Player } from '$lib/server/player/resolve';
 import { UsersDB } from '@girae/database/users';
 import { DiscotecaDB } from '@girae/database/discoteca';
 import { MAX_BIO_LENGTH } from '@girae/database/constants';
+import { cleanHandle, handleProblem } from '@girae/database/handleRules';
 import { MAX_PAGE_STICKERS, PAGE_FONTS, STICKER_PLACE, STICKER_SIZE } from '@girae/database/pageStyle';
 import { renderProfile } from '@girae/common/ditto';
 import { warn } from '@girae/common/logger';
@@ -161,6 +162,12 @@ export const telegramInventoryRouter = t.router({
 			if (input.isPrivate !== undefined) await UsersDB.setPrivacyMode(id, input.isPrivate);
 			if (input.language) await UsersDB.setLanguage(id, input.language);
 		}),
+
+	// the @ of girae.io/@name
+	saveHandle: playerProcedure.input(z.object({ handle: z.string().max(100).transform(cleanHandle) })).mutation(async ({ ctx, input }) => {
+		const problem = handleProblem(input.handle);
+		return problem ? { ok: false as const, reason: problem } : UsersDB.setHandle(ctx.player.user.id, input.handle);
+	}),
 
 	saveProfile: playerProcedure
 		.input(z.object({

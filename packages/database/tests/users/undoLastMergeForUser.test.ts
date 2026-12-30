@@ -77,6 +77,18 @@ describe("UsersDB.undoLastMergeForUser", () => {
     expect(result).toEqual({ ok: false, reason: 'no_pending_merge' });
   });
 
+  test("the @ goes to an account that has none, and undoing the merge doesn't need it back", async () => {
+    const handle = `t${Date.now()}`;
+    expect(await UsersDB.setHandle(secondaryId, handle)).toEqual({ ok: true });
+    await UsersDB.mergeUsers(mainId, secondaryId);
+    expect((await UsersDB.getUserById(mainId))!.handle).toBe(handle);
+    const result = await UsersDB.undoLastMergeForUser(mainId, adminId);
+    if (!result.ok) throw new Error(result.reason);
+    trackResurrected(result.newSecondaryUserId);
+    expect((await UsersDB.getUserById(mainId))!.handle).toBe(handle);
+    expect((await UsersDB.getUserById(result.newSecondaryUserId))!.handle).toBeNull();
+  });
+
   test("full reversal: restores coins, reputation, cards, wishlist, bought items and the linked account when nothing changed since the merge", async () => {
     await db.insert(userCards).values([
       { userId: mainId, cardId: cardAId, count: 2 },

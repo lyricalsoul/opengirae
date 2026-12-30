@@ -111,27 +111,6 @@
 </div>
 
 <style>
-	/* Mona Sans, cut down to the letters used here. OFL.txt */
-	@font-face {
-		font-family: 'Girae Text';
-		src: url('./text.woff2') format('woff2');
-		font-weight: 500 900;
-		font-display: swap;
-	}
-	@font-face {
-		font-family: 'Girae Title';
-		src: url('./title.woff2') format('woff2');
-		font-weight: 900;
-		font-style: italic;
-		font-display: swap;
-	}
-	.app {
-		--gut: max(clamp(1.25rem, 4vw, 4rem), calc(50vw - 40rem));
-		--bar: 4.25rem;
-		--bottom: 0px;
-		--room: calc(100svh - var(--bar) - var(--bottom));
-		font-family: 'Girae Text', Helvetica, Arial, sans-serif;
-	}
 	.banned {
 		padding: 3rem var(--gut);
 		font-size: 1.5rem;

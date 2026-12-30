@@ -421,6 +421,10 @@ belongs to the account (privacy, alerts, language, signing out). The profile its
 - **The editor only sends what was touched.** `edits` is kept apart from what the server has, so saving doesn't undo what changed in a chat meanwhile. It survives
   going from one tab to another, because only the query changes. The preview does the same with the favorite card, which a player may no longer own.
 - **`DEFAULT_BIO` is shown as no bio**: most players have it, and it's about a command. The card still has it, as in the chats.
+- **`girae.io/@name` is the same page for anyone** (`publicPage`, `[at=handle]`). The name is `users.handle`; `users.username` is Telegram's and has nothing to do with it.
+  A private player, a banned one and a name nobody has all answer the same 404. What `publicPage` returns goes to everyone, so its test lists every key.
+- **The rules for a name are in `handleRules.ts`** and the shape is also a check in the database: lower case, no accents, one change every 30 days.
+  `mergeUsers` keeps main's name, or takes the other's if main has none. Undoing a merge gives none back.
 - A new thing to edit goes in `saved` (`editorPage`), in the preview, in `save`, and in `editor.what` of `texts/site/profile.pkl`.
 - The letterings are in `play/fonts/`, with their licenses, and `play/fonts.ts` says how wide each one is, so that long names fit.
 - Class names in `play/` can clash with the home page's `landing.css` (`.stage`, `.wall`, `.frame`, `.card`…), which `/beta` also loads.
