@@ -54,6 +54,18 @@
 		asking?.showModal();
 	};
 
+	let clearing = $state<HTMLDialogElement>();
+	const clear = () => {
+		clearing?.close();
+		const id = newest;
+		void act.run(async () => {
+			await telegramTrpc.telegram.notices.clear.mutate({ id });
+			// the newest one known is gone, and waiting for it would load the page forever
+			news.now = { unread: 0, newest: 0 };
+			return t.clearing.done;
+		});
+	};
+
 	let choosing = $state<HTMLDialogElement>();
 	const alerting = changes(() => t.failed);
 	const set = (alerts: { drawsFull?: boolean; wishInStore?: boolean }) => alerting.run(async () => void (await telegramTrpc.telegram.notices.setAlerts.mutate(alerts)));
@@ -62,7 +74,10 @@
 <section>
 	<div class="head">
 		<h1 class="title">{t.title}</h1>
-		<button class="link" onclick={() => choosing?.showModal()}>{t.switches.link}</button>
+		<div class="tools">
+			{#if notices.isFirst && notices.rows.some((r) => !r.ask)}<button class="link" disabled={act.busy} onclick={() => clearing?.showModal()}>{t.clearing.start}</button>{/if}
+			<button class="link" onclick={() => choosing?.showModal()}>{t.switches.link}</button>
+		</div>
 	</div>
 	<p class="said" role="status">{act.said}</p>
 	{#if notices.rows.length}
@@ -109,6 +124,15 @@
 	</div>
 </dialog>
 
+<dialog bind:this={clearing} aria-labelledby="clearing">
+	<h2 id="clearing">{t.clearing.title}</h2>
+	<p>{t.clearing.note}</p>
+	<div class="row">
+		<button class="btn pink" onclick={clear}>{t.clearing.go}</button>
+		<button class="link" onclick={() => clearing?.close()}>{t.actions.cancel}</button>
+	</div>
+</dialog>
+
 <dialog bind:this={choosing} aria-labelledby="choosing">
 	<h2 id="choosing">{t.switches.title}</h2>
 	<label class="check"><input type="checkbox" checked={notices.alerts.drawsFull} disabled={alerting.busy} onchange={(e) => set({ drawsFull: e.currentTarget.checked })} />{t.switches.drawsFull}</label>
@@ -131,6 +155,10 @@
 		align-items: baseline;
 		justify-content: space-between;
 		gap: 0 1.5rem;
+	}
+	.tools {
+		display: flex;
+		gap: 1.5rem;
 	}
 	.said:empty {
 		display: none;

@@ -46,6 +46,25 @@ test("marks as read only the player's own, and only up to the one they saw", asy
 	expect([await NotificationsDB.countUnread(me.id), await NotificationsDB.countUnread(other.id)]).toEqual([1, 1]);
 });
 
+test("clearing keeps what arrived later, what waits for an answer and everyone else's", async () => {
+	const [me, other] = [await player(), await player()];
+	const [asked] = await db.insert(ascensions).values({ userId: other.id, promised: 1, expiresAt: new Date(Date.now() + 60_000) }).returning();
+	await db.insert(ascensionAccounts).values({ ascensionId: asked!.id, userId: me.id, asked: true });
+	const ask = { kind: "connectAsk", by: other.id, workflowId: "x" } as const;
+	const soon = Date.now() + 60_000;
+	await NotificationsDB.add(other.id, { kind: "drawsFull", count: 1 });
+	await NotificationsDB.add(me.id, { kind: "drawsFull", count: 1 });
+	await NotificationsDB.add(me.id, { ...ask, until: 1 });
+	await NotificationsDB.add(me.id, { ...ask, until: soon, closed: true });
+	await NotificationsDB.add(me.id, { kind: "ascendAsk", by: other.id, ascensionId: 0 });
+	const connect = await NotificationsDB.add(me.id, { ...ask, until: soon });
+	const ascend = await NotificationsDB.add(me.id, { kind: "ascendAsk", by: other.id, ascensionId: asked!.id });
+	const later = await NotificationsDB.add(me.id, { kind: "drawsFull", count: 2 });
+	await me.caller.clear({ id: ascend });
+	expect((await NotificationsDB.list(me.id, 20)).map((n) => n.id)).toEqual([later, ascend, connect]);
+	expect(await NotificationsDB.countUnread(other.id)).toBe(1);
+});
+
 test("the switches change one at a time", async () => {
 	const me = await player();
 	const before = (await UsersDB.getUserById(me.id))!;

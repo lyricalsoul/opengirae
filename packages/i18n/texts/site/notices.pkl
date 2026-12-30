@@ -8,7 +8,7 @@ bell = new Text.Plural {
   other { pt = "Notificações, {count} novas"; en = "Notifications, {count} new" }
 }
 isNew = new Text.Text { pt = "Nova"; en = "New" }
-none = new Text.Text { pt = "Você ainda não tem notificações."; en = "You have no notifications yet." }
+none = new Text.Text { pt = "Você não tem notificações."; en = "You have no notifications." }
 older = new Text.Text { pt = "Ver mais antigas"; en = "See older ones" }
 newest = new Text.Text { pt = "Ver as mais novas"; en = "See the newest ones" }
 now = new Text.Text { pt = "agora"; en = "now" }
@@ -19,6 +19,14 @@ someEntry = new Text.Text { pt = "um disco"; en = "a record" }
 someCollection = new Text.Text { pt = "uma coleção"; en = "a collection" }
 someone = new Text.Text { pt = "alguém"; en = "someone" }
 andMore = new Text.Text { pt = "{first} e mais {more}"; en = "{first} and {more} more" }
+
+clearing = new Dynamic {
+  start = new Text.Text { pt = "Limpar tudo"; en = "Clear all" }
+  title = new Text.Text { pt = "Limpar suas notificações?"; en = "Clear your notifications?" }
+  note = new Text.Text { pt = "Não será possível desfazer esta ação. Pedidos esperando a sua resposta continuarão aqui."; en = "This can't be undone. Requests waiting for your answer will stay here." }
+  go = new Text.Text { pt = "Limpar"; en = "Clear" }
+  done = new Text.Text { pt = "Notificações apagadas."; en = "Notifications cleared." }
+}
 
 switches = new Dynamic {
   link = new Text.Text { pt = "Escolher avisos"; en = "Choose alerts" }

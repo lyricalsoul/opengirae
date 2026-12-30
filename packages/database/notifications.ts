@@ -1,6 +1,7 @@
-import { and, desc, eq, isNull, lt, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lt, lte, sql } from "drizzle-orm";
 import { maybeTransaction, type DrizzleClient } from "./decorators";
 import { notifications } from "./schemas/notifications";
+import { ascensionAccounts, ascensions } from "./schemas/prestige";
 
 type OneItem = { cardId: number; entryId?: undefined } | { entryId: number; cardId?: undefined };
 
@@ -83,6 +84,16 @@ export class NotificationsDB {
   // up to the newest one the player saw, so one that arrives meanwhile stays new
   static markRead = maybeTransaction('markNotificationsRead', async (client, userId: number, upTo: number) => {
     await client.update(notifications).set({ readAt: sql`now()` }).where(and(eq(notifications.userId, userId), lte(notifications.id, upTo), isNull(notifications.readAt)));
+  })
+
+  // up to the newest one the player saw too. what still waits for an answer stays, or nobody could answer it
+  static clear = maybeTransaction('clearNotifications', async (client, userId: number, upTo: number) => {
+    const asked = client.select({ id: ascensions.id }).from(ascensions).innerJoin(ascensionAccounts, eq(ascensionAccounts.ascensionId, ascensions.id))
+      .where(and(eq(ascensionAccounts.userId, userId), isNull(ascensionAccounts.acceptedAt), eq(ascensions.status, "waiting"), gt(ascensions.expiresAt, new Date())));
+    const { kind, data } = notifications;
+    await client.delete(notifications).where(and(eq(notifications.userId, userId), lte(notifications.id, upTo),
+      sql`NOT (${kind} = 'connectAsk' AND NOT ${data} ? 'closed' AND (${data}->>'until')::bigint > ${Date.now()}::bigint)`,
+      sql`NOT (${kind} = 'ascendAsk' AND (${data}->>'ascensionId')::int IN ${asked})`));
   })
 
   // the question was answered or nobody waits for it anymore

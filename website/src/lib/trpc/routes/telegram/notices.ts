@@ -11,6 +11,8 @@ import { idInput } from './shelf';
 export const telegramNoticesRouter = t.router({
 	markRead: playerProcedure.input(idInput).mutation(({ ctx, input }) => NotificationsDB.markRead(ctx.player.user.id, input.id)),
 
+	clear: playerProcedure.input(idInput).mutation(({ ctx, input }) => NotificationsDB.clear(ctx.player.user.id, input.id)),
+
 	// the same switches as /avisargiros and /avisarloja
 	setAlerts: playerProcedure
 		.input(z.object({ drawsFull: z.boolean().optional(), wishInStore: z.boolean().optional() }))
