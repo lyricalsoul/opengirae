@@ -384,6 +384,10 @@ it, and the version is a hash of all workflow code.
   worker's at startup, so their locks can be taken over. The user has to run
   the command again. Don't pin `DBOS__APPVERSION` to avoid this: it would replay
   old steps through changed code.
+- Production replaces one service at a time: Dokploy's custom deploy command runs the migrations, then `up -d --no-deps --wait <service>` for each. One that
+  doesn't get healthy stops the deploy there, with the rest still on the old version. So for a minute or two the old code runs on the new database and next to the
+  new code: **a migration can only add**. Remove or rename a column in a later deploy, once no code uses it. The same goes for the shape of a queue's jobs.
+- Never run two containers with one `DBOS__VMID` to avoid a pause. A new service also has to be added to that command.
 - Anything a workflow does outside a step runs again on resume. Wrap it in
   `maybeStep`, and don't start steps concurrently, since their ids are handed out
   in the order they start.
