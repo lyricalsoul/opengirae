@@ -308,7 +308,7 @@
 	.choice {
 		display: flex;
 		flex-direction: column;
-		min-height: calc(100svh - var(--bar));
+		min-height: var(--room);
 	}
 	.top {
 		display: flex;
@@ -408,7 +408,7 @@
 		--sticker: none;
 		display: grid;
 		align-items: center;
-		min-height: calc(100svh - var(--bar));
+		min-height: var(--room);
 		padding: 2rem var(--gut) 3rem;
 		overflow: hidden;
 		background: var(--cat);
@@ -598,7 +598,7 @@
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		gap: 3rem;
 		align-items: center;
-		min-height: calc(100svh - var(--bar));
+		min-height: var(--room);
 		padding: 2rem var(--gut);
 	}
 	.over .daily {

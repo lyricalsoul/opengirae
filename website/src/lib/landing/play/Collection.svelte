@@ -45,7 +45,7 @@
 <style>
 	.room {
 		--sticker: none;
-		min-height: calc(100svh - var(--bar));
+		min-height: var(--room);
 		padding: 1.6rem var(--gut) 3rem;
 		background: var(--cat);
 		color: var(--small);

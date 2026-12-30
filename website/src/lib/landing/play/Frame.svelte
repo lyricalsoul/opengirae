@@ -22,7 +22,17 @@
 	const draws = $derived(purse && fill(plural(locale, t.draws, purse.left), { count: num(purse.left) }));
 
 	const at = $derived(/\/beta\/(card|notificacoes)?/.exec(page.url.pathname)?.[1]);
-	const current = (here: boolean) => (here ? 'page' : undefined);
+	const current = (here?: boolean) => (here ? 'page' : undefined);
+
+	// the ones in /app don't have a page here yet. it has its own styles, so going there loads a new page
+	type Section = { href: string; text: string; here?: boolean; app?: boolean; icon: Snippet };
+	const girar = $derived<Section>({ href: localized('/beta/girar', locale), text: t.title, here: !at, icon: lever });
+	const sections = $derived<Section[]>([
+		{ href: localized('/beta/cards', locale), text: t.cards, here: at === 'card', icon: cardsIcon },
+		{ href: '/app?tab=loja', text: t.store, app: true, icon: bagIcon },
+		{ href: '/app?tab=leilao', text: t.market, app: true, icon: arrowsIcon },
+		{ href: '/app?tab=inventario', text: t.profile, app: true, icon: personIcon }
+	]);
 
 	const unread = $derived(news.now?.unread ?? (page.data.unread as number));
 	const bell = $derived(unread ? fill(plural(locale, site.notices.bell, unread), { count: num(unread) }) : site.notices.title);
@@ -39,16 +49,23 @@
 
 <svelte:window onclick={(e) => { if (menu && !menu.contains(e.target as Node)) menu.open = false; }} />
 
+{#snippet cardsIcon()}<rect x="8.5" y="4" width="11" height="15" rx="1.5" transform="rotate(9 14 11.5)" /><path d="M6.6 7.2 4.3 7.9l3 11.6 2.2-.6" />{/snippet}
+{#snippet bagIcon()}<path d="M4.5 9h15l-1 11.5h-13zM8.5 9V7a3.5 3.5 0 0 1 7 0v2" />{/snippet}
+{#snippet arrowsIcon()}<path d="M4 8.5h15M15 4.5l4 4-4 4M20 16H5M9 12l-4 4 4 4" />{/snippet}
+{#snippet personIcon()}<circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" />{/snippet}
+{#snippet lever()}
+	<path d="M26.5 22h6v18h-6z" fill="#fff" /><path d="M6 52l4-13q1-3 4-3h31q3 0 4 3l4 13z" fill="var(--magenta)" />
+	<ellipse cx="29.5" cy="39" rx="9" ry="3" fill="var(--ink)" /><circle cx="29.5" cy="13" r="10.5" fill="#ff3b3b" /><path d="M24.5 11.5q1-4 4.5-4.5" stroke="#fff" />
+{/snippet}
+
 <div class="app">
 	<header class="top">
 		<a class="mark ink" href={localized('/beta/girar', locale)} aria-label="giraê"><img src={mark} alt="" width="619" height="301" /></a>
 		<nav aria-label={site.header.nav}>
-			<a href={localized('/beta/girar', locale)} aria-current={current(!at)}>{t.title}</a>
-			<a href={localized('/beta/cards', locale)} aria-current={current(at === 'card')}>{t.cards}</a>
+			{#each [girar, ...sections] as s (s.href)}<a href={s.href} aria-current={current(s.here)} data-sveltekit-reload={s.app || undefined}>{s.text}</a>{/each}
 		</nav>
 		{#if purse}
-			<b class="left">{draws}</b>
-			<b class="coins">{coins}</b>
+			<div class="purse"><b>{draws}</b><b>{coins}</b></div>
 			<a class="bell" href={localized('/beta/notificacoes', locale)} aria-label={bell} aria-current={current(at === 'notificacoes')}>
 				<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V10a6 6 0 0 1 12 0v7l2 1H4z" /><path d="M10 21.5h4" /></svg>
 				{#if unread}<b>{unread > 99 ? '99+' : unread}</b>{/if}
@@ -57,10 +74,7 @@
 		<details bind:this={menu}>
 			<summary>{name}</summary>
 			<div>
-				{#if purse}<b>{draws}<br />{coins}</b>{/if}
 				<a href="{page.url.pathname}?lang={other}" lang={HTML_LANG[other]} hreflang={HTML_LANG[other]} data-sveltekit-reload>{site.header.otherLanguage}</a>
-				<!-- the app has its own styles, so it's a new page -->
-				<a href="/app?tab=loja" data-sveltekit-reload>{t.rest}</a>
 				<Lights />
 				<button onclick={leave}>{t.signOut}</button>
 				<p role="alert">{problem}</p>
@@ -68,6 +82,14 @@
 		</details>
 	</header>
 	<main>{#if purse}{#key page.url.pathname}{@render children()}{/key}{:else}<p class="banned">{message || t.banned}</p>{/if}</main>
+	<nav class="bottom" aria-label={site.header.nav}>
+		{#each [sections[0], sections[1], girar, sections[2], sections[3]] as s (s.href)}
+			<a class={{ lever: s === girar }} href={s.href} aria-current={current(s.here)} data-sveltekit-reload={s.app || undefined}>
+				<svg viewBox={s === girar ? '0 0 59 54' : '0 0 24 24'} fill="none" stroke="currentColor" stroke-width={s === girar ? 3.5 : 2.4} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{@render s.icon()}</svg>
+				<span>{s.text}</span>
+			</a>
+		{/each}
+	</nav>
 </div>
 
 <style>
@@ -88,6 +110,8 @@
 	.app {
 		--gut: max(clamp(1.25rem, 4vw, 4rem), calc(50vw - 40rem));
 		--bar: 4.25rem;
+		--bottom: 0px;
+		--room: calc(100svh - var(--bar) - var(--bottom));
 		font-family: 'Girae Text', Helvetica, Arial, sans-serif;
 	}
 	.banned {
@@ -95,10 +119,15 @@
 		font-size: 1.5rem;
 		font-weight: 700;
 	}
+	/* what gets the focus doesn't stop under the bars */
+	:global(html:has(.app)) {
+		scroll-padding: 5rem 0;
+	}
 	.top {
-		position: relative;
-		inset: auto;
-		z-index: 5;
+		position: sticky;
+		inset: 0 auto auto;
+		z-index: 10;
+		background: var(--bg);
 		gap: 0.5rem 1.5rem;
 		min-height: var(--bar);
 		padding: 0 var(--gut);
@@ -123,6 +152,10 @@
 	.top nav [aria-current] {
 		background: var(--magenta);
 		color: var(--ink);
+	}
+	.purse {
+		display: flex;
+		gap: 1.5rem;
 	}
 	.top b {
 		white-space: nowrap;
@@ -192,13 +225,72 @@
 		min-height: 2.75rem;
 		font-weight: 700;
 	}
-	details div > b {
-		display: none;
-	}
 	details p:empty {
 		display: none;
 	}
-	@media (max-width: 820px) {
+	.bottom {
+		display: none;
+	}
+	@media (max-width: 1000px) {
+		.app {
+			--bottom: 4.1rem;
+		}
+		main {
+			padding-bottom: var(--bottom);
+		}
+		.bottom {
+			position: fixed;
+			inset: auto 0 0;
+			z-index: 10;
+			display: grid;
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+			height: var(--bottom);
+			border-top: 3px solid var(--fg);
+			background: var(--bg);
+			font-size: 0.8125rem;
+			font-weight: 700;
+			line-height: 1.25;
+		}
+		.bottom a {
+			position: relative;
+			display: grid;
+			align-content: end;
+			justify-items: center;
+			gap: 0.15rem;
+			padding-bottom: 0.4rem;
+			text-decoration: none;
+		}
+		.bottom svg {
+			width: 1.65rem;
+		}
+		.bottom [aria-current]:not(.lever),
+		.lever[aria-current] span {
+			background: var(--magenta);
+			color: var(--ink);
+		}
+		.lever span {
+			padding: 0 0.4rem;
+		}
+		.lever svg {
+			position: absolute;
+			bottom: 1.6rem;
+			width: 3.6rem;
+			color: var(--ink);
+			filter: var(--sticker);
+		}
+		.top nav {
+			display: none;
+		}
+		.purse {
+			display: block;
+			margin-left: auto;
+			font-size: 0.875rem;
+			line-height: 1.25;
+			text-align: right;
+		}
+		.purse b {
+			display: block;
+		}
 		.top {
 			gap: 0.75rem;
 			font-size: 1rem;
@@ -206,24 +298,22 @@
 		.top .mark {
 			width: 4rem;
 		}
-		.top nav {
-			flex-wrap: nowrap;
-		}
-		.top nav a {
-			padding: 0 0.45rem;
-		}
-		.top nav > * {
-			font-size: 1rem;
-		}
-		.top > :is(.left, .coins) {
-			display: none;
-		}
-		details div > b {
-			display: block;
-			padding: 0.6rem 0;
-		}
 		summary {
 			max-width: 5.5rem;
+		}
+	}
+	@media (max-width: 350px) {
+		.top {
+			gap: 0.5rem;
+		}
+		.top .mark {
+			width: 3.4rem;
+		}
+		.top .bell {
+			min-width: 2.25rem;
+		}
+		.purse {
+			font-size: 0.8125rem;
 		}
 	}
 </style>

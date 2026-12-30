@@ -144,7 +144,7 @@
 		gap: clamp(2rem, 6vw, 5.5rem);
 		align-items: center;
 		align-content: center;
-		min-height: calc(100svh - var(--bar));
+		min-height: var(--room);
 		padding: 2.5rem var(--gut) 3.5rem;
 		background: var(--cat);
 		color: var(--small);

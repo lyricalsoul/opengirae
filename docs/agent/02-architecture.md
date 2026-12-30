@@ -330,6 +330,7 @@ First card, email, code, name, then it waits until staff approves it in `/admin/
 - **There is no chat.** What a chat would get as a separate message (a finished collection, the wanted card) is in the answer.
 - **Import `common/queue/site`, never `common/queue`, in the website**: the other one connects to Redis when it's imported.
 - The pages with `play/Frame.svelte` have their own font, Mona Sans (`play/*.woff2`, cut down and renamed as its license asks), and no drawn titles.
+  Its top bar stays in place, and up to 1000px wide the sections are in a bar at the bottom. A screen that fills the window uses `min-height: var(--room)`, which leaves both out.
 
 ## Notifications
 
