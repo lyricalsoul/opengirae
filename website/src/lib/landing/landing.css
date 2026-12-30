@@ -21,6 +21,7 @@ header nav>*{font-weight:700;font-size:1rem;text-decoration:underline;text-under
 .hero{position:relative;z-index:2;min-height:min(100svh,60rem);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center;padding:6rem 0 3rem clamp(1.25rem,4vw,4rem)}
 .hero h1{position:relative;z-index:2;width:112%}
 .hero p{margin:1.25rem 0 1.75rem}
+.ctas{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:.75rem 1rem}
 .cta{position:relative;display:inline-grid;place-items:center;width:18.5rem;aspect-ratio:590/152;color:var(--ink);font-weight:800;font-size:1.375rem;text-decoration:none;filter:var(--sticker)}
 .cta img{position:absolute;inset:0}
 .cta span{position:relative}
@@ -45,6 +46,17 @@ header nav>*{font-weight:700;font-size:1rem;text-decoration:underline;text-under
 .drop b{display:block;font-weight:900;font-size:1.5rem;letter-spacing:-.02em}
 .drop .out{animation:out .42s cubic-bezier(.2,1.3,.4,1)}
 @keyframes out{from{transform:translate(-118%,46%) rotate(-24deg) scale(.22)}}
+
+html:has(#web){scroll-behavior:smooth}
+/* runs under the torn top of .cards, which comes next */
+.soon{position:relative;height:41rem;margin-bottom:-1.5rem;padding:0 clamp(1.25rem,4vw,4rem);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:3rem;align-items:center;overflow:hidden;background:var(--yellow);color:var(--ink);clip-path:polygon(0.0% 0.19rem,2.8% 0.08rem,5.6% 0.32rem,8.3% 0.12rem,11.1% 0.05rem,13.9% 0.32rem,16.7% 0.73rem,19.4% 0.64rem,22.2% 0.61rem,25.0% 0.18rem,27.8% 0.43rem,30.6% 0.22rem,33.3% 0.14rem,36.1% 0.08rem,38.9% 0.17rem,41.7% 0.74rem,44.4% 0.66rem,47.2% 0.65rem,50.0% 0.64rem,52.8% 0.15rem,55.6% 0.25rem,58.3% 0.50rem,61.1% 0.59rem,63.9% 0.68rem,66.7% 0.70rem,69.4% 0.07rem,72.2% 0.48rem,75.0% 0.54rem,77.8% 0.40rem,80.6% 0.14rem,83.3% 0.38rem,86.1% 0.07rem,88.9% 0.75rem,91.7% 0.69rem,94.4% 0.44rem,97.2% 0.24rem,100.0% 0.73rem,100% 100%,0 100%)}
+.soon h2{width:min(100%,36rem);margin-bottom:1.25rem}
+.soon p+p{margin-top:1rem}
+.soon a{display:table;font-weight:800;padding:.35rem 0}
+.phones{position:relative;align-self:stretch}
+.phones img{position:absolute;width:clamp(12rem,21vw,17.5rem);border:.65rem solid var(--ink);border-radius:2.6rem;background:#fff}
+.phones img:first-child{left:3%;top:6.5rem;rotate:-6deg}
+.phones img:last-child{left:48%;top:3.5rem;rotate:5deg}
 
 .cards{position:relative;background:var(--magenta);color:var(--ink);padding:9rem clamp(1.25rem,4vw,4rem) 6rem;clip-path:polygon(0.0% 0.72%,2.1% 0.52%,4.2% 0.00%,6.2% 0.38%,8.3% 0.64%,10.4% 0.64%,12.5% 0.08%,14.6% 0.00%,16.7% 0.45%,18.8% 0.40%,20.8% 0.07%,22.9% 0.43%,25.0% 0.87%,27.1% 0.44%,29.2% 0.45%,31.2% 0.51%,33.3% 0.09%,35.4% 0.00%,37.5% 0.13%,39.6% 0.33%,41.7% 0.47%,43.8% 0.61%,45.8% 0.47%,47.9% 0.00%,50.0% 0.00%,52.1% 0.38%,54.2% 0.79%,56.2% 1.24%,58.3% 0.77%,60.4% 1.07%,62.5% 0.70%,64.6% 0.53%,66.7% 0.19%,68.8% 0.59%,70.8% 0.95%,72.9% 1.32%,75.0% 1.19%,77.1% 1.68%,79.2% 1.41%,81.2% 1.49%,83.3% 1.69%,85.4% 1.39%,87.5% 1.26%,89.6% 0.81%,91.7% 1.14%,93.8% 0.79%,95.8% 0.38%,97.9% 0.13%,100.0% 0.29%,100.0% 99.27%,97.9% 99.30%,95.8% 99.70%,93.8% 99.98%,91.7% 99.66%,89.6% 99.69%,87.5% 99.32%,85.4% 99.03%,83.3% 98.64%,81.2% 98.17%,79.2% 98.00%,77.1% 98.43%,75.0% 98.61%,72.9% 98.15%,70.8% 98.00%,68.8% 98.10%,66.7% 98.14%,64.6% 98.00%,62.5% 98.00%,60.4% 98.07%,58.3% 98.19%,56.2% 98.00%,54.2% 98.31%,52.1% 98.01%,50.0% 98.11%,47.9% 98.15%,45.8% 98.00%,43.8% 98.50%,41.7% 98.38%,39.6% 98.30%,37.5% 98.34%,35.4% 98.72%,33.3% 99.27%,31.2% 99.57%,29.2% 99.61%,27.1% 99.86%,25.0% 100.00%,22.9% 100.00%,20.8% 100.00%,18.8% 100.00%,16.7% 99.68%,14.6% 99.76%,12.5% 99.69%,10.4% 99.39%,8.3% 99.71%,6.2% 99.39%,4.2% 99.63%,2.1% 99.62%,0.0% 99.53%)}
 .pick{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:3rem;align-items:center}
@@ -117,6 +129,11 @@ footer nav{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.5rem 2rem;margin-to
   .drop{left:52%}
   .arrow img{display:none}
   .arrow img+img{display:block}
+  .soon{height:auto;grid-template-columns:1fr;gap:2.5rem;padding-top:5.5rem}
+  .phones{height:23rem;width:100%;max-width:25rem}
+  .phones img{width:12rem;border-width:.45rem;border-radius:1.9rem}
+  .phones img:first-child{left:-3%;top:2rem}
+  .phones img:last-child{left:auto;right:-2%;top:.5rem}
   .pick{grid-template-columns:1fr;gap:2.5rem}
   .cat>div{grid-template-columns:1fr;gap:1.5rem;align-content:center}
   .cat h2{margin-bottom:1rem}
@@ -139,4 +156,4 @@ footer nav{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.5rem 2rem;margin-to
   footer{grid-template-columns:1fr;padding-top:3.5rem}
   footer .london{margin:0;width:78%;justify-self:end;order:-1}
 }
-@media(prefers-reduced-motion:reduce){.machine .lever{transition:none}.drop .out{animation:none}.card{transition:none!important}#wheel{animation:none}}
+@media(prefers-reduced-motion:reduce){.machine .lever{transition:none}.drop .out{animation:none}.card{transition:none!important}#wheel{animation:none}html:has(#web){scroll-behavior:auto}}

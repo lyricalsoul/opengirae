@@ -117,6 +117,9 @@ file imports may open a connection or a listener at import time either: the repl
   which fails the type check when a value is missing; `plural` picks between one and other. A component gets its texts as
   a prop typed with `SiteTexts` (`lib/i18n.ts`). The privacy policy is two whole files instead, `lib/privacy/{pt,en}.svelte`:
   change both, and their dates.
+- **The home page's "Em breve, na web"** (`soon` in `landing.pkl`) announces the web version without a link to `/beta`. The two screens in it
+  are pictures, `lib/landing/art/web-{collection,drawn}-{pt,en}.webp`, with a made-up player. Take them again when those pages change, and
+  replace the section and its button with real links when the web version opens.
 - **The player guide** (`/guia`) has one file per section in `packages/i18n/texts/guide/`, all of the type in
   `types/Guide.pkl`; the order is in `website/src/lib/guide.ts`. Its numbers are placeholders filled from the constants the
   bot runs on (`packages/database/constants.ts`, `auctionRules.ts`), so changing a constant updates the page. What the

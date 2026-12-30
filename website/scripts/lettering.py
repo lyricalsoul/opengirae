@@ -99,6 +99,7 @@ PINK=dict(color="#ff2e88",shade="#a3125f"); CYAN=dict(color="#33e6da",shade="#12
 BIG=dict(size=300,lw=12); MEDIUM=dict(size=240,lw=11)
 TITLES=[
     (["Puxe a","alavanca."],PINK|BIG), (["Pull the","lever."],PINK|BIG),
+    (["Em breve,","na web."],PINK|BIG), (["Soon,","on the web."],PINK|BIG),
     (["Junte 5","Zé Gotinhas."],CYAN|MEDIUM), (["Collect 5","Zé Gotinhas."],CYAN|MEDIUM),
     (["Dou três","na Amy."],YELLOW|MEDIUM), (["I'll give 3","for Amy."],YELLOW|MEDIUM),
     (["Capricha","no perfil."],PINK|MEDIUM), (["Dress up","your profile."],PINK|MEDIUM),

@@ -16,6 +16,20 @@ hero {
   button = new Text.Text { pt = "Girar no Telegram"; en = "Play on Telegram" }
 }
 
+// The web version isn't open yet. The hero's second button scrolls down to this section.
+soon {
+  button = new Text.Text { pt = "Em breve, na web"; en = "Soon, on the web" }
+  heading = new Text.Text { pt = "Em breve, na web."; en = "Soon, on the web." }
+  text = new Text.Text {
+    pt = "Gire, veja seus cards e passe na loja direto do navegador. A bot continua no Telegram, do mesmo jeito."
+    en = "Draw cards, browse your collection and visit the store right in your browser. The bot stays on Telegram, same as ever."
+  }
+  news = new Text.Text { pt = "Avisaremos quando abrir:"; en = "We'll announce the launch here:" }
+  twitter = new Text.Text { pt = "@giraebot no Twitter"; en = "@giraebot on Twitter" }
+  collection = new Text.Text { pt = "Coleção de mascotes na versão web, com os cards que o jogador já tem"; en = "The mascots collection on the web version, showing the cards a player already has" }
+  drawn = new Text.Text { pt = "Um giro na versão web que tirou o Zé Gotinha"; en = "A draw on the web version that landed Zé Gotinha" }
+}
+
 machine {
   pull = new Text.Text { pt = "Puxar a alavanca e tirar um card"; en = "Pull the lever and draw a card" }
   card = new Text.Text { pt = "Card: {name}"; en = "Card: {name}" }
@@ -128,6 +142,7 @@ end {
   button = new Text.Text { pt = "Abrir a Giraê"; en = "Open Giraê" }
   links = new Text.Text { pt = "Links"; en = "Links" }
   channel = new Text.Text { pt = "Canal no Telegram"; en = "Telegram channel" }
+  twitter = new Text.Text { pt = "Twitter"; en = "Twitter" }
   source = new Text.Text { pt = "Código-fonte"; en = "Source code" }
   privacy = new Text.Text { pt = "Privacidade"; en = "Privacy" }
 }

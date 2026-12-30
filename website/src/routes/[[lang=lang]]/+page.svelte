@@ -1,6 +1,11 @@
 <script lang="ts">
 	import Meta from '$lib/Meta.svelte';
 	import button from '$lib/landing/art/btn.svg?url';
+	import buttonYellow from '$lib/landing/art/btn-yellow.svg?url';
+	import collectionPt from '$lib/landing/art/web-collection-pt.webp';
+	import collectionEn from '$lib/landing/art/web-collection-en.webp';
+	import drawnPt from '$lib/landing/art/web-drawn-pt.webp';
+	import drawnEn from '$lib/landing/art/web-drawn-en.webp';
 	import tradeFrame from '$lib/landing/art/f-trade.svg?url';
 	import profileFrame from '$lib/landing/art/f-profile.svg?url';
 	import trade from '$lib/landing/art/trade.webp';
@@ -29,6 +34,9 @@
 	]);
 
 	const BOT = 'https://t.me/giraebot';
+	const CHANNEL = 'https://t.me/canalgirae';
+	const TWITTER = 'https://x.com/giraebot';
+	const SCREENS = { pt: [collectionPt, drawnPt], en: [collectionEn, drawnEn] };
 	const PROFILES = [profileBlack, profileOrange, profileBlue, profilePurple, profilePink];
 	let topic = $state(5);
 	let spots = $state([0, 1, 2, 3, 4]);
@@ -48,9 +56,29 @@
 			<div>
 				<h1 class="ink"><Lettering text={t.hero.heading} /></h1>
 				<p>{t.hero.text}</p>
-				<a class="cta" href={BOT}><img src={button} alt="" /><span>{t.hero.button}</span></a>
+				<div class="ctas">
+					<a class="cta" href={BOT}><img src={button} alt="" /><span>{t.hero.button}</span></a>
+					<a class="cta" href="#web"><img src={buttonYellow} alt="" /><span>{t.soon.button}</span></a>
+				</div>
 			</div>
 			<Machine text={t.machine} />
+		</section>
+
+		<section class="soon" id="web">
+			<div>
+				<h2><Lettering text={t.soon.heading} /></h2>
+				<p>{t.soon.text}</p>
+				<p>
+					{t.soon.news}
+					<a href={CHANNEL}>{t.end.channel}</a>
+					<a href={TWITTER}>{t.soon.twitter}</a>
+				</p>
+			</div>
+			<div class="phones">
+				{#each SCREENS[data.locale] as src, i (src)}
+					<img {src} alt={[t.soon.collection, t.soon.drawn][i]} width="640" height="1256" loading="lazy" />
+				{/each}
+			</div>
 		</section>
 
 		<section class="cards">
@@ -110,7 +138,8 @@
 		<!-- a full page load, so this page's styles don't follow the visitor to the privacy policy -->
 		<nav aria-label={t.end.links}>
 			{#each links as { href, label } (href)}<a {href}>{label}</a>{/each}
-			<a href="https://t.me/canalgirae">{t.end.channel}</a>
+			<a href={CHANNEL}>{t.end.channel}</a>
+			<a href={TWITTER}>{t.end.twitter}</a>
 			<a href="https://github.com/lyricalsoul/opengirae">{t.end.source}</a>
 			<a href={localized('/privacy', data.locale)} data-sveltekit-reload>{t.end.privacy}</a>
 		</nav>
