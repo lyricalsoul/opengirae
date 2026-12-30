@@ -19,7 +19,7 @@ import { sideCtx } from '../syntheticCtx'
 import { acquireWorkflowLock, releaseWorkflowLock, WORKFLOW_LOCK_TTL_SECONDS } from '../workflowLock'
 
 const FALLBACK_TRADE_IMAGE = 'https://placehold.co/1200x630/png'
-const MUTATE_LOCK_TTL_MS = 3000
+const SAVE_IF_UNCHANGED = `if redis.call('get', KEYS[1]) ~= ARGV[1] then return 0 end redis.call('set', KEYS[1], ARGV[2], 'EX', ARGV[3]) return 1`
 
 type Side = 'proposer' | 'target'
 type Offer = Record<number, number>
@@ -134,25 +134,19 @@ export function createTrade(kind: TradeKind) {
   })
 
   // every write goes through here: two clicks (or a click during a slow render) would otherwise overwrite each other. null = the trade is gone.
+  // `change` runs again when someone else wrote first, on what they wrote
   async function updateState<T>(workflowID: string, change: (state: TradeState) => T): Promise<T | null> {
-    const key = `${prefix}:mutate:${workflowID}`
+    const key = stateKey(workflowID)
     for (let attempt = 0; attempt < 60; attempt++) {
-      if (await rawClient.set(key, '1', { NX: true, PX: MUTATE_LOCK_TTL_MS }) !== 'OK') {
-        await Bun.sleep(50)
-        continue
-      }
-      try {
-        const raw = await rawClient.get(stateKey(workflowID))
-        if (!raw) return null
-        const state: TradeState = JSON.parse(raw)
-        const result = change(state)
-        await saveState(workflowID, state)
-        return result
-      } finally {
-        await rawClient.del(key)
-      }
+      const before = await rawClient.get(key)
+      if (!before) return null
+      const state: TradeState = JSON.parse(before)
+      const result = change(state)
+      const saved = await rawClient.eval(SAVE_IF_UNCHANGED, { keys: [key], arguments: [before, JSON.stringify(state), String(WORKFLOW_LOCK_TTL_SECONDS)] })
+      if (saved) return result
+      await Bun.sleep(Math.random() * 20)
     }
-    throw new Error(`${prefix}: could not acquire state lock`)
+    throw new Error(`${prefix}: could not save the state`)
   }
 
   const setDmChat = maybeStep(`${prefix}.setDmChat`, async (workflowID: string, side: Side, chatId: string) => {
