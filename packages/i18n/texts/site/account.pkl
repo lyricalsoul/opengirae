@@ -10,7 +10,9 @@ create: Screen = new { heading { pt = "Crie sua conta."; en = "Make your account
 enter: Screen = new { heading { pt = "Ah, é você."; en = "Oh, it's you." } }
 check: Screen = new { heading { pt = "Abra seu e-mail."; en = "Check your email." } }
 name: Screen = new { heading { pt = "Quem é você?"; en = "Who are you?" } }
+handle: Screen = new { heading { pt = "Escolha seu @."; en = "Pick your @." } }
 pending: Screen = new { heading { pt = "Na fila."; en = "In line." } }
+ready: Screen = new { heading { pt = "Pode girar."; en = "You're in." } }
 rejected: Screen = new { heading { pt = "Desta vez não."; en = "Not this time." } }
 
 title = new Text.Text { pt = "Criar uma conta na Giraê"; en = "Make a Giraê account" }
@@ -34,6 +36,7 @@ reviewed = new Text.Text {
   en = "The staff checks each new account before it can play."
 }
 email = new Text.Text { pt = "Seu e-mail"; en = "Your email" }
+adult = new Text.Text { pt = "Tenho 13 anos ou mais"; en = "I'm 13 or older" }
 notice = new Text.Text {
   pt = "Para barrar contas repetidas, a Giraê guarda códigos feitos do seu IP e do seu navegador."
   en = "To keep out repeated accounts, Giraê stores codes made from your IP and your browser."
@@ -56,11 +59,26 @@ otherEmail = new Text.Text { pt = "Trocar o e-mail"; en = "Use another email" }
 yourName = new Text.Text { pt = "Nome"; en = "Name" }
 finish = new Text.Text { pt = "Criar minha conta"; en = "Make my account" }
 
+handleAbout = new Text.Text { pt = "É por ele que outros jogadores vão achar você."; en = "Other players will find you by it." }
+yourHandle = new Text.Text { pt = "Seu @"; en = "Your @" }
+handleFree = new Text.Text { pt = "@{handle} está livre"; en = "@{handle} is free" }
+handleTaken = new Text.Text { pt = "Alguém já usa @{handle}."; en = "Someone already uses @{handle}." }
+address = new Text.Text { pt = "O endereço do seu perfil"; en = "The address of your profile" }
+useHandle = new Text.Text { pt = "Usar este @"; en = "Use this @" }
+later = new Text.Text { pt = "Agora não"; en = "Not now" }
+
 waiting = new Text.Text {
   pt = "A equipe vai conferir a sua conta e mandar a resposta para {email}."
   en = "The staff will check your account and send the answer to {email}."
 }
+handleKept = new Text.Text { pt = "@{handle} está guardado para você."; en = "@{handle} is saved for you." }
 kept = new Text.Text { pt = "Guardado"; en = "Saved" }
+readyAbout = new Text.Text {
+  pt = "{name} já está nos seus cards, e você tem {draws} giros. Eles voltam sozinhos, {perHour} por hora."
+  en = "{name} is already in your cards, and you have {draws} draws. They come back on their own, {perHour} an hour."
+}
+seeCard = new Text.Text { pt = "Ver meu card"; en = "See my card" }
+yours = new Text.Text { pt = "Já é seu"; en = "It's yours" }
 refused = new Text.Text {
   pt = "A equipe não liberou esta conta. Ela parece ser de alguém que já joga. Se foi um engano, escreva para {contact}."
   en = "The staff didn't approve this account. It looks like it belongs to someone who already plays. If that's a mistake, write to {contact}."
@@ -81,6 +99,7 @@ errors = new Dynamic {
   bad_code = new Text.Text { pt = "O código tem {digits} números."; en = "The code has {digits} digits." }
   gone = new Text.Text { pt = "Este código não vale mais. Peça outro."; en = "This code doesn't work anymore. Ask for another." }
   bad_name = new Text.Text { pt = "Escreva um nome de até {max} letras."; en = "Write a name of up to {max} characters." }
+  too_young = new Text.Text { pt = "Para criar uma conta, você precisa ter 13 anos ou mais."; en = "You need to be 13 or older to make an account." }
   exists = new Text.Text { pt = "Este e-mail já tem uma conta. Entre com ele."; en = "This email already has an account. Sign in with it." }
   unverified = new Text.Text { pt = "O seu código venceu. Peça outro."; en = "Your code expired. Ask for another." }
   // coming back from telegram or discord

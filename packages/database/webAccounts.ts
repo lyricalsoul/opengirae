@@ -47,7 +47,7 @@ const countOf = async (client: DrizzleClient, query: SQL): Promise<number> =>
 export type FirstCard = { state: 'held' | 'drawn'; cardId: number } | { state: 'limit' | 'none' };
 export type CodeRequest = 'ok' | 'wait' | 'limit';
 export type CodeCheck = { state: 'ok'; email: string } | { state: 'wrong'; left: number } | { state: 'gone' };
-export type SignUp = { state: 'created'; accountId: string } | { state: 'unverified' | 'exists' | 'limit' };
+export type SignUp = { state: 'created'; accountId: string } | { state: 'unverified' | 'exists' | 'limit' | 'taken' };
 export type Decision = { ok: true; userId?: number } | { ok: false; reason: 'not_found' | 'decided' };
 
 // how many other accounts share one kind of signal with `web_accounts.id`
@@ -135,9 +135,12 @@ export class WebAccountsDB {
     return code?.email;
   }
 
+  // whoever is choosing an @ has just checked their email. nobody else gets to ask which ones are taken
+  static canSignUp = maybeTransaction('canSignUp', async (client, tokenHash: string) => !!(await WebAccountsDB.provenEmail(client, tokenHash)))
+
   // no player yet, only the request for one. the email comes from the code and never from the form
   static create = maybeTransaction('createWebAccount', async (
-    client, tokenHash: string, data: { displayName: string; language: string; device: string }, signals: Signals, cardHash?: string,
+    client, tokenHash: string, data: { displayName: string; handle: string; language: string; device: string }, signals: Signals, cardHash?: string,
   ): Promise<SignUp> => {
     const email = await WebAccountsDB.provenEmail(client, tokenHash);
     if (!email) return { state: 'unverified' };
@@ -146,6 +149,9 @@ export class WebAccountsDB {
       SELECT count(*) FROM web_accounts a JOIN web_account_signals s ON s."accountId" = a.id
       WHERE s.kind = 'network' AND s.hash = ${signals.network} AND a."createdAt" > ${ago(1, 'days')}`);
     if (today >= ACCOUNTS_PER_NETWORK_DAY) return { state: 'limit' };
+    // before the code is spent, so they can pick another one
+    await UsersDB.lockHandle(client, data.handle);
+    if ((await UsersDB.takenHandlesWithClient(client, [data.handle])).size) return { state: 'taken' };
 
     const [account] = await client.insert(webAccounts).values({ ...data, email, emailStem: emailStem(email) }).onConflictDoNothing().returning({ id: webAccounts.id });
     await client.update(webLoginCodes).set({ usedAt: sql`now()` }).where(eq(webLoginCodes.tokenHash, tokenHash));
@@ -180,6 +186,12 @@ export class WebAccountsDB {
       .innerJoin(rarities, eq(rarities.id, cards.rarityId)).where(eq(cards.id, cardId));
     return card;
   }
+
+  // the first card, only the first time they get in
+  static welcome = maybeTransaction('welcomeWebAccount', async (client, id: string): Promise<number | null> => {
+    const [row] = await client.update(webAccounts).set({ welcomedAt: sql`now()` }).where(and(eq(webAccounts.id, id), eq(webAccounts.status, 'approved'), isNull(webAccounts.welcomedAt))).returning({ cardId: webAccounts.firstCardId });
+    return row?.cardId ?? null;
+  })
 
   // ---- staff
 
@@ -244,13 +256,14 @@ export class WebAccountsDB {
     const user = await UsersDB.ensureUserWithClient(client, { platform: 'web', platformId: id, displayName: account.displayName, avatarUrl: card?.imageUrl ?? '', language: account.language });
     if (!user) throw new Error(`could not create the player of web account ${id}`);
     if (card) await CardsDB.addUserCardWithClient(client, user.id, cardId!, incomeInflationRate);
-    await client.update(webAccounts).set({ status: 'approved', decidedAt: sql`now()`, decidedBy: by, decisionEmailedAt: null, firstCardId: cardId ?? null }).where(eq(webAccounts.id, id));
+    if (account.handle) await client.update(users).set({ handle: account.handle, handleChangedAt: sql`now()` }).where(eq(users.id, user.id));
+    await client.update(webAccounts).set({ status: 'approved', handle: null, decidedAt: sql`now()`, decidedBy: by, decisionEmailedAt: null, firstCardId: cardId ?? null }).where(eq(webAccounts.id, id));
     return { ok: true, userId: user.id };
   })
 
   // only one that is waiting: a player that is already in gets banned instead
   static reject = maybeTransaction('rejectWebAccount', async (client, id: string, by: string): Promise<Decision> => {
-    const [done] = await client.update(webAccounts).set({ status: 'rejected', decidedAt: sql`now()`, decidedBy: by, decisionEmailedAt: null })
+    const [done] = await client.update(webAccounts).set({ status: 'rejected', handle: null, decidedAt: sql`now()`, decidedBy: by, decisionEmailedAt: null })
       .where(and(eq(webAccounts.id, id), eq(webAccounts.status, 'pending'))).returning({ id: webAccounts.id });
     if (done) return { ok: true };
     const [exists] = await client.select({ id: webAccounts.id }).from(webAccounts).where(eq(webAccounts.id, id));

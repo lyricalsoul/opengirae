@@ -348,10 +348,15 @@ told to stay out, but whoever has the address can use it. Closed until the varia
 New accounts also need the switch in `/admin/settings` (`settings.enableWebSignUps`, off by default). It doesn't stop anyone who has an account from signing in. `WebAccountsDB` (`packages/database/webAccounts.ts`) has the queries, `webAccountRules.ts` the limits and the risk
 levels, `website/src/lib/server/player/web/` the endpoints, and `lib/landing/account/` the page.
 
-First card, email, code, name, then it waits until staff approves it in `/admin/contas`.
+First card, email (with a box for being 13 or older, which the server requires too), code, name, @, then it waits until staff approves it in `/admin/contas`.
 
 - **Before approval there is no `users` row.** `approve` creates the player, with platform `web` and the account's uuid as
   `platformId`. So nothing in the game has to know about pending accounts. Don't create the player earlier.
+- **An @ can be taken in two places**: `users.handle`, or `web_accounts.handle` while the account waits. No index covers both, so whatever
+  gives one away calls `UsersDB.lockHandle` first and looks in the two. Approving moves it to the player, and refusing frees it.
+- **Nobody's @ comes from Telegram or Discord.** Players from there pick their own at `/beta/usuario`, the same screen (`account/Handle.svelte`).
+  `/beta/girar`, where every sign-in ends, sends them there once per browser (`girae_at` cookie). After that it's in the settings.
+- **"Pode girar." shows once**, the first time they get in after being approved (`web_accounts.welcomedAt`).
 - **The server draws and keeps the first card.** The browser gets a picture and a random token. The same device, or a browser
   that looks the same on the same network, gets the same card again. One card can be shown to two people that way, and
   `isCopy` is what stops one of them from taking it from the other.

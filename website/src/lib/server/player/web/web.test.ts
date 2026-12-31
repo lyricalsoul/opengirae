@@ -104,10 +104,11 @@ describe("accounts made on the site", () => {
 
 	const account = (email: string) => db.select().from(webAccounts).where(eq(webAccounts.email, email)).then((r) => r[0]!);
 	const canAskAgain = (email: string) => db.update(webLoginCodes).set({ createdAt: sql`now() - interval '2 minutes'` }).where(eq(webLoginCodes.email, email));
+	const chosen = () => ({ adult: true, handle: `t${randomBytes(6).toString("hex")}` });
 	async function signUp(me = visitor(), email = newEmail(), name = "Bia") {
 		await me.post(web.requestCode, { email });
 		expect(await me.post(web.checkCode, { code: codeFor(email) })).toMatchObject({ state: "new" });
-		expect(await me.post(web.signUp, { name })).toMatchObject({ state: "pending" });
+		expect(await me.post(web.signUp, { ...chosen(), name })).toMatchObject({ state: "pending" });
 		return { me, email, id: (await account(email)).id };
 	}
 	async function signIn(email: string, me = visitor()) {
@@ -126,7 +127,9 @@ describe("accounts made on the site", () => {
 		expect(me.jar.has("__Host-girae_player")).toBe(false);
 
 		await WebAccountsDB.approve((await account(email)).id, "staff", 1);
-		expect(await me.post(web.readStatus)).toMatchObject({ state: "in" });
+		expect(await me.post(web.readStatus)).toMatchObject({ state: "in", card: { id: card.id } });
+		// and only the first time
+		expect(((await signIn(email)).got as { card?: unknown }).card).toBeUndefined();
 		expect(me.jar.has("__Host-girae_pending")).toBe(false);
 		const session = await (await describeSession({ ...me.event({}), request: new Request(`${ORIGIN}/api/player/session`) } as any)).json();
 		expect(session).toMatchObject({ state: "ready", platform: "web", name: "Bia" });
@@ -161,13 +164,13 @@ describe("accounts made on the site", () => {
 			await other.post(web.drawFirstCard);
 			await other.post(web.requestCode, { email: mail });
 			await other.post(web.checkCode, { code: codeFor(mail) });
-			await other.post(web.signUp, { name: "Bia", firstCardId: 1, cardId: 1, status: "approved", email: "outra@exemplo.com" });
+			await other.post(web.signUp, { ...chosen(), name: "Bia", firstCardId: 1, cardId: 1, status: "approved", email: "outra@exemplo.com" });
 			expect(await account(mail)).toMatchObject({ status: "pending", email: mail });
 		});
 	});
 
 	describe("requests from anywhere else", () => {
-		const RUNS = { card: web.drawFirstCard, code: web.requestCode, verify: web.checkCode, signup: web.signUp, status: web.readStatus, leave: web.leave };
+		const RUNS = { card: web.drawFirstCard, code: web.requestCode, verify: web.checkCode, signup: web.signUp, handle: web.checkHandle, status: web.readStatus, leave: web.leave };
 		test.each(Object.keys(RUNS))("%s only takes json from our own page", async (name) => {
 			const run = RUNS[name as keyof typeof RUNS], me = visitor();
 			const body = { email: newEmail(), code: "123456", name: "Bia" };
@@ -266,19 +269,37 @@ describe("accounts made on the site", () => {
 	describe("signing up", () => {
 		test("can't skip the code", async () => {
 			const me = visitor(), email = newEmail();
-			expect(await me.post(web.signUp, { name: "Bia", email })).toMatchObject({ state: "unverified" });
+			expect(await me.post(web.signUp, { ...chosen(), name: "Bia", email })).toMatchObject({ state: "unverified" });
 			await me.post(web.requestCode, { email });
-			expect(await me.post(web.signUp, { name: "Bia", email })).toMatchObject({ state: "unverified" });
+			expect(await me.post(web.signUp, { ...chosen(), name: "Bia", email })).toMatchObject({ state: "unverified" });
 			expect(await account(email)).toBeUndefined();
+		});
+
+		test("the @ is checked for whoever proved their email, and one that is taken doesn't cost the code", async () => {
+			const me = visitor(), email = newEmail(), taken = chosen().handle, mine = chosen().handle;
+			await fx.user({ displayName: "Test Web Taken" }).then(({ id }) => UsersDB.setHandle(id, taken));
+			expect(await me.post(web.checkHandle, { handle: taken })).toMatchObject({ state: "unverified" });
+			await me.post(web.requestCode, { email });
+			expect(await me.post(web.checkHandle, { handle: taken })).toMatchObject({ state: "unverified" });
+			await me.post(web.checkCode, { code: codeFor(email) });
+			expect(await me.post(web.checkHandle, { handle: `@${taken.toUpperCase()}` })).toMatchObject({ state: "taken" });
+			expect(await me.post(web.checkHandle, { handle: mine })).toMatchObject({ state: "free" });
+			for (const handle of ["ab", "joão", "girae", "x".repeat(21), 5, null]) expect(await me.post(web.signUp, { adult: true, name: "Bia", handle })).toMatchObject({ state: "bad_handle" });
+			for (const adult of [undefined, false, "true"]) expect(await me.post(web.signUp, { adult, name: "Bia", handle: mine })).toMatchObject({ state: "too_young" });
+			const refused = await me.post(web.signUp, { adult: true, name: "Bia", handle: taken }) as unknown as { state: string; others: string[] };
+			expect(refused).toMatchObject({ state: "taken" });
+			expect(refused.others).toHaveLength(3);
+			expect(await me.post(web.signUp, { adult: true, name: "Bia", handle: mine })).toMatchObject({ state: "pending" });
+			expect(await me.post(web.readStatus)).toMatchObject({ handle: mine });
 		});
 
 		test("a name nobody could read, or that hides something", async () => {
 			const me = visitor(), email = newEmail();
 			await me.post(web.requestCode, { email });
 			await me.post(web.checkCode, { code: codeFor(email) });
-			for (const name of ["", "   ", "x".repeat(25), "x".repeat(300), 5, null]) expect(await me.post(web.signUp, { name: name as any })).toMatchObject({ state: "bad_name" });
+			for (const name of ["", "   ", "x".repeat(25), "x".repeat(300), 5, null]) expect(await me.post(web.signUp, { ...chosen(), name: name as any })).toMatchObject({ state: "bad_name" });
 			// and it didn't cost the code
-			expect(await me.post(web.signUp, { name: "Bia" })).toMatchObject({ state: "pending" });
+			expect(await me.post(web.signUp, { ...chosen(), name: "Bia" })).toMatchObject({ state: "pending" });
 		});
 
 		test("a waiting or refused account can't reach any route of the game", async () => {
@@ -340,7 +361,7 @@ describe("accounts made on the site", () => {
 		expect(await late.post(web.checkCode, { code: codeFor(lateEmail) })).toMatchObject({ state: "new" });
 		await SettingsDB.setWebSignUpsEnabled(false);
 		try {
-			expect(await late.post(web.signUp, { name: "Bia" })).toMatchObject({ status: 404, state: "closed" });
+			expect(await late.post(web.signUp, { ...chosen(), name: "Bia" })).toMatchObject({ status: 404, state: "closed" });
 			expect(await visitor().post(web.drawFirstCard)).toMatchObject({ status: 404, state: "closed" });
 			expect((await signIn(newEmail())).got).toMatchObject({ state: "closed" });
 			expect((await signIn(email)).got).toMatchObject({ state: "in" });

@@ -110,6 +110,8 @@ TITLES=[
     (["Ah, é você."],CYAN|BIG), (["Oh, it's you."],CYAN|BIG),
     (["Abra seu","e-mail."],CYAN|BIG), (["Check your","email."],CYAN|BIG),
     (["Quem é","você?"],CYAN|BIG), (["Who are","you?"],CYAN|BIG),
+    (["Escolha","seu @."],PINK|BIG), (["Pick","your @."],PINK|BIG),
+    (["Pode girar."],CYAN|BIG), (["You're in."],CYAN|BIG),
     (["Na fila."],CYAN|BIG), (["In line."],CYAN|BIG),
     (["Desta vez","não."],PINK|BIG), (["Not this","time."],PINK|BIG),
 ]

@@ -33,3 +33,9 @@ export function readCredentials(event: Pick<RequestEvent, 'request' | 'cookies' 
 	if (changes && request.headers.get('origin') !== url.origin) return {};
 	return { sessionToken: cookieToken(event) };
 }
+
+// the screen for picking an @ comes up by itself once, and after that it's in the settings
+const OFFERED = 'girae_at';
+export const handleOffered = ({ url, cookies }: Pick<RequestEvent, 'url' | 'cookies'>, userId: number) => cookies.get(cookieName(url, OFFERED)) === String(userId);
+export const offerHandle = ({ url, cookies }: Pick<RequestEvent, 'url' | 'cookies'>, userId: number) =>
+	cookies.set(cookieName(url, OFFERED), String(userId), { ...cookieOptions(url), maxAge: 365 * 24 * 60 * 60 });

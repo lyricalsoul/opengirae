@@ -16,6 +16,7 @@ export const webAccounts = pgTable("web_accounts", {
   email: text().notNull(), // always as normalizeEmail leaves it
   emailStem: text().notNull(), // without the numbers, to spot giro01, giro02...
   displayName: text().notNull(),
+  handle: text(), // the @ kept for them while they wait. approving moves it to users.handle
   language: text().notNull(),
   device: text().notNull(), // for staff to read, like "Chrome, Windows"
   firstCardId: integer().references(() => cards.id, { onDelete: "set null" }),
@@ -24,12 +25,15 @@ export const webAccounts = pgTable("web_accounts", {
   decidedAt: at(),
   decidedBy: text(), // the staff login's email: staff has no users row on the website
   decisionEmailedAt: at(),
+  welcomedAt: at(), // the first time they got in after being approved
 }, (t) => [
   uniqueIndex("web_accounts_email_idx").on(t.email),
+  uniqueIndex("web_accounts_handle_idx").on(t.handle),
   index("web_accounts_status_idx").on(t.status, t.createdAt, t.id),
   index("web_accounts_stem_idx").on(t.emailStem),
   index("web_accounts_unsent_idx").on(t.decidedAt).where(sql`${t.decidedAt} IS NOT NULL AND ${t.decisionEmailedAt} IS NULL`),
   check("web_accounts_email_is_normal", sql`${t.email} = lower(${t.email}) AND length(${t.email}) BETWEEN 6 AND 254`),
+  check("web_accounts_handle_is_plain", sql`${t.handle} ~ '^[a-z0-9_]{3,20}$'`),
   check("web_accounts_decided", sql`(${t.status} = 'pending') = (${t.decidedAt} IS NULL)`),
 ]);
 

@@ -4,17 +4,23 @@
 	import type { Locale } from '@girae/i18n';
 	import { fill, plural } from '@girae/i18n';
 	import { CODE_LENGTH, CODE_MINUTES, CODE_WAIT_SECONDS, MAX_WEB_NAME, cleanWebName, normalizeEmail } from '@girae/database/webAccountRules';
+	import { DRAWS_PER_HOUR, STARTING_DRAWS } from '@girae/database/constants';
+	import { cleanHandle, handleProblem } from '@girae/database/handleRules';
 	import { localized, type SiteTexts } from '#lib/i18n.ts';
 	import button from '../art/btn.svg?url';
 	import Card from '../Card.svelte';
 	import Header from '../Header.svelte';
 	import Lettering from '../Lettering.svelte';
+	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { keyOf } from '../play/keys';
+	import Handle from './Handle.svelte';
 	import { ask, type Answer, type FirstCard } from './api';
 
-	type Step = 'loading' | 'card' | 'email' | 'code' | 'name' | 'pending' | 'rejected' | 'closed';
+	type Step = 'loading' | 'card' | 'email' | 'code' | 'name' | 'handle' | 'ready' | 'pending' | 'rejected' | 'closed';
 	type ErrorName = keyof SiteTexts['account']['errors'];
 
-	let { isNew, open, providers }: { isNew: boolean; open: boolean; providers: string[] } = $props();
+	// `player`: someone who already plays and has no @, for only that step
+	let { isNew = false, open = false, providers = [], player }: { isNew?: boolean; open?: boolean; providers?: string[]; player?: { card?: FirstCard } } = $props();
 
 	// what there is to get, until there is a card to show
 	const SAMPLE = [13658, 14719, 13568];
@@ -26,15 +32,20 @@
 	const t = $derived(site.account);
 	const rarities = $derived(site.landing.machine.rarities as Record<string, string>);
 
-	let step = $state<Step>('loading');
+	// svelte-ignore state_referenced_locally
+	let step = $state<Step>(player ? 'handle' : 'loading');
 	let busy = $state(false);
 	let problem = $state('');
 	let said = $state('');
-	let card = $state<FirstCard>();
+	// svelte-ignore state_referenced_locally
+	let card = $state<FirstCard | undefined>(player?.card);
 	let limited = $state(false);
 	let email = $state('');
 	let code = $state('');
 	let name = $state('');
+	let adult = $state(false);
+	let handle = $state('');
+	let found = $state<{ handle: string; others?: string[] }>();
 	// when another code can be asked for
 	let waitUntil = $state(0);
 	let now = $state(0);
@@ -42,10 +53,11 @@
 
 	const left = $derived(Math.max(0, Math.ceil((waitUntil - now) / 1000)));
 	const heading = $derived(
-		step === 'code' ? t.check.heading : step === 'name' ? t.name.heading : step === 'pending' ? t.pending.heading : step === 'rejected' ? t.rejected.heading : isNew ? t.create.heading : t.enter.heading
+		step === 'code' ? t.check.heading : step === 'name' ? t.name.heading : step === 'handle' ? t.handle.heading : step === 'ready' ? t.ready.heading : step === 'pending' ? t.pending.heading : step === 'rejected' ? t.rejected.heading : isNew ? t.create.heading : t.enter.heading
 	);
 
 	const explain = (state: string) =>
+		state === 'bad_handle' ? site.profile.settings.handleProblems[handleProblem(cleanHandle(handle)) ?? 'letters'] :
 		state === 'bad_code' ? fill(t.errors.bad_code, { digits: CODE_LENGTH })
 		: state === 'bad_name' ? fill(t.errors.bad_name, { max: MAX_WEB_NAME })
 		: t.errors[(state in t.errors ? state : 'failed') as Exclude<ErrorName, 'bad_code' | 'bad_name'>];
@@ -60,6 +72,11 @@
 
 	// answers that mean another screen, whichever one they came from
 	async function follow(answer: Answer): Promise<boolean> {
+		if (answer.state === 'in' && answer.card) {
+			card = answer.card;
+			await go('ready');
+			return true;
+		}
 		if (answer.state === 'in') {
 			// a new page, so the server reads the session it was just given
 			location.assign(localized('/beta/girar', locale));
@@ -72,6 +89,7 @@
 			if (full.state === 'pending' || full.state === 'rejected') {
 				card = full.card;
 				email = full.email ?? email;
+				handle = full.handle ?? '';
 			}
 			await go(answer.state);
 			return true;
@@ -84,6 +102,7 @@
 	}
 
 	onMount(() => {
+		if (player) return;
 		void (async () => {
 			if (await follow(await ask('status'))) return;
 			if (isNew && !open) return go('closed');
@@ -120,6 +139,10 @@
 		const wanted = normalizeEmail(email);
 		if (!wanted) {
 			problem = explain('bad_email');
+			return false;
+		}
+		if (isNew && !adult) {
+			problem = explain('too_young');
 			return false;
 		}
 		email = wanted;
@@ -162,13 +185,44 @@
 		if (!(await follow(answer))) problem = explain(answer.state);
 	});
 
-	const finish = () => run(async () => {
-		const clean = cleanWebName(name);
-		if (!clean) {
-			problem = explain('bad_name');
+	const named = () => run(async () => {
+		if (!cleanWebName(name)) problem = explain('bad_name');
+		// someone who came to sign in only learns here that this makes an account
+		else if (!adult) problem = explain('too_young');
+		else await go('handle');
+	});
+
+	async function look(wanted: string) {
+		if (player) return telegramTrpc.telegram.inventory.checkHandle.query({ handle: wanted }).then((others) => ({ handle: wanted, others }), () => undefined);
+		const answer = await ask('handle', { handle: wanted });
+		if (answer.state === 'free') return { handle: wanted };
+		if (answer.state === 'taken') return { handle: wanted, others: answer.others };
+	}
+
+	const pick = () => run(async () => {
+		const wanted = cleanHandle(handle);
+		if (handleProblem(wanted)) {
+			problem = explain('bad_handle');
 			return;
 		}
-		const answer = await ask('signup', { name: clean, language: locale });
+		const result = await telegramTrpc.telegram.inventory.saveHandle.mutate({ handle: wanted }).catch(() => undefined);
+		if (result?.ok) return location.assign(localized('/beta/girar', locale));
+		if (result?.reason === 'taken') found = await look(wanted);
+		else problem = result?.reason === 'too_soon' ? fill(site.profile.settings.handleProblems.too_soon, { date: new Date(result.until).toLocaleDateString(locale) }) : explain(result ? 'bad_handle' : 'failed');
+	});
+
+	const finish = () => run(async () => {
+		const clean = cleanWebName(name);
+		const wanted = cleanHandle(handle);
+		if (!clean || handleProblem(wanted)) {
+			problem = explain(clean ? 'bad_handle' : 'bad_name');
+			return;
+		}
+		const answer = await ask('signup', { name: clean, handle: wanted, adult, language: locale });
+		if (answer.state === 'taken') {
+			found = { handle: wanted, others: answer.others };
+			return;
+		}
 		if (await follow(answer)) return;
 		// the code was spent or expired, so the way on is another one
 		if (answer.state === 'unverified' || answer.state === 'exists') await go('email');
@@ -183,7 +237,7 @@
 			return;
 		}
 		card = undefined;
-		email = code = name = '';
+		email = code = name = handle = '';
 		await go('email');
 	});
 
@@ -199,6 +253,10 @@
 
 {#snippet alert()}
 	<p id="problem" class="problem" role="alert">{problem}</p>
+{/snippet}
+
+{#snippet age()}
+	<label class="age"><input type="checkbox" bind:checked={adult} onchange={() => (problem = '')} />{t.adult}</label>
 {/snippet}
 
 {#snippet bots(text: string)}
@@ -229,6 +287,7 @@
 				{#if isNew}<p>{t.reviewed}</p>{/if}
 				<form onsubmit={submit(sendFirst)} novalidate>
 					<label>{t.email}<input type="email" autocomplete="email" inputmode="email" maxlength="254" bind:value={email} aria-invalid={!!problem} aria-describedby="problem" /></label>
+					{#if isNew}{@render age()}{/if}
 					{@render alert()}
 					<p class="notice">{t.notice} <a href={localized('/privacy', locale)} data-sveltekit-reload>{t.noticeLink}</a></p>
 					{@render cta(t.getCode)}
@@ -248,13 +307,30 @@
 				</div>
 				<p role="status">{said}</p>
 			{:else if step === 'name'}
-				<form onsubmit={submit(finish)} novalidate>
+				<form onsubmit={submit(named)} novalidate>
 					<label>{t.yourName}<input autocomplete="nickname" maxlength="60" bind:value={name} aria-invalid={!!problem} aria-describedby="problem" /></label>
+					{#if !isNew}{@render age()}{/if}
 					{@render alert()}
-					{@render cta(t.finish)}
+					{@render cta(t.next)}
 				</form>
+			{:else if step === 'handle'}
+				<p>{t.handleAbout}</p>
+				<form onsubmit={submit(player ? pick : finish)} oninput={() => (problem = '')} novalidate>
+					<Handle bind:value={handle} bind:found {problem} {look} />
+					<div class="row">
+						{@render cta(player ? t.useHandle : t.finish)}
+						{#if player}<a class="link" href={localized('/beta/girar', locale)}>{t.later}</a>{/if}
+					</div>
+				</form>
+			{:else if step === 'ready' && card}
+				<p>{fill(t.readyAbout, { name: card.name, draws: STARTING_DRAWS, perHour: DRAWS_PER_HOUR })}</p>
+				<div class="actions">
+					{@render cta(t.draw, () => location.assign(localized('/beta/girar', locale)))}
+					<a class="link" href={localized(`/beta/card/${keyOf('cards', card.id)}`, locale)} data-sveltekit-reload>{t.seeCard}</a>
+				</div>
 			{:else if step === 'pending'}
 				<p>{fill(t.waiting, { email })}</p>
+				{#if handle}<p class="kept">{fill(t.handleKept, { handle })}</p>{/if}
 				<button class="link" disabled={busy} onclick={leave}>{t.leave}</button>
 				{@render alert()}
 			{:else if step === 'rejected'}
@@ -271,10 +347,15 @@
 
 		</div>
 
-		{#if card?.imageUrl && step !== 'closed'}
+		{#if step === 'handle'}
+			<figure>
+				<Card id={card?.id ?? SAMPLE[1]!} src={card?.imageUrl ?? undefined} name={card?.name} />
+				<figcaption class="address"><b>girae.io/<wbr />@{cleanHandle(handle)}</b>{t.address}</figcaption>
+			</figure>
+		{:else if card?.imageUrl && step !== 'closed'}
 			<figure class={{ landed: step === 'card' }}>
 				<Card id={card.id} src={card.imageUrl} name={card.name} />
-				<figcaption><b>{step === 'pending' ? t.kept : card.name}</b>{step === 'pending' ? card.name : (rarities[card.rarity] ?? card.rarity)}</figcaption>
+				<figcaption><b>{step === 'pending' ? t.kept : card.name}</b><span>{step === 'pending' ? card.name : step === 'ready' ? t.yours : (rarities[card.rarity] ?? card.rarity)}</span></figcaption>
 			</figure>
 		{:else if step !== 'pending' && step !== 'rejected'}
 			<div class="sample" aria-hidden="true">{#each SAMPLE as id (id)}<Card {id} />{/each}</div>
@@ -327,6 +408,35 @@
 		color: var(--fg);
 		font: inherit;
 		font-size: 1.1875rem;
+	}
+	.age {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-height: 2.75rem;
+	}
+	.age input {
+		width: 1.5rem;
+		height: 1.5rem;
+		margin: 0;
+		accent-color: var(--ink);
+	}
+	.kept {
+		margin-top: 0.75rem;
+		font-weight: 800;
+		overflow-wrap: anywhere;
+	}
+	figcaption span {
+		display: inline-block;
+	}
+	figcaption span::first-letter {
+		text-transform: uppercase;
+	}
+	.address {
+		max-width: 20rem;
+	}
+	.address b {
+		overflow-wrap: anywhere;
 	}
 	.code {
 		font-weight: 900;
@@ -472,6 +582,13 @@
 		}
 		figcaption b {
 			font-size: 1.2rem;
+		}
+		.address {
+			max-width: calc(100vw - 9.25rem);
+			font-size: 1rem;
+		}
+		.address b {
+			font-size: 1.05rem;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

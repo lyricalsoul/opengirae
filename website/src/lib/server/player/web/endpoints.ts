@@ -2,7 +2,9 @@ import { randomInt } from 'node:crypto';
 import { error, warn } from '@girae/common/logger';
 import { sendMail } from '@girae/common/mail';
 import { codeMail } from '@girae/common/webAccountMail';
+import { cleanHandle, handleProblem } from '@girae/database/handleRules';
 import { PlayerSessionsDB } from '@girae/database/playerSessions';
+import { UsersDB } from '@girae/database/users';
 import { CODE_LENGTH, cleanWebName, normalizeEmail } from '@girae/database/webAccountRules';
 import { WebAccountsDB, type WebAccount } from '@girae/database/webAccounts';
 import { toLocale } from '@girae/i18n';
@@ -69,6 +71,11 @@ export const requestCode = guarded('code', async (event) => {
 	return sent === 'sent' ? answer({ state: 'sent' }) : answer({ state: 'not_sent' }, 502);
 });
 
+function readHandle(body: Record<string, unknown>): string | undefined {
+	const handle = typeof body.handle === 'string' ? cleanHandle(body.handle) : '';
+	return handleProblem(handle) ? undefined : handle;
+}
+
 async function enter(event: Event, account: Pick<WebAccount, 'id' | 'status'>): Promise<Response> {
 	if (account.status === 'approved') {
 		const session = await PlayerSessionsDB.create('web', account.id);
@@ -79,7 +86,8 @@ async function enter(event: Event, account: Pick<WebAccount, 'id' | 'status'>): 
 			const pending = readToken(event, 'pending');
 			if (pending) await WebAccountsDB.endPending(hashOf(pending));
 			dropToken(event, 'pending');
-			return answer({ state: 'in' });
+			// the card is only there the first time
+			return answer({ state: 'in', card: await show(await WebAccountsDB.welcome(account.id)) });
 		}
 		// /unlink and the deletion of an account can leave the request without its player
 		warn('web-account', `approved account ${account.id} has no player`);
@@ -111,6 +119,19 @@ export const checkCode = guarded('code check', async (event) => {
 	return (await signUpsOpen()) ? answer({ state: 'new' }) : CLOSED();
 });
 
+// while an @ is typed. only for someone who has just checked their email, or anyone could ask which ones are taken
+export const checkHandle = guarded('@ check', async (event) => {
+	const body = await readBody(event);
+	if (!body) return BAD_REQUEST();
+	if (!(await signUpsOpen())) return CLOSED();
+	const token = readToken(event, 'code');
+	if (!token || !(await WebAccountsDB.canSignUp(hashOf(token)))) return answer({ state: 'unverified' }, 410);
+	const handle = readHandle(body);
+	if (!handle) return answer({ state: 'bad_handle' }, 400);
+	const others = await UsersDB.suggestHandles(handle);
+	return answer(others ? { state: 'taken', others } : { state: 'free' });
+});
+
 export const signUp = guarded('sign-up', async (event) => {
 	const body = await readBody(event);
 	if (!body) return BAD_REQUEST();
@@ -119,13 +140,17 @@ export const signUp = guarded('sign-up', async (event) => {
 	if (!signals) return BAD_REQUEST();
 	const displayName = typeof body.name === 'string' && body.name.length <= 200 ? cleanWebName(body.name) : null;
 	if (!displayName) return answer({ state: 'bad_name' }, 400);
+	if (body.adult !== true) return answer({ state: 'too_young' }, 400);
+	const handle = readHandle(body);
+	if (!handle) return answer({ state: 'bad_handle' }, 400);
 	const token = readToken(event, 'code');
 	if (!token) return answer({ state: 'unverified' }, 410);
 
 	const card = readToken(event, 'card');
 	const language = toLocale(typeof body.language === 'string' ? body.language : null);
-	const made = await WebAccountsDB.create(hashOf(token), { displayName, language, device: describeDevice(event.request.headers.get('user-agent')) }, signals, card && hashOf(card));
+	const made = await WebAccountsDB.create(hashOf(token), { displayName, handle, language, device: describeDevice(event.request.headers.get('user-agent')) }, signals, card && hashOf(card));
 	if (made.state === 'limit') return answer({ state: 'limit' }, 429);
+	if (made.state === 'taken') return answer({ state: 'taken', others: await UsersDB.suggestHandles(handle) ?? [] }, 409);
 	dropToken(event, 'code');
 	if (made.state !== 'created') return answer({ state: made.state }, made.state === 'exists' ? 409 : 410);
 	dropToken(event, 'card');
@@ -143,7 +168,7 @@ export const readStatus = guarded('status', async (event) => {
 		return answer({ state: 'signed_out' });
 	}
 	if (account.status === 'approved') return enter(event, account);
-	return answer({ state: account.status, name: account.displayName, email: account.email, card: await show(account.firstCardId) });
+	return answer({ state: account.status, name: account.displayName, handle: account.handle, email: account.email, card: await show(account.firstCardId) });
 });
 
 export const leave = guarded('leaving', async (event) => {

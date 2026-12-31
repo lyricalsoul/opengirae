@@ -15,10 +15,10 @@
 <p>When someone reports a message, our staff read the messages between the two people and see who else got the same text. We don't tell the person who was reported who did it.</p>
 <h3>If you create an account with your email</h3>
 <ul>
-	<li>Your email address, the name you chose, your language and the kind of device you signed up on, such as &quot;Chrome, Windows&quot;.</li>
+	<li>Your email address, the name and the @ you chose, your language and the kind of device you signed up on, such as &quot;Chrome, Windows&quot;.</li>
 	<li>Codes that help us notice when one person makes several accounts. We make them from your IP address, from an ID we save in your browser, and from what your browser says about itself: its type, languages, time zone, screen, processor cores, memory, touch support and operating system. We store the codes and not the details they came from, and we can only compare them with each other.</li>
 </ul>
-<p>A person on our staff checks each new account before it can play. They see your email address, your name, your device and whether your codes or your email resemble another account's.</p>
+<p>A person on our staff checks each new account before it can play. They see your email address, your name, your @, your device and whether your codes or your email resemble another account's.</p>
 <h3>Staff</h3>
 <p>We record what staff do with the admin tools. For the admin panel, we also store their name, email address, IP address, browser and sign-in details.</p>
 <p>We don't collect payment details or your precise location, and we don't use advertising trackers.</p>
@@ -53,6 +53,7 @@
 	<li><code>girae_card</code>: the card you drew before signing up, for 30 days.</li>
 	<li><code>girae_code</code>: up to an hour, while you confirm your email address.</li>
 	<li><code>girae_pending</code>: the sign-in of an account that is waiting for an answer, for 30 days.</li>
+	<li><code>girae_at</code>: whether we've already shown you the screen for picking your @, for a year.</li>
 </ul>
 <p>In your browser, most of these names start with <code>__Host-</code>. If you switch between the light and dark themes, your browser remembers that too. We count visits with Cloudflare Web Analytics, which doesn't use cookies.</p>
 <h2>5. Who else gets your data</h2>

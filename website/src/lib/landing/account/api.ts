@@ -19,13 +19,16 @@ function traits(): Record<string, string> {
 export type FirstCard = { id: number; name: string; imageUrl: string | null; rarity: string };
 export type Answer =
 	| { state: 'drawn'; card?: FirstCard }
-	| { state: 'pending' | 'rejected'; name?: string; email?: string; card?: FirstCard }
+	| { state: 'pending' | 'rejected'; name?: string; handle?: string | null; email?: string; card?: FirstCard }
 	| { state: 'wrong'; left: number }
-	| { state: 'sent' | 'new' | 'in' | 'signed_out' | 'closed' | 'none' | 'invalid' }
+	| { state: 'in'; card?: FirstCard }
+	| { state: 'taken'; others: string[] }
+	| { state: 'free' | 'bad_handle' | 'too_young' }
+	| { state: 'sent' | 'new' | 'signed_out' | 'closed' | 'none' | 'invalid' }
 	| { state: 'bad_email' | 'wait' | 'limit' | 'not_sent' | 'gone' | 'bad_name' | 'exists' | 'unverified' | 'failed' };
 
 // never throws: what goes wrong on the way is one more answer
-export async function ask(what: 'card' | 'code' | 'verify' | 'signup' | 'status' | 'leave', body: object = {}): Promise<Answer> {
+export async function ask(what: 'card' | 'code' | 'verify' | 'handle' | 'signup' | 'status' | 'leave', body: object = {}): Promise<Answer> {
 	try {
 		const res = await fetch(`/api/player/web/${what}`, {
 			method: 'POST',

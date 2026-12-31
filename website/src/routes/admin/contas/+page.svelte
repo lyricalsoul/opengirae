@@ -155,6 +155,7 @@
 		{#if open}
 			<section class="border-line bg-panel rounded-2xl border p-5 text-sm" aria-label={open.account.displayName}>
 				<h2 class="text-ink text-lg font-bold break-words">{open.account.displayName}</h2>
+				{#if open.account.handle}<p class="text-ink font-semibold break-all">@{open.account.handle}</p>{/if}
 				<p class="text-ink-dim break-all">{open.account.email}</p>
 				<dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
 					<dt class="text-ink-dim">Primeiro card</dt>

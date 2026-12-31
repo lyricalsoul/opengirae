@@ -16,8 +16,9 @@ import { db } from "./index";
 import { closeForMerge } from "./tradeCleanup";
 import { isBlocked, mergeBlocks } from "./blocks";
 import { renameClashingFolders } from "./folders";
-import { HANDLE_DAYS } from "./handleRules";
+import { HANDLE_DAYS, similarHandles } from "./handleRules";
 import { isUniqueViolation } from "./errors";
+import { webAccounts } from "./schemas/webAccounts";
 import type { DrizzleClient } from "./decorators";
 import { eq, sql, and, or, gte, ilike, desc, inArray, isNull, ne, gt } from "drizzle-orm";
 
@@ -117,10 +118,10 @@ export const MERGE_PLAIN_REFS: ReadonlyArray<{ table: string; column: string }> 
 const RESTORED_APART = ['folders', 'notifications'];
 const sameKeys = (keys: readonly string[]) => sql.join(keys.map(k => sql` AND m.${sql.identifier(k)} IS NOT DISTINCT FROM s.${sql.identifier(k)}`), sql``);
 
-export class UsersDB {
 // written out: in a query on one table drizzle leaves the table's name out, and the id would be the block's
 const isVisible = (viewerId: number) => and(ne(users.id, viewerId), eq(users.isBanned, false), eq(users.privacyMode, false), sql`NOT ${isBlocked(viewerId, sql.raw('users.id'))}`);
 
+export class UsersDB {
   static listUsers = maybeTransaction('listUsers', async (client, opts: {
     limit?: number; offset?: number; query?: string; sortField?: UserSortField; sortDir?: 'asc' | 'desc';
   } = {}) => {
@@ -470,15 +471,37 @@ const isVisible = (viewerId: number) => and(ne(users.id, viewerId), eq(users.isB
       .then(rows => rows[0]);
   })
 
+  // an @ is taken by a player or kept for a web account that waits, so no index covers both. whoever gives one away calls this first
+  static lockHandle = (client: DrizzleClient, handle: string) => client.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`handle:${handle}`}, 0))`)
+
+  static async takenHandlesWithClient(client: DrizzleClient, handles: string[]): Promise<Set<string>> {
+    const used = await client.select({ handle: users.handle }).from(users).where(inArray(users.handle, handles));
+    const kept = await client.select({ handle: webAccounts.handle }).from(webAccounts).where(inArray(webAccounts.handle, handles));
+    return new Set([...used, ...kept].map(r => r.handle!));
+  }
+
+  // while someone types. undefined: it's free. a list: it's taken, and these aren't
+  static suggestHandles = maybeTransaction('suggestHandles', async (client, handle: string): Promise<string[] | undefined> => {
+    const similar = similarHandles(handle);
+    const taken = await UsersDB.takenHandlesWithClient(client, [handle, ...similar]);
+    return taken.has(handle) ? similar.filter(h => !taken.has(h)).slice(0, 3) : undefined;
+  })
+
   // the rules about names are in handleRules.ts, and whoever calls checks them
   static setHandle = async (userId: number, handle: string): Promise<{ ok: true } | { ok: false; reason: 'taken' } | { ok: false; reason: 'too_soon'; until: Date }> => {
     try {
-      const [changed] = await db.update(users)
-        .set({ handle, handleChangedAt: sql`now()` })
-        .where(and(eq(users.id, userId), sql`${users.handle} IS DISTINCT FROM ${handle}`,
-          or(isNull(users.handleChangedAt), sql`${users.handleChangedAt} < now() - make_interval(days => ${HANDLE_DAYS})`)))
-        .returning({ id: users.id });
-      if (changed) return { ok: true };
+      const done = await db.transaction(async tx => {
+        await UsersDB.lockHandle(tx, handle);
+        const [kept] = await tx.select({ id: webAccounts.id }).from(webAccounts).where(eq(webAccounts.handle, handle));
+        if (kept) return { ok: false, reason: 'taken' } as const;
+        const [changed] = await tx.update(users)
+          .set({ handle, handleChangedAt: sql`now()` })
+          .where(and(eq(users.id, userId), sql`${users.handle} IS DISTINCT FROM ${handle}`,
+            or(isNull(users.handleChangedAt), sql`${users.handleChangedAt} < now() - make_interval(days => ${HANDLE_DAYS})`)))
+          .returning({ id: users.id });
+        return changed && { ok: true } as const;
+      });
+      if (done) return done;
     } catch (e) {
       if (isUniqueViolation(e)) return { ok: false, reason: 'taken' };
       throw e;
@@ -491,6 +514,14 @@ const isVisible = (viewerId: number) => and(ne(users.id, viewerId), eq(users.isB
   static getByHandle = maybeTransaction('getByHandle', async (client, handle: string) =>
     client.select({ user: users, profile: userProfiles }).from(users).innerJoin(userProfiles, eq(userProfiles.userId, users.id))
       .where(and(eq(users.handle, handle), eq(users.isBanned, false), eq(users.privacyMode, false))).then(r => r[0]))
+
+  // someone else's page, for a player. undefined is the same for private, banned and blocked
+  static getVisible = maybeTransaction('getVisiblePlayer', async (client, viewerId: number, id: number) =>
+    client.select({ user: users, profile: userProfiles }).from(users).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(eq(users.id, id), isVisible(viewerId))).then(r => r[0]))
+
+  // which of these have a page this player can open
+  static getVisibleAmong = maybeTransaction('getVisibleAmong', async (client, viewerId: number, ids: number[]): Promise<number[]> =>
+    ids.length ? (await client.select({ id: users.id }).from(users).where(and(inArray(users.id, ids), isVisible(viewerId)))).map(r => r.id) : [])
 
   // only what is in `change`, in one write, so two tabs don't undo each other
   static updatePageStyle = maybeTransaction('updatePageStyle', async (client, userId: number, change: PageStyle) => {
@@ -514,14 +545,6 @@ const isVisible = (viewerId: number) => and(ne(users.id, viewerId), eq(users.isB
       .returning({ id: users.id, usedDraws: users.usedDraws, notify: users.notifyDrawsFull, isBanned: users.isBanned });
     return rows.filter(u => u.usedDraws === 0 && u.notify && !u.isBanned).map(u => u.id);
   }
-
-  // someone else's page, for a player. undefined is the same for private, banned and blocked
-  static getVisible = maybeTransaction('getVisiblePlayer', async (client, viewerId: number, id: number) =>
-    client.select({ user: users, profile: userProfiles }).from(users).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(eq(users.id, id), isVisible(viewerId))).then(r => r[0]))
-
-  // which of these have a page this player can open
-  static getVisibleAmong = maybeTransaction('getVisibleAmong', async (client, viewerId: number, ids: number[]): Promise<number[]> =>
-    ids.length ? (await client.select({ id: users.id }).from(users).where(and(inArray(users.id, ids), isVisible(viewerId)))).map(r => r.id) : [])
 
   // the accounts that pool draws with this one, itself included.
   private static async connectedWithClient(client: DrizzleClient, userId: number) {

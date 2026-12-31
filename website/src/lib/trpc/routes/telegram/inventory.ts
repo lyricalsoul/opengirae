@@ -164,6 +164,10 @@ export const telegramInventoryRouter = t.router({
 			if (input.language) await UsersDB.setLanguage(id, input.language);
 		}),
 
+	// while it's typed. undefined: it's free. a list: it's taken, and these aren't
+	checkHandle: playerProcedure.input(z.object({ handle: z.string().max(100).transform(cleanHandle) })).query(({ input }) =>
+		handleProblem(input.handle) ? [] : UsersDB.suggestHandles(input.handle)),
+
 	// the @ of girae.io/@name
 	saveHandle: playerProcedure.input(z.object({ handle: z.string().max(100).transform(cleanHandle) })).mutation(async ({ ctx, input }) => {
 		const problem = handleProblem(input.handle);

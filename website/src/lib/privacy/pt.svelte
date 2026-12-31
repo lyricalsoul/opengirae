@@ -16,10 +16,10 @@
 <p>Quando alguém denuncia uma mensagem, a equipe lê as mensagens entre as duas pessoas e vê para quem mais o mesmo texto foi enviado. Quem recebeu a denúncia não fica sabendo quem denunciou.</p>
 <h3>Se você criar uma conta com seu e-mail</h3>
 <ul>
-	<li>Seu e-mail, o nome que você escolheu, seu idioma e o tipo de aparelho em que você criou a conta, como &quot;Chrome, Windows&quot;.</li>
+	<li>Seu e-mail, o nome e o @ que você escolheu, seu idioma e o tipo de aparelho em que você criou a conta, como &quot;Chrome, Windows&quot;.</li>
 	<li>Códigos que nos ajudam a perceber quando uma pessoa cria várias contas. Eles são feitos do seu endereço IP, de um ID que salvamos no seu navegador e do que o navegador diz sobre si: tipo, idiomas, fuso horário, tela, núcleos do processador, memória, toque na tela e sistema operacional. Guardamos os códigos, e não os dados de onde eles vieram, e só conseguimos comparar um código com outro.</li>
 </ul>
-<p>Uma pessoa da equipe confere cada conta nova antes de liberar o jogo. Ela vê seu e-mail, seu nome, seu aparelho e se seus códigos ou seu e-mail são parecidos com os de outra conta.</p>
+<p>Uma pessoa da equipe confere cada conta nova antes de liberar o jogo. Ela vê seu e-mail, seu nome, seu @, seu aparelho e se seus códigos ou seu e-mail são parecidos com os de outra conta.</p>
 <h3>Da equipe</h3>
 <p>Registramos o que a equipe faz com as ferramentas de administração. De quem usa o painel, também guardamos nome, e-mail, endereço IP, navegador e dados de login.</p>
 <p>Não coletamos dados de pagamento nem sua localização exata, e não usamos rastreadores de publicidade.</p>
@@ -54,6 +54,7 @@
 	<li><code>girae_card</code>: o card que você girou antes de criar a conta, por 30 dias.</li>
 	<li><code>girae_code</code>: até uma hora, enquanto você confirma seu e-mail.</li>
 	<li><code>girae_pending</code>: o login de uma conta que está esperando resposta, por 30 dias.</li>
+	<li><code>girae_at</code>: se já mostramos a você a tela de escolher seu @, por um ano.</li>
 </ul>
 <p>No seu navegador, a maioria desses nomes começa com <code>__Host-</code>. Se você trocar entre os temas claro e escuro, o navegador também lembrará dessa escolha. Contamos as visitas com o Cloudflare Web Analytics, que não usa cookies.</p>
 <h2>5. Quem mais recebe seus dados</h2>

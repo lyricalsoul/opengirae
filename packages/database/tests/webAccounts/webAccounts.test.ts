@@ -63,9 +63,10 @@ describe("WebAccountsDB", () => {
     expect(await WebAccountsDB.checkCode(token, code)).toEqual({ state: "ok", email });
     return { token, email, s };
   }
+  const newHandle = () => `t${randomBytes(6).toString("hex")}`;
   async function signedUp(email?: string, s?: Signals, cardHash?: string) {
     const p = await proven(email, s);
-    const made = await WebAccountsDB.create(p.token, { displayName: "Test Web", language: "pt", device: "Chrome, Windows" }, p.s, cardHash);
+    const made = await WebAccountsDB.create(p.token, { displayName: "Test Web", handle: newHandle(), language: "pt", device: "Chrome, Windows" }, p.s, cardHash);
     if (made.state !== "created") throw new Error(made.state);
     return { ...p, id: made.accountId, account: (await WebAccountsDB.find(made.accountId))! };
   }
@@ -235,7 +236,7 @@ describe("WebAccountsDB", () => {
     });
 
     test("needs a code that was checked, and spends it", async () => {
-      const data = { displayName: "Test Web", language: "pt", device: "x" }, s = on(someone());
+      const data = { displayName: "Test Web", handle: newHandle(), language: "pt", device: "x" }, s = on(someone());
       const [token, code] = [fresh(), fresh()];
       expect((await WebAccountsDB.create(token, data, s)).state).toBe("unverified");
       await WebAccountsDB.requestCode(token, newEmail(), code, s.network);
@@ -248,13 +249,44 @@ describe("WebAccountsDB", () => {
     test("a checked code doesn't last forever", async () => {
       const { token, s } = await proven();
       await db.update(webLoginCodes).set({ verifiedAt: back("31 minutes") }).where(eq(webLoginCodes.tokenHash, token));
-      expect((await WebAccountsDB.create(token, { displayName: "a", language: "pt", device: "x" }, s)).state).toBe("unverified");
+      expect((await WebAccountsDB.create(token, { displayName: "a", handle: newHandle(), language: "pt", device: "x" }, s)).state).toBe("unverified");
       expect(await WebAccountsDB.signIn(token)).toBeNull();
+    });
+
+    test("the @ is kept while they wait, moves to the player, and is free again after a refusal", async () => {
+      const [one, two] = [await signedUp(), await signedUp()];
+      const [handle, other] = [one.account.handle!, two.account.handle!];
+      const player = (await fx.user({ displayName: "Test Web Handle" })).id;
+      expect(await UsersDB.setHandle(player, handle)).toEqual({ ok: false, reason: "taken" });
+      const suggested = (await UsersDB.suggestHandles(handle))!;
+      expect(suggested).toHaveLength(3);
+      for (const s of suggested) expect(await UsersDB.suggestHandles(s)).toBeUndefined();
+
+      const late = await proven();
+      expect(await WebAccountsDB.create(late.token, { displayName: "a", handle, language: "pt", device: "x" }, late.s)).toEqual({ state: "taken" });
+      expect((await WebAccountsDB.create(late.token, { displayName: "a", handle: newHandle(), language: "pt", device: "x" }, late.s)).state).toBe("created");
+
+      const done = await WebAccountsDB.approve(one.id, "staff", 1);
+      expect((await UsersDB.getUserById((done as { userId: number }).userId))!.handle).toBe(handle);
+      expect((await WebAccountsDB.find(one.id))!.handle).toBeNull();
+      expect(await UsersDB.setHandle(player, handle)).toEqual({ ok: false, reason: "taken" });
+      expect([await WebAccountsDB.welcome(one.id), await WebAccountsDB.welcome(one.id)]).toEqual([(await WebAccountsDB.find(one.id))!.firstCardId, null]);
+
+      await WebAccountsDB.reject(two.id, "staff");
+      expect(await UsersDB.setHandle(player, other)).toEqual({ ok: true });
+    });
+
+    test("a player and someone signing up can't both get the same @", async () => {
+      for (let i = 0; i < 5; i++) {
+        const [p, handle, player] = [await proven(), newHandle(), (await fx.user({ displayName: "Test Web Race" })).id];
+        const [made, set] = await Promise.all([WebAccountsDB.create(p.token, { displayName: "a", handle, language: "pt", device: "x" }, p.s), UsersDB.setHandle(player, handle)]);
+        expect([made.state === "created", set.ok].filter(Boolean)).toHaveLength(1);
+      }
     });
 
     test("ten clicks at once make one account", async () => {
       const { token, s, email } = await proven();
-      const got = await Promise.all(Array.from({ length: 10 }, () => WebAccountsDB.create(token, { displayName: "a", language: "pt", device: "x" }, s)));
+      const got = await Promise.all(Array.from({ length: 10 }, () => WebAccountsDB.create(token, { displayName: "a", handle: newHandle(), language: "pt", device: "x" }, s)));
       expect(got.filter(g => g.state === "created")).toHaveLength(1);
       expect(await db.$count(webAccounts, eq(webAccounts.email, email))).toBe(1);
     });
@@ -263,7 +295,7 @@ describe("WebAccountsDB", () => {
       const one = await proven();
       await db.update(webLoginCodes).set({ createdAt: back("2 minutes") }).where(eq(webLoginCodes.email, one.email));
       const two = await proven(one.email);
-      const got = await Promise.all([one, two].map(p => WebAccountsDB.create(p.token, { displayName: "a", language: "pt", device: "x" }, p.s)));
+      const got = await Promise.all([one, two].map(p => WebAccountsDB.create(p.token, { displayName: "a", handle: newHandle(), language: "pt", device: "x" }, p.s)));
       expect(got.map(g => g.state).sort()).toEqual(["created", "exists"]);
     });
 
@@ -289,7 +321,7 @@ describe("WebAccountsDB", () => {
       const { network } = on(someone());
       for (let i = 0; i < ACCOUNTS_PER_NETWORK_DAY; i++) await signedUp(undefined, someone({ network }));
       const p = await proven(undefined, someone({ network }));
-      expect((await WebAccountsDB.create(p.token, { displayName: "a", language: "pt", device: "x" }, p.s)).state).toBe("limit");
+      expect((await WebAccountsDB.create(p.token, { displayName: "a", handle: newHandle(), language: "pt", device: "x" }, p.s)).state).toBe("limit");
       // and it wasn't spent, so tomorrow's link in the same page still works
       expect(await db.$count(webLoginCodes, and(eq(webLoginCodes.tokenHash, p.token), sql`${webLoginCodes.usedAt} IS NULL`))).toBe(1);
     });

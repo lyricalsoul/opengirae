@@ -12,6 +12,11 @@ const RESERVED = new Set([
 // with or without the @, in any case
 export const cleanHandle = (text: string) => text.trim().replace(/^@/, '').toLowerCase();
 
+// names close to one that is taken, the best first. some may be taken too
+export const similarHandles = (handle: string, year = new Date().getFullYear() % 100): string[] =>
+  [handle.slice(-1), '_1', String(year).padStart(2, '0'), '_', '_2', '_3', `_${year}`, '_7', '_99']
+    .map(end => handle.slice(0, HANDLE_LENGTH.max - end.length) + end).filter((h, i, all) => h !== handle && all.indexOf(h) === i && !handleProblem(h));
+
 export function handleProblem(handle: string): 'length' | 'letters' | 'reserved' | undefined {
   if (handle.length < HANDLE_LENGTH.min || handle.length > HANDLE_LENGTH.max) return 'length';
   // the same as the check in the database. only these, or two names could look the same
