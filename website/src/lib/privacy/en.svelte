@@ -1,53 +1,72 @@
 <h1>Privacy Policy</h1>
-<p><strong>Last updated:</strong> December 28, 2026</p>
-<p>This Privacy Policy explains what data Giraê (&quot;we,&quot; &quot;us,&quot; &quot;the bot,&quot; &quot;the platform&quot;) collects when you use our Telegram/Discord bot and related services, how we use it, and what choices you have.</p>
-<p>Giraê is a card-collecting game bot. Playing requires interacting with it through Telegram or Discord, and some data collection is unavoidable to make the game work (tracking your cards, trades, currency, and similar gameplay state).</p>
-<h2>1. Data We Collect</h2>
+<p>Last updated: December 31, 2026</p>
+<p>Giraê is a card-collecting game you play through a Telegram or Discord bot and on girae.io. This page says what we store about you, what we use it for and when we delete it. Write to <a href="mailto:hello@girae.io">hello@girae.io</a> with any question.</p>
+<h2>1. What we store</h2>
+<h3>Everyone who plays</h3>
 <ul>
-	<li><strong>Account identifiers:</strong> Your Telegram/Discord ID and username, so we know who you are across sessions.</li>
-	<li><strong>Language:</strong> The language your Telegram or Discord app reports, so we can talk to you in it.</li>
-	<li><strong>Profile information:</strong> Anything you choose to add to your profile (display name, avatar, bio, preferences, cosmetic choices, and similar customization), plus any status tied to your account, such as administrator or moderation status.</li>
-	<li><strong>Gameplay data:</strong> Records needed to run the game itself, such as your collection, currency, trades, wishlists, goals, and a history of in-game actions (e.g., draws, trades, purchases, promo code redemptions).</li>
-	<li><strong>Administrative logs:</strong> If you are staff, actions you take through admin tools are logged for accountability.</li>
-	<li><strong>Player sign-in:</strong> If you sign in from a browser, we keep that sign-in for up to 30 days. We store a scrambled copy of the sign-in code and the account it belongs to. We don't keep anything else Telegram or Discord sends us when you sign in.</li>
-	<li><strong>Staff login data:</strong> Administrators who access our internal admin panel (not regular players) have login-related data recorded, such as authentication details and session information, through our login provider.</li>
+	<li>Your Telegram or Discord ID, name, picture and language, which the app sends us when you use the bot or sign in with it.</li>
+	<li>What you put on your profile, such as your bio, your colors and your @.</li>
+	<li>Your game: cards, coins, wishlist, goals, trades, auctions, purchases and the history of your draws.</li>
+	<li>The commands and messages you send to the bot, for as long as it takes to answer them and look into errors.</li>
+	<li>Which accounts you connected to each other, and which ones you used to have connected.</li>
+	<li>Bans, and what staff did on your account.</li>
 </ul>
-<p>If you change the language of the website, we keep your choice in a cookie (<code>lang</code>) for a year. If you sign in from a browser, we use a cookie (<code>girae_player</code>) to keep you signed in for up to 30 days. That cookie stays for up to 60 days, so we can tell you when the sign-in expired. We also use one (<code>girae_login</code>) for up to 10 minutes while you sign in. We use Cloudflare Web Analytics to count visits to the website. We do not use advertising trackers, and we do not collect payment/billing information, email addresses (for regular players), or location data.</p>
-<p>As Giraê adds new features, the specific data points above may expand, but they will always fall within these categories. We&#39;ll update this policy&#39;s &quot;Last updated&quot; date when meaningful changes occur, rather than itemizing every individual feature.</p>
-<h2>2. How We Use This Data</h2>
-<p>We use the data we collect to:</p>
+<h3>If you create an account with your email</h3>
 <ul>
-	<li>Operate core gameplay (collections, trades, currency, wishlists, goals, and related features)</li>
-	<li>Display your profile and activity to yourself and, unless you&#39;ve enabled Privacy Mode, to other users</li>
-	<li>Generate in-game images (e.g., profile cards, trade results)</li>
-	<li>Detect abuse, enforce bans, and investigate disputes</li>
-	<li>Maintain accountability for administrator actions</li>
-	<li>Keep our systems and admin tools secure</li>
+	<li>Your email address, the name you chose, your language and the kind of device you signed up on, such as &quot;Chrome, Windows&quot;.</li>
+	<li>Codes that help us notice when one person makes several accounts. We make them from your IP address, from an ID we save in your browser, and from what your browser says about itself: its type, languages, time zone, screen, processor cores, memory, touch support and operating system. We store the codes and not the details they came from, and we can only compare them with each other.</li>
 </ul>
-<h2>3. Third-Party Sharing &amp; Security</h2>
-<p>We don&#39;t sell your data or share it with advertisers. Limited technical sharing happens as part of running the service:</p>
+<p>A person on our staff checks each new account before it can play. They see your email address, your name, your device and whether your codes or your email resemble another account's.</p>
+<h3>Staff</h3>
+<p>We record what staff do with the admin tools. For the admin panel, we also store their name, email address, IP address, browser and sign-in details.</p>
+<p>We don't collect payment details or your precise location, and we don't use advertising trackers.</p>
+<h2>2. What we use it for</h2>
 <ul>
-	<li><strong>Internal services stay internal.</strong> Components involved in generating in-game content (such as our image-rendering service) run on our own private network alongside the rest of our infrastructure. They are not exposed to the public internet and do not send your data to outside companies.</li>
-	<li><strong>Storage.</strong> Generated images (such as avatars and card renders) are hosted on our cloud storage and served back to you and other users as part of normal gameplay.</li>
-	<li><strong>Telegram / Discord.</strong> As with any bot on these platforms, Telegram or Discord can see the commands and messages you send to interact with Giraê. Their own privacy policies govern that data.</li>
-	<li><strong>Apple.</strong> Album and single covers and the song clips in the web app come from Apple. Your device gets these files straight from Apple's servers, so Apple receives your IP address and knows which cover or song was requested. We don't send Apple your name, your ID or your collection. <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a> governs that data.</li>
-	<li><strong>Security practices.</strong> We apply security measures throughout our infrastructure, including network isolation between internal services, access controls, and audit logging of administrative actions, to protect your data from unauthorized access.</li>
+	<li>Running the game and showing your profile to other players.</li>
+	<li>Making pictures such as your profile and your trades.</li>
+	<li>Telling you about your game, through the bot and the notifications on the site.</li>
+	<li>Emailing you a sign-in code, or our answer about your new account. We don't send marketing emails.</li>
+	<li>Finding repeated accounts and other abuse, settling disputes and keeping the service secure.</li>
 </ul>
-<h2>4. Your Privacy Mode</h2>
-<p>Giraê offers a <strong>Privacy Mode</strong> toggle that hides your profile, card collection, and wishlist from other users.</p>
-<p><strong>Important:</strong> Privacy Mode only controls what <em>other players</em> can see. It does not stop our internal, server-side record-keeping: your gameplay history and any related admin logs are still recorded regardless of this setting. We keep these records to prevent fraud, resolve disputes, and maintain game integrity.</p>
-<h2>5. Data Deletion</h2>
-<p>You can request deletion of your data at any time by emailing <strong><a href="mailto:hello@girae.io">hello@girae.io</a></strong> with your Telegram user ID or bot ID. Once we verify the request, all of your data is purged from our servers, subject to the exceptions below.</p>
-<p><strong>Exceptions:</strong></p>
+<h2>3. How long we keep it</h2>
+<p>We keep your game and your account until you ask us to delete them. These go sooner, in automatic cleanups:</p>
 <ul>
-	<li><strong>Legal requests.</strong> We may retain or disclose data if required to do so by law enforcement or other legal process.</li>
-	<li><strong>Administrator accounts.</strong> If you are (or were) an administrator, records of your administrative actions may be retained after a deletion request for conduct review and accountability purposes.</li>
+	<li>Commands and messages you sent to the bot: about a week.</li>
+	<li>Sign-ins on the site: 30 days.</li>
+	<li>Notifications on the site: 90 days.</li>
+	<li>The codes we email you: 1 day.</li>
+	<li>A card you drew before signing up: 30 days if you don't create the account, or 180 days after you do.</li>
+	<li>The codes made from your IP address and browser: 180 days after we last saw them. While your account waits for an answer, we keep them.</li>
+	<li>Accounts we turned down, with their email address: 90 days after our answer.</li>
 </ul>
-<h2>6. Your Rights &amp; Choices</h2>
-<p>Depending on your location, you may have rights to access, correct, or request deletion of your data. To make a request, contact us at <strong><a href="mailto:hello@girae.io">hello@girae.io</a></strong>.</p>
-<h2>7. Governing Law</h2>
-<p>This Privacy Policy is governed by the laws of the State of Maine, United States, without regard to its conflict-of-law principles.</p>
-<h2>8. Changes to This Policy</h2>
-<p>We may update this policy as our practices evolve. We&#39;ll note the &quot;Last updated&quot; date above when we do.</p>
-<h2>9. Contact</h2>
-<p>Questions about this policy or your data can be sent to <strong><a href="mailto:hello@girae.io">hello@girae.io</a></strong>.</p>
+<h2>4. Cookies</h2>
+<p>We use these to make the site work:</p>
+<ul>
+	<li><code>lang</code>: the language you chose, for a year.</li>
+	<li><code>girae_player</code>: your sign-in. It works for 30 days and stays for 60, so we can tell you it expired.</li>
+	<li><code>girae_login</code>: up to 10 minutes, while you sign in with Telegram or Discord.</li>
+	<li><code>girae_device</code>: an ID for your browser, for a year. We set it when you draw a first card or use your email here, and use it to find repeated accounts.</li>
+	<li><code>girae_card</code>: the card you drew before signing up, for 30 days.</li>
+	<li><code>girae_code</code>: up to an hour, while you confirm your email address.</li>
+	<li><code>girae_pending</code>: the sign-in of an account that is waiting for an answer, for 30 days.</li>
+</ul>
+<p>In your browser, most of these names start with <code>__Host-</code>. If you switch between the light and dark themes, your browser remembers that too. We count visits with Cloudflare Web Analytics, which doesn't use cookies.</p>
+<h2>5. Who else gets your data</h2>
+<p>We don't sell your data or share it with advertisers. These companies get part of it because of how Giraê works:</p>
+<ul>
+	<li>Telegram and Discord see the commands and messages you send to the bot, under their own privacy policies.</li>
+	<li>Resend delivers our emails, so it gets your email address and the message. See <a href="https://resend.com/legal/privacy-policy">Resend's privacy policy</a>.</li>
+	<li>Cloudflare sits between you and our site, so it sees your IP address and the pages you open. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</li>
+	<li>Apple provides album and single covers and song clips. Your device gets them straight from Apple, which receives your IP address and knows which file you asked for. We don't send Apple your name, your ID or your collection. See <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a>.</li>
+</ul>
+<p>We keep pictures such as avatars and cards in cloud storage, where anyone with the address of a picture can open it. We may also hand over data when the law requires it.</p>
+<h2>6. What other players see</h2>
+<p>Other players can open your profile, your cards and your wishlist, in the bot and on the site. If you pick an @, your profile also gets a public page at girae.io/@you that anyone can open without signing in.</p>
+<p>Private Mode hides all of that. Your name can still appear in rankings, in auctions you sell or bid in, and to people you trade with. We go on storing your game history as before.</p>
+<h2>7. Deleting your data, and your other rights</h2>
+<p>Write to <a href="mailto:hello@girae.io">hello@girae.io</a> to get a copy of your data, correct it or have it deleted. Send your Telegram, Discord or Giraê ID, or write from the email address of your account, so we can check that it's yours. The law where you live may give you other rights, and you can use the same address for those.</p>
+<p>When we delete your data, we may keep what the law requires. If you are or were on the staff, we may also keep the record of what you did with the admin tools.</p>
+<h2>8. Minimum age</h2>
+<p>You must be at least 13 to play Giraê, or older if the law where you live asks for it. If you know of a younger player, write to <a href="mailto:hello@girae.io">hello@girae.io</a> and we'll delete their account and data.</p>
+<h2>9. Changes and governing law</h2>
+<p>We change the date at the top whenever we update this policy. The laws of the State of Maine, United States, govern it, without regard to conflict-of-law principles.</p>

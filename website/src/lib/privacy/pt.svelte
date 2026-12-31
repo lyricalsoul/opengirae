@@ -1,54 +1,73 @@
 <h1>Política de Privacidade</h1>
-<p><strong>Última atualização:</strong> 28 de dezembro de 2026</p>
+<p>Última atualização: 31 de dezembro de 2026</p>
 <p>Esta é uma tradução. Se houver diferença entre as duas versões, vale a <a href="/en/privacy" data-sveltekit-reload>versão em inglês</a>.</p>
-<p>Esta Política de Privacidade explica quais dados a Giraê (&quot;nós&quot;, &quot;a bot&quot;, &quot;a plataforma&quot;) coleta quando você usa nossa bot de Telegram/Discord e os serviços ligados a ela, como usamos esses dados e quais escolhas você tem.</p>
-<p>A Giraê é uma bot de jogo de colecionar cards. Para jogar, é preciso interagir com ela pelo Telegram ou pelo Discord, e o jogo não funciona sem coletar alguns dados (seus cards, trocas, moedas e outras informações do jogo).</p>
-<h2>1. Dados que coletamos</h2>
+<p>A Giraê é um jogo de colecionar cards que você joga por uma bot no Telegram ou no Discord e pelo girae.io. Esta página diz o que guardamos sobre você, para que usamos e quando apagamos. Se tiver qualquer dúvida, escreva para <a href="mailto:hello@girae.io">hello@girae.io</a>.</p>
+<h2>1. O que guardamos</h2>
+<h3>De todo mundo que joga</h3>
 <ul>
-	<li><strong>Identificadores da conta:</strong> seu ID e nome de usuário no Telegram/Discord, para sabermos quem você é de uma vez para outra.</li>
-	<li><strong>Idioma:</strong> o idioma que o seu aplicativo do Telegram ou do Discord informa, para falarmos com você nele.</li>
-	<li><strong>Informações do perfil:</strong> tudo o que você decide colocar no perfil (nome de exibição, foto, bio, preferências, itens visuais e outras personalizações), além de qualquer status ligado à sua conta, como administração ou moderação.</li>
-	<li><strong>Dados do jogo:</strong> registros necessários para o jogo funcionar, como sua coleção, moedas, trocas, listas de desejos, metas e um histórico de ações no jogo (por exemplo, giros, trocas, compras e códigos promocionais usados).</li>
-	<li><strong>Registros administrativos:</strong> se você é da equipe, registramos as ações que faz com as ferramentas de administração, para que haja prestação de contas.</li>
-	<li><strong>Login de jogadores:</strong> se você entrar pelo navegador, guardamos o login por até 30 dias. Guardamos uma cópia embaralhada do código do login e a conta a que ele pertence. Não guardamos mais nada que o Telegram ou o Discord enviam nessa hora.</li>
-	<li><strong>Dados de login da equipe:</strong> de quem administra a Giraê e acessa nosso painel interno (não de jogadores comuns), registramos dados de login, como detalhes de autenticação e de sessão, por meio do nosso provedor de login.</li>
+	<li>Seu ID, nome, foto e idioma do Telegram ou do Discord, que o aplicativo nos envia quando você usa a bot ou entra com ele.</li>
+	<li>O que você coloca no perfil, como sua bio, suas cores e seu @.</li>
+	<li>Seu jogo: cards, moedas, wishlist, metas, trocas, leilões, compras e o histórico dos seus giros.</li>
+	<li>Os comandos e as mensagens que você manda para a bot, pelo tempo necessário para responder e investigar erros.</li>
+	<li>Quais contas você conectou entre si e quais já estiveram conectadas.</li>
+	<li>Banimentos e o que a equipe fez na sua conta.</li>
 </ul>
-<p>Se você trocar o idioma do site, guardamos a escolha em um cookie (<code>lang</code>) por um ano. Se você entrar pelo navegador, usamos um cookie (<code>girae_player</code>) para manter o login por até 30 dias. Esse cookie fica por até 60 dias, para avisarmos você quando o login expirar. Também usamos um (<code>girae_login</code>) por até 10 minutos enquanto você entra. Usamos o Cloudflare Web Analytics para contar as visitas ao site. Não usamos rastreadores de publicidade e não coletamos dados de pagamento ou cobrança, endereços de e-mail (de jogadores comuns) nem dados de localização.</p>
-<p>Conforme a Giraê ganha novas funções, os dados específicos acima podem aumentar, mas sempre dentro dessas categorias. Atualizaremos a data de &quot;Última atualização&quot; quando houver mudanças relevantes, em vez de listar cada função nova.</p>
-<h2>2. Como usamos esses dados</h2>
-<p>Usamos os dados que coletamos para:</p>
+<h3>Se você criar uma conta com seu e-mail</h3>
 <ul>
-	<li>Fazer o jogo funcionar (coleções, trocas, moedas, listas de desejos, metas e funções relacionadas)</li>
-	<li>Mostrar seu perfil e sua atividade para você e, a menos que você tenha ligado o Modo Privado, para outras pessoas</li>
-	<li>Gerar imagens do jogo (por exemplo, perfis e resultados de trocas)</li>
-	<li>Detectar abusos, aplicar banimentos e investigar disputas</li>
-	<li>Manter a prestação de contas das ações da administração</li>
-	<li>Manter nossos sistemas e ferramentas de administração seguros</li>
+	<li>Seu e-mail, o nome que você escolheu, seu idioma e o tipo de aparelho em que você criou a conta, como &quot;Chrome, Windows&quot;.</li>
+	<li>Códigos que nos ajudam a perceber quando uma pessoa cria várias contas. Eles são feitos do seu endereço IP, de um ID que salvamos no seu navegador e do que o navegador diz sobre si: tipo, idiomas, fuso horário, tela, núcleos do processador, memória, toque na tela e sistema operacional. Guardamos os códigos, e não os dados de onde eles vieram, e só conseguimos comparar um código com outro.</li>
 </ul>
-<h2>3. Compartilhamento com terceiros e segurança</h2>
-<p>Não vendemos seus dados nem os compartilhamos com anunciantes. Para o serviço funcionar, há um compartilhamento técnico limitado:</p>
+<p>Uma pessoa da equipe confere cada conta nova antes de liberar o jogo. Ela vê seu e-mail, seu nome, seu aparelho e se seus códigos ou seu e-mail são parecidos com os de outra conta.</p>
+<h3>Da equipe</h3>
+<p>Registramos o que a equipe faz com as ferramentas de administração. De quem usa o painel, também guardamos nome, e-mail, endereço IP, navegador e dados de login.</p>
+<p>Não coletamos dados de pagamento nem sua localização exata, e não usamos rastreadores de publicidade.</p>
+<h2>2. Para que usamos</h2>
 <ul>
-	<li><strong>Serviços internos continuam internos.</strong> As partes que geram o conteúdo do jogo (como nosso serviço de criação de imagens) rodam na nossa própria rede privada, junto com o resto da nossa infraestrutura. Elas não ficam expostas à internet pública e não enviam seus dados para outras empresas.</li>
-	<li><strong>Armazenamento.</strong> As imagens geradas (como fotos de perfil e cards) ficam no nosso armazenamento em nuvem e são exibidas para você e para outras pessoas como parte normal do jogo.</li>
-	<li><strong>Telegram / Discord.</strong> Como acontece com qualquer bot nessas plataformas, o Telegram ou o Discord consegue ver os comandos e as mensagens que você manda para a Giraê. Esses dados seguem as políticas de privacidade deles.</li>
-	<li><strong>Apple.</strong> As capas de álbuns e singles e os trechos de música do mini app vêm da Apple. Seu aparelho busca esses arquivos direto nos servidores dela, então a Apple recebe seu endereço IP e sabe qual capa ou música foi pedida. Não enviamos a ela seu nome, seu ID nem sua coleção. Esses dados seguem a <a href="https://www.apple.com/br/legal/privacy/br/">política de privacidade da Apple</a>.</li>
-	<li><strong>Práticas de segurança.</strong> Aplicamos medidas de segurança em toda a nossa infraestrutura, incluindo isolamento de rede entre serviços internos, controles de acesso e registro das ações administrativas, para proteger seus dados contra acesso não autorizado.</li>
+	<li>Fazer o jogo funcionar e mostrar seu perfil a outros jogadores.</li>
+	<li>Criar imagens, como as do seu perfil e das suas trocas.</li>
+	<li>Avisar você sobre o jogo, pela bot e pelas notificações do site.</li>
+	<li>Enviar por e-mail o código para entrar ou a resposta sobre sua conta nova. Não enviamos propaganda.</li>
+	<li>Encontrar contas repetidas e outros abusos, resolver disputas e manter o serviço seguro.</li>
 </ul>
-<h2>4. Seu Modo Privado</h2>
-<p>A Giraê tem um <strong>Modo Privado</strong>, que esconde seu perfil, sua coleção de cards e sua lista de desejos das outras pessoas.</p>
-<p><strong>Importante:</strong> o Modo Privado só controla o que <em>outros jogadores</em> podem ver. Ele não interrompe nossos registros internos: seu histórico de jogo e os registros administrativos relacionados continuam sendo guardados, com ele ligado ou não. Guardamos esses registros para evitar fraudes, resolver disputas e manter o jogo justo.</p>
-<h2>5. Exclusão de dados</h2>
-<p>Você pode pedir a exclusão dos seus dados a qualquer momento pelo e-mail <strong><a href="mailto:hello@girae.io">hello@girae.io</a></strong>, informando seu ID de usuário do Telegram ou seu ID na bot. Depois que verificarmos o pedido, todos os seus dados são apagados dos nossos servidores, com as exceções abaixo.</p>
-<p><strong>Exceções:</strong></p>
+<h2>3. Por quanto tempo guardamos</h2>
+<p>Guardamos seu jogo e sua conta até você pedir a exclusão. Estes dados saem antes, em limpezas automáticas:</p>
 <ul>
-	<li><strong>Pedidos legais.</strong> Podemos guardar ou divulgar dados se isso for exigido por autoridades policiais ou por outro processo legal.</li>
-	<li><strong>Contas de administração.</strong> Se você administra (ou administrou) a Giraê, os registros das suas ações administrativas podem ser mantidos depois de um pedido de exclusão, para revisão de conduta e prestação de contas.</li>
+	<li>Comandos e mensagens que você mandou para a bot: cerca de uma semana.</li>
+	<li>Logins no site: 30 dias.</li>
+	<li>Notificações do site: 90 dias.</li>
+	<li>Os códigos que enviamos por e-mail: 1 dia.</li>
+	<li>O card que você girou antes de criar a conta: 30 dias se você não criar a conta, ou 180 dias depois de criar.</li>
+	<li>Os códigos feitos do seu IP e do seu navegador: 180 dias depois da última vez em que apareceram. Enquanto sua conta espera uma resposta, eles ficam guardados.</li>
+	<li>Contas que recusamos, com o e-mail: 90 dias depois da resposta.</li>
 </ul>
-<h2>6. Seus direitos e escolhas</h2>
-<p>Dependendo de onde você mora, você pode ter o direito de acessar, corrigir ou pedir a exclusão dos seus dados. Para fazer um pedido, escreva para <strong><a href="mailto:hello@girae.io">hello@girae.io</a></strong>.</p>
-<h2>7. Lei aplicável</h2>
-<p>Esta Política de Privacidade é regida pelas leis do estado do Maine, nos Estados Unidos, sem considerar seus princípios de conflito de leis.</p>
-<h2>8. Mudanças nesta política</h2>
-<p>Podemos atualizar esta política conforme nossas práticas mudam. Quando isso acontecer, atualizaremos a data de &quot;Última atualização&quot; acima.</p>
-<h2>9. Contato</h2>
-<p>Dúvidas sobre esta política ou sobre seus dados podem ser enviadas para <strong><a href="mailto:hello@girae.io">hello@girae.io</a></strong>.</p>
+<h2>4. Cookies</h2>
+<p>Usamos estes para o site funcionar:</p>
+<ul>
+	<li><code>lang</code>: o idioma que você escolheu, por um ano.</li>
+	<li><code>girae_player</code>: seu login. Ele vale por 30 dias e fica por 60, para avisarmos que expirou.</li>
+	<li><code>girae_login</code>: até 10 minutos, enquanto você entra com o Telegram ou o Discord.</li>
+	<li><code>girae_device</code>: um ID para o seu navegador, por um ano. Ele é criado quando você gira o primeiro card ou usa seu e-mail aqui, e serve para encontrar contas repetidas.</li>
+	<li><code>girae_card</code>: o card que você girou antes de criar a conta, por 30 dias.</li>
+	<li><code>girae_code</code>: até uma hora, enquanto você confirma seu e-mail.</li>
+	<li><code>girae_pending</code>: o login de uma conta que está esperando resposta, por 30 dias.</li>
+</ul>
+<p>No seu navegador, a maioria desses nomes começa com <code>__Host-</code>. Se você trocar entre os temas claro e escuro, o navegador também lembrará dessa escolha. Contamos as visitas com o Cloudflare Web Analytics, que não usa cookies.</p>
+<h2>5. Quem mais recebe seus dados</h2>
+<p>Não vendemos seus dados nem os compartilhamos com anunciantes. Estas empresas recebem uma parte deles por causa de como a Giraê funciona:</p>
+<ul>
+	<li>O Telegram e o Discord veem os comandos e as mensagens que você manda para a bot, segundo as políticas de privacidade deles.</li>
+	<li>A Resend entrega nossos e-mails, então recebe seu endereço e a mensagem. Veja a <a href="https://resend.com/legal/privacy-policy">política de privacidade da Resend</a>.</li>
+	<li>A Cloudflare fica entre você e o nosso site, então vê seu endereço IP e as páginas que você abre. Veja a <a href="https://www.cloudflare.com/privacypolicy/">política de privacidade da Cloudflare</a>.</li>
+	<li>A Apple fornece as capas de álbuns e singles e os trechos de música. Seu aparelho busca esses arquivos direto nela, que recebe seu endereço IP e sabe qual arquivo você pediu. Não enviamos à Apple seu nome, seu ID nem sua coleção. Veja a <a href="https://www.apple.com/br/legal/privacy/br/">política de privacidade da Apple</a>.</li>
+</ul>
+<p>Guardamos imagens, como fotos de perfil e cards, em um armazenamento em nuvem, e qualquer pessoa com o endereço de uma imagem pode abri-la. Também podemos entregar dados quando a lei exigir.</p>
+<h2>6. O que os outros jogadores veem</h2>
+<p>Outros jogadores podem abrir seu perfil, seus cards e sua wishlist, na bot e no site. Se você escolher um @, seu perfil também terá uma página pública em girae.io/@você, que qualquer pessoa pode abrir sem entrar.</p>
+<p>O Modo Privado esconde tudo isso. Seu nome ainda pode aparecer nos rankings, nos leilões em que você vende ou dá lances e para quem troca com você. O histórico do seu jogo continua sendo guardado.</p>
+<h2>7. Exclusão dos dados e seus outros direitos</h2>
+<p>Escreva para <a href="mailto:hello@girae.io">hello@girae.io</a> para receber uma cópia dos seus dados, corrigir ou pedir a exclusão deles. Envie seu ID do Telegram, do Discord ou da Giraê, ou escreva do e-mail da sua conta, para confirmarmos que ela é sua. A lei de onde você mora pode dar outros direitos, e você pode usar o mesmo endereço para eles.</p>
+<p>Ao apagar seus dados, podemos manter o que a lei exigir. Se você faz ou já fez parte da equipe, também podemos manter o registro do que fez com as ferramentas de administração.</p>
+<h2>8. Idade mínima</h2>
+<p>Para jogar a Giraê, você precisa ter pelo menos 13 anos, ou mais, se a lei de onde você mora exigir. Se souber de alguém mais novo jogando, escreva para <a href="mailto:hello@girae.io">hello@girae.io</a> e apagaremos a conta e os dados dessa pessoa.</p>
+<h2>9. Mudanças e lei aplicável</h2>
+<p>Mudamos a data no topo sempre que atualizamos esta política. Ela é regida pelas leis do estado do Maine, nos Estados Unidos, sem considerar os princípios de conflito de leis.</p>

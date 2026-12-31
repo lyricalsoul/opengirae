@@ -31,6 +31,13 @@
 		margin: 2.5rem 0 0.5rem;
 		font-size: 1.375rem;
 	}
+	main :global(h3) {
+		margin: 1.5rem 0 0.5rem;
+		font-size: 1.0625rem;
+	}
+	main :global(code) {
+		overflow-wrap: anywhere;
+	}
 	main :global(li) {
 		margin-bottom: 0.5rem;
 	}
