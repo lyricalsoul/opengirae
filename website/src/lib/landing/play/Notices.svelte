@@ -1,15 +1,16 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import { REPORT_REASONS, type ReportReason } from '@girae/database/reportRules';
-	import { fill, type Locale } from '@girae/i18n';
+	import type { Locale } from '@girae/i18n';
 	import { localized, type SiteTexts } from '#lib/i18n.ts';
 	import type { NoticeRow, NoticesPage } from '#lib/server/player/notices.ts';
 	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import { changes } from './act.svelte';
+	import Face from './Face.svelte';
 	import { news } from './live.svelte';
 	import Picture from './Picture.svelte';
+	import Reporting from './Reporting.svelte';
 
 	let { notices }: { notices: NoticesPage } = $props();
 	const locale = $derived(page.data.locale as Locale);
@@ -67,23 +68,14 @@
 		});
 	};
 
-	let reporting = $state<HTMLDialogElement>();
+	let reporting = $state<Reporting>();
 	let reported = $state<NoticeRow['message']>();
-	let reason = $state<ReportReason>();
-	let blockToo = $state(true);
-	const startReport = (message: NoticeRow['message']) => {
+	const startReport = async (message: NoticeRow['message']) => {
 		reported = message;
-		reason = undefined;
-		blockToo = true;
-		reporting?.showModal();
+		await tick();
+		reporting?.open();
 	};
-	const report = (e: SubmitEvent) => {
-		e.preventDefault();
-		if (!reported || !reason) return;
-		const asked = { id: reported.id, reason, block: blockToo };
-		reporting?.close();
-		void act.run(async () => t.reporting[await telegramTrpc.telegram.players.report.mutate(asked)]);
-	};
+	const thank = (row: NoticeRow) => act.run(async () => (await telegramTrpc.telegram.notices.thank.mutate({ id: row.id })) ? undefined : t.failed);
 
 	let choosing = $state<HTMLDialogElement>();
 	const alerting = changes(() => t.failed);
@@ -106,6 +98,8 @@
 				<li class={{ marked }}>
 					{#if row.picture}
 						<span class="side"><Picture id={row.picture.id} name={row.picture.name} src={row.picture.imageUrl} square={row.picture.square} small /></span>
+					{:else if row.from}
+						<span class="side"><Face name={row.from.name} face={row.from.face} /></span>
 					{:else}
 						<span></span>
 					{/if}
@@ -119,8 +113,13 @@
 								<button class="btn pink" disabled={act.busy} onclick={() => accept(row)}>{t.actions.accept}</button>
 								<button class="btn" disabled={act.busy} onclick={() => answer(row.id, false)}>{t.actions.refuse}</button>
 							</div>
-						{:else if row.message}
-							{#if row.message.reported}<p>{t.reporting.done}</p>{:else}<button class="link" disabled={act.busy} onclick={() => startReport(row.message)}>{t.reporting.start}</button>{/if}
+						{:else if row.gift}
+							<div class="answer">
+								{#if row.gift.thanked}<p>{t.actions.thanked}</p>{:else}<button class="btn pink" disabled={act.busy} onclick={() => thank(row)}>{t.actions.thank}</button>{/if}
+								{#if row.from?.href}<a class="btn" href={row.from.href}>{t.actions.giveBack}</a>{/if}
+								{#if row.message && !row.message.reported}<button class="link" disabled={act.busy} onclick={() => startReport(row.message)}>{t.reporting.start}</button>{/if}
+							</div>
+							{#if row.message?.reported}<p>{t.reporting.done}</p>{/if}
 						{:else if row.link}
 							<div class="answer"><a class={{ btn: true, pink: row.link.strong }} href={row.link.href}>{row.link.text}</a></div>
 						{/if}
@@ -155,21 +154,8 @@
 	</div>
 </dialog>
 
-<dialog class="reporting" bind:this={reporting} aria-labelledby="reporting">
-	<form onsubmit={report}>
-		<h2 class="title" id="reporting">{fill(t.reporting.title, { name: reported?.by ?? '' })}</h2>
-		<blockquote>{reported?.text}</blockquote>
-		<fieldset>
-			<legend class="sr">{t.reporting.why}</legend>
-			{#each REPORT_REASONS as r (r)}<label class="check"><input type="radio" name="reason" value={r} required bind:group={reason} />{t.reporting.reasons[r]}</label>{/each}
-		</fieldset>
-		<label class="check block"><input type="checkbox" bind:checked={blockToo} />{fill(t.reporting.block, { name: reported?.by ?? '' })}</label>
-		<div class="row">
-			<button class="btn red">{t.reporting.start}</button>
-			<button class="link" type="button" onclick={() => reporting?.close()}>{t.actions.cancel}</button>
-		</div>
-	</form>
-</dialog>
+<Reporting bind:this={reporting} name={reported?.by ?? ''} text={reported?.text}
+	onreport={(asked) => act.run(async () => (reported ? t.reporting[await telegramTrpc.telegram.players.report.mutate({ id: reported.id, ...asked })] : undefined))} />
 
 <dialog bind:this={choosing} aria-labelledby="choosing">
 	<h2 id="choosing">{t.switches.title}</h2>
@@ -258,10 +244,14 @@
 	time::first-letter {
 		text-transform: uppercase;
 	}
+	.side {
+		--face: 3.6rem;
+	}
 	.answer {
 		display: flex;
+		align-items: center;
 		flex-wrap: wrap;
-		gap: 0.6rem;
+		gap: 0.6rem 0.9rem;
 		margin-top: 0.75rem;
 	}
 	.answer .btn {
@@ -303,27 +293,6 @@
 		font-weight: 700;
 		line-height: 1.35;
 		overflow-wrap: anywhere;
-	}
-	.reporting {
-		width: min(31rem, calc(100vw - 2.5rem));
-		font-size: 1.15rem;
-	}
-	.reporting .title {
-		font-size: 2rem;
-		overflow-wrap: anywhere;
-	}
-	.reporting blockquote {
-		width: auto;
-		margin: 0.8rem 0 0.9rem;
-	}
-	fieldset {
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-	fieldset .check {
-		margin: 0;
-		font-weight: 600;
 	}
 	.check input {
 		flex: none;

@@ -12,6 +12,7 @@ import { TradeMarketDB } from '@girae/database/tradeMarket';
 import { UsersDB } from '@girae/database/users';
 import { HTML_LANG, localized } from '../../i18n';
 import { keyOf } from '../../landing/play/keys';
+import { faceOf } from './draws';
 import type { Player } from './resolve';
 
 // what /beta/notificacoes shows. a notice only has ids and numbers, and here it gets names, pictures and the reader's language
@@ -28,6 +29,10 @@ export type NoticeRow = {
 	ask?: { confirm?: string };
 	// what someone wrote with a gift
 	message?: { id: number; text: string; reported: boolean; by: string };
+	// who gave something, or thanked for it
+	from?: { name: string; face: string | null; href?: string };
+	// a gift, that can be thanked for once
+	gift?: { thanked: boolean };
 };
 
 const STEPS = [[60, 'hour'], [24, 'day'], [30, 'month']] as const;
@@ -51,7 +56,7 @@ const pick = (notices: Notice[], field: string) => uniq(notices.map((n) => (n as
 async function look(userId: number, notices: Notice[]) {
 	const offers = await TradeMarketDB.getOfferItems(pick(notices, 'offerId'));
 	const asks = notices.flatMap((n) => (n.kind === 'ascendAsk' ? [n.ascensionId] : []));
-	const [cards, entries, players, collections, active, prestige, unanswered, messages] = await Promise.all([
+	const [cards, entries, players, collections, active, prestige, unanswered, messages, visible] = await Promise.all([
 		CardsDB.getCardsByIds(uniq([...pick(notices, 'cardId'), ...offers.map((o) => o.cardId)])),
 		DiscotecaDB.getEntriesByIds(uniq([...pick(notices, 'entryId'), ...offers.map((o) => o.entryId)])),
 		UsersDB.getUsersByIds(pick(notices, 'by')),
@@ -60,6 +65,7 @@ async function look(userId: number, notices: Notice[]) {
 		SettingsDB.isPrestigeEnabled(),
 		PrestigeDB.getUnanswered(userId, asks),
 		MessagesDB.received(userId, pick(notices, 'messageId')),
+		UsersDB.getVisibleAmong(userId, pick(notices, 'by')),
 	]);
 	const card = (id: number | null | undefined): Shown | undefined => {
 		const found = cards.find((c) => c.id === id);
@@ -69,7 +75,7 @@ async function look(userId: number, notices: Notice[]) {
 		const found = entries.find((e) => e.id === id);
 		return found && { id: found.id, name: found.name, imageUrl: found.artworkUrl, square: true };
 	};
-	return { offers, card, entry, active, messages, prestige, unanswered, player: (id: number) => players.find((p) => p.id === id)?.displayName, collection: (id: number) => collections.find((c) => c?.id === id) };
+	return { offers, card, entry, active, messages, visible, face: (id: number) => faceOf(players.find((p) => p.id === id)?.avatarUrl ?? ''), prestige, unanswered, player: (id: number) => players.find((p) => p.id === id)?.displayName, collection: (id: number) => collections.find((c) => c?.id === id) };
 }
 type Looked = Awaited<ReturnType<typeof look>>;
 
@@ -146,7 +152,10 @@ function describe({ id, notice, createdAt, readAt }: SavedNotice, locale: Locale
 	const empty = 'offerId' in notice && !found.offers.some((o) => o.offerId === notice.offerId);
 	const written = 'messageId' in notice ? found.messages.find((m) => m.id === notice.messageId) : undefined;
 	const message = written && { ...written, by: values.by };
-	return { ...base(), message, title: sentence(fill(text.title, values)), body: [text.body && !empty && fill(text.body, values), ...extra].filter((line) => !!line) as string[], picture, href, link, ask };
+	const gift = notice.kind === 'pix' || notice.kind === 'donation' ? { thanked: !!notice.thanked } : undefined;
+	const from = notice.kind === 'pix' || notice.kind === 'donation' || notice.kind === 'thanks'
+		? { name: values.by, face: found.face(notice.by), href: found.visible.includes(notice.by) ? to(`/beta/jogador/${notice.by}`) : undefined } : undefined;
+	return { ...base(), message, gift, from, title: sentence(fill(text.title, values)), body: [text.body && !empty && fill(text.body, values), ...extra].filter((line) => !!line) as string[], picture, href, link, ask };
 
 	function base() {
 		return { id, isNew: readAt === null, ago: agoOf(createdAt, locale), at: createdAt.toISOString() };

@@ -22,6 +22,8 @@ export const telegramNoticesRouter = t.router({
 			if (input.wishInStore !== undefined) await UsersDB.setNotifyWishInStore(id, input.wishInStore);
 		}),
 
+	thank: playerProcedure.input(idInput).mutation(({ ctx, input }) => askCommandeer({ do: 'thank', userId: ctx.player.user.id, noticeId: input.id })),
+
 	// the buttons of /conectar and of an ascension. the notice says what was asked, and it has to be this player's
 	answer: playerProcedure.input(idInput.extend({ accept: z.boolean() })).mutation(async ({ ctx, input }) => {
 		const { id: userId } = ctx.player.user;

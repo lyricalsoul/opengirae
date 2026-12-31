@@ -132,4 +132,29 @@ describe("reports", () => {
     expect(await db.$count(reports, eq(reports.reportedId, caio))).toBe(1);
     expect(await db.$count(reportDecisions, eq(reportDecisions.userId, caio))).toBe(0);
   });
+
+  test("a player can be reported without a message, with one report open at a time", async () => {
+    const about = () => ReportsDB.createAboutPlayer(bia, caio, "scam");
+    await Promise.all([about(), about()]);
+    expect(await db.select({ messageId: reports.messageId, text: reports.text }).from(reports).where(eq(reports.reportedId, caio))).toEqual([{ messageId: null, text: expect.stringContaining("Test Report Caio") }]);
+    expect(await ReportsDB.createAboutPlayer(bia, bia, "scam")).toBe("gone");
+  });
+
+  test("a player's page opens for others, but not when private, banned, their own or blocked by either", async () => {
+    const opens = async () => [!!(await UsersDB.getVisible(caio, bia)), (await UsersDB.getVisibleAmong(caio, [bia, nina, caio])).sort()];
+    const [all, notBia] = [[bia, nina].sort(), [nina]];
+    expect(await opens()).toEqual([true, all]);
+    expect(await UsersDB.getVisible(caio, caio)).toBeUndefined();
+    for (const change of [{ privacyMode: true }, { isBanned: true }]) {
+      await db.update(users).set(change).where(eq(users.id, bia));
+      expect(await opens()).toEqual([false, notBia]);
+      await db.update(users).set({ privacyMode: false, isBanned: false }).where(eq(users.id, bia));
+    }
+    for (const [a, b] of [[caio, bia], [bia, caio]] as const) {
+      await BlocksDB.block(a, b);
+      expect(await opens()).toEqual([false, notBia]);
+      await BlocksDB.unblock(a, b);
+    }
+    expect(await opens()).toEqual([true, all]);
+  });
 });

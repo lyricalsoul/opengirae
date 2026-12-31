@@ -2,6 +2,7 @@ import { submissionItem } from './services/cards/cativeiro'
 import { Worker, MetricsTime, type Job } from 'bullmq'
 import { connection, responseQueueOf } from '@girae/common/queue'
 import { answerSite } from './services/gacha/siteDraw'
+import { giftFromSite, thankFromSite } from './services/donations/siteGift'
 import { ascendFromSite } from './services/prestige/ascension'
 import { answerConnect } from './services/users/connectAnswer'
 import type { SiteAsk } from '@girae/common/queue/site'
@@ -187,6 +188,8 @@ uploadWorker.on('failed', (job, err) => {
 export const siteWorker = new Worker(SITE_QUEUE_NAME, async (job: Job<SiteAsk>) => {
   const { data, timestamp } = job
   if (data.do === 'answer') return answerConnect(data)
+  if (data.do === 'gift') return giftFromSite(data, timestamp)
+  if (data.do === 'thank') return thankFromSite(data, timestamp)
   return data.do === 'ascend' ? ascendFromSite(data, timestamp) : answerSite(data, timestamp)
 }, { connection, concurrency: 10, metrics: { maxDataPoints: MetricsTime.ONE_WEEK * 2 } })
 

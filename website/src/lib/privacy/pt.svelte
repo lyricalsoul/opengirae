@@ -38,7 +38,7 @@
 	<li>Logins no site: 30 dias.</li>
 	<li>Notificações do site: 90 dias.</li>
 	<li>Mensagens enviadas com presentes: 90 dias, ou até a equipe responder, se alguém denunciar.</li>
-	<li>Denúncias, com uma cópia da mensagem: 1 ano depois de respondidas.</li>
+	<li>Denúncias, com uma cópia da mensagem, ou do nome e da bio de quem foi denunciado: 1 ano depois de respondidas.</li>
 	<li>Os códigos que enviamos por e-mail: 1 dia.</li>
 	<li>O card que você girou antes de criar a conta: 30 dias se você não criar a conta, ou 180 dias depois de criar.</li>
 	<li>Os códigos feitos do seu IP e do seu navegador: 180 dias depois da última vez em que apareceram. Enquanto sua conta espera uma resposta, eles ficam guardados.</li>

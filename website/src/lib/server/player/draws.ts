@@ -4,7 +4,7 @@ import { collectDaily, nextDaily } from '@girae/database/daily';
 import { DiscotecaDB } from '@girae/database/discoteca';
 import { offeredCategories } from '@girae/database/offered';
 import { UsersDB } from '@girae/database/users';
-import { askCommandeer, type OpenDraw, type SiteAnswer, type SiteAsk, type SiteCollection } from '@girae/common/queue/site';
+import { askCommandeer, type OpenDraw, type SiteAnswer, type DrawAsk, type SiteCollection } from '@girae/common/queue/site';
 import type { Player } from './resolve';
 
 // what /beta/girar shows. commandeer makes the draws, and everything that is only reading comes from the database
@@ -18,6 +18,9 @@ const CURRENT_WAIT_MS = 2_500;
 
 // the hosts player pictures are kept on. any other address shows the letter
 export const faceOf = (url: string) => (/^https:\/\/cdn\.(girae\.io|discordapp\.com)\//.test(url) ? url : null);
+
+// some names have only characters that don't show, and then the player is a number
+export const nameOf = ({ id, displayName }: { id: number; displayName: string }) => (/[\p{L}\p{N}\p{P}\p{S}]/u.test(displayName.replace(/[\u115f\u1160\u2800\u3164\uffa0]/g, '')) ? displayName : `#${id}`);
 
 export const purseOf = (user: User) => ({ left: Math.max(0, user.maxDraws - user.usedDraws), max: user.maxDraws, coins: user.coins, face: faceOf(user.avatarUrl) });
 
@@ -61,7 +64,7 @@ async function dress(userId: number, answer: SiteAnswer | undefined) {
 }
 
 // the answer and what is left after it
-export async function play(userId: number, ask: Exclude<SiteAsk, { do: 'answer' | 'ascend' }>) {
+export async function play(userId: number, ask: DrawAsk) {
 	const answer = await dress(userId, await askCommandeer(ask));
 	return { answer, purse: await purse(userId) };
 }

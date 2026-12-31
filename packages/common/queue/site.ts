@@ -1,5 +1,6 @@
 import { createNodeRedisClient, Queue } from 'bullmq'
 import { setTimeout as sleep } from 'node:timers/promises'
+import type { Gift } from '@girae/database/schemas/reports'
 import { warn } from '../logger'
 import { ensureRedisConnected, rawClient } from '../redis'
 import { DEFAULT_JOB_RETENTION, SITE_QUEUE_NAME } from './constants'
@@ -20,13 +21,19 @@ export type SiteAsk =
   | { do: 'choose'; userId: number; drawId: string; collectionId: number }
   | { do: 'answer'; userId: number; noticeId: number; accept: boolean }
   | { do: 'ascend'; userId: number; promised: number }
+  | { do: 'gift'; userId: number; toUserId: number; gift: Gift; text?: string }
+  | { do: 'thank'; userId: number; noticeId: number }
   | { do: 'many'; userId: number; quantity: number; where: 'favorites' | 'any' | { categoryId: number } }
+// what gacha/siteDraw answers
+export type DrawAsk = Exclude<SiteAsk, { do: 'answer' | 'ascend' | 'gift' | 'thank' }>
 export type SiteAnswer = OpenDraw | DrawnOne | DrawnMany | NoDraw
 // what became of a /conectar answered on the site. gone: it isn't waiting anymore
 export type ConnectAnswer = 'ok' | 'refused' | 'gone' | 'already' | 'elsewhere' | 'full'
 // waiting: the other accounts were asked. no: it can't happen anymore, or would pay less than promised
 export type AscendAnswer = 'done' | 'waiting' | 'no'
-type AnswerTo<Ask> = Ask extends { do: 'answer' } ? ConnectAnswer : Ask extends { do: 'ascend' } ? AscendAnswer : SiteAnswer
+// quiet: it went without the message. lacking: they no longer have it. unreachable: nobody to give it to
+export type GiftAnswer = 'sent' | 'quiet' | 'lacking' | 'unreachable'
+type AnswerTo<Ask> = Ask extends { do: 'answer' } ? ConnectAnswer : Ask extends { do: 'ascend' } ? AscendAnswer : Ask extends { do: 'gift' } ? GiftAnswer : Ask extends { do: 'thank' } ? boolean : SiteAnswer
 
 // past this the page has given up, so commandeer doesn't start: it would spend a draw nobody sees
 export const SITE_JOB_MAX_AGE_MS = 8_000

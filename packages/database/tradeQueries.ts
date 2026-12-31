@@ -120,9 +120,10 @@ export const matchCandidates = (terms: Terms, since: Date, today: Date, perDay: 
   wants AS MATERIALIZED (SELECT "userId", COUNT(*) AS n, MAX(weight) AS commonest FROM (${wantedBy(terms, sql`SELECT "userId" FROM has`)}) w GROUP BY "userId")
   SELECT "userId" FROM has JOIN wants USING ("userId") WHERE ${terms.givesTroco ? sql`commonest >= rarest` : sql`true`} ORDER BY n DESC, "userId" DESC LIMIT ${limit}`;
 
-export type ItemSource = { troco: number } | { wishlist: number } | 'everything';
+// owned: everything they have, up for trade or not
+export type ItemSource = { troco: number } | { owned: number } | { wishlist: number } | 'everything';
 // wishedBy marks what that player wants and puts it first
-export type ItemWhere = { wishedBy?: number; onlyWished?: boolean; query?: string; category?: number | 'discoteca' };
+export type ItemWhere = { wishedBy?: number; onlyWished?: boolean; onlyCards?: boolean; onlyRepeated?: boolean; query?: string; category?: number | 'discoteca' };
 export type ItemFilter = ItemWhere & { limit: number; offset: number };
 export type TradeCard = {
   cardId: number | null; entryId: number | null; name: string; imageUrl: string | null;
@@ -140,22 +141,25 @@ export const itemsByIds = (items: { cardId: number | null; entryId: number | nul
 
 const nameMatches = (column: SQL, query: string) => sql`immutable_unaccent(${column}) ILIKE immutable_unaccent(${`%${query.replace(/[\\%_]/g, '\\$&')}%`})`;
 
-const itemRows = (source: ItemSource, { wishedBy, onlyWished, query, category }: ItemWhere) =>
+const itemRows = (source: ItemSource, { wishedBy, onlyWished, onlyCards, onlyRepeated, query, category }: ItemWhere) =>
   eachKind(k => {
+    const hasCopies = source !== 'everything' && !('wishlist' in source);
     const isCards = k.item === KINDS[0].item;
     const wished = wishedBy === undefined ? sql`false` : sql`EXISTS (SELECT 1 FROM ${k.wish} m WHERE m."userId" = ${wishedBy} AND m.${k.id} = k.id)`;
     const matches = nameMatches(sql`k.name`, query ?? '');
     const where = [
-      source === 'everything' ? (isCards ? sql`k.id NOT IN ${unrevealedCards()}` : sql`true`) : 'troco' in source ? sql`s."userId" = ${source.troco} AND s.tradable` : sql`s."userId" = ${source.wishlist}`,
+      source === 'everything' ? (isCards ? sql`k.id NOT IN ${unrevealedCards()}` : sql`true`) : 'troco' in source ? sql`s."userId" = ${source.troco} AND s.tradable` : sql`s."userId" = ${'owned' in source ? source.owned : source.wishlist}`,
       ...(onlyWished ? [wished] : []),
+      ...(onlyCards && !isCards ? [sql`false`] : []),
+      ...(onlyRepeated && hasCopies ? [sql`s.count > 1`] : []),
       ...(category === undefined || (category === 'discoteca' && !isCards) ? [] : category === 'discoteca' || !isCards ? [sql`false`]
         : [sql`EXISTS (SELECT 1 FROM card_subcategories cs JOIN subcategories s2 ON s2.id = cs."subcategoryId" WHERE cs."cardId" = k.id AND s2."categoryId" = ${category})`]),
       ...(!query ? [] : isCards ? [matches] : [sql`(${matches} OR k."artistId" IN (SELECT id FROM discoteca_artists WHERE ${nameMatches(sql`name`, query)}))`]),
     ];
-    const [owned, position] = source === 'everything' ? [sql`0`, sql`0`] : 'troco' in source ? [sql`s.count`, sql`0`] : [sql`0`, sql`s.position`];
+    const [owned, position] = source === 'everything' ? [sql`0`, sql`0`] : hasCopies ? [sql`s.count`, sql`0`] : [sql`0`, sql`s.position`];
     return sql`
       SELECT ${k.ids}, ${owned} AS owned, ${wished} AS wished, ${position} AS position, k.name AS "sortName", r.weight AS "sortWeight"
-      FROM ${k.item} k JOIN rarities r ON r.id = k."rarityId" ${source === 'everything' ? sql`` : sql`JOIN ${'troco' in source ? k.own : k.wish} s ON s.${k.id} = k.id`}
+      FROM ${k.item} k JOIN rarities r ON r.id = k."rarityId" ${source === 'everything' ? sql`` : sql`JOIN ${hasCopies ? k.own : k.wish} s ON s.${k.id} = k.id`}
       WHERE ${sql.join(where, sql` AND `)}`;
   });
 

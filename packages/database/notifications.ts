@@ -23,8 +23,9 @@ export type NoticeData = {
   drawsFull: { count: number };
   wishesOnSale: { count: number } & OneItem;
   // `messageId`: what they wrote with it, in gift_messages
-  pix: { by: number; coins: number; messageId?: number };
-  donation: { by: number; count: number; messageId?: number } & OneItem;
+  pix: { by: number; coins: number; messageId?: number; thanked?: boolean };
+  donation: { by: number; count: number; messageId?: number; thanked?: boolean } & OneItem;
+  thanks: { by: number };
   donationReverted: { count: number } & OneItem;
   collection: { subcategoryId: number; coins: number };
   cativeiro: { count: number } & OneItem;
@@ -100,6 +101,14 @@ export class NotificationsDB {
   // the question was answered or nobody waits for it anymore
   static closeQuestion = maybeTransaction('closeNotificationQuestion', async (client, id: number) => {
     await client.update(notifications).set({ data: sql`${notifications.data} || '{"closed": true}'` }).where(eq(notifications.id, id));
+  })
+
+  // once for each gift. who gave it, or undefined when it was already done or isn't a gift
+  static thank = maybeTransaction('thankForGift', async (client, userId: number, id: number): Promise<number | undefined> => {
+    const { kind, data } = notifications;
+    const [row] = await client.update(notifications).set({ data: sql`${data} || '{"thanked": true}'` })
+      .where(and(eq(notifications.id, id), eq(notifications.userId, userId), sql`${kind} IN ('pix', 'donation')`, sql`NOT ${data} ? 'thanked'`)).returning();
+    return row && (row.data as { by: number }).by;
   })
 
   static purge = maybeTransaction('purgeNotifications', async (client) => {

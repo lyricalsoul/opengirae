@@ -1,10 +1,10 @@
 import { and, desc, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { db } from "./index";
-import { maybeTransaction } from "./decorators";
+import { maybeTransaction, type DrizzleClient } from "./decorators";
 import { MESSAGE_DAYS, REPORT_DAYS, REPORTS_PER_DAY, type ReportReason } from "./reportRules";
 import { cardDrawHistory, cards, userCards } from "./schemas/cards";
 import { giftMessages, reportDecisions, reports, type Gift } from "./schemas/reports";
-import { linkedAccounts, userBlocks, users } from "./schemas/users";
+import { linkedAccounts, userBlocks, userProfiles, users } from "./schemas/users";
 import { isBlocked } from "./blocks";
 import { UsersDB } from "./users";
 
@@ -31,17 +31,30 @@ export class MessagesDB {
   }
 }
 
+async function reportsToday(client: DrizzleClient, reporterId: number): Promise<number> {
+  // the lock makes two at once count each other
+  await client.select({ id: users.id }).from(users).where(eq(users.id, reporterId)).for('update');
+  return client.$count(reports, and(eq(reports.reporterId, reporterId), gt(reports.createdAt, sql`now() - interval '1 day'`)));
+}
+
 export class ReportsDB {
   // the id of whoever wrote the message. 'gone' = it isn't theirs to report, or doesn't exist anymore
   static create = maybeTransaction('createReport', async (client, reporterId: number, messageId: number, reason: ReportReason): Promise<{ reportedId: number } | 'limit' | 'gone'> => {
     const [message] = await client.select().from(giftMessages).where(and(eq(giftMessages.id, messageId), eq(giftMessages.toUserId, reporterId), ne(giftMessages.fromUserId, reporterId)));
     if (!message) return 'gone';
-    // the lock makes two at once count each other
-    await client.select({ id: users.id }).from(users).where(eq(users.id, reporterId)).for('update');
-    const today = await client.$count(reports, and(eq(reports.reporterId, reporterId), gt(reports.createdAt, sql`now() - interval '1 day'`)));
-    if (today >= REPORTS_PER_DAY) return 'limit';
+    if (await reportsToday(client, reporterId) >= REPORTS_PER_DAY) return 'limit';
     await client.insert(reports).values({ reporterId, reportedId: message.fromUserId, messageId, text: message.text, reason }).onConflictDoNothing();
     return { reportedId: message.fromUserId };
+  })
+
+  // a player's page, without a message. what it said is copied, since they can change it. a second one while the first is open changes nothing
+  static createAboutPlayer = maybeTransaction('createPlayerReport', async (client, reporterId: number, reportedId: number, reason: ReportReason): Promise<'sent' | 'limit' | 'gone'> => {
+    const [seen] = await client.select({ name: users.displayName, bio: userProfiles.bio }).from(users).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(eq(users.id, reportedId), ne(users.id, reporterId)));
+    if (!seen) return 'gone';
+    if (await reportsToday(client, reporterId) >= REPORTS_PER_DAY) return 'limit';
+    const waiting = await client.$count(reports, and(eq(reports.reporterId, reporterId), eq(reports.reportedId, reportedId), isNull(reports.messageId), isNull(reports.decisionId)));
+    if (!waiting) await client.insert(reports).values({ reporterId, reportedId, messageId: null, text: `Perfil: ${seen.name}. ${seen.bio}`, reason });
+    return 'sent';
   })
 
   static async countOpen(): Promise<number> {

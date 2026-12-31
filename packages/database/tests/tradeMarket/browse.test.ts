@@ -176,4 +176,15 @@ describe("what the market screens show", () => {
     expect(sent.ok).toBe(true);
     expect(await TradeBrowseDB.getOffers(ana, 'received', page)).toMatchObject({ total: 1, rows: [{ otherName: "Test Browse Me", from: [{ name: "Browse Minha", count: 2 }], to: [{ name: "Browse Disco" }] }] });
   });
+
+  test("cards to give: everything i have but records, tradable or not, by their wish list and repeated", async () => {
+    const mine = await card("Browse Presa");
+    await own(me, mine, 1, false);
+    await db.insert(userDiscoteca).values({ userId: me, entryId: album, count: 2 });
+    const cards = async (more = {}) => names((await TradeBrowseDB.getItems({ owned: me }, { wishedBy: ana, onlyCards: true, ...page, ...more })).rows).sort();
+    expect(await cards()).toEqual(["Browse Minha", "Browse Presa"]);
+    expect(await cards({ onlyWished: true })).toEqual(["Browse Minha"]);
+    expect(await cards({ onlyRepeated: true })).toEqual(["Browse Minha"]);
+    expect(await cards({ query: "presa" })).toEqual(["Browse Presa"]);
+  });
 });

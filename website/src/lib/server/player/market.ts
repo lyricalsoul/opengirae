@@ -53,6 +53,14 @@ async function holdersPage(user: User, url: URL, item: NonNullable<Awaited<Retur
 	return { view: 'holders' as const, item, rows, ...of(total) };
 }
 
+// what each of the two has up for trade that the other wants
+export async function pairOf(userId: number, partnerId: number) {
+	const wantedBy = (who: number, from: number) => TradeBrowseDB.getItems({ troco: from }, { wishedBy: who, onlyWished: true, limit: 2, offset: 0 });
+	const [give, get] = await Promise.all([wantedBy(partnerId, userId), wantedBy(userId, partnerId)]);
+	const one = (rows: typeof give.rows) => rows.map((i) => ({ ...i, count: 1 }));
+	return { give: one(give.rows), get: one(get.rows), wanted: { mine: give.total, theirs: get.total } };
+}
+
 // a trade being put together: from a listing, with a player, or as an answer to an offer
 async function composePage(user: User, url: URL) {
 	const key = parseKey(url.searchParams.get('quer') ?? '');
@@ -61,6 +69,10 @@ async function composePage(user: User, url: URL) {
 	if (!trade) return { view: 'compose' as const, trade: null, given: [], picked: [] };
 	const { offer, listing, partner } = trade;
 	if (offer) return { view: 'compose' as const, trade, given: offer.mine, picked: offer.theirs };
+	if (url.searchParams.has('par')) {
+		const { give, get } = await pairOf(user.id, partner.id);
+		return { view: 'compose' as const, trade, given: give, picked: get };
+	}
 	// what they'd take from me, when there is only one thing
 	const sets = listing?.options.filter((option) => option.every((i) => i.owned >= i.count)) ?? [];
 	const wished = !listing || listing.wantsWishlist ? await TradeBrowseDB.getItems({ troco: user.id }, { wishedBy: partner.id, onlyWished: true, limit: 1, offset: 0 }) : { rows: [], total: 0 };

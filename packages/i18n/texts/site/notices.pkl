@@ -47,6 +47,9 @@ actions = new Dynamic {
   accept = new Text.Text { pt = "Aceitar"; en = "Accept" }
   refuse = new Text.Text { pt = "Recusar"; en = "Decline" }
   cancel = new Text.Text { pt = "Cancelar"; en = "Cancel" }
+  thank = new Text.Text { pt = "Agradecer"; en = "Say thanks" }
+  thanked = new Text.Text { pt = "Você agradeceu."; en = "You said thanks." }
+  giveBack = new Text.Text { pt = "Retribuir"; en = "Give back" }
 }
 
 reporting = new Dynamic {
@@ -140,6 +143,9 @@ kinds = new Dynamic {
   }
   donation = new Dynamic {
     title = new Text.Text { pt = "{by} doou {items} para você"; en = "{by} gave you {items}" }
+  }
+  thanks = new Dynamic {
+    title = new Text.Text { pt = "{by} agradeceu pelo seu presente"; en = "{by} says thanks for your gift" }
   }
   donationReverted = new Dynamic {
     title = new Text.Text { pt = "A staff desfez sua doação"; en = "The staff undid your donation" }

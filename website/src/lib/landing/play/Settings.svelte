@@ -5,6 +5,7 @@
 	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
 	import type { SettingsPage } from '#lib/server/player/profile.ts';
 	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import Lights from '../Lights.svelte';
 	import { changes, signOut } from './act.svelte';
 
 	let { shown }: { shown: SettingsPage } = $props();
@@ -70,6 +71,7 @@
 	<div class="group">
 		<h2>{t.siteAndBot}</h2>
 		<label>{t.drawsFull}<input type="checkbox" role="switch" checked={shown.drawsFull} disabled={act.busy} onchange={(e) => setAlert(e.currentTarget.checked)} /></label>
+		<p class="looks">{t.looks}<Lights /></p>
 		<label>{t.language}
 			<select value={locale} disabled={act.busy} onchange={(e) => setLanguage(e.currentTarget.value as Locale)}>
 				{#each LOCALES as l (l)}<option value={l} lang={HTML_LANG[l]}>{LANGUAGES[l]}</option>{/each}
@@ -144,6 +146,12 @@
 		padding-block: 0.4rem;
 		font-weight: 600;
 		line-height: 1.3;
+	}
+	.looks > :global(button) {
+		min-height: 2.75rem;
+		font-weight: 700;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
 	.group select {
 		width: auto;

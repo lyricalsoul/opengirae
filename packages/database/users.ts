@@ -118,6 +118,9 @@ const RESTORED_APART = ['folders', 'notifications'];
 const sameKeys = (keys: readonly string[]) => sql.join(keys.map(k => sql` AND m.${sql.identifier(k)} IS NOT DISTINCT FROM s.${sql.identifier(k)}`), sql``);
 
 export class UsersDB {
+// written out: in a query on one table drizzle leaves the table's name out, and the id would be the block's
+const isVisible = (viewerId: number) => and(ne(users.id, viewerId), eq(users.isBanned, false), eq(users.privacyMode, false), sql`NOT ${isBlocked(viewerId, sql.raw('users.id'))}`);
+
   static listUsers = maybeTransaction('listUsers', async (client, opts: {
     limit?: number; offset?: number; query?: string; sortField?: UserSortField; sortDir?: 'asc' | 'desc';
   } = {}) => {
@@ -511,6 +514,14 @@ export class UsersDB {
       .returning({ id: users.id, usedDraws: users.usedDraws, notify: users.notifyDrawsFull, isBanned: users.isBanned });
     return rows.filter(u => u.usedDraws === 0 && u.notify && !u.isBanned).map(u => u.id);
   }
+
+  // someone else's page, for a player. undefined is the same for private, banned and blocked
+  static getVisible = maybeTransaction('getVisiblePlayer', async (client, viewerId: number, id: number) =>
+    client.select({ user: users, profile: userProfiles }).from(users).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(eq(users.id, id), isVisible(viewerId))).then(r => r[0]))
+
+  // which of these have a page this player can open
+  static getVisibleAmong = maybeTransaction('getVisibleAmong', async (client, viewerId: number, ids: number[]): Promise<number[]> =>
+    ids.length ? (await client.select({ id: users.id }).from(users).where(and(inArray(users.id, ids), isVisible(viewerId)))).map(r => r.id) : [])
 
   // the accounts that pool draws with this one, itself included.
   private static async connectedWithClient(client: DrizzleClient, userId: number) {

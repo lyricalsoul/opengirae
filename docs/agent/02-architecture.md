@@ -247,21 +247,36 @@ reputation between them, in the bot and on the site.
 - **Blocking cancels the offers waiting between the two.**
 - **Nobody is told who blocked them.** The refusal (`common.unreachable`) is the same for both sides. Never say more than that.
 - `mergeUsers` carries blocks over (`mergeBlocks`), and undoing a merge leaves them with the main account.
-- Players see and undo their blocks in `/beta/perfil/configuracoes/bloqueados`. The only way to block so far is the checkbox when reporting a message.
+- Players see and undo their blocks in `/beta/perfil/configuracoes/bloqueados`. They block
+  from a player's page (`/beta/jogador/<id>`) or when reporting.
 
 ## Messages and reports
 
 `packages/database/reports.ts`, tables `gift_messages`, `reports` and `report_decisions`; the limits are in `reportRules.ts`.
 
 - **A message goes with a gift, never alone.** `MessagesDB.save` decides whether it goes: it returns null when one blocked the other, when the sender is
-  silenced (`users.mutedUntil`) or when who receives turned messages off (`users.receiveMessages`). The gift still goes without it. Nothing calls it yet:
-  the pages that send gifts will. The notice only holds `messageId`, and `MessagesDB.received` gives the text to who received it.
+  silenced (`users.mutedUntil`) or when who receives turned messages off (`users.receiveMessages`). The gift still goes without it.
+  `giftFromSite` calls it. The notice only holds `messageId`, and `MessagesDB.received` gives the text to who received it.
 - **Reporting** (`telegram.players.report`) only takes the id of a message the player received, once each, up to `REPORTS_PER_DAY`. The report keeps a copy of the text.
+  `reportPlayer` is about a player and has no message: the report keeps a copy of their name and bio, and only one can be open at a time.
 - **`/admin/denuncias`** shows one row for each reported player. Staff only see the messages between that player and who reported, and how many people got the
   same text. Keep it that way, since the privacy policy says so. `ReportsDB.decide` answers everything open up to the newest report the page showed,
   so one that arrives meanwhile stays open.
 - `ReportsDB.purge` runs at midnight. The periods are also in the privacy policy (`website/src/lib/privacy`), so change both.
 - **A ban needs a reason**, which the player reads on the site and in the bot. `users.bannedAt` is empty in bans from before migration `0090`.
+
+## Players on the site
+
+`/beta/jogador/<id>` (`lib/server/player/player.ts`) and `/beta/ranking` (`ranking.ts`).
+
+- **`UsersDB.getVisible` decides whose page opens.** Private, banned, blocked by either and not there all give the same 404. Every procedure in
+  `telegram.players` that takes another player's id asks it first, so no answer says who exists. For a list, use `getVisibleAmong`.
+- **Gifts go through commandeer** (`askCommandeer({ do: 'gift' })`, `giftFromSite`), all or nothing. When no answer comes the gift may have gone,
+  so the page asks the player to check and never tries again by itself. `/rep` isn't a workflow, so the site calls `giveReputation` directly.
+- **`Agradecer`** works once for each gift (`NotificationsDB.thank`). Records can't be given on the site yet.
+- **Show names with `nameOf`** (`draws.ts`). About 1 in 60 players has a name made only of characters that don't show, and becomes `#id`.
+- **Try a new screen with a copy of real players**: 64 letters without a space, stacked accents, 70 thousand cards, 12 million coins, and nothing at all.
+- **`landing.css` is loaded here too**, and its class names are global (`.fan`, `.pile`, `.pick`, `.trade`, `.card`). Look there before naming a class.
 
 ## Prestige (Prestígio)
 

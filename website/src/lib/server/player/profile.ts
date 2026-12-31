@@ -44,7 +44,7 @@ async function mine({ user, platform, platformId }: Player) {
 	return shownOf(user, row.user_profiles);
 }
 
-async function shownOf(user: User, profile: NonNullable<Awaited<ReturnType<typeof UsersDB.getByHandle>>>['profile']) {
+export async function shownOf(user: User, profile: NonNullable<Awaited<ReturnType<typeof UsersDB.getByHandle>>>['profile']) {
 	const discoteca = await SettingsDB.isDiscotecaEnabled();
 	const [look, card, album, song] = await Promise.all([
 		pageOf(user.id, profile),
@@ -56,7 +56,7 @@ async function shownOf(user: User, profile: NonNullable<Awaited<ReturnType<typeo
 	return { profile, discoteca, favorites, look, bio: profile.bio === DEFAULT_BIO ? '' : profile.bio };
 }
 
-async function numbersOf(user: User) {
+export async function numbersOf(user: User) {
 	const [count, completed, prestige] = await Promise.all([CardsDB.getUserCardsCount(user.id), completedOf(user.id), SettingsDB.isPrestigeEnabled()]);
 	return { count, completed, prestige: prestige ? user.prestige : null };
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { fill, plural, type Locale } from '@girae/i18n';
 	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
@@ -8,7 +9,7 @@
 	import { thumbOf } from './keys';
 
 	// not `mine`: girae.io/@name, for anyone, so there is nothing to edit and nowhere to go
-	let { shown, name, face = page.data.purse?.face, handle, mine = true }: { shown: ProfilePage; name: string; face?: string | null; handle?: string | null; mine?: boolean } = $props();
+	let { shown, name, face = page.data.purse?.face, handle, mine = true, children }: { shown: ProfilePage; name: string; face?: string | null; handle?: string | null; mine?: boolean; children?: Snippet } = $props();
 	const locale = $derived(page.data.locale as Locale);
 	const site = $derived(page.data.site as SiteTexts);
 	const t = $derived(site.profile);
@@ -34,6 +35,7 @@
 </script>
 
 <PageTop {name} {face} {handle} bio={shown.bio} look={shown.look} card={shown.favorites.card} numbers={{ ...shown, completed: shown.completed.total }} />
+{@render children?.()}
 
 {#if mine || favorites.length}<div class={['both', { alone: !mine }]}>
 	{#if mine}<div class="edit">

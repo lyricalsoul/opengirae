@@ -1,0 +1,86 @@
+// /beta/jogador: another player's page, and the gifts that leave from it
+import "../../types/Text.pkl"
+import "../app/market.pkl" as app
+
+description = new Text.Text { pt = "O perfil de {name} na Giraê."; en = "{name}'s profile on Giraê." }
+none = new Text.Text { pt = "Este perfil não existe ou é privado."; en = "This profile doesn't exist or is private." }
+failed = app.failed
+// it may have gone or not
+unsure = new Text.Text { pt = "Não foi possível confirmar se o presente chegou. Confira o que você tem antes de mandar de novo."; en = "Couldn't confirm that the gift arrived. Check what you have before sending it again." }
+unreachable = new Text.Text { pt = "Não é possível mandar presentes para {name}."; en = "You can't send gifts to {name}." }
+cancel = new Text.Text { pt = "Cancelar"; en = "Cancel" }
+
+trade = new Dynamic {
+  title = new Text.Text { pt = "Dá para trocar"; en = "You could trade" }
+  none = new Text.Text { pt = "Nada das listas de vocês combina agora."; en = "Nothing on your lists matches right now." }
+  // only one of the two wants something
+  theyWant = new Text.Plural { one { pt = "{name} quer {count} item que você troca."; en = "{name} wants {count} item you trade." } other { pt = "{name} quer {count} itens que você troca."; en = "{name} wants {count} items you trade." } }
+  youWant = new Text.Plural { one { pt = "Você quer {count} item que {name} troca."; en = "You want {count} item {name} trades." } other { pt = "Você quer {count} itens que {name} troca."; en = "You want {count} items {name} trades." } }
+  propose = new Text.Text { pt = "Propor esta troca"; en = "Offer this trade" }
+  start = new Text.Text { pt = "Montar uma troca"; en = "Put a trade together" }
+  // read aloud
+  youGive = app.youGive
+  youGet = app.youGet
+}
+gift = new Dynamic {
+  title = new Text.Text { pt = "Mandar um presente"; en = "Send a gift" }
+  cards = new Text.Text { pt = "Cards"; en = "Cards" }
+  coins = new Text.Text { pt = "Moedas"; en = "Coins" }
+}
+reputation = new Dynamic {
+  title = new Text.Text { pt = "Dar reputação"; en = "Give reputation" }
+  about = new Text.Text { pt = "Você pode dar 1 por dia."; en = "You can give 1 a day." }
+  used = new Text.Text { pt = "Você já deu a sua de hoje."; en = "You already gave today's." }
+  give = new Text.Text { pt = "Dar para {name}"; en = "Give to {name}" }
+  given = new Text.Text { pt = "{name} ganhou 1 de reputação."; en = "{name} got 1 reputation." }
+}
+menu = new Dynamic {
+  more = new Text.Text { pt = "Mais opções"; en = "More options" }
+  copy = new Text.Text { pt = "Copiar link"; en = "Copy link" }
+  copied = new Text.Text { pt = "Link copiado."; en = "Link copied." }
+  report = new Text.Text { pt = "Denunciar"; en = "Report" }
+  block = new Text.Text { pt = "Bloquear"; en = "Block" }
+}
+blocking = new Dynamic {
+  title = new Text.Text { pt = "Bloquear {name}?"; en = "Block {name}?" }
+  about = new Text.Text { pt = "Vocês não poderão mandar trocas, presentes ou reputação um para o outro. Não avisaremos {name}."; en = "You won't be able to send each other trades, gifts or reputation. We won't tell {name}." }
+  undo = new Text.Text { pt = "Para desbloquear, vá às configurações."; en = "To unblock, go to settings." }
+}
+
+coins = new Dynamic {
+  title = new Text.Text { pt = "Moedas para {name}"; en = "Coins for {name}" }
+  amount = new Text.Text { pt = "Quantas moedas"; en = "How many coins" }
+  have = new Text.Text { pt = "Você tem {coins}."; en = "You have {coins}." }
+  min = new Text.Text { pt = "O mínimo é {min}."; en = "The minimum is {min}." }
+  send = new Text.Text { pt = "Mandar moedas"; en = "Send coins" }
+  sent = new Text.Text { pt = "{name} recebeu {coins} moedas."; en = "{name} got {coins} coins." }
+  lacking = new Text.Text { pt = "Você não tem mais essas moedas."; en = "You don't have those coins anymore." }
+}
+cards = new Dynamic {
+  title = new Text.Text { pt = "Cards para {name}"; en = "Cards for {name}" }
+  back = new Text.Text { pt = "Voltar para {name}"; en = "Back to {name}" }
+  search = new Text.Text { pt = "Buscar nos seus cards"; en = "Search your cards" }
+  wished = new Text.Text { pt = "Na wishlist de {name}"; en = "On {name}'s wish list" }
+  repeated = new Text.Text { pt = "Repetidos"; en = "Duplicates" }
+  all = new Text.Text { pt = "Todos"; en = "All" }
+  noneWished = new Text.Text { pt = "Você não tem nada da wishlist de {name}."; en = "You don't have anything from {name}'s wish list." }
+  noneRepeated = new Text.Text { pt = "Você não tem cards repetidos."; en = "You don't have duplicate cards." }
+  none = new Text.Text { pt = "Você ainda não tem cards."; en = "You don't have any cards yet." }
+  pick = new Text.Text { pt = "Escolha os cards."; en = "Pick the cards." }
+  count = new Text.Plural { one { pt = "{count} card"; en = "{count} card" } other { pt = "{count} cards"; en = "{count} cards" } }
+  next = new Text.Text { pt = "Continuar"; en = "Continue" }
+  toCards = new Text.Text { pt = "Voltar aos cards"; en = "Back to the cards" }
+  send = new Text.Plural { one { pt = "Mandar {count} card"; en = "Send {count} card" } other { pt = "Mandar {count} cards"; en = "Send {count} cards" } }
+  sent = new Text.Plural { one { pt = "{name} recebeu {count} card."; en = "{name} got {count} card." } other { pt = "{name} recebeu {count} cards."; en = "{name} got {count} cards." } }
+  lacking = new Text.Text { pt = "Você não tem mais um desses cards."; en = "You no longer have one of those cards." }
+  max = new Text.Text { pt = "Você pode mandar até {max} cards diferentes de uma vez."; en = "You can send up to {max} different cards at once." }
+}
+
+message = new Dynamic {
+  label = new Text.Text { pt = "Mensagem"; en = "Message" }
+  link = new Text.Text { pt = "A mensagem não pode ter links."; en = "The message can't have links." }
+  off = new Text.Text { pt = "{name} não recebe mensagens."; en = "{name} doesn't take messages." }
+  silenced = new Text.Text { pt = "Você não pode mandar mensagens por enquanto."; en = "You can't send messages for now." }
+  // the gift arrived without it
+  dropped = new Text.Text { pt = "A mensagem não foi enviada."; en = "The message wasn't sent." }
+}

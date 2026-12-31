@@ -8,7 +8,7 @@ import { NotificationsDB } from '@girae/database/notifications'
 import { reply } from '@girae/common/dbos/messaging'
 import { fill } from '@girae/i18n'
 import { repliesIn, repliesFor, type Replies } from '@girae/common/replies'
-import type { IncomingCommand } from '@girae/common/commands/types'
+import type { IncomingCommand, Platform } from '@girae/common/commands/types'
 import { capLines } from '@girae/common/utilities/capLines'
 import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import { mention } from '@girae/common/utilities/mention'
@@ -26,17 +26,17 @@ interface Giver { id: number; name: string }
 
 interface DonationKind extends ItemKind {
   // moves everything atomically, and returns what is left to do after both sides were told
-  give: (donor: Giver, offer: Offer, recipient: Giver & { platformId: string }, ctx: IncomingCommand) => Promise<() => Promise<void>>
+  give: (donor: Giver, offer: Offer, recipient: Giver & { platformId: string }, platform: Platform) => Promise<() => Promise<void>>
   // /doacaocancelar reads these back, so their shape can't change
   log: (donorId: number, action: 'doar' | 'doarclc', details: { recipientUserId: number; collectionId?: number }, offer: Offer) => Promise<unknown>
 }
 
 export const cardDonation: DonationKind = {
   ...cardItems,
-  give: async (donor, offer, recipient, ctx) => {
+  give: async (donor, offer, recipient, platform) => {
     const cards = [...offer].map(([cardId, count]) => ({ cardId, count }))
     const { crossings } = await CardsDB.executeTrade(donor.id, cards, recipient.id, [], await EconomyDB.getIncomeInflationRate())
-    return () => emitCardsNew(recipient.id, recipient.platformId, recipient.name, ctx.message.platform, crossings.filter(c => c.userId === recipient.id))
+    return () => emitCardsNew(recipient.id, recipient.platformId, recipient.name, platform, crossings.filter(c => c.userId === recipient.id))
   },
   log: (donorId, action, { recipientUserId, collectionId }, offer) => AuditDB.log(donorId, `card.${action}`, {
     recipientUserId, ...(collectionId && { subcategoryId: collectionId }), cards: [...offer].map(([cardId, count]) => ({ cardId, count })),
@@ -45,9 +45,9 @@ export const cardDonation: DonationKind = {
 
 export const discotecaDonation: DonationKind = {
   ...discotecaItems,
-  give: async (donor, offer, recipient, ctx) => {
+  give: async (donor, offer, recipient, platform) => {
     const gains = await DiscotecaDB.executeDonation(donor.id, [...offer].map(([entryId, count]) => ({ entryId, count })), recipient.id)
-    return () => emitDiscoNew(recipient.id, recipient.platformId, recipient.name, ctx.message.platform, gains)
+    return () => emitDiscoNew(recipient.id, recipient.platformId, recipient.name, platform, gains)
   },
   log: (donorId, action, { recipientUserId, collectionId }, offer) => AuditDB.log(donorId, `discoteca.${action}`, {
     recipientUserId, ...(collectionId && { artistId: collectionId }), entries: [...offer].map(([entryId, count]) => ({ entryId, count })),
@@ -73,7 +73,7 @@ async function resolveParties(ctx: IncomingCommand, targetPlatformId: string, ki
   return { donor: { id: donor.id, name: donor.displayName }, recipient: { id: recipient.id, name: recipient.displayName, platformId: targetPlatformId } }
 }
 
-const describeAmount = ({ t, pick, num }: Replies, kind: DonationKind, offer: Offer) => {
+export const describeAmount = ({ t, pick, num }: Replies, kind: DonationKind, offer: Offer) => {
   const count = [...offer.values()].reduce((a, b) => a + b, 0)
   return fill(pick(t.donate[kind.what].amount, count), { count: num(count) })
 }
@@ -96,7 +96,7 @@ async function finish(ctx: IncomingCommand, command: string, kind: DonationKind,
 
   let announce: Awaited<ReturnType<DonationKind['give']>>
   try {
-    announce = await kind.give(donor, offer, recipient, ctx)
+    announce = await kind.give(donor, offer, recipient, ctx.message.platform)
   } catch (e) {
     if (kind.insufficientUserId(e) !== undefined) await reply(ctx, say.t.donate[kind.what].gone)
     else await reportTransferFailure(ctx, command, e)

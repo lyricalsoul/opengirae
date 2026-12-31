@@ -26,6 +26,8 @@ received = new Text.Text {
   pt = "💵 {name} te fez um pix de **{coins}** moedas!"
   en = "💵 {name} sent you a pix of **{coins}** coins!"
 }
+// for coins or cards, answered on the site
+thanks = new Text.Text { pt = "💝 {name} agradeceu pelo seu presente."; en = "💝 {name} says thanks for your gift." }
 done = new Text.Text {
   pt = "💵 Pronto! Seu pix de **{coins} moedas** caiu na conta de **{name}**."
   en = "💵 Done! Your pix of **{coins} coins** landed in **{name}**'s account."

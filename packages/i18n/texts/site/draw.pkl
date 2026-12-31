@@ -8,6 +8,7 @@ description = new Text.Text { pt = "Gire cards da Giraê no navegador."; en = "D
 cards = new Text.Text { pt = "Cards"; en = "Cards" }
 store = new Text.Text { pt = "Loja"; en = "Store" }
 market = new Text.Text { pt = "Mercado"; en = "Market" }
+ranking = new Text.Text { pt = "Ranking"; en = "Ranking" }
 profile = new Text.Text { pt = "Perfil"; en = "Profile" }
 signOut = new Text.Text { pt = "Sair"; en = "Sign out" }
 signOutFailed = new Text.Text { pt = "Não foi possível sair. Tente de novo."; en = "Couldn't sign you out. Try again." }

@@ -69,6 +69,7 @@ settings = new Dynamic {
   noneFound = new Text.Text { pt = "Nenhum jogador bloqueado com esse nome."; en = "No blocked player with that name." }
   visible = new Text.Text { pt = "Deixar outros jogadores verem meu perfil"; en = "Let other players see my profile" }
   drawsFull = new Text.Text { pt = "Avisar quando meus giros voltarem"; en = "Tell me when my draws are back" }
+  looks = new Text.Text { pt = "Aparência"; en = "Appearance" }
   language = new Text.Text { pt = "Idioma do site e da bot"; en = "Language of the site and the bot" }
   signIn = new Text.Text { pt = "Você entra com"; en = "You sign in with" }
   platforms = new Dynamic {

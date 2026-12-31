@@ -37,7 +37,7 @@
 	<li>Sign-ins on the site: 30 days.</li>
 	<li>Notifications on the site: 90 days.</li>
 	<li>Messages sent with gifts: 90 days, or until staff answer if someone reports one.</li>
-	<li>Reports, with a copy of the message: 1 year after staff answer.</li>
+	<li>Reports, with a copy of the message, or of the name and bio of who was reported: 1 year after staff answer.</li>
 	<li>The codes we email you: 1 day.</li>
 	<li>A card you drew before signing up: 30 days if you don't create the account, or 180 days after you do.</li>
 	<li>The codes made from your IP address and browser: 180 days after we last saw them. While your account waits for an answer, we keep them.</li>

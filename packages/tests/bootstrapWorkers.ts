@@ -7,6 +7,7 @@ export async function bootstrapCommandeerWorkers(name = 'openGIRAÊ-test') {
     // only cron and the website use these, so nothing above loads them
     await import("@girae/database/storefront")
     await import("@girae/database/tradeBrowse")
+    await import("@girae/database/reports")
     await import("@girae/database/stats")
     await import("@girae/database/playerSessions")
     await import("@girae/database/webAccounts")

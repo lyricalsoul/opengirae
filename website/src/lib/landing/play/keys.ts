@@ -47,5 +47,9 @@ export const MARKET_TABS = ['propostas', 'anuncios', 'leiloes', 'anunciar'] as c
 export type MarketTab = (typeof MARKET_TABS)[number];
 export const isMarketTab = (name: string): name is MarketTab => MARKET_TABS.some((t) => t === name);
 
+// the rankings by their address, in the order of the tabs
+export const RANKS = ['cards', 'moedas', 'reputacao', 'prestigio', 'cativeiros', 'maior'] as const;
+export type Rank = (typeof RANKS)[number];
+
 export type StoreSection = keyof typeof STORE;
 export const isStoreSection = (name: string): name is StoreSection => Object.hasOwn(STORE, name);

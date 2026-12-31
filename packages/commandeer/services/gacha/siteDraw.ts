@@ -4,7 +4,7 @@ import { CardsDB } from '@girae/database/cards'
 import { eventState } from '@girae/database/eventRules'
 import { SettingsDB } from '@girae/database/settings'
 import { UsersDB } from '@girae/database/users'
-import { SITE_JOB_MAX_AGE_MS, type DrawnMany, type DrawnOne, type NoDraw, type OpenDraw, type SiteAnswer, type SiteAsk, type SiteCollection } from '@girae/common/queue/site'
+import { SITE_JOB_MAX_AGE_MS, type DrawnMany, type DrawnOne, type NoDraw, type OpenDraw, type SiteAnswer, type DrawAsk, type SiteAsk, type SiteCollection } from '@girae/common/queue/site'
 import { emitCardsNew, emitDiscoNew } from '../../loaders/hooks'
 import { wantedAmong } from '../cards/wanted'
 import { hookTarget } from '../users/dm'
@@ -167,7 +167,7 @@ async function many(userId: number, quantity: number, where: Extract<SiteAsk, { 
   return { state: 'many', used: draws.length, cards, completed: completedOf(countsByCard.flatMap(c => c.completedSubcategories ?? [])), wanted }
 }
 
-export async function answerSite(ask: Exclude<SiteAsk, { do: 'answer' | 'ascend' }>, askedAt: number): Promise<SiteAnswer> {
+export async function answerSite(ask: DrawAsk, askedAt: number): Promise<SiteAnswer> {
   if (Date.now() - askedAt > SITE_JOB_MAX_AGE_MS) return { state: 'failed' }
   if (ask.do === 'current') return await openDraw(ask.userId) ?? { state: 'none' }
   if (ask.do === 'start') return start(ask.userId, ask.categoryId)

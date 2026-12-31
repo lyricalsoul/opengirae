@@ -1,0 +1,26 @@
+// /beta/ranking. the same lists as /rank
+import "../../types/Text.pkl"
+
+title = new Text.Text { pt = "Ranking"; en = "Ranking" }
+description = new Text.Text { pt = "Quem tem mais cards, moedas e reputação na Giraê."; en = "Who has the most cards, coins and reputation on Giraê." }
+tabs = new Dynamic {
+  cards = new Text.Text { pt = "Cards"; en = "Cards" }
+  moedas = new Text.Text { pt = "Moedas"; en = "Coins" }
+  reputacao = new Text.Text { pt = "Reputação"; en = "Reputation" }
+  prestigio = new Text.Text { pt = "Prestígio"; en = "Prestige" }
+  cativeiros = new Text.Text { pt = "Cativeiros"; en = "Cativeiros" }
+  maior = new Text.Text { pt = "Maior cativeiro"; en = "Biggest cativeiro" }
+}
+place = new Text.Text { pt = "{place}º"; en = "#{place}" }
+// how the bar at the bottom says what the reader has
+mine = new Dynamic {
+  cards = new Text.Plural { one { pt = "Você, com {count} card"; en = "You, with {count} card" } other { pt = "Você, com {count} cards"; en = "You, with {count} cards" } }
+  moedas = new Text.Plural { one { pt = "Você, com {count} moeda"; en = "You, with {count} coin" } other { pt = "Você, com {count} moedas"; en = "You, with {count} coins" } }
+  reputacao = new Text.Plural { one { pt = "Você, com {count} de reputação"; en = "You, with {count} reputation" } other { pt = "Você, com {count} de reputação"; en = "You, with {count} reputation" } }
+  prestigio = new Text.Plural { one { pt = "Você, com {count} de prestígio"; en = "You, with {count} prestige" } other { pt = "Você, com {count} de prestígio"; en = "You, with {count} prestige" } }
+  cativeiros = new Text.Plural { one { pt = "Você, com {count} cativeiro"; en = "You, with {count} cativeiro" } other { pt = "Você, com {count} cativeiros"; en = "You, with {count} cativeiros" } }
+  maior = new Text.Plural { one { pt = "Você, com {count}x do mesmo card"; en = "You, with {count}x of the same card" } other { pt = "Você, com {count}x do mesmo card"; en = "You, with {count}x of the same card" } }
+}
+notThere = new Text.Text { pt = "Você ainda não está neste ranking."; en = "You're not on this ranking yet." }
+seeMine = new Text.Text { pt = "Ver minha posição"; en = "See my position" }
+none = new Text.Text { pt = "Ninguém por aqui ainda."; en = "Nobody here yet." }

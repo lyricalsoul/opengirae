@@ -6,6 +6,7 @@
 	import type { Purse } from '#lib/server/player/draws.ts';
 	import type { Ban } from '#lib/server/player/page.ts';
 	import Banned from './Banned.svelte';
+	import Face from './Face.svelte';
 	import mark from '../art/mark.svg?url';
 	import star from '../art/star.svg?url';
 	import coin from '../art/coin.svg?url';
@@ -30,10 +31,8 @@
 	// phones have less room for a big number, and the smallest ones even less
 	const short = (n: number) => n.toLocaleString(HTML_LANG[locale], { notation: 'compact' });
 	const amounts = $derived(purse ? [{ icon: star, n: purse.left, text: draws }, { icon: coin, n: purse.coins, text: coins }] : []);
-	let failed = $state<string>();
-	const face = $derived(purse?.face === failed ? undefined : purse?.face);
 
-	const at = $derived(/\/beta\/(card|loja|mercado|notificacoes|perfil)?/.exec(page.url.pathname)?.[1]);
+	const at = $derived(/\/beta\/(card|loja|mercado|notificacoes|perfil|ranking|jogador)?/.exec(page.url.pathname)?.[1]);
 	const current = (here?: boolean) => (here ? 'page' : undefined);
 
 	type Section = { href: string; text: string; here?: boolean; icon: Snippet };
@@ -42,8 +41,9 @@
 		{ href: localized('/beta/cards', locale), text: t.cards, here: at === 'card', icon: cardsIcon },
 		{ href: localized('/beta/loja', locale), text: t.store, here: at === 'loja', icon: bagIcon },
 		{ href: localized('/beta/mercado', locale), text: t.market, here: at === 'mercado', icon: arrowsIcon },
-		{ href: localized('/beta/perfil', locale), text: t.profile, here: at === 'perfil', icon: personIcon }
+		{ href: localized('/beta/ranking', locale), text: t.ranking, here: at === 'ranking', icon: podiumIcon }
 	]);
+	const profile = $derived({ href: localized('/beta/perfil', locale), text: t.profile, here: at === 'perfil' });
 
 	const unread = $derived(news.now?.unread ?? (page.data.unread as number));
 	const bell = $derived(unread ? fill(plural(locale, site.notices.bell, unread), { count: num(unread) }) : site.notices.title);
@@ -61,7 +61,7 @@
 {#snippet cardsIcon()}<rect x="8.5" y="4" width="11" height="15" rx="1.5" transform="rotate(9 14 11.5)" /><path d="M6.6 7.2 4.3 7.9l3 11.6 2.2-.6" />{/snippet}
 {#snippet bagIcon()}<path d="M4.5 9h15l-1 11.5h-13zM8.5 9V7a3.5 3.5 0 0 1 7 0v2" />{/snippet}
 {#snippet arrowsIcon()}<path d="M4 8.5h15M15 4.5l4 4-4 4M20 16H5M9 12l-4 4 4 4" />{/snippet}
-{#snippet personIcon()}<circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" />{/snippet}
+{#snippet podiumIcon()}<path d="M3.5 20.5v-7H9M9 20.5V5.5h6v15M15 10.5h5.5v10M2.5 20.5h19" />{/snippet}
 {#snippet lever()}
 	<path d="M26.5 22h6v18h-6z" fill="#fff" /><path d="M6 52l4-13q1-3 4-3h31q3 0 4 3l4 13z" fill="var(--magenta)" />
 	<ellipse cx="29.5" cy="39" rx="9" ry="3" fill="var(--ink)" /><circle cx="29.5" cy="13" r="10.5" fill="#ff3b3b" /><path d="M24.5 11.5q1-4 4.5-4.5" stroke="#fff" />
@@ -72,7 +72,7 @@
 		<a class="mark ink" href={localized('/beta/girar', locale)} aria-label="giraê"><img src={mark} alt="" width="619" height="301" /></a>
 		{#if purse}
 			<nav aria-label={site.header.nav}>
-				{#each [girar, ...sections] as s (s.href)}<a href={s.href} aria-current={current(s.here)}>{s.text}</a>{/each}
+				{#each [girar, ...sections, profile] as s (s.href)}<a href={s.href} aria-current={current(s.here)}>{s.text}</a>{/each}
 			</nav>
 			<div class="purse">
 				{#each amounts as { icon, n, text } (icon)}
@@ -87,9 +87,11 @@
 				{#if unread}<b>{unread > 99 ? '99+' : unread}</b>{/if}
 			</a>
 		{/if}
+		<!-- the profile isn't in the bar of a phone. everything in the menu is in the settings too -->
+		{#if purse}<a class="mine" href={profile.href} aria-label={profile.text} aria-current={current(profile.here)}><Face {name} face={purse.face} /></a>{/if}
 		<details class={{ alone: !purse }} bind:this={menu}>
 			<summary>
-				<span class="face" aria-hidden="true">{#if face}<img src={face} alt="" onerror={() => (failed = face)} />{:else}{[...name.trim()][0]?.toUpperCase()}{/if}</span>
+				<Face {name} face={purse?.face} />
 				<span class="name">{name}</span>
 			</summary>
 			<div>
@@ -219,23 +221,12 @@
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
 	}
-	.face {
-		display: grid;
-		place-items: center;
-		width: 2.4rem;
-		height: 2.4rem;
-		flex: none;
-		overflow: hidden;
-		border: 3px solid var(--fg);
-		border-radius: 50%;
-		background: var(--yellow);
-		color: var(--ink);
-		font-weight: 900;
-		line-height: 1;
+	.mine {
+		display: none;
 	}
-	.face img {
-		height: 100%;
-		object-fit: cover;
+	.mine,
+	summary {
+		--face: 2.4rem;
 	}
 	summary::-webkit-details-marker {
 		display: none;
@@ -317,6 +308,20 @@
 		}
 		.purse {
 			margin-left: auto;
+		}
+		.top .mine {
+			display: grid;
+			place-items: center;
+			width: auto;
+			min-width: 2.75rem;
+			min-height: 2.75rem;
+			padding: 0;
+		}
+		.mine[aria-current] > :global(span) {
+			border-color: var(--magenta);
+		}
+		details:not(.alone) {
+			display: none;
 		}
 	}
 	@media (max-width: 600px) {
