@@ -73,7 +73,7 @@ inFolders = new Text.Plural {
 }
 lock = new Text.Text { pt = "Marcar como não trocável"; en = "Mark as not tradeable" }
 unlock = new Text.Text { pt = "Marcar como trocável"; en = "Mark as tradeable" }
-findTrade = new Text.Text { pt = "Abrir o Mercado de trocas"; en = "Open the trade market" }
+findTrade = new Text.Text { pt = "Encontrar troca"; en = "Find a trade" }
 discard = new Text.Text { pt = "Descartar"; en = "Discard" }
 
 discarding = new Dynamic {

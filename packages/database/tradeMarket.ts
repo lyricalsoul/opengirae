@@ -289,10 +289,10 @@ export class TradeMarketDB {
   static cancelOffer = maybeTransaction('cancelTradeOffer', async (client, userId: number, offerId: number): Promise<boolean> =>
     (await cancelOffers(client, and(eq(tradeOffers.id, offerId), eq(tradeOffers.fromUserId, userId))!).returning({ id: tradeOffers.id })).length > 0)
 
-  static offersWithClient = async (client: DrizzleClient, userId: number, box: 'received' | 'sent', { limit, offset }: { limit: number; offset: number }) => {
+  static offersWithClient = async (client: DrizzleClient, userId: number, box: 'received' | 'sent', { limit, offset, id }: { limit: number; offset: number; id?: number }) => {
     const [mine, other] = box === 'received' ? [tradeOffers.toUserId, tradeOffers.fromUserId] : [tradeOffers.fromUserId, tradeOffers.toUserId];
     // what the bot suggested shows only to who can still say yes to it. after that there is an offer
-    const where = and(eq(mine, userId), or(ne(tradeOffers.kind, 'match'), box === 'received' ? eq(tradeOffers.status, 'waiting') : undefined));
+    const where = and(eq(mine, userId), id === undefined ? undefined : eq(tradeOffers.id, id), or(ne(tradeOffers.kind, 'match'), box === 'received' ? eq(tradeOffers.status, 'waiting') : undefined));
     const rows = await client.select({
       id: tradeOffers.id, listingId: tradeOffers.listingId, previousOfferId: tradeOffers.previousOfferId, kind: tradeOffers.kind, status: tradeOffers.status,
       expiresAt: tradeOffers.expiresAt, createdAt: tradeOffers.createdAt, otherUserId: other, otherName: users.displayName, otherAvatar: users.avatarUrl,

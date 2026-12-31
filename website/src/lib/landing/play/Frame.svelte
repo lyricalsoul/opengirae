@@ -31,16 +31,15 @@
 	let failed = $state<string>();
 	const face = $derived(purse?.face === failed ? undefined : purse?.face);
 
-	const at = $derived(/\/beta\/(card|loja|notificacoes|perfil)?/.exec(page.url.pathname)?.[1]);
+	const at = $derived(/\/beta\/(card|loja|mercado|notificacoes|perfil)?/.exec(page.url.pathname)?.[1]);
 	const current = (here?: boolean) => (here ? 'page' : undefined);
 
-	// the market is still only in /app. it has its own styles, so going there loads a new page
-	type Section = { href: string; text: string; here?: boolean; app?: boolean; icon: Snippet };
+	type Section = { href: string; text: string; here?: boolean; icon: Snippet };
 	const girar = $derived<Section>({ href: localized('/beta/girar', locale), text: t.title, here: !at, icon: lever });
 	const sections = $derived<Section[]>([
 		{ href: localized('/beta/cards', locale), text: t.cards, here: at === 'card', icon: cardsIcon },
 		{ href: localized('/beta/loja', locale), text: t.store, here: at === 'loja', icon: bagIcon },
-		{ href: '/app?tab=leilao', text: t.market, app: true, icon: arrowsIcon },
+		{ href: localized('/beta/mercado', locale), text: t.market, here: at === 'mercado', icon: arrowsIcon },
 		{ href: localized('/beta/perfil', locale), text: t.profile, here: at === 'perfil', icon: personIcon }
 	]);
 
@@ -70,7 +69,7 @@
 	<header class="top">
 		<a class="mark ink" href={localized('/beta/girar', locale)} aria-label="giraê"><img src={mark} alt="" width="619" height="301" /></a>
 		<nav aria-label={site.header.nav}>
-			{#each [girar, ...sections] as s (s.href)}<a href={s.href} aria-current={current(s.here)} data-sveltekit-reload={s.app || undefined}>{s.text}</a>{/each}
+			{#each [girar, ...sections] as s (s.href)}<a href={s.href} aria-current={current(s.here)}>{s.text}</a>{/each}
 		</nav>
 		{#if purse}
 			<div class="purse">
@@ -102,7 +101,7 @@
 	<main>{#if purse}{#key page.url.pathname}{@render children()}{/key}{:else}<p class="banned">{message || t.banned}</p>{/if}</main>
 	<nav class="bottom" aria-label={site.header.nav}>
 		{#each [sections[0], sections[1], girar, sections[2], sections[3]] as s (s.href)}
-			<a class={{ lever: s === girar }} href={s.href} aria-current={current(s.here)} data-sveltekit-reload={s.app || undefined}>
+			<a class={{ lever: s === girar }} href={s.href} aria-current={current(s.here)}>
 				<svg viewBox={s === girar ? '0 0 59 54' : '0 0 24 24'} fill="none" stroke="currentColor" stroke-width={s === girar ? 3.5 : 2.4} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{@render s.icon()}</svg>
 				<span>{s.text}</span>
 			</a>

@@ -8,7 +8,8 @@ declare global {
 
 		// interface Error {}
 		// interface PageData {}
-		// interface PageState {}
+		// `picking`: on a phone, the market's list of items is open over the trade
+		interface PageState { picking?: boolean }
 		// interface Platform {}
 	}
 }

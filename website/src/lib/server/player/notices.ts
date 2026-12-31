@@ -19,7 +19,7 @@ export const NOTICES_PER_PAGE = 20;
 const TEXTS = { pt, en };
 
 type Shown = { id: number; name: string; imageUrl: string | null; square: boolean };
-type Link = { href: string; text: string; app: boolean; strong: boolean };
+type Link = { href: string; text: string; strong: boolean };
 export type NoticeRow = {
 	id: number; isNew: boolean; ago: string; at: string; title: string; body: string[];
 	picture?: Shown; href?: string; link?: Link;
@@ -94,7 +94,7 @@ function describe({ id, notice, createdAt, readAt }: SavedNotice, locale: Locale
 
 	if ('auctionId' in notice) {
 		const running = found.active.includes(notice.auctionId);
-		if (running) link = { href: `/app?tab=leilao&id=${notice.auctionId}`, text: notice.kind === 'outbid' ? t.actions.bidAgain : t.actions.auction, app: true, strong: notice.kind === 'outbid' };
+		if (running) link = { href: to(`/beta/mercado/leiloes?leilao=${notice.auctionId}`), text: notice.kind === 'outbid' ? t.actions.bidAgain : t.actions.auction, strong: notice.kind === 'outbid' };
 	}
 	if ('amount' in notice) values.amount = num(notice.amount);
 	if ('coins' in notice) values.coins = num(notice.coins);
@@ -109,13 +109,13 @@ function describe({ id, notice, createdAt, readAt }: SavedNotice, locale: Locale
 		values.receive = list(side(false));
 		const first = side(false)[0];
 		picture = first && shown(first);
-		link = { href: `/app?id=troca_${notice.offerId}`, text: t.actions.trade, app: true, strong: false };
+		link = { href: to(`/beta/mercado/propostas?proposta=${notice.offerId}`), text: t.actions.trade, strong: false };
 	}
 	switch (notice.kind) {
 		case 'outbid': values.current = num(notice.current); break;
 		case 'sold': values.payout = num(notice.amount - notice.fee); break;
-		case 'drawsFull': link = { href: to('/beta/girar'), text: t.actions.draw, app: false, strong: false }; break;
-		case 'wishesOnSale': link = { href: to('/beta/loja'), text: t.actions.store, app: false, strong: false }; break;
+		case 'drawsFull': link = { href: to('/beta/girar'), text: t.actions.draw, strong: false }; break;
+		case 'wishesOnSale': link = { href: to('/beta/loja'), text: t.actions.store, strong: false }; break;
 		case 'collection': {
 			const collection = found.collection(notice.subcategoryId);
 			values.collection = collection?.name ?? t.someCollection;
@@ -125,7 +125,7 @@ function describe({ id, notice, createdAt, readAt }: SavedNotice, locale: Locale
 		case 'ascended':
 		case 'ascendChanged':
 			if (notice.kind === 'ascended') values.prestige = num(notice.prestige);
-			if (found.prestige) link = { href: to('/beta/loja/prestigio'), text: t.actions.prestige, app: false, strong: false };
+			if (found.prestige) link = { href: to('/beta/loja/prestigio'), text: t.actions.prestige, strong: false };
 			break;
 		case 'connectAsk':
 			if (notice.closed || notice.until <= Date.now()) return { ...base(), title: sentence(fill(t.kinds.connectAsk.title, values)), body: [t.closed] };

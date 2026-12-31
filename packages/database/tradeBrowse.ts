@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { maybeTransaction, type DrizzleClient } from "./decorators";
 import { tradeOffers } from "./schemas/tradeMarket";
 import { copiesOf, TradeMarketDB, waitingOffer, type Listing } from "./tradeMarket";
-import { answersFrom, holders, itemCategories, itemPage, itemsByIds, partner, trocoPreviews, type Holder, type ItemCategory, type ItemFilter, type ItemSource, type ItemWhere, type MarketRow, type TradeCard } from "./tradeQueries";
+import { answersFrom, holders, itemCategories, itemPage, itemsByIds, marketOf, partner, trocoPreviews, wishedPage, type Holder, type ItemCategory, type ItemFilter, type ItemSource, type ItemWhere, type MarketRow, type TradeCard, type WishedRow } from "./tradeQueries";
 import { itemKey, type TradeItem } from "./tradeRules";
 
 // the market as the mini app draws it: names, images and how many there are. nothing here changes anything
@@ -81,6 +81,16 @@ export class TradeBrowseDB {
   static getMarket = maybeTransaction('browseTradeMarket', async (client, userId: number, page: Page): Promise<MarketCard[]> =>
     withPreviews(client, userId, await TradeMarketDB.marketWithClient(client, userId, page)))
 
+  // what i want and could get now, an item at a time, each with the listing it comes from
+  static getWished = maybeTransaction('browseWishedTrades', async (client, userId: number, page: Page) => {
+    const { rows } = await client.execute<WishedRow>(wishedPage(userId, page.limit, page.offset));
+    const listings = rows.length ? await withPreviews(client, userId, (await client.execute<MarketRow>(marketOf(userId, [...new Set(rows.map(r => r.listingId))]))).rows) : [];
+    return { total: rows[0]?.total ?? 0, rows: rows.flatMap(({ total, listingId, ...item }) => {
+      const from = listings.find(l => l.listingId === listingId);
+      return from ? { ...item, from } : [];
+    }) };
+  })
+
   static getOthers = maybeTransaction('browseOtherTradeListings', async (client, userId: number, window: { before?: number; limit: number }) => {
     const { rows, next } = await TradeMarketDB.otherListingsWithClient(client, userId, window);
     return { rows: await withPreviews(client, userId, rows), next };
@@ -95,7 +105,7 @@ export class TradeBrowseDB {
     (await partnerOf(client, userId, partnerId)) !== null)
 
   // what the trade screen opens with: from a listing, from an offer i received, or only a player
-  static getTrade = maybeTransaction('getTradeWith', async (client, userId: number, about: { partnerId?: number; listingId?: number; offerId?: number }) => {
+  static getTrade = maybeTransaction('getTradeWith', async (client, userId: number, about: { partnerId?: number; listingId?: number; offerId?: number; want?: Pick<TradeItem, 'cardId' | 'entryId'> }) => {
     const offer = about.offerId === undefined ? null : (await client.select().from(tradeOffers).where(and(eq(tradeOffers.id, about.offerId), eq(tradeOffers.toUserId, userId), waitingOffer())))[0];
     if (offer === undefined) return null;
     const listingId = offer?.listingId ?? about.listingId;
@@ -110,14 +120,19 @@ export class TradeBrowseDB {
 
     const sideOf = offer ? await TradeMarketDB.offerItemsWithClient(client, [offer.id]) : null;
     const [from, to] = offer ? [sideOf!(offer.id, 'from'), sideOf!(offer.id, 'to')] : [[], []];
-    const items = [...(theirs ? [...theirs.give, ...theirs.options.flat()] : []), ...from, ...to];
+    // what they came for, if this player still has it up for trade
+    const wanted = about.want && (await copiesOf(client, other.id, [about.want], { onlyTradable: true }))(about.want) ? [{ cardId: about.want.cardId, entryId: about.want.entryId, count: 1 }] : [];
+    const items = [...wanted, ...(theirs ? [...theirs.give, ...theirs.options.flat()] : []), ...from, ...to];
     const describe = await describer(client, items);
     const owned = await copiesOf(client, userId, [...(theirs?.options.flat() ?? []), ...to]);
     const mine = (some: TradeItem[]) => describe(some).map(i => ({ ...i, owned: owned(i) }));
+    const theirCopies = await copiesOf(client, other.id, [...wanted, ...(theirs?.give ?? []), ...from]);
+    const ofTheirs = (some: TradeItem[]) => describe(some).map(i => ({ ...i, owned: theirCopies(i) }));
     return {
       partner: other,
-      listing: theirs && { id: theirs.id, wantsWishlist: theirs.wantsWishlist, give: theirs.givesTroco ? null : describe(theirs.give), options: theirs.options.map(mine) },
-      offer: offer && { id: offer.id, kind: offer.kind, theirs: describe(from), mine: mine(to) },
+      want: ofTheirs(wanted),
+      listing: theirs && { id: theirs.id, wantsWishlist: theirs.wantsWishlist, give: theirs.givesTroco ? null : ofTheirs(theirs.give), options: theirs.options.map(mine) },
+      offer: offer && { id: offer.id, kind: offer.kind, theirs: ofTheirs(from), mine: mine(to) },
     };
   })
 
@@ -129,6 +144,18 @@ export class TradeBrowseDB {
     troco: once(await itemsOf(client, { troco: userId }, { limit: SHOWN, offset: 0 })),
     wishlist: once(await itemsOf(client, { wishlist: userId }, { limit: SHOWN, offset: 0 })),
   }))
+
+  // one of my offers, whichever side i'm on and however it ended. `owned` is what i have of what i give
+  static getOffer = maybeTransaction('browseTradeOffer', async (client, userId: number, id: number) => {
+    for (const box of ['received', 'sent'] as const) {
+      const [row] = (await TradeMarketDB.offersWithClient(client, userId, box, { limit: 1, offset: 0, id })).rows;
+      if (!row) continue;
+      const [mine, theirs] = box === 'received' ? [row.to, row.from] : [row.from, row.to];
+      const [describe, owned] = [await describer(client, [...mine, ...theirs]), await copiesOf(client, userId, mine)];
+      return { ...row, box, mine: describe(mine).map(i => ({ ...i, owned: owned(i) })), theirs: describe(theirs) };
+    }
+    return null;
+  })
 
   static getOffers = maybeTransaction('browseTradeOffers', async (client, userId: number, box: 'received' | 'sent', page: Page) => {
     const { rows, total } = await TradeMarketDB.offersWithClient(client, userId, box, page);

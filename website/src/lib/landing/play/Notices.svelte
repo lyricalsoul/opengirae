@@ -100,7 +100,7 @@
 								<button class="btn" disabled={act.busy} onclick={() => answer(row.id, false)}>{t.actions.refuse}</button>
 							</div>
 						{:else if row.link}
-							<div class="answer"><a class={{ btn: true, pink: row.link.strong }} href={row.link.href} data-sveltekit-reload={row.link.app || undefined}>{row.link.text}</a></div>
+							<div class="answer"><a class={{ btn: true, pink: row.link.strong }} href={row.link.href}>{row.link.text}</a></div>
 						{/if}
 					</div>
 				</li>

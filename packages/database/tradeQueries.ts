@@ -67,8 +67,23 @@ const marketRows = (userId: number, listings: SQL, only: SQL) => sql`
 export const marketPage = (userId: number, limit: number, offset: number) => sql`
   ${marketRows(userId, visible(userId), sql`n > 0`)} ORDER BY "even" DESC, receives DESC, "listingId" DESC LIMIT ${limit} OFFSET ${offset}`;
 
+export type WishedRow = TradeCard & { listingId: number; total: number };
+// the same listings, one row for each item of my wishlist. an item in several comes from the one that fits best
+export const wishedPage = (userId: number, limit: number, offset: number) => sql`${described(sql`
+    WITH m AS MATERIALIZED (${marketRows(userId, visible(userId), sql`n > 0`)})
+    SELECT o."cardId", o."entryId", o."listingId", COUNT(*) OVER ()::int AS total, ROW_NUMBER() OVER (ORDER BY o."even" DESC, o.position, o."cardId", o."entryId") AS at FROM (
+      SELECT DISTINCT ON ("cardId", "entryId") * FROM (${eachKind(k => sql`
+        SELECT ${k.ids}, w.position, m."listingId", m."even", m.gives FROM m JOIN trade_listings l ON l.id = m."listingId"
+        JOIN ${k.wish} w ON w."userId" = ${userId} JOIN ${k.item} k ON k.id = w.${k.id}
+        WHERE CASE WHEN l."givesTroco" THEN EXISTS (SELECT 1 FROM ${k.own} c WHERE c."userId" = l."userId" AND c.${k.id} = k.id AND c.tradable)
+          ELSE EXISTS (SELECT 1 FROM trade_listing_items i WHERE i."listingId" = l.id AND i.option = 0 AND i.${k.id} = k.id) END`)}) x
+      ORDER BY "cardId", "entryId", "even" DESC, gives DESC, "listingId" DESC) o
+    ORDER BY at LIMIT ${limit} OFFSET ${offset}`)} ORDER BY x.at`;
+
 export const listingWindow = (userId: number, before: number | undefined, limit: number) => sql`
   ${visible(userId)} ${before === undefined ? sql`` : sql`AND l.id < ${before}`} ORDER BY l.id DESC LIMIT ${limit}`;
+// these listings, if i can still answer them
+export const marketOf = (userId: number, ids: number[]) => marketRows(userId, sql`${visible(userId)} AND l.id IN (${sql.join(ids, sql`, `)})`, sql`n > 0`);
 export const otherListings = (userId: number, window: number[]) => sql`
   ${marketRows(userId, sql`SELECT * FROM trade_listings WHERE id IN (${sql.join(window, sql`, `)})`, sql`true`)} AND g.n = 0 ORDER BY "listingId" DESC`;
 

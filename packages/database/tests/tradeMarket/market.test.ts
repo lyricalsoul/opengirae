@@ -6,6 +6,7 @@ import { userCards, wishlist } from "../../schemas/cards";
 import { discotecaWishlist, userDiscoteca } from "../../schemas/discoteca";
 import { tradeOfferItems, tradeOffers } from "../../schemas/tradeMarket";
 import { users } from "../../schemas/users";
+import { TradeBrowseDB } from "../../tradeBrowse";
 import { TradeMarketDB, type NewListing } from "../../tradeMarket";
 import type { TradeItem } from "../../tradeRules";
 
@@ -60,6 +61,47 @@ describe("the market", () => {
     test("shows both sides of what we could trade", async () => {
       const listing = await list(ana);
       expect(await market()).toEqual([expect.objectContaining({ listingId: listing, userId: ana, receives: 1, gives: 1, even: true })]);
+    });
+
+    test("one row for each item i want, from the listing that fits best", async () => {
+      const [bia, second, spare, rareOne, unwanted] = [await player("Test Pages Bia"), await card(), await card(), await card(rare), await card()];
+      await want(me, second, rareOne);
+      await own(bia, wish, second, rareOne, unwanted);
+      // ana takes one thing i have, bia two
+      await own(me, spare);
+      await want(bia, theirWish, spare);
+      const hers = await list(ana);
+      const fixed = await list(ana, { givesTroco: false, give: [c(wish)], options: [[c(theirWish)]] });
+      const troco = await list(bia);
+      const { rows, total } = await TradeBrowseDB.getWished(me, { limit: 20, offset: 0 });
+      // bia's commonest thing is as common as what i'd give, so hers can settle at once
+      expect(rows.map(r => [r.cardId, r.from.listingId])).toEqual([[wish, troco], [second, troco], [rareOne, troco]]);
+      expect(rows[0]!.from.give).toMatchObject({ total: 2 });
+      expect(total).toBe(3);
+      expect((await TradeBrowseDB.getWished(me, { limit: 2, offset: 2 })).rows.map(r => r.cardId)).toEqual([rareOne]);
+
+      await TradeMarketDB.closeListing(bia, troco);
+      await TradeMarketDB.closeListing(ana, hers);
+      expect((await TradeBrowseDB.getWished(me, { limit: 20, offset: 0 })).rows.map(r => [r.cardId, r.from.listingId])).toEqual([[wish, fixed]]);
+      await db.update(users).set({ privacyMode: true }).where(eq(users.id, ana));
+      expect(await TradeBrowseDB.getWished(me, { limit: 20, offset: 0 })).toEqual({ rows: [], total: 0 });
+    });
+
+    test("a trade opened for an item brings it only while they have it up for trade", async () => {
+      const [listingId, locked] = [await list(ana), await card()];
+      await db.insert(userCards).values({ userId: ana, cardId: locked, count: 1, tradable: false });
+      const wantOf = async (cardId: number) => (await TradeBrowseDB.getTrade(me, { listingId, want: { cardId, entryId: null } }))!.want.map(i => [i.cardId, i.owned]);
+      expect(await wantOf(wish)).toEqual([[wish, 1]]);
+      expect(await wantOf(locked)).toEqual([]);
+    });
+
+    test("an offer opens for both players and nobody else", async () => {
+      const sent = await TradeMarketDB.sendOffer(me, { toUserId: ana, given: [c(theirWish)], picked: [c(wish)] });
+      if (!sent.ok) throw new Error(sent.reason);
+      const seen = async (userId: number) => (({ box, mine, theirs }) => [box, mine[0]!.cardId, mine[0]!.owned, theirs[0]!.cardId])((await TradeBrowseDB.getOffer(userId, sent.offerId))!);
+      expect(await seen(me)).toEqual(["sent", theirWish, 1, wish]);
+      expect(await seen(ana)).toEqual(["received", wish, 1, theirWish]);
+      expect(await TradeBrowseDB.getOffer(await player("Test Pages Bia"), sent.offerId)).toBeNull();
     });
 
     test("whoever has the most comes first, but only when it can be traded at once", async () => {

@@ -390,6 +390,23 @@ Kept 90 days (`NOTICE_DAYS`).
 - **`storefront_purchases` is emptied at each refresh**, every 6 hours, so it says nothing about how much legendaries sell.
 - On a computer the legendaries come first, on a phone (820px) the packs do. It's the same markup.
 
+## Market on the site
+
+`/beta/mercado` (what fits the player), `/propostas`, `/anuncios`, `/leiloes` and `/anunciar` (`MARKET_TABS` in `play/keys.ts`), in `play/market/`.
+
+- **`lib/server/player/market.ts` only reads.** Changes go through `telegram.trades` and `telegram.auctions`, as in `/app`.
+- **What is open is in the address**: `?anuncio=` or `?jogador=` with `&quer=<key>` puts a trade together, `?quer=` alone is who has the item,
+  `propostas?proposta=` is an offer (`&mudar=` answers it with another), `leiloes?leilao=` is an auction. Notices link there.
+- **`quer` goes through `itemPage`**, so an item of an event nobody has seen yet isn't there.
+- **`TradeBrowseDB.getWished` is one row for each wishlist item**, not for each listing. An item in several listings comes from the best one.
+- **A yes to a bot's suggestion (`kind: 'match'`) only sends an offer**, so only a real offer asks to confirm.
+- On a phone the list to pick from is a screen over the trade, in `page.state.picking`, so the phone's back button closes it (`market/pick.ts`).
+- **A new listing asks for anything on the wishlist and gives anything on the trade list**, until something is picked on that side. What is
+  picked on a side goes together. The site makes no second option ("ou"), but shows the ones made in `/app`.
+- **"Comprar agora" is a bid of `capPrice`**, which ends the auction. The bot and `/app` call it the teto.
+- An open auction is read again every 15 seconds. No player's id goes to the page with it.
+- While `enableTradeMarket` is off there are only the auctions.
+
 ### Prestige on the site
 
 `/beta/loja/prestigio` (upgrades and designs) and `/beta/loja/prestigio/ascender`. Both go back to the store while prestige is off.

@@ -74,7 +74,16 @@ async function returnToSeller(client: DrizzleClient, auction: typeof auctions.$i
   });
 }
 
+async function createdToday(client: DrizzleClient, sellerId: number): Promise<number> {
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  return client.$count(auctions, and(eq(auctions.sellerId, sellerId), gte(auctions.createdAt, startOfToday)));
+}
+
 export class AuctionsDB {
+  static leftToday = maybeTransaction('auctionsLeftToday', async (client, sellerId: number): Promise<number> =>
+    Math.max(0, MAX_AUCTIONS_PER_DAY - await createdToday(client, sellerId)))
+
   static getAuction = maybeTransaction('getAuction', async (client, id: number) => {
     return await client
       .select({
@@ -119,12 +128,12 @@ export class AuctionsDB {
   })
 
   // `status` defaults to 'active'; pass `status: null` explicitly for the admin "every state" view.
-  static listActiveAuctions = maybeTransaction('listActiveAuctions', async (client, opts: { query?: string; limit?: number; offset?: number; status?: Auction['status'] | null; categoryId?: number; sellerId?: number; biddingUserId?: number; sortBy?: 'recent' | 'urgency' } = {}) => {
+  static listActiveAuctions = maybeTransaction('listActiveAuctions', async (client, opts: { query?: string; limit?: number; offset?: number; status?: Auction['status'] | null; categoryId?: number; sellerId?: number; biddingUserId?: number; sortBy?: 'recent' | 'urgency' | 'ending' } = {}) => {
     const query = opts.query;
     const limit: number = opts.limit ?? 20;
     const offset: number = opts.offset ?? 0;
     // 'urgency' matches listActiveAuctionsByCategory's preview order, so the mini app's "ver mais" reads consistently with the preview it came from.
-    const orderBy = opts.sortBy === 'urgency' ? [asc(rarities.weight), asc(auctions.expiresAt), asc(auctions.id)] : [desc(auctions.createdAt), desc(auctions.id)];
+    const orderBy = opts.sortBy === 'ending' ? [asc(auctions.expiresAt), asc(auctions.id)] : opts.sortBy === 'urgency' ? [asc(rarities.weight), asc(auctions.expiresAt), asc(auctions.id)] : [desc(auctions.createdAt), desc(auctions.id)];
     const statusFilter = opts.status === undefined ? 'active' : opts.status;
     const statusCondition = statusFilter ? eq(auctions.status, statusFilter) : undefined;
     // matches the card's own id, its name, OR its (main) subcategory's name - same "search by collection" behavior as ColecoesTab.
@@ -311,14 +320,7 @@ export class AuctionsDB {
     // serializes one seller's concurrent creates: the daily-limit count below is check-then-insert, so without this lock four parallel /leilao criar all read 'two so far'
     await client.select({ id: users.id }).from(users).where(eq(users.id, sellerId)).for('update');
 
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    const createdToday = await client
-      .select({ count: sql<number>`count(*)::int` })
-      .from(auctions)
-      .where(and(eq(auctions.sellerId, sellerId), gte(auctions.createdAt, startOfToday)))
-      .then(r => r[0]?.count ?? 0);
-    if (createdToday >= MAX_AUCTIONS_PER_DAY) throw new AuctionCreateError('daily_limit');
+    if (await createdToday(client, sellerId) >= MAX_AUCTIONS_PER_DAY) throw new AuctionCreateError('daily_limit');
 
     const [cardRow] = await client
       .select({ auctionBaseValue: rarities.auctionBaseValue, cativeiroThreshold: rarities.cativeiroThreshold })
@@ -520,6 +522,10 @@ export class AuctionsDB {
     if (auction.expiresAt > schedTime) return; // anti-snipe extension landed while we waited for the lock
     await AuctionsDB.settleAuction(client, auction, auction.currentBid !== null ? 'sold' : 'expired');
   })
+
+  // which of these this player has bid on
+  static getBidAmong = maybeTransaction('getBidAuctionsAmong', async (client, userId: number, ids: number[]): Promise<number[]> =>
+    ids.length ? (await client.selectDistinct({ id: auctionBids.auctionId }).from(auctionBids).where(and(eq(auctionBids.bidderId, userId), inArray(auctionBids.auctionId, ids)))).map(b => b.id) : [])
 
   static getActiveAmong = maybeTransaction('getActiveAuctionsAmong', async (client, ids: number[]): Promise<number[]> =>
     ids.length ? (await client.select({ id: auctions.id }).from(auctions).where(and(inArray(auctions.id, ids), eq(auctions.status, 'active')))).map(a => a.id) : [])

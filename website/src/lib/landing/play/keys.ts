@@ -42,5 +42,10 @@ export function inkOn(hex: string): string {
 	const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.19 ? '#120e16' : '#fff';
 }
+// the market's tabs with an address of their own. without one it's what fits the player
+export const MARKET_TABS = ['propostas', 'anuncios', 'leiloes', 'anunciar'] as const;
+export type MarketTab = (typeof MARKET_TABS)[number];
+export const isMarketTab = (name: string): name is MarketTab => MARKET_TABS.some((t) => t === name);
+
 export type StoreSection = keyof typeof STORE;
 export const isStoreSection = (name: string): name is StoreSection => Object.hasOwn(STORE, name);

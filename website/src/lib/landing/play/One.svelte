@@ -90,7 +90,7 @@
 				<button class="btn" onclick={() => picking?.showModal()}>{inside ? fill(plural(locale, t.inFolders, inside), { count: num(inside) }) : t.putInFolder}</button>
 			{:else}
 				<button class="btn" onclick={wish} disabled={act.busy}>{item.onWishlist ? t.removeWish : t.addWish}</button>
-				{#if item.market}<a class="btn" href="/app?id=trocas" data-sveltekit-reload>{t.findTrade}</a>{/if}
+				{#if item.market}<a class="btn" href={localized(`/beta/mercado?quer=${keyOf(item.kind, item.id)}`, locale)}>{t.findTrade}</a>{/if}
 			{/if}
 		</div>
 		<div class="more">

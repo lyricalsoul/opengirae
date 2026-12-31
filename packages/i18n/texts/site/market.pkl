@@ -1,0 +1,210 @@
+// /beta/mercado: trades and auctions on the site. what a refusal or a status says is the same as in the app
+import "../../types/Text.pkl"
+import "../app/market.pkl" as app
+import "../app/auctions.pkl" as leilao
+
+title = new Text.Text { pt = "Mercado"; en = "Market" }
+description = new Text.Text { pt = "Troque cards e dê lances em leilões da Giraê."; en = "Trade cards and bid on Giraê auctions." }
+announce = new Text.Text { pt = "Anunciar"; en = "New listing" }
+search = app.search
+searchAuctions = new Text.Text { pt = "Buscar nos leilões"; en = "Search auctions" }
+openSearch = new Text.Text { pt = "Buscar"; en = "Search" }
+noneFound = new Text.Text { pt = "Nada encontrado para “{query}”."; en = "Nothing found for “{query}”." }
+more = new Text.Text { pt = "Ver mais"; en = "See more" }
+back = new Text.Text { pt = "Voltar"; en = "Back" }
+cancel = new Text.Text { pt = "Cancelar"; en = "Cancel" }
+done = new Text.Text { pt = "Pronto"; en = "Done" }
+remove = app.remove
+failed = app.failed
+and = app.and
+or = app.or
+refusals = app.refusals
+
+tabs = new Dynamic {
+  paraVoce = new Text.Text { pt = "Para você"; en = "For you" }
+  propostas = app.offers
+  anuncios = app.listings
+  // on a phone
+  anunciosShort = new Text.Text { pt = "Anúncios"; en = "Listings" }
+  leiloes = leilao.many
+}
+
+waiting = new Text.Plural {
+  one { pt = "{count} proposta esperando sua resposta"; en = "{count} offer waiting for your answer" }
+  other { pt = "{count} propostas esperando sua resposta"; en = "{count} offers waiting for your answer" }
+}
+answer = new Text.Text { pt = "Responder"; en = "Answer" }
+wished = new Text.Text { pt = "Da sua wishlist"; en = "From your wish list" }
+wantYours = app.wantYours
+nobodyHas = app.nobodyHas
+// `name` is the other player, `item` what the reader gives
+forItem = new Text.Text { pt = "por {item}, com {name}"; en = "for {item}, from {name}" }
+forOneOf = new Text.Text { pt = "por 1 dos seus {count} itens que {name} quer"; en = "for 1 of the {count} things you have that {name} wants" }
+andMore = new Text.Text { pt = "{item} e mais {count}"; en = "{item} and {count} more" }
+toPlayer = new Text.Text { pt = "para {name}, por {item}"; en = "to {name}, for {item}" }
+toPlayerOneOf = new Text.Text { pt = "para {name}, por 1 dos {count} itens que oferece"; en = "to {name}, for 1 of {count} things on offer" }
+
+announceIt = new Text.Text { pt = "Anunciar que você quer"; en = "Post that you want it" }
+whoHas = app.whoHas
+nobodyTrading = app.nobodyTrading
+hasListing = app.hasListing
+onTheirList = app.onTheirList
+
+// an offer, or a trade being put together
+gives = new Text.Text { pt = "{name} dá"; en = "{name} gives" }
+youGive = app.youGive
+youGet = app.youGet
+youHave = app.youHave
+accept = new Text.Text { pt = "Aceitar troca"; en = "Accept trade" }
+wantIt = app.wantIt
+decline = app.decline
+counter = app.counter
+cancelOffer = app.cancelOffer
+needsYes = app.needsYes
+confirmTitle = app.confirmTitle
+confirmText = app.confirmText
+traded = app.traded
+sent = app.sent
+declined = app.declinedToast
+notFound = app.notFound
+status = app.status
+// what a line in the list of offers says about it
+about = new Dynamic {
+  offer = new Text.Text { pt = "quer trocar com você"; en = "wants to trade with you" }
+  counter = new Text.Text { pt = "mandou contraproposta"; en = "sent a counteroffer" }
+  match = new Text.Text { pt = "sugestão da bot"; en = "suggested by the bot" }
+}
+received = app.received
+sentBox = app.sentBox
+noReceived = app.noReceived
+noSent = app.noSent
+
+pickGet = new Text.Text { pt = "O que você quer receber?"; en = "What do you want to get?" }
+pickGive = new Text.Text { pt = "O que você dará?"; en = "What will you give?" }
+choose = new Text.Text { pt = "Escolher"; en = "Pick" }
+youWant = app.youWant
+change = new Text.Text { pt = "Mudar"; en = "Change" }
+fromWishlist = new Text.Text { pt = "Da wishlist"; en = "Wish list" }
+everything = new Text.Text { pt = "Todos"; en = "All" }
+theyWant = app.theyWant
+yourList = app.yourList
+youLack = app.youLack
+emptyTroco = app.emptyTroco
+nothingTheyWant = app.nothingTheyWant
+noneWished = app.noneWished
+fewer = new Text.Text { pt = "Menos uma cópia de {name}"; en = "One copy fewer of {name}" }
+extra = new Text.Text { pt = "Mais uma cópia de {name}"; en = "One more copy of {name}" }
+drop = new Text.Text { pt = "Tirar {name}"; en = "Remove {name}" }
+typeToSearch = new Text.Text { pt = "Digite o nome do que você quer."; en = "Type the name of what you want." }
+maxPerSide = app.maxPerSide
+sendOffer = app.sendOffer
+sendCounter = app.sendCounter
+
+noListings = app.noListings
+expires = app.expires
+removeTitle = app.removeTitle
+removeText = app.removeText
+
+making = new Dynamic {
+  title = new Text.Text { pt = "Anunciar"; en = "New listing" }
+  kind = new Text.Text { pt = "Tipo de anúncio"; en = "Kind of listing" }
+  trade = new Text.Text { pt = "Trocar"; en = "Trade" }
+  auction = new Text.Text { pt = "Leiloar"; en = "Auction" }
+  what = new Text.Text { pt = "O que você quer?"; en = "What do you want?" }
+  wantOne = app.youWantOne
+  wishlist = app.yourWishlist
+  emptyWishlist = app.wishlistEmpty
+  anyOfWishlist = new Text.Plural {
+    one { pt = "O item da sua wishlist"; en = "The item on your wish list" }
+    other { pt = "Qualquer um dos {count} itens da sua wishlist"; en = "Any of the {count} items on your wish list" }
+  }
+  askOnly = new Text.Text { pt = "Pedir só alguns itens"; en = "Ask for specific items" }
+  useWishlist = new Text.Text { pt = "Pedir qualquer um da wishlist"; en = "Ask for anything on the wish list" }
+  anyOfTroco = new Text.Plural {
+    one { pt = "O item da sua lista de troco"; en = "The item on your trade list" }
+    other { pt = "Qualquer um dos {count} itens da sua lista de troco"; en = "Any of the {count} items on your trade list" }
+  }
+  onlySome = app.giveOnly
+  useTroco = app.useTroco
+  publish = app.publish
+  note = new Text.Text { pt = "Fica aberto por {days} dias. A troca só acontece se você aceitar."; en = "Open for {days} days. Nothing is traded unless you accept." }
+  published = app.published
+  publishedMatches = app.publishedMatches
+}
+
+auctions = new Dynamic {
+  mine = leilao.mine
+  bids = leilao.bids
+  active = new Text.Text { pt = "Acabam primeiro"; en = "Ending first" }
+  none = leilao.empty
+  noneFound = leilao.emptySearch
+  noneMine = leilao.noneMine
+  noBids = leilao.noBids
+  leading = leilao.leading
+  outbid = leilao.outbid
+  won = leilao.won
+  status = leilao.status
+  notFound = leilao.notFound
+  seller = leilao.seller
+  coins = new Text.Text { pt = "{count} moedas"; en = "{count} coins" }
+  unit = new Text.Text { pt = "moedas"; en = "coins" }
+  bidBy = new Text.Text { pt = "moedas, lance de {name}"; en = "coins, bid by {name}" }
+  noBidYet = new Text.Text { pt = "moedas para começar"; en = "coins to start" }
+  endsIn = new Text.Text { pt = "Acaba em {time}"; en = "Ends in {time}" }
+  ending = leilao.ending
+  bid = new Text.Text { pt = "Lance de {amount}"; en = "Bid {amount}" }
+  other = new Text.Text { pt = "Outro valor"; en = "Another amount" }
+  amount = leilao.amountLabel
+  confirmTitle = leilao.confirmTitle
+  confirmText = new Text.Text { pt = "As moedas sairão do seu saldo agora e voltarão se alguém der um lance maior."; en = "The coins leave your balance now and come back if someone bids more." }
+  buy = new Text.Text { pt = "Comprar agora por {price}"; en = "Buy now for {price}" }
+  buyPrice = new Text.Text { pt = "Comprar agora: {price} moedas"; en = "Buy now: {price} coins" }
+  buyText = new Text.Text { pt = "O leilão terminará e o card será seu. Não será possível desfazer esta ação."; en = "The auction ends and the card is yours. This can't be undone." }
+  missing = new Text.Text { pt = "Faltam {coins} moedas para o próximo lance."; en = "You need {coins} more coins for the next bid." }
+  bidDone = new Text.Text { pt = "Lance de {amount} moedas registrado."; en = "Your bid of {amount} coins is in." }
+  bidWon = new Text.Text { pt = "O card é seu! Você ganhou o leilão."; en = "The card is yours! You won the auction." }
+  lastBids = leilao.lastBids
+  cancel = new Text.Text { pt = "Cancelar leilão"; en = "Cancel auction" }
+  cancelTitle = new Text.Text { pt = "Cancelar o leilão?"; en = "Cancel the auction?" }
+  cancelText = new Text.Text { pt = "O card voltará para você e quem deu lance receberá as moedas de volta."; en = "You get the card back, and whoever bid gets their coins back." }
+  cancelled = new Text.Text { pt = "Leilão cancelado. O card voltou para você."; en = "Auction cancelled. You have the card back." }
+  keep = new Text.Text { pt = "Voltar"; en = "Go back" }
+
+  which = new Text.Text { pt = "Qual card você quer leiloar?"; en = "Which card do you want to auction?" }
+  searchMine = new Text.Text { pt = "Buscar nos seus cards"; en = "Search your cards" }
+  noCards = new Text.Text { pt = "Você ainda não tem nenhum card."; en = "You have no cards yet." }
+  pickOne = new Text.Text { pt = "Escolha um card para ver o preço."; en = "Pick a card to see the price." }
+  startsAt = new Text.Text { pt = "Começa em"; en = "Starts at" }
+  cap = new Text.Text { pt = "Comprar agora"; en = "Buy now" }
+  lasts = new Text.Text { pt = "Dura"; en = "Lasts" }
+  hours = new Text.Text { pt = "{count} horas"; en = "{count} hours" }
+  fee = new Text.Text { pt = "Taxa da venda"; en = "Sale fee" }
+  start = new Text.Text { pt = "Colocar em leilão"; en = "Start the auction" }
+  unlockAndStart = new Text.Text { pt = "Marcar como trocável e leiloar"; en = "Mark as tradeable and auction" }
+  locked = new Text.Text { pt = "Este card está marcado como não trocável."; en = "This card is marked as not tradeable." }
+  left = new Text.Plural {
+    one { pt = "Você ainda pode criar {count} leilão hoje. Se ninguém der lance, o card voltará para você."; en = "You can start {count} more auction today. If nobody bids, you get the card back." }
+    other { pt = "Você ainda pode criar {count} leilões hoje. Se ninguém der lance, o card voltará para você."; en = "You can start {count} more auctions today. If nobody bids, you get the card back." }
+  }
+  started = new Text.Text { pt = "{name} está em leilão."; en = "{name} is up for auction." }
+  cantSell = new Text.Text { pt = "Cards desta raridade não podem ser leiloados."; en = "Cards of this rarity can't be auctioned." }
+
+  refusals = new Dynamic {
+    auctions_disabled = leilao.disabled
+    not_found = leilao.notFound
+    not_active = leilao.notActive
+    expired = leilao.notActive
+    self_bid = leilao.ownAuction
+    self_rebid = leilao.alreadyLeading
+    not_a_valid_step = new Text.Text { pt = "Os lances vão de {step} em {step} moedas."; en = "Bids go up in steps of {step} coins." }
+    below_minimum = new Text.Text { pt = "Alguém deu um lance antes. Confira o novo valor."; en = "Someone bid first. Check the new amount." }
+    above_cap = new Text.Text { pt = "O lance não pode passar do preço de comprar agora."; en = "A bid can't be higher than the buy now price." }
+    insufficient_coins = leilao.notEnoughCoins
+    not_owner = leilao.notFound
+    daily_limit = new Text.Text { pt = "Você já criou 3 leilões hoje. Tente de novo amanhã."; en = "You already started 3 auctions today. Try again tomorrow." }
+    rarity_not_configured = new Text.Text { pt = "Cards desta raridade não podem ser leiloados."; en = "Cards of this rarity can't be auctioned." }
+    not_owned = new Text.Text { pt = "Você não tem mais este card."; en = "You no longer have this card." }
+    cooldown = new Text.Text { pt = "Você leiloou este card há pouco tempo. Espere 30 minutos para leiloar de novo."; en = "You auctioned this card recently. Wait 30 minutes to list it again." }
+    already_active = new Text.Text { pt = "Este card já está em leilão."; en = "This card is already up for auction." }
+  }
+}
