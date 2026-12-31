@@ -51,6 +51,10 @@ export default class ConectarCommand extends Command {
       await reply(ctx, texts.self)
       return
     }
+    if ((await UsersDB.getMergedAccounts(me.id)).some(a => a.id === id)) {
+      await reply(ctx, texts.merged)
+      return
+    }
     const other = await UsersDB.getUserById(id)
     if (!other || other.isBanned) {
       await reply(ctx, texts.notFound)

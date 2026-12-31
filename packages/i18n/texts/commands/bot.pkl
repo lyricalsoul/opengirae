@@ -25,8 +25,8 @@ commands {
   }
   ["link"] {
     description {
-      pt = "Vincula sua conta a outra plataforma (Telegram/Discord)"
-      en = "Links your account to another platform (Telegram/Discord)"
+      pt = "Junta sua conta do Telegram e a do Discord em uma só"
+      en = "Merges your Telegram and Discord accounts into one"
     }
     usage {
       pt = "/link [código]"

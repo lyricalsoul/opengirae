@@ -3,6 +3,7 @@ import { awaitRecv, bootstrapCommandeerWorkers, fakeCtx, sentMessages, TestFixtu
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { eq } from "drizzle-orm";
 import { db } from "@girae/database/index";
+import { auditLogs } from "@girae/database/schemas/audit";
 import { users } from "@girae/database/schemas/users";
 import { CONNECT_REQUESTS_PER_DAY } from "@girae/database/constants";
 import { SettingsDB } from "@girae/database/settings";
@@ -126,5 +127,15 @@ describe("/conectar, /contas, /coletar and /desconectar", () => {
     await DesconectarCommand.execute(ctx(me.platformId, [String(other.id)]), { id: other.id });
     expect(await connected()).toBe(1);
     await saidTo(other.platformId, "Test Contas Me");
+  });
+
+  test("an account merged with /link shows in /contas, and /conectar says why it can't be connected", async () => {
+    await UsersDB.mergeUsers(me.id, other.id);
+    fx.onCleanup(async () => { await db.delete(auditLogs).where(eq(auditLogs.actorUserId, me.id)); });
+    await ContasCommand.execute(ctx(me.platformId));
+    expect(JSON.stringify(await saidTo("chat-1", "Juntadas"))).toContain("Test Contas Other");
+    const { handle } = await ask(me, other.id);
+    await handle.getResult();
+    await saidTo("chat-1", "foi juntada a esta");
   });
 });

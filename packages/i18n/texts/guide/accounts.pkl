@@ -57,7 +57,7 @@ after {
     en = "Only connect accounts that are yours: any of them can collect the others' draws. To undo it, send /desconectar with the account's ID."
   }
   new {
-    pt = "O /link é outra coisa: ele junta duas contas em uma, com cards e moedas, e só fica com os giros da principal."
-    en = "/link is something else: it merges two accounts into one, cards and coins included, and only keeps the main one's draws."
+    pt = "O /link é outra coisa: ele junta duas contas em uma, com cards e moedas, e só fica com os giros da principal. A outra deixa de existir."
+    en = "/link is something else: it merges two accounts into one, cards and coins included, and only keeps the main one's draws. The other one stops existing."
   }
 }

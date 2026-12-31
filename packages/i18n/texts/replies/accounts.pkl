@@ -33,6 +33,14 @@ self = new Text.Text {
   pt = "Você já está nessa conta! 😅 Mande o id da outra, que aparece no /contas dela."
   en = "You're already on that account! 😅 Send the other one's ID, shown when you use /contas there."
 }
+merged = new Text.Text {
+  pt = "Essa conta foi juntada a esta com o /link, então as duas são uma só. Se foi um engano, fale com a staff no @grupogirae."
+  en = "That account was merged into this one with /link, so the two are now one. If that was a mistake, talk to the staff in @grupogirae."
+}
+mergedList = new Text.Text {
+  pt = "🔗 **Juntadas a esta com o /link:**\n{accounts}\nElas não existem mais separadas. Se foi um engano, fale com a staff no @grupogirae."
+  en = "🔗 **Merged into this one with /link:**\n{accounts}\nThey no longer exist on their own. If that was a mistake, talk to the staff in @grupogirae."
+}
 notFound = new Text.Text {
   pt = "Não encontrei uma conta com esse id. Será que ela já usou a bot? Confira o número no /contas dela."
   en = "I couldn't find an account with that ID. Has it used the bot before? Check the number by using /contas there."

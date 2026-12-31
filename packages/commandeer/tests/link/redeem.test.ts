@@ -1,5 +1,5 @@
 import { test, expect, describe, beforeAll, afterAll, spyOn } from "bun:test";
-import { bootstrapCommandeerWorkers, fakeCtx, sentMessages, TestFixtures, waitFor } from "@girae/tests";
+import { awaitRecv, bootstrapCommandeerWorkers, fakeCtx, sentMessages, TestFixtures, waitFor } from "@girae/tests";
 import { DBOS } from "@dbos-inc/dbos-sdk";
 import { rawClient } from "@girae/common/queue";
 import { eq } from "drizzle-orm";
@@ -50,5 +50,30 @@ describe("redeeming a /link code", () => {
     await redeem(code);
     await waitFor(() => sentMessages.find(m => String((m as { text?: string }).text).includes(`<code>${initiatorUserId}</code>`) && String((m as { text?: string }).text).includes("já ascendeu")), { label: "refusal", timeoutMs: 3000 });
     expect(await UsersDB.getUserById(initiatorUserId)).toBeDefined();
+  });
+
+  test("two accounts on the same app: asks before merging, and a no sends to /conectar", async () => {
+    const other = (await fx.user({ displayName: "Test Link Other", platform: "telegram", platformId: `test-link-other-${Date.now()}` })).id;
+    const code = "TST892";
+    await rawClient.set(`link:code:${code}`, JSON.stringify({ initiatorUserId: other, primaryIsInitiator: true }), { EX: 60 });
+    const merge = spyOn(UsersDB, "mergeUsers").mockResolvedValue('ok');
+    const answer = async (value: boolean) => {
+      const workflowID = Bun.randomUUIDv7();
+      const handle = await DBOS.startWorkflow(LinkCommand, { workflowID }).execute(fakeCtx({ name: "link", authorId: redeemer, platform: "telegram", args: [code], workflowID }), {});
+      await awaitRecv(workflowID);
+      expect(merge).not.toHaveBeenCalled();
+      await DBOS.send(workflowID, { value }, "link:same");
+      await handle.getResult();
+    };
+    try {
+      await answer(false);
+      expect(merge).not.toHaveBeenCalled();
+      await waitFor(() => sentMessages.find(m => JSON.stringify(m).includes(`/conectar ${other}`)), { label: "the way to /conectar" });
+      await answer(true);
+      expect(merge).toHaveBeenCalledTimes(1);
+    } finally {
+      merge.mockRestore();
+      await rawClient.del(`link:code:${code}`);
+    }
   });
 });

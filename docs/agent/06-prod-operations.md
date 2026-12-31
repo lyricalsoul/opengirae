@@ -177,6 +177,9 @@ undoes it. `past_connections` keeps who was connected with whom after that (`Use
 each side, and `mergeUsers` carries it over; anything disconnected before migration `0076` was never saved. All of them go back to zero together when one ascends (see Prestige in `02-architecture.md`). Each request is a message to someone else's private chat, so one account sends at most
 `CONNECT_REQUESTS_PER_DAY`. The limit of accounts is `MAX_CONNECTED_ACCOUNTS` (`packages/database/constants.ts`), and the player guide reads it from there.
 
+When both accounts are on the same app, `/link` says that one of them will stop existing and points to `/conectar` before merging. `/contas` lists the
+accounts merged into this one (`UsersDB.getMergedAccounts`), and `/conectar` says so when someone tries to connect one of them.
+
 **Use `/unlink <@usuário>` (`isAdmin`-guarded, any chat) before doing
 anything by hand.** It first asks which of two modes applies, since the two
 have very different safety properties:
@@ -188,8 +191,9 @@ have very different safety properties:
   deleting it, specifically so this can rebuild it later — and claim-locks it
   the same way `AuditDB.revertDonation` does (`revertedAt`/`revertedByAdminId`,
   so two staff racing on the same target just makes the second call a no-op).
-  It then creates a **brand-new** `users` row for the resurrected secondary
-  account (a new id — the old one is gone for good) and moves back everything
+  It then creates the secondary account's `users` row again, with the id it
+  had (a new one only if that id is taken, which only happens in a local
+  database whose sequence was set back), and moves back everything
   the snapshot recorded: coins, reputation, `user_cards`, `wishlist`,
   `bought_items`, `card_draw_history`/`audit_logs`/`trades` row ownership, the
   secondary's own `linked_accounts` rows, and any marriage the merge dissolved
@@ -199,12 +203,14 @@ have very different safety properties:
   before the merge, and loses the past connections and the ascension wait
   that only came from the other one; merges from before the new year's update
   don't have these in the snapshot, so there they stay on the main account.
-  **What it does *not* restore**: everything `mergeUsers` moves through
-  `MERGE_KEYED_TABLES`/`MERGE_PLAIN_REFS` (`packages/database/users.ts`) —
-  Discoteca copies and wishlist, auctions/bids/watches, storefront purchases,
-  goals, completion rewards, promo redemptions, trade listings and offers — is deliberately not in the
-  snapshot, so after an `/unlink` it stays on the main account. Those tables
-  exist in `mergeUsers` only so the final `DELETE FROM users` doesn't hit a
+  Discoteca copies go back like cards, up to what the main account still has.
+  So does everything in `MERGE_KEYED_TABLES`/`MERGE_PLAIN_REFS`
+  (`packages/database/users.ts`): goals, completion rewards, promo
+  redemptions, Discoteca wishlist, auctions, bids, trade listings and offers.
+  **What it does *not* restore**: blocks, and, for a merge made before
+  migration `0090`, everything in this paragraph, since those snapshots don't
+  have it. In that case compare with a backup and move it by hand.
+  Those lists also keep the final `DELETE FROM users` from hitting a
   foreign key (every FK into `users` is `NO ACTION`, and a missed one made
   `/link` abort for any account that had, say, one Discoteca item);
   `tests/users/mergeUsersCoverage.test.ts` fails when a new FK into `users`

@@ -63,7 +63,7 @@ export default class UnlinkCommand extends Command {
     }
 
     const lines = [
-      `✅ Link desfeito! Separei uma conta nova (ID \`${result.newSecondaryUserId}\`) de **${escapeMarkdown(target.displayName)}**.`,
+      `✅ Link desfeito! Separei a conta de ID \`${result.newSecondaryUserId}\` de **${escapeMarkdown(target.displayName)}**.`,
     ]
 
     if (result.coinsShortfall > 0) {
@@ -74,6 +74,9 @@ export default class UnlinkCommand extends Command {
     }
     for (const cs of result.cardShortfalls) {
       lines.push(`⚠️ Card \`${cs.cardId}\`: só consegui devolver ${cs.returned}/${cs.requested} cópia(s) — o resto já não estava mais na conta.`)
+    }
+    for (const es of result.entryShortfalls) {
+      lines.push(`⚠️ Disco \`${es.entryId}\`: só consegui devolver ${es.returned}/${es.requested} cópia(s) — o resto já não estava mais na conta.`)
     }
     if (result.failedMarriages > 0) {
       lines.push(`⚠️ Não consegui restaurar ${result.failedMarriages === 1 ? 'um casamento antigo' : `${result.failedMarriages} casamentos antigos`} — o(a) parceiro(a) já tinha casado de novo.`)

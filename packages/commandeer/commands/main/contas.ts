@@ -23,6 +23,7 @@ export default class ContasCommand extends Command {
     const accounts = await UsersDB.getConnectedAccounts(me.id)
     const draws = (n: number) => fill(pick(t.accounts.draws, n), { count: num(n) })
     const lines = accounts.map(a => `${a.id === me.id ? '👾' : '👤'} ${accountLabel(a)} (${draws(a.drawsLeft)})`)
+    const merged = await UsersDB.getMergedAccounts(me.id)
     const collectable = accounts.some(a => a.id !== me.id && a.drawsLeft > 0)
     await reply(ctx, {
       content: [
@@ -31,6 +32,7 @@ export default class ContasCommand extends Command {
         accounts.length > 1
           ? fill(t.accounts.total, { draws: draws(accounts.reduce((sum, a) => sum + a.drawsLeft, 0)) })
           : fill(t.accounts.howTo, { id: me.id }),
+        ...(merged.length ? [fill(t.accounts.mergedList, { accounts: merged.map(accountLabel).join('\n') })] : []),
       ].join('\n\n'),
       buttons: collectable ? [{ text: t.accounts.collect, runCommand: { name: 'coletar', args: [] } }] : undefined,
     })

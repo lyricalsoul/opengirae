@@ -5,11 +5,13 @@ import { UsersDB } from '@girae/database/users'
 import { rawClient } from '@girae/common/queue'
 import { invalidateCachedUserId } from '@girae/common/cache/users'
 import { error } from '@girae/common/logger'
+import { escapeMarkdown } from '@girae/common/utilities/markdown'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { fill } from '@girae/i18n'
 import { repliesIn } from '@girae/common/replies'
 import { commandText } from '../../services/commandText'
 import { accountLabel } from '../../services/users/accounts'
+import { confirmByAuthor } from '../../services/prompts'
 
 const LINK_CODE_TTL_SECONDS = 5 * 60
 const LINK_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // no ambiguous chars (0/O, 1/I/L)
@@ -100,24 +102,45 @@ async function redeemCode(ctx: IncomingCommand, code: string) {
 
   const texts = repliesIn(ctx.locale).t.link
 
-  // taking the code out is what claims it: of two redeems racing, only one gets to merge
   const key = `link:code:${code.toUpperCase()}`
-  const raw = await rawClient.getDel(key)
+  const raw = await rawClient.get(key)
   if (!raw) {
     await reply(ctx, texts.invalid)
     return
   }
-  const giveBack = () => rawClient.set(key, raw, { EX: LINK_CODE_TTL_SECONDS })
 
   const { initiatorUserId, primaryIsInitiator } = JSON.parse(raw) as { initiatorUserId: number; primaryIsInitiator: boolean }
   if (initiatorUserId === redeemer.id) {
-    await giveBack()
     await reply(ctx, texts.self)
     return
   }
 
   const mainUserId = primaryIsInitiator ? initiatorUserId : redeemer.id
   const secondaryUserId = primaryIsInitiator ? redeemer.id : initiatorUserId
+
+  const [main, secondary] = await Promise.all([UsersDB.getUserById(mainUserId), UsersDB.getUserById(secondaryUserId)])
+  if (!main || !secondary) {
+    await reply(ctx, texts.invalid)
+    return
+  }
+  if ((await UsersDB.getPlatforms(initiatorUserId)).includes(platform)) {
+    const named = (u: typeof main) => `**${escapeMarkdown(u.displayName)}** (\`${u.id}\`)`
+    const merge = await confirmByAuthor(ctx, 'link:same', {
+      content: fill(texts.samePlatform, { platform: platform === 'discord' ? 'Discord' : 'Telegram', gone: named(secondary), main: named(main) }),
+      yes: texts.mergeAnyway,
+      danger: true,
+    })
+    if (!merge) {
+      await reply(ctx, fill(texts.cancelled, { id: initiatorUserId }))
+      return
+    }
+  }
+
+  // taking the code out is what claims it: of two redeems racing, only one gets to merge
+  if (!(await rawClient.getDel(key))) {
+    await reply(ctx, texts.invalid)
+    return
+  }
 
   // captured before the merge - mergeUsers repoints these rows, so they won't resolve after
   const secondaryPlatformIds = await Promise.all(
@@ -126,13 +149,12 @@ async function redeemCode(ctx: IncomingCommand, code: string) {
 
   try {
     if (await UsersDB.mergeUsers(mainUserId, secondaryUserId) === 'ascended') {
-      const secondary = secondaryUserId === redeemer.id ? redeemer : (await UsersDB.getUserById(secondaryUserId))!
       await reply(ctx, fill(texts.ascended, { account: accountLabel(secondary) }))
       return
     }
   } catch (e) {
     error('link', `mergeUsers(${mainUserId}, ${secondaryUserId}) failed: ${e instanceof Error ? e.message : String(e)}`)
-    await giveBack()
+    await rawClient.set(key, raw, { EX: LINK_CODE_TTL_SECONDS })
     await reply(ctx, texts.failed)
     return
   }

@@ -6,8 +6,8 @@ onlyPrivate = new Text.Text {
   en = "🔒 To keep your account safe, `/link` only works in a private chat with the bot. Message me there and try again."
 }
 askMain = new Text.Text {
-  pt = "Depois de vincular, uma das suas contas vira a principal: a biografia, a cor favorita e o resto do perfil dela valem nas duas plataformas. Qual é a sua principal?"
-  en = "Once they're linked, one of your accounts becomes the main one: its bio, favorite color and the rest of its profile are used on both platforms. Which one is your main account?"
+  pt = "⚠️ O `/link` junta duas contas em uma só. A principal ficará com os cards e as moedas das duas, e a outra deixará de existir.\n\nPara manter as contas separadas e somar os giros, use /conectar.\n\nQual é a sua principal?"
+  en = "⚠️ `/link` turns two accounts into one. The main one gets the cards and coins of both, and the other one stops existing.\n\nTo keep the accounts separate and pool their draws, use /conectar.\n\nWhich one is your main account?"
 }
 thisOne = new Text.Text { pt = "Esta conta"; en = "This account" }
 otherOne = new Text.Text { pt = "A outra conta"; en = "The other account" }
@@ -16,8 +16,8 @@ timedOut = new Text.Text {
   en = "Time's up. Use `/link` again whenever you want."
 }
 code = new Text.Text {
-  pt = "🔗 Código de vínculo: `{code}`\n\nNa outra plataforma, use `/link {code}` em até {minutes} minutos."
-  en = "🔗 Link code: `{code}`\n\nOn the other platform, use `/link {code}` within {minutes} minutes."
+  pt = "🔗 Código de vínculo: `{code}`\n\nNa outra conta, mande `/link {code}` em até {minutes} minutos."
+  en = "🔗 Link code: `{code}`\n\nFrom the other account, send `/link {code}` within {minutes} minutes."
 }
 invalid = new Text.Text { pt = "❌ Código inválido ou expirado."; en = "❌ That code is wrong or has expired." }
 self = new Text.Text {
@@ -31,5 +31,15 @@ failed = new Text.Text {
 ascended = new Text.Text {
   pt = "🌀 {account} já ascendeu, então só pode ser a conta principal. Use `/link` de novo e escolha essa conta. Se as duas já ascenderam, use /conectar."
   en = "🌀 {account} has already ascended, so it can only be the main account. Use `/link` again and pick that one. If both have ascended, use /conectar."
+}
+// both on the same app, where most people wanted /conectar
+samePlatform = new Text.Text {
+  pt = "⚠️ As duas contas são do {platform}. {gone} deixará de existir, e tudo o que é dela irá para {main}.\n\nPara manter as duas e somar os giros, cancele e use /conectar."
+  en = "⚠️ Both accounts are on {platform}. {gone} will stop existing, and everything it has goes to {main}.\n\nTo keep both and pool their draws, cancel and use /conectar."
+}
+mergeAnyway = new Text.Text { pt = "Juntar em uma só"; en = "Merge into one" }
+cancelled = new Text.Text {
+  pt = "Nada mudou. Para somar os giros, mande `/conectar {id}` aqui."
+  en = "Nothing changed. To pool your draws, send `/conectar {id}` here."
 }
 done = new Text.Text { pt = "✅ Contas vinculadas!"; en = "✅ Accounts linked!" }
