@@ -42,7 +42,7 @@ const NUMBERS = {
 	tradeLimit: MAX_ITEMS_PER_TRADE_SIDE,
 	tradeMinutes: TRADE_TIMEOUT_SECONDS / 60,
 	capTimes: CAP_MULTIPLIER,
-	auctionMinutes: AUCTION_DURATION_MS / MINUTE,
+	auctionHours: AUCTION_DURATION_MS / (60 * MINUTE),
 	relistMinutes: RELIST_COOLDOWN_MS / MINUTE,
 	auctionsPerDay: MAX_AUCTIONS_PER_DAY,
 	lastMinutes: ANTI_SNIPE_WINDOW_MS / MINUTE,

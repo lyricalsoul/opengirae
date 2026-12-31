@@ -18,8 +18,8 @@ disabled = new Text.Text {
 }
 create = new Dynamic {
   ask = new Text.Text {
-    pt = "📣 **ATENÇÃO!**\nVocê está prestes a leiloar {card}!\n\n💵 **Lance inicial**: {startingBid} moedas\n🚀 **Teto**: {cap} moedas\n\n🏷️ Se vender, a Giraê fica com **{fee}%** do valor.\n\n⚠️ _O card fica bloqueado até o leilão terminar._"
-    en = "📣 **HEADS UP!**\nYou're about to auction {card}!\n\n💵 **Starting bid**: {startingBid} coins\n🚀 **Cap**: {cap} coins\n\n🏷️ If it sells, Giraê keeps **{fee}%** of the price.\n\n⚠️ _The card is locked until the auction ends._"
+    pt = "📣 **ATENÇÃO!**\nVocê está prestes a leiloar {card}!\n\n💵 **Lance inicial**: {startingBid} moedas\n🚀 **Teto**: {cap} moedas\n\n🏷️ Se vender, a Giraê fica com **{fee}%** do valor.\n\n⚠️ _O leilão dura {hours} horas, e o card fica bloqueado até ele terminar._"
+    en = "📣 **HEADS UP!**\nYou're about to auction {card}!\n\n💵 **Starting bid**: {startingBid} coins\n🚀 **Cap**: {cap} coins\n\n🏷️ If it sells, Giraê keeps **{fee}%** of the price.\n\n⚠️ _The auction lasts {hours} hours, and the card is locked until it ends._"
   }
   dropped = new Text.Text { pt = "_Leilão cancelado_"; en = "_Auction cancelled_" }
   done = new Text.Text {
@@ -133,8 +133,8 @@ show = new Dynamic {
   noBids = new Text.Text { pt = "🏆 **Maior lance**: _Nenhum lance ainda_"; en = "🏆 **Top bid**: _No bids yet_" }
   topBid = new Text.Text { pt = "🏆 **Maior lance**: `{id}`. {name}"; en = "🏆 **Top bid**: `{id}`. {name}" }
   timeLeft = new Text.Text {
-    pt = "⏳ **__Tempo restante__**: _**{minutes}min**_"
-    en = "⏳ **__Time left__**: _**{minutes}min**_"
+    pt = "⏳ **__Tempo restante__**: _**{time}**_"
+    en = "⏳ **__Time left__**: _**{time}**_"
   }
   status = new Text.Text { pt = "⏳ **__Estado__**: _**{status}**_"; en = "⏳ **__Status__**: _**{status}**_" }
   sold = new Text.Text { pt = "Vendido"; en = "Sold" }

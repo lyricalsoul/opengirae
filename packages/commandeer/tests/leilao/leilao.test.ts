@@ -8,6 +8,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { CardsDB } from "@girae/database/cards";
 import { AuctionsDB, type Auction } from "@girae/database/auctions";
 import { buildFilterArg } from "@girae/common/utilities/pageFilters";
+import { timeLeft } from "@girae/database/auctionRules";
 import LeilaoCommand from "../../commands/cards/leilao";
 
 async function setCoins(userId: number, amount: number) {
@@ -421,6 +422,15 @@ describe("/leilao", () => {
   });
 
   describe("mostrar (ID nu)", () => {
+    test("lasts a day, and the time left is said in hours", async () => {
+      const auction = await freshAuction("Test Leilao Cmd Card Show Time");
+      expect(Math.round((auction.expiresAt.getTime() - Date.now()) / 60_000)).toBe(24 * 60);
+      expect(timeLeft(90 * 60_000)).toBe("1h 30min");
+      expect(timeLeft(5 * 60_000)).toBe("5min");
+      expect(timeLeft(62_000)).toBe("1min 02s");
+      expect(timeLeft(-60_000)).toBe("0min 00s");
+    });
+
     test("replies without throwing for an auction with no bids yet", async () => {
       const auction = await freshAuction("Test Leilao Cmd Card Show NoBids");
       const workflowID = Bun.randomUUIDv7();

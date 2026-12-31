@@ -30,8 +30,8 @@ chat {
 }
 after {
   new {
-    pt = "O leilão dura {auctionMinutes} minutos e a Giraê guarda o card até o fim. Se ninguém der lance, ele volta para você sem custo, e dá para leiloar de novo depois de {relistMinutes} minutos."
-    en = "An auction lasts {auctionMinutes} minutes and Giraê holds the card until it ends. If nobody bids, you get it back for free and can list it again after {relistMinutes} minutes."
+    pt = "O leilão dura {auctionHours} horas e a Giraê guarda o card até o fim. Se ninguém der lance, ele volta para você sem custo, e dá para leiloar de novo depois de {relistMinutes} minutos."
+    en = "An auction lasts {auctionHours} hours and Giraê holds the card until it ends. If nobody bids, you get it back for free and can list it again after {relistMinutes} minutes."
   }
   new {
     pt = "Você pode abrir {auctionsPerDay} leilões por dia. Para desistir de um, `/leilao cancelar` devolve o card a você e as moedas a quem deu lance."

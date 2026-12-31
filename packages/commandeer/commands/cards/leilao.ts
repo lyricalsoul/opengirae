@@ -5,7 +5,7 @@ import { fill } from '@girae/i18n'
 import { repliesFor, repliesIn, type Replies } from '@girae/common/replies'
 import { UsersDB } from '@girae/database/users'
 import { AuctionsDB, computeMinimumBid, type AuctionBidError, type AuctionCreateError } from '@girae/database/auctions'
-import { MAX_AUCTIONS_PER_DAY } from '@girae/database/auctionRules'
+import { AUCTION_DURATION_MS, MAX_AUCTIONS_PER_DAY, timeLeft } from '@girae/database/auctionRules'
 import { resolveCardByIdOrName, toId } from '../../services/commandArguments'
 import { appLink } from '../../services/botInfo'
 import type { IncomingCommand, Platform } from '@girae/common/commands/types'
@@ -142,7 +142,7 @@ export default class LeilaoCommand extends Command {
     if (!preview) { await reply(ctx, texts.rarityNotReady); return }
 
     const confirmed = await confirmByAuthor(ctx, CONFIRM_EVENT, {
-      content: fill(texts.ask, { card, startingBid: say.num(preview.startingBid), cap: say.num(preview.capPrice), fee: Math.round(preview.saleFeeRate * 100) }),
+      content: fill(texts.ask, { card, startingBid: say.num(preview.startingBid), cap: say.num(preview.capPrice), fee: Math.round(preview.saleFeeRate * 100), hours: AUCTION_DURATION_MS / 3_600_000 }),
       photoUrl,
     })
     if (!confirmed) { await reply(ctx, texts.dropped); return }
@@ -272,7 +272,7 @@ export default class LeilaoCommand extends Command {
       '',
       topBid,
       auction.status === 'active'
-        ? fill(texts.timeLeft, { minutes: Math.max(0, Math.round((auction.expiresAt.getTime() - Date.now()) / 60_000)) })
+        ? fill(texts.timeLeft, { time: timeLeft(auction.expiresAt.getTime() - Date.now()) })
         : fill(texts.status, { status: texts[auction.status] }),
     ].join('\n')
 
