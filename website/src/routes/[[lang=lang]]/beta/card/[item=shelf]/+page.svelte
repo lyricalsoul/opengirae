@@ -8,6 +8,6 @@
 </script>
 
 <Meta title={data.shown?.name ?? t.title} description={t.description} preview="home" />
-<Frame name={data.name} purse={data.purse} message={data.message}>
+<Frame name={data.name} purse={data.purse} ban={data.ban}>
 	{#if data.shown}<One item={data.shown} />{/if}
 </Frame>

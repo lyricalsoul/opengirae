@@ -22,8 +22,9 @@ export type NoticeData = {
   declined: { offerId: number; by: number };
   drawsFull: { count: number };
   wishesOnSale: { count: number } & OneItem;
-  pix: { by: number; coins: number };
-  donation: { by: number; count: number } & OneItem;
+  // `messageId`: what they wrote with it, in gift_messages
+  pix: { by: number; coins: number; messageId?: number };
+  donation: { by: number; count: number; messageId?: number } & OneItem;
   donationReverted: { count: number } & OneItem;
   collection: { subcategoryId: number; coins: number };
   cativeiro: { count: number } & OneItem;

@@ -1,6 +1,7 @@
 import { CardsDB } from '@girae/database/cards'
 import { DiscotecaDB } from '@girae/database/discoteca'
 import { UsersDB } from '@girae/database/users'
+import { BlocksDB } from '@girae/database/blocks'
 import { EconomyDB } from '@girae/database/economy'
 import { AuditDB } from '@girae/database/audit'
 import { NotificationsDB } from '@girae/database/notifications'
@@ -67,6 +68,7 @@ async function resolveParties(ctx: IncomingCommand, targetPlatformId: string, ki
   const recipient = await UsersDB.getUserByPlatformAccount(platform, targetPlatformId)
   if (!recipient) return refuse(t.common.targetNeverUsed)
   if (recipient.isBanned) return refuse(t.donate.recipientBanned)
+  if (await BlocksDB.areBlocked(donor.id, recipient.id)) return refuse(t.common.unreachable)
 
   return { donor: { id: donor.id, name: donor.displayName }, recipient: { id: recipient.id, name: recipient.displayName, platformId: targetPlatformId } }
 }
@@ -86,6 +88,11 @@ async function finish(ctx: IncomingCommand, command: string, kind: DonationKind,
   const { donor, recipient } = parties
   const say = repliesIn(ctx.locale)
   if (!(await confirmByAuthor(ctx, `${command}:confirm`, { content: ask }))) return
+  // blocked while the question waited
+  if (await BlocksDB.areBlocked(donor.id, recipient.id)) {
+    await reply(ctx, say.t.common.unreachable)
+    return
+  }
 
   let announce: Awaited<ReturnType<DonationKind['give']>>
   try {

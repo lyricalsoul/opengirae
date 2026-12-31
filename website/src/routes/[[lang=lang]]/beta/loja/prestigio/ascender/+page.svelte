@@ -8,6 +8,6 @@
 </script>
 
 <Meta title={t.ascend} description={t.description} preview="home" />
-<Frame name={data.name} purse={data.purse} message={data.message}>
+<Frame name={data.name} purse={data.purse} ban={data.ban}>
 	{#if data.shown}<Ascend shown={data.shown} prestige={data.prestige} />{/if}
 </Frame>

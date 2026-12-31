@@ -1,6 +1,7 @@
 import { Command, CommandArgument, CommandArgumentType } from '@girae/common/commands'
 import { reply } from '@girae/common/dbos/messaging'
 import { UsersDB } from '@girae/database/users'
+import { BlocksDB } from '@girae/database/blocks'
 import type { IncomingCommand } from '@girae/common/commands/types'
 import { mention } from '@girae/common/utilities/mention'
 import { fill } from '@girae/i18n'
@@ -36,6 +37,11 @@ export default class RepCommand extends Command {
     const target = await UsersDB.getUserByPlatformAccount(ctx.message.platform, targetPlatformId)
     if (!target) {
       await reply(ctx, t.common.targetNeverUsed)
+      return
+    }
+
+    if (await BlocksDB.areBlocked(giver.id, target.id)) {
+      await reply(ctx, t.common.unreachable)
       return
     }
 

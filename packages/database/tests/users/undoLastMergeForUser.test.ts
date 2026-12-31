@@ -2,7 +2,9 @@ import { test, expect, describe, beforeEach, afterEach } from "bun:test";
 import { TestFixtures, anyRarityId, designId } from "@girae/tests";
 import { db } from "../../index";
 import { users, userProfiles, linkedAccounts } from "../../schemas/users";
-import { userCards, wishlist } from "../../schemas/cards";
+import { subcategoryCompletionRewards, subcategoryGoals, userCards, wishlist } from "../../schemas/cards";
+import { userDiscoteca } from "../../schemas/discoteca";
+import { promoCodeRedemptions, promoCodes } from "../../schemas/promo";
 import { boughtItems } from "../../schemas/vanities";
 import { auditLogs } from "../../schemas/audit";
 import { eq, and } from "drizzle-orm";
@@ -21,7 +23,7 @@ describe("UsersDB.undoLastMergeForUser", () => {
   let cardAId: number, cardBId: number;
   let itemId: number;
 
-  // undoLastMergeForUser creates a brand-new user row that no TestFixtures call tracks -
+  // undoLastMergeForUser creates a user row that no TestFixtures call tracks -
   // registered per-test, right after the id is known, so LIFO cleanup order naturally runs
   // this BEFORE any fixture (e.g. a marriage partner) created earlier in the same test body.
   // Nulling out any partnerId still pointing at this id first makes the delete order-safe even
@@ -34,6 +36,10 @@ describe("UsersDB.undoLastMergeForUser", () => {
       await db.delete(userCards).where(eq(userCards.userId, id));
       await db.delete(wishlist).where(eq(wishlist.userId, id));
       await db.delete(boughtItems).where(eq(boughtItems.userId, id));
+      await db.delete(userDiscoteca).where(eq(userDiscoteca.userId, id));
+      await db.delete(subcategoryGoals).where(eq(subcategoryGoals.userId, id));
+      await db.delete(subcategoryCompletionRewards).where(eq(subcategoryCompletionRewards.userId, id));
+      await db.delete(promoCodeRedemptions).where(eq(promoCodeRedemptions.userId, id));
       await db.delete(userProfiles).where(eq(userProfiles.userId, id));
       await db.delete(linkedAccounts).where(eq(linkedAccounts.userId, id));
       await db.delete(users).where(eq(users.id, id));
@@ -349,5 +355,50 @@ describe("UsersDB.undoLastMergeForUser", () => {
     expect(await UsersDB.getPastConnections(mainId)).toEqual([older]);
     expect((await UsersDB.getPastConnections(back)).toSorted()).toEqual([friend, older].toSorted());
     expect([(await UsersDB.getUserById(mainId))!.ascendedAt, (await UsersDB.getUserById(back))!.ascendedAt]).toEqual([null, at]);
+  });
+
+  test("the account comes back with its old id, records, goals, rewards and codes", async () => {
+    const entryId = (await fx.discotecaEntry()).id;
+    const categoryId = (await fx.category()).id;
+    const [mine, both] = [(await fx.subcategory({ categoryId, name: `Undo Mine ${Bun.randomUUIDv7()}` })).id, (await fx.subcategory({ categoryId, name: `Undo Both ${Bun.randomUUIDv7()}` })).id];
+    const [code] = await db.insert(promoCodes).values({ code: `UNDO${Date.now()}`, rewards: { coins: 1 }, expiresAt: new Date(Date.now() + 60_000) }).returning();
+    fx.onCleanup(async () => { await db.delete(promoCodeRedemptions).where(eq(promoCodeRedemptions.promoCodeId, code!.id)); await db.delete(promoCodes).where(eq(promoCodes.id, code!.id)); });
+    const mineOf = async (userId: number) => ({
+      records: (await db.select().from(userDiscoteca).where(eq(userDiscoteca.userId, userId))).map(d => d.count),
+      goals: (await db.select().from(subcategoryGoals).where(eq(subcategoryGoals.userId, userId))).map(g => g.subcategoryId).sort((a, b) => a - b),
+      rewards: await db.$count(subcategoryCompletionRewards, eq(subcategoryCompletionRewards.userId, userId)),
+      codes: await db.$count(promoCodeRedemptions, eq(promoCodeRedemptions.userId, userId)),
+    });
+    await db.insert(userDiscoteca).values([{ userId: mainId, entryId, count: 2 }, { userId: secondaryId, entryId, count: 3 }]);
+    await db.insert(subcategoryGoals).values([{ userId: mainId, subcategoryId: both }, { userId: secondaryId, subcategoryId: both }, { userId: secondaryId, subcategoryId: mine }]);
+    await db.insert(subcategoryCompletionRewards).values({ userId: secondaryId, subcategoryId: mine, coinsAwarded: 5 });
+    await db.insert(promoCodeRedemptions).values({ userId: secondaryId, promoCodeId: code!.id });
+    const before = [await mineOf(mainId), await mineOf(secondaryId)];
+
+    await UsersDB.mergeUsers(mainId, secondaryId);
+    expect((await UsersDB.getMergedAccounts(mainId)).map(a => a.id)).toEqual([secondaryId]);
+    const result = await UsersDB.undoLastMergeForUser(mainId, adminId);
+    if (!result.ok) throw new Error(result.reason);
+    trackResurrected(result.newSecondaryUserId);
+
+    expect(result.newSecondaryUserId).toBe(secondaryId);
+    expect([await mineOf(mainId), await mineOf(secondaryId)]).toEqual(before);
+    expect(await UsersDB.getMergedAccounts(mainId)).toEqual([]);
+  });
+
+  test("records and goals the main account no longer has don't come back", async () => {
+    const entryId = (await fx.discotecaEntry()).id;
+    const sub = (await fx.subcategory({ categoryId: (await fx.category()).id, name: `Undo Gone ${Bun.randomUUIDv7()}` })).id;
+    await db.insert(userDiscoteca).values({ userId: secondaryId, entryId, count: 3 });
+    await db.insert(subcategoryGoals).values({ userId: secondaryId, subcategoryId: sub });
+    await UsersDB.mergeUsers(mainId, secondaryId);
+    await db.update(userDiscoteca).set({ count: 1 }).where(eq(userDiscoteca.userId, mainId));
+    await db.delete(subcategoryGoals).where(eq(subcategoryGoals.userId, mainId));
+    const result = await UsersDB.undoLastMergeForUser(mainId, adminId);
+    if (!result.ok) throw new Error(result.reason);
+    trackResurrected(result.newSecondaryUserId);
+    expect(result.entryShortfalls).toEqual([{ entryId, requested: 3, returned: 1 }]);
+    expect(await db.$count(userDiscoteca, eq(userDiscoteca.userId, mainId))).toBe(0);
+    expect(await db.$count(subcategoryGoals, eq(subcategoryGoals.userId, secondaryId))).toBe(0);
   });
 });

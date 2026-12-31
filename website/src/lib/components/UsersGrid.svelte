@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
+	import { page } from '$app/state';
+	import { MAX_BAN_REASON } from '@girae/database/reportRules';
 	import Modal from '#lib/components/Modal.svelte';
 	import DonationHistoryModal from '#lib/components/DonationHistoryModal.svelte';
 	import {
@@ -28,7 +30,7 @@
 
 	let gridDiv: HTMLDivElement;
 	let gridApi: GridApi<UserRow> | undefined;
-	let query = $state('');
+	let query = $state(page.url.searchParams.get('q') ?? '');
 	const search = debounced(() => query);
 
 	$effect(() => {
@@ -56,12 +58,14 @@
 		banDialogOpen = true;
 	}
 
-	async function applyBanned(userId: number, isBanned: boolean, banMessage?: string) {
+	// without a reason the ban is lifted
+	async function applyBanned(userId: number, banMessage?: string) {
+		const isBanned = banMessage !== undefined;
 		const rowNode = gridApi?.getRowNode(String(userId));
 		const prev = rowNode?.data;
 		if (rowNode?.data) rowNode.setData({ ...rowNode.data, isBanned });
 		try {
-			await trpc().users.setBanned.mutate({ userId, isBanned, banMessage });
+			await trpc().users.setBanned.mutate(banMessage === undefined ? { userId, isBanned: false } : { userId, isBanned: true, banMessage });
 			toast.success(isBanned ? 'Usuário banido' : 'Usuário desbanido');
 		} catch {
 			if (prev) rowNode?.setData(prev);
@@ -73,11 +77,11 @@
 		e.preventDefault();
 		if (banTargetId === null) return;
 		banDialogOpen = false;
-		await applyBanned(banTargetId, true, banReason || undefined);
+		await applyBanned(banTargetId, banReason);
 	}
 
 	async function unban(userId: number) {
-		await applyBanned(userId, false);
+		await applyBanned(userId);
 	}
 
 	async function toggleAdmin(userId: number, isAdmin: boolean) {
@@ -200,10 +204,11 @@
 
 <Modal bind:open={banDialogOpen} title="Banir usuário">
 	<form onsubmit={confirmBan}>
-		<textarea bind:value={banReason} placeholder="Motivo do banimento (opcional)" rows="3" class="field"></textarea>
+		<label class="text-ink-dim mb-1 block text-xs" for="ban-reason">Motivo, que a pessoa verá no site e na bot</label>
+		<textarea id="ban-reason" bind:value={banReason} required maxlength={MAX_BAN_REASON} rows="3" class="field"></textarea>
 		<div class="mt-4 flex justify-end gap-2">
 			<button type="button" class="btn btn-ghost" onclick={() => (banDialogOpen = false)}>Cancelar</button>
-			<button type="submit" class="btn btn-danger">Banir</button>
+			<button type="submit" class="btn btn-danger" disabled={!banReason.trim()}>Banir</button>
 		</div>
 	</form>
 </Modal>

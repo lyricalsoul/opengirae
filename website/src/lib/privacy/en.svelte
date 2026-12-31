@@ -7,10 +7,12 @@
 	<li>Your Telegram or Discord ID, name, picture and language, which the app sends us when you use the bot or sign in with it.</li>
 	<li>What you put on your profile, such as your bio, your colors and your @.</li>
 	<li>Your game: cards, coins, wishlist, goals, trades, auctions, purchases and the history of your draws.</li>
+	<li>The messages you send other players with a gift, who you blocked, and the reports you made or received.</li>
 	<li>The commands and messages you send to the bot, for as long as it takes to answer them and look into errors.</li>
 	<li>Which accounts you connected to each other, and which ones you used to have connected.</li>
-	<li>Bans, and what staff did on your account.</li>
+	<li>Bans, times you were silenced, and what staff did on your account.</li>
 </ul>
+<p>When someone reports a message, our staff read the messages between the two people and see who else got the same text. We don't tell the person who was reported who did it.</p>
 <h3>If you create an account with your email</h3>
 <ul>
 	<li>Your email address, the name you chose, your language and the kind of device you signed up on, such as &quot;Chrome, Windows&quot;.</li>
@@ -34,6 +36,8 @@
 	<li>Commands and messages you sent to the bot: about a week.</li>
 	<li>Sign-ins on the site: 30 days.</li>
 	<li>Notifications on the site: 90 days.</li>
+	<li>Messages sent with gifts: 90 days, or until staff answer if someone reports one.</li>
+	<li>Reports, with a copy of the message: 1 year after staff answer.</li>
 	<li>The codes we email you: 1 day.</li>
 	<li>A card you drew before signing up: 30 days if you don't create the account, or 180 days after you do.</li>
 	<li>The codes made from your IP address and browser: 180 days after we last saw them. While your account waits for an answer, we keep them.</li>

@@ -2,6 +2,7 @@ import { toLocale, type Locale } from '@girae/i18n';
 import { users, userProfiles, linkedAccounts, pastConnections } from "./schemas/users";
 import type { PageStyle } from "./pageStyle";
 import { userCards, wishlist, cardDrawHistory, trades } from "./schemas/cards";
+import { userDiscoteca } from "./schemas/discoteca";
 import { boughtItems, storeItems } from "./schemas/vanities";
 import { ascensions } from "./schemas/prestige";
 import { folders } from "./schemas/folders";
@@ -13,6 +14,7 @@ import { MAX_CONNECTED_ACCOUNTS } from "./constants";
 import { maybeTransaction } from "./decorators";
 import { db } from "./index";
 import { closeForMerge } from "./tradeCleanup";
+import { isBlocked, mergeBlocks } from "./blocks";
 import { renameClashingFolders } from "./folders";
 import { HANDLE_DAYS } from "./handleRules";
 import { isUniqueViolation } from "./errors";
@@ -48,6 +50,11 @@ type MergeSnapshot = {
   folders?: Array<{ id: number; name: string }>
   connections?: { theirs: number[]; newToMain: number[] }
   notificationIds?: number[]
+  // these are missing in merges from before 2027
+  discoteca?: Array<{ entryId: number; count: number; tradable: boolean }>
+  // everything in MERGE_KEYED_TABLES and MERGE_PLAIN_REFS. `mainHad`: main had the same one, so theirs was dropped
+  keyed?: Array<{ table: string; row: Record<string, unknown>; mainHad: boolean }>
+  refs?: Array<{ table: string; column: string; ids: number[] }>
   // the ones from before designs were store items have ownsEdgy and no itemIds
   mainBefore?: { ascendedAt: Date | null; ownsEdgy?: boolean; itemIds?: number[] }
 }
@@ -65,6 +72,7 @@ export type UndoMergeResult =
     reputationReturned: number
     reputationShortfall: number
     cardShortfalls: Array<{ cardId: number; requested: number; returned: number }>
+    entryShortfalls: Array<{ entryId: number; requested: number; returned: number }>
     restoredMarriages: number
     failedMarriages: number
   }
@@ -99,7 +107,15 @@ export const MERGE_PLAIN_REFS: ReadonlyArray<{ table: string; column: string }> 
   { table: 'notifications', column: 'userId' },
   { table: 'ascensions', column: 'userId' },
   { table: 'ascensions', column: 'refusedBy' },
+  { table: 'gift_messages', column: 'fromUserId' },
+  { table: 'gift_messages', column: 'toUserId' },
+  { table: 'reports', column: 'reporterId' },
+  { table: 'reports', column: 'reportedId' },
+  { table: 'report_decisions', column: 'userId' },
 ];
+// the snapshot has its own lists for these
+const RESTORED_APART = ['folders', 'notifications'];
+const sameKeys = (keys: readonly string[]) => sql.join(keys.map(k => sql` AND m.${sql.identifier(k)} IS NOT DISTINCT FROM s.${sql.identifier(k)}`), sql``);
 
 export class UsersDB {
   static listUsers = maybeTransaction('listUsers', async (client, opts: {
@@ -128,13 +144,20 @@ export class UsersDB {
     return { rows, total };
   })
 
-  static setBanned = maybeTransaction('setBanned', async (client, userId: number, isBanned: boolean, banMessage?: string) => {
+  static setBanned = maybeTransaction('setBanned', (client, userId: number, isBanned: boolean, banMessage?: string) =>
+    UsersDB.setBannedWithClient(client, userId, isBanned, banMessage))
+
+  static async setBannedWithClient(client: DrizzleClient, userId: number, isBanned: boolean, banMessage?: string) {
     return await client
       .update(users)
-      .set({ isBanned, banMessage: isBanned ? (banMessage ?? null) : null })
+      .set({ isBanned, banMessage: isBanned ? (banMessage ?? null) : null, bannedAt: isBanned ? sql`CASE WHEN ${users.isBanned} THEN ${users.bannedAt} ELSE now() END` : null })
       .where(eq(users.id, userId))
       .returning()
       .then(rows => rows[0]);
+  }
+
+  static setReceiveMessages = maybeTransaction('setReceiveMessages', async (client, userId: number, receiveMessages: boolean) => {
+    await client.update(users).set({ receiveMessages }).where(eq(users.id, userId));
   })
 
   static setIsAdmin = maybeTransaction('setIsAdmin', async (client, userId: number, isAdmin: boolean) => {
@@ -296,7 +319,7 @@ export class UsersDB {
     const [spendRow] = await client
       .update(users)
       .set({ coins: sql`${users.coins} - ${amount}` })
-      .where(and(eq(users.id, fromUserId), gte(users.coins, amount)))
+      .where(and(eq(users.id, fromUserId), gte(users.coins, amount), sql`NOT ${isBlocked(fromUserId, toUserId)}`))
       .returning();
     if (!spendRow) return false;
 
@@ -349,12 +372,12 @@ export class UsersDB {
       .where(or(eq(users.hasGottenDaily, true), eq(users.hasGivenRepToday, true), ne(users.giroPackagesBoughtToday, 0)));
   })
 
-  // false = the giver already gave their point today.
+  // false = the giver already gave their point today, or one of the two blocked the other
   static giveReputation = maybeTransaction('giveReputation', async (client, giverId: number, targetId: number): Promise<boolean> => {
     const claimed = await client
       .update(users)
       .set({ hasGivenRepToday: true })
-      .where(and(eq(users.id, giverId), eq(users.hasGivenRepToday, false)))
+      .where(and(eq(users.id, giverId), eq(users.hasGivenRepToday, false), sql`NOT ${isBlocked(giverId, targetId)}`))
       .returning({ id: users.id });
     if (claimed.length === 0) return false;
 
@@ -651,6 +674,7 @@ export class UsersDB {
     const secondaryWishlistSnapshot = await client.select({ cardId: wishlist.cardId, position: wishlist.position }).from(wishlist).where(eq(wishlist.userId, secondaryUserId));
     const secondaryBoughtSnapshot = await client.select({ itemId: boughtItems.itemId, boughtAt: boughtItems.boughtAt }).from(boughtItems).where(eq(boughtItems.userId, secondaryUserId));
     const mainBought = await client.select({ itemId: boughtItems.itemId }).from(boughtItems).where(eq(boughtItems.userId, mainUserId));
+    const secondaryDiscoteca = await client.select({ entryId: userDiscoteca.entryId, count: userDiscoteca.count, tradable: userDiscoteca.tradable }).from(userDiscoteca).where(eq(userDiscoteca.userId, secondaryUserId)).for('update');
     const secondaryDrawHistoryIds = (await client.select({ id: cardDrawHistory.id }).from(cardDrawHistory).where(eq(cardDrawHistory.userId, secondaryUserId))).map(r => r.id);
     const secondaryAuditLogIds = (await client.select({ id: auditLogs.id }).from(auditLogs).where(eq(auditLogs.actorUserId, secondaryUserId))).map(r => r.id);
     const tradesAsUser1Ids = (await client.select({ id: trades.id }).from(trades).where(eq(trades.user1Id, secondaryUserId))).map(r => r.id);
@@ -675,6 +699,7 @@ export class UsersDB {
       coins: main.coins + secondaryUser.coins,
       // the later one, or linking a fresh account would skip the wait
       ascendedAt: [main.ascendedAt, secondaryUser.ascendedAt].filter(d => d !== null).sort((a, b) => b.getTime() - a.getTime())[0] ?? null,
+      mutedUntil: [main.mutedUntil, secondaryUser.mutedUntil].filter(d => d !== null).sort((a, b) => b.getTime() - a.getTime())[0] ?? null,
     }).where(eq(users.id, mainUserId));
     // what was agreed was about two accounts
     await client.update(ascensions).set({ status: 'changed' }).where(and(eq(ascensions.status, 'waiting'),
@@ -726,13 +751,19 @@ export class UsersDB {
     await client.execute(sql`DELETE FROM user_discoteca WHERE "userId" = ${secondaryUserId}`);
 
     await closeForMerge(client, mainUserId, secondaryUserId);
+    await mergeBlocks(client, mainUserId, secondaryUserId);
     const secondaryFolders = await client.select({ id: folders.id, name: folders.name }).from(folders).where(eq(folders.userId, secondaryUserId));
     await renameClashingFolders(client, mainUserId, secondaryUserId);
     const secondaryNotifications = await client.select({ id: notifications.id }).from(notifications).where(eq(notifications.userId, secondaryUserId));
 
+    const keyed: NonNullable<MergeSnapshot['keyed']> = [];
+    const refs: NonNullable<MergeSnapshot['refs']> = [];
     for (const { table, keys } of MERGE_KEYED_TABLES) {
       const t = sql.identifier(table);
-      const sameKey = keys.length ? sql.join(keys.map(k => sql` AND m.${sql.identifier(k)} IS NOT DISTINCT FROM s.${sql.identifier(k)}`), sql``) : sql``;
+      const sameKey = sameKeys(keys);
+      const { rows } = await client.execute<{ row: Record<string, unknown>; mainHad: boolean }>(sql`
+        SELECT to_jsonb(s) AS row, EXISTS (SELECT 1 FROM ${t} m WHERE m."userId" = ${mainUserId}${sameKey}) AS "mainHad" FROM ${t} s WHERE s."userId" = ${secondaryUserId}`);
+      keyed.push(...rows.map(r => ({ table, ...r })));
       await client.execute(sql`
         UPDATE ${t} s SET "userId" = ${mainUserId}
         WHERE s."userId" = ${secondaryUserId} AND NOT EXISTS (SELECT 1 FROM ${t} m WHERE m."userId" = ${mainUserId}${sameKey})
@@ -747,7 +778,8 @@ export class UsersDB {
             AND EXISTS (SELECT 1 FROM card_customization_submissions m WHERE m."userId" = ${mainUserId} AND m.status = 'pending' AND (m."cardId" = s."cardId" OR m."entryId" = s."entryId"))
         `);
       }
-      await client.execute(sql`UPDATE ${sql.identifier(table)} SET ${sql.identifier(column)} = ${mainUserId} WHERE ${sql.identifier(column)} = ${secondaryUserId}`);
+      const { rows } = await client.execute<{ id: number }>(sql`UPDATE ${sql.identifier(table)} SET ${sql.identifier(column)} = ${mainUserId} WHERE ${sql.identifier(column)} = ${secondaryUserId} RETURNING id`);
+      if (rows.length && !RESTORED_APART.includes(table)) refs.push({ table, column, ids: rows.map(r => r.id) });
     }
 
     // main now has what came from those accounts. the secondary's own rows go away with it
@@ -778,6 +810,7 @@ export class UsersDB {
       linkedAccounts: secondaryLinkedAccounts,
       folders: secondaryFolders,
       notificationIds: secondaryNotifications.map(n => n.id),
+      discoteca: secondaryDiscoteca, keyed, refs,
       connections: { theirs, newToMain: theirs.filter(id => id !== mainUserId && !ofMain.includes(id)) },
       mainBefore: { ascendedAt: main.ascendedAt, itemIds: mainBought.map(b => b.itemId) },
     };
@@ -814,19 +847,24 @@ export class UsersDB {
     const snap = claimed.metadata as MergeSnapshot;
     const { mainUserId: snapMainId, secondaryUserId, secondaryUser, secondaryProfile } = snap;
 
-    const { id: _oldId, createdAt, updatedAt: _updatedAt, avatarUpdatedAt, supportChannelCheckedAt, ascendedAt, coins: secondaryCoins, handle: _handle, handleChangedAt: _handleChangedAt, ...secondaryUserRest } = secondaryUser;
+    const { id: _oldId, createdAt, updatedAt: _updatedAt, avatarUpdatedAt, supportChannelCheckedAt, ascendedAt, bannedAt, mutedUntil, coins: secondaryCoins, handle: _handle, handleChangedAt: _handleChangedAt, ...secondaryUserRest } = secondaryUser;
 
     // FOR UPDATE: the clamp below reads main's balance and then subtracts it, so main can't spend in between
     const [mainUserRow] = await client.select({ coins: users.coins, ascendedAt: users.ascendedAt }).from(users).where(eq(users.id, snapMainId)).for('update');
     const coinsReturned = Math.min(secondaryCoins, mainUserRow?.coins ?? 0);
     const coinsShortfall = secondaryCoins - coinsReturned;
 
-    const [newSecondary] = await client.insert(users).values({
+    // its old id is free, since ids are never given twice. a local database with its counter set back is the exception
+    const [taken] = await client.select({ id: users.id }).from(users).where(eq(users.id, secondaryUserId));
+    const [newSecondary] = await client.insert(users).overridingSystemValue().values({
+      ...(taken ? {} : { id: secondaryUserId }),
       ...secondaryUserRest,
       createdAt: new Date(createdAt),
       avatarUpdatedAt: avatarUpdatedAt ? new Date(avatarUpdatedAt) : null,
       supportChannelCheckedAt: supportChannelCheckedAt ? new Date(supportChannelCheckedAt) : null,
       ascendedAt: ascendedAt ? new Date(ascendedAt) : null,
+      bannedAt: bannedAt ? new Date(bannedAt) : null,
+      mutedUntil: mutedUntil ? new Date(mutedUntil) : null,
       coins: coinsReturned,
       boostedSubcategoryId: null, // it may be gone, and picking it again is free
       connectionId: null, // its old group may be full by now
@@ -918,6 +956,35 @@ export class UsersDB {
       else await client.delete(userCards).where(and(eq(userCards.userId, snapMainId), eq(userCards.cardId, c.cardId)));
     }
 
+    const entryShortfalls: Array<{ entryId: number; requested: number; returned: number }> = [];
+    for (const d of snap.discoteca ?? []) {
+      const mine = and(eq(userDiscoteca.userId, snapMainId), eq(userDiscoteca.entryId, d.entryId));
+      const [row] = await client.select({ count: userDiscoteca.count }).from(userDiscoteca).where(mine).for('update');
+      const available = row?.count ?? 0;
+      const returned = Math.min(d.count, available);
+      if (returned < d.count) entryShortfalls.push({ entryId: d.entryId, requested: d.count, returned });
+      if (returned <= 0) continue;
+      await client.insert(userDiscoteca).values({ userId: newSecondaryId, entryId: d.entryId, count: returned, tradable: d.tradable });
+      if (available > returned) await client.update(userDiscoteca).set({ count: available - returned }).where(mine);
+      else await client.delete(userDiscoteca).where(mine);
+    }
+
+    // only while main still has it, as with the wishlist below. what both had is given back as a copy
+    for (const { table, row, mainHad: both } of snap.keyed ?? []) {
+      const keys = MERGE_KEYED_TABLES.find(k => k.table === table)?.keys;
+      if (!keys) continue;
+      const t = sql.identifier(table);
+      const theirs = sql`jsonb_populate_record(NULL::${t}, ${JSON.stringify({ ...row, userId: newSecondaryId })}::jsonb) s`;
+      await client.execute(both
+        ? sql`INSERT INTO ${t} OVERRIDING SYSTEM VALUE SELECT s.* FROM ${theirs} WHERE EXISTS (SELECT 1 FROM ${t} m WHERE m."userId" = ${snapMainId}${sameKeys(keys)}) ON CONFLICT DO NOTHING`
+        : sql`UPDATE ${t} m SET "userId" = ${newSecondaryId} FROM ${theirs} WHERE m."userId" = ${snapMainId}${sameKeys(keys)}`);
+    }
+    for (const { table, column, ids } of snap.refs ?? []) {
+      if (!MERGE_PLAIN_REFS.some(r => r.table === table && r.column === column)) continue;
+      const c = sql.identifier(column);
+      await client.execute(sql`UPDATE ${sql.identifier(table)} SET ${c} = ${newSecondaryId} WHERE ${c} = ${snapMainId} AND id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)::int)`);
+    }
+
     // wishlist/boughtItems have no fungible amount - only move an entry back if main still has
     // it (if main already removed it, or re-added the same card/item independently since the
     // merge, there's nothing distinguishable left to hand back).
@@ -981,10 +1048,21 @@ export class UsersDB {
       movedLinkedAccounts: movedLinkedAccounts.map(a => ({ platform: a.platform, platformId: a.platformId })),
       coinsReturned, coinsShortfall,
       reputationReturned, reputationShortfall,
-      cardShortfalls,
+      cardShortfalls, entryShortfalls,
       restoredMarriages, failedMarriages,
     };
   })
+
+  // the accounts that became part of this one with /link and still are
+  static async getMergedAccounts(userId: number): Promise<Array<{ id: number; displayName: string; at: Date }>> {
+    return await db.select({
+      id: sql<number>`(${auditLogs.metadata}->>'secondaryUserId')::int`,
+      displayName: sql<string>`${auditLogs.metadata}->'secondaryUser'->>'displayName'`,
+      at: auditLogs.createdAt,
+    }).from(auditLogs)
+      .where(and(eq(auditLogs.action, 'users.merge'), eq(auditLogs.actorUserId, userId), isNull(auditLogs.revertedAt)))
+      .orderBy(auditLogs.createdAt);
+  }
 
   // Last resort for a /link from before mergeUsers snapshotted: no data to split fairly, so every OTHER linked account gets spun off empty and the named one keeps everything (not a mint).
   static unlinkAllExcept = maybeTransaction('unlinkAllExcept', async (

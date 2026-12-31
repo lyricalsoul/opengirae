@@ -4,5 +4,5 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const { player, ban } = await signedIn(event);
-	return player ? { game: await drawPage(player), name: player.user.displayName, message: null } : { game: null, ...ban };
+	return player ? { game: await drawPage(player), name: player.user.displayName, ban: null } : { game: null, name: ban.name, ban };
 };

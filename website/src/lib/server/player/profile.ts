@@ -3,6 +3,7 @@ import { DEFAULT_BIO } from '@girae/database/constants';
 import { DiscotecaDB } from '@girae/database/discoteca';
 import { cleanHandle } from '@girae/database/handleRules';
 import { SettingsDB } from '@girae/database/settings';
+import { BlocksDB } from '@girae/database/blocks';
 import { UsersDB } from '@girae/database/users';
 import { VanitiesDB } from '@girae/database/vanities';
 import type { PageStyle, PlacedSticker } from '@girae/database/pageStyle';
@@ -82,10 +83,20 @@ export async function publicPage(handle: string) {
 }
 
 export async function settingsPage({ user }: Player) {
-	const platforms = await UsersDB.getPlatforms(user.id);
-	return { platforms: platforms.filter((p) => p !== 'none'), isPrivate: user.privacyMode, drawsFull: user.notifyDrawsFull, handle: user.handle };
+	const [platforms, blocked] = await Promise.all([UsersDB.getPlatforms(user.id), BlocksDB.count(user.id)]);
+	return { blocked, messages: user.receiveMessages, platforms: platforms.filter((p) => p !== 'none'), isPrivate: user.privacyMode, drawsFull: user.notifyDrawsFull, handle: user.handle };
 }
 export type SettingsPage = Awaited<ReturnType<typeof settingsPage>>;
+
+const BLOCKED_PER_PAGE = 30;
+export async function blockedPage({ user }: Player, url: URL) {
+	const at = Number(url.searchParams.get('pagina'));
+	const query = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
+	const page = Number.isInteger(at) && at > 0 ? Math.min(at, 1000) : 1;
+	const { rows, total } = await BlocksDB.list(user.id, { query, limit: BLOCKED_PER_PAGE, offset: (page - 1) * BLOCKED_PER_PAGE });
+	return { query, rows: rows.map(({ id, name, avatarUrl, at }) => ({ id, name, face: faceOf(avatarUrl), at })), page, pages: Math.max(1, Math.ceil(total / BLOCKED_PER_PAGE)) };
+}
+export type BlockedPage = Awaited<ReturnType<typeof blockedPage>>;
 
 export async function editorPage(player: Player, url: URL) {
 	const asked = url.searchParams.get('ver') ?? '';

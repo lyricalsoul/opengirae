@@ -6,6 +6,7 @@ import { CardsDB } from '@girae/database/cards';
 import { DiscotecaDB } from '@girae/database/discoteca';
 import { NotificationsDB, type Notice, type SavedNotice } from '@girae/database/notifications';
 import { PrestigeDB } from '@girae/database/prestige';
+import { MessagesDB } from '@girae/database/reports';
 import { SettingsDB } from '@girae/database/settings';
 import { TradeMarketDB } from '@girae/database/tradeMarket';
 import { UsersDB } from '@girae/database/users';
@@ -25,6 +26,8 @@ export type NoticeRow = {
 	picture?: Shown; href?: string; link?: Link;
 	// a question waiting for an answer. `confirm`: what is said before accepting
 	ask?: { confirm?: string };
+	// what someone wrote with a gift
+	message?: { id: number; text: string; reported: boolean; by: string };
 };
 
 const STEPS = [[60, 'hour'], [24, 'day'], [30, 'month']] as const;
@@ -48,7 +51,7 @@ const pick = (notices: Notice[], field: string) => uniq(notices.map((n) => (n as
 async function look(userId: number, notices: Notice[]) {
 	const offers = await TradeMarketDB.getOfferItems(pick(notices, 'offerId'));
 	const asks = notices.flatMap((n) => (n.kind === 'ascendAsk' ? [n.ascensionId] : []));
-	const [cards, entries, players, collections, active, prestige, unanswered] = await Promise.all([
+	const [cards, entries, players, collections, active, prestige, unanswered, messages] = await Promise.all([
 		CardsDB.getCardsByIds(uniq([...pick(notices, 'cardId'), ...offers.map((o) => o.cardId)])),
 		DiscotecaDB.getEntriesByIds(uniq([...pick(notices, 'entryId'), ...offers.map((o) => o.entryId)])),
 		UsersDB.getUsersByIds(pick(notices, 'by')),
@@ -56,6 +59,7 @@ async function look(userId: number, notices: Notice[]) {
 		AuctionsDB.getActiveAmong(pick(notices, 'auctionId')),
 		SettingsDB.isPrestigeEnabled(),
 		PrestigeDB.getUnanswered(userId, asks),
+		MessagesDB.received(userId, pick(notices, 'messageId')),
 	]);
 	const card = (id: number | null | undefined): Shown | undefined => {
 		const found = cards.find((c) => c.id === id);
@@ -65,7 +69,7 @@ async function look(userId: number, notices: Notice[]) {
 		const found = entries.find((e) => e.id === id);
 		return found && { id: found.id, name: found.name, imageUrl: found.artworkUrl, square: true };
 	};
-	return { offers, card, entry, active, prestige, unanswered, player: (id: number) => players.find((p) => p.id === id)?.displayName, collection: (id: number) => collections.find((c) => c?.id === id) };
+	return { offers, card, entry, active, messages, prestige, unanswered, player: (id: number) => players.find((p) => p.id === id)?.displayName, collection: (id: number) => collections.find((c) => c?.id === id) };
 }
 type Looked = Awaited<ReturnType<typeof look>>;
 
@@ -140,7 +144,9 @@ function describe({ id, notice, createdAt, readAt }: SavedNotice, locale: Locale
 	const text = t.kinds[notice.kind] as unknown as { title: '{card}'; body?: '{card}' };
 	// nothing left of what was traded
 	const empty = 'offerId' in notice && !found.offers.some((o) => o.offerId === notice.offerId);
-	return { ...base(), title: sentence(fill(text.title, values)), body: [text.body && !empty && fill(text.body, values), ...extra].filter((line) => !!line) as string[], picture, href, link, ask };
+	const written = 'messageId' in notice ? found.messages.find((m) => m.id === notice.messageId) : undefined;
+	const message = written && { ...written, by: values.by };
+	return { ...base(), message, title: sentence(fill(text.title, values)), body: [text.body && !empty && fill(text.body, values), ...extra].filter((line) => !!line) as string[], picture, href, link, ask };
 
 	function base() {
 		return { id, isNew: readAt === null, ago: agoOf(createdAt, locale), at: createdAt.toISOString() };

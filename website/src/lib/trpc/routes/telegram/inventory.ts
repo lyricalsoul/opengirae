@@ -156,10 +156,11 @@ export const telegramInventoryRouter = t.router({
 
 	// the same as /privacidade and /idioma
 	saveSettings: playerProcedure
-		.input(z.object({ isPrivate: z.boolean().optional(), language: z.enum(LOCALES).optional() }))
+		.input(z.object({ isPrivate: z.boolean().optional(), messages: z.boolean().optional(), language: z.enum(LOCALES).optional() }))
 		.mutation(async ({ ctx, input }) => {
 			const { id } = ctx.player.user;
 			if (input.isPrivate !== undefined) await UsersDB.setPrivacyMode(id, input.isPrivate);
+			if (input.messages !== undefined) await UsersDB.setReceiveMessages(id, input.messages);
 			if (input.language) await UsersDB.setLanguage(id, input.language);
 		}),
 

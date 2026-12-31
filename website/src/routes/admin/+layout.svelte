@@ -10,6 +10,7 @@
 		{ href: '/admin/overview', label: 'Visão geral' },
 		{ href: '/admin/users', label: 'Usuários' },
 		{ href: '/admin/contas', label: 'Contas novas' },
+		{ href: '/admin/denuncias', label: 'Denúncias' },
 		{ href: '/admin/items', label: 'Loja' },
 		{ href: '/admin/categories', label: 'Categorias' },
 		{ href: '/admin/subcategories', label: 'Subcategorias' },
@@ -39,6 +40,7 @@
 							class:text-ink-dim={!page.url.pathname.startsWith(link.href)}
 						>
 							{link.label}
+							{#if link.href === '/admin/denuncias' && data.openReports}<span class="float-right"><span class="sr-only">abertas: </span>{data.openReports}</span>{/if}
 						</a>
 					{/each}
 				</nav>

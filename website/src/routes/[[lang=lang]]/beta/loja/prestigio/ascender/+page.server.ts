@@ -8,7 +8,7 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const { player, ban } = await signedIn(event);
-	if (!player) return { name: ban.name, message: ban.message, shown: null };
+	if (!player) return { name: ban.name, ban, shown: null };
 	const { user } = player;
 	const locale = event.params.lang === 'en' ? 'en' : 'pt';
 	if (!(await SettingsDB.isPrestigeEnabled())) redirect(303, localized('/beta/loja', locale));

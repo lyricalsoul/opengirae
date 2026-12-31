@@ -8,7 +8,7 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const { player, ban } = await signedIn(event);
-	if (!player) return { name: ban.name, message: ban.message, market: null };
+	if (!player) return { name: ban.name, ban, market: null };
 	const market = await marketPage(player.user, event.params.tab as MarketTab | undefined, event.url);
 	if (!market) redirect(303, localized('/beta/mercado/leiloes', event.params.lang === 'en' ? 'en' : 'pt'));
 	return { name: player.user.displayName, purse: purseOf(player.user), market };

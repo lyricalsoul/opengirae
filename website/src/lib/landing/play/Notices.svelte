@@ -2,7 +2,8 @@
 	import { onMount } from 'svelte';
 	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import type { Locale } from '@girae/i18n';
+	import { REPORT_REASONS, type ReportReason } from '@girae/database/reportRules';
+	import { fill, type Locale } from '@girae/i18n';
 	import { localized, type SiteTexts } from '#lib/i18n.ts';
 	import type { NoticeRow, NoticesPage } from '#lib/server/player/notices.ts';
 	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
@@ -66,6 +67,24 @@
 		});
 	};
 
+	let reporting = $state<HTMLDialogElement>();
+	let reported = $state<NoticeRow['message']>();
+	let reason = $state<ReportReason>();
+	let blockToo = $state(true);
+	const startReport = (message: NoticeRow['message']) => {
+		reported = message;
+		reason = undefined;
+		blockToo = true;
+		reporting?.showModal();
+	};
+	const report = (e: SubmitEvent) => {
+		e.preventDefault();
+		if (!reported || !reason) return;
+		const asked = { id: reported.id, reason, block: blockToo };
+		reporting?.close();
+		void act.run(async () => t.reporting[await telegramTrpc.telegram.players.report.mutate(asked)]);
+	};
+
 	let choosing = $state<HTMLDialogElement>();
 	const alerting = changes(() => t.failed);
 	const set = (alerts: { drawsFull?: boolean; wishInStore?: boolean }) => alerting.run(async () => void (await telegramTrpc.telegram.notices.setAlerts.mutate(alerts)));
@@ -93,12 +112,15 @@
 					<div>
 						<h2>{#if row.href}<a href={row.href}>{row.title}</a>{:else}{row.title}{/if}{#if marked}<i><span class="sr">{t.isNew}</span></i>{/if}</h2>
 						{#each row.body as line (line)}<p>{line}</p>{/each}
+						{#if row.message}<blockquote>{row.message.text}</blockquote>{/if}
 						<time datetime={row.at}>{row.ago}</time>
 						{#if row.ask}
 							<div class="answer">
 								<button class="btn pink" disabled={act.busy} onclick={() => accept(row)}>{t.actions.accept}</button>
 								<button class="btn" disabled={act.busy} onclick={() => answer(row.id, false)}>{t.actions.refuse}</button>
 							</div>
+						{:else if row.message}
+							{#if row.message.reported}<p>{t.reporting.done}</p>{:else}<button class="link" disabled={act.busy} onclick={() => startReport(row.message)}>{t.reporting.start}</button>{/if}
 						{:else if row.link}
 							<div class="answer"><a class={{ btn: true, pink: row.link.strong }} href={row.link.href}>{row.link.text}</a></div>
 						{/if}
@@ -131,6 +153,22 @@
 		<button class="btn red" onclick={clear}>{t.clearing.go}</button>
 		<button class="link" onclick={() => clearing?.close()}>{t.actions.cancel}</button>
 	</div>
+</dialog>
+
+<dialog class="reporting" bind:this={reporting} aria-labelledby="reporting">
+	<form onsubmit={report}>
+		<h2 class="title" id="reporting">{fill(t.reporting.title, { name: reported?.by ?? '' })}</h2>
+		<blockquote>{reported?.text}</blockquote>
+		<fieldset>
+			<legend class="sr">{t.reporting.why}</legend>
+			{#each REPORT_REASONS as r (r)}<label class="check"><input type="radio" name="reason" value={r} required bind:group={reason} />{t.reporting.reasons[r]}</label>{/each}
+		</fieldset>
+		<label class="check block"><input type="checkbox" bind:checked={blockToo} />{fill(t.reporting.block, { name: reported?.by ?? '' })}</label>
+		<div class="row">
+			<button class="btn red">{t.reporting.start}</button>
+			<button class="link" type="button" onclick={() => reporting?.close()}>{t.actions.cancel}</button>
+		</div>
+	</form>
 </dialog>
 
 <dialog bind:this={choosing} aria-labelledby="choosing">
@@ -254,6 +292,38 @@
 		align-items: center;
 		gap: 0.8rem;
 		min-height: 2.75rem;
+	}
+	blockquote {
+		width: fit-content;
+		margin: 0.6rem 0 0;
+		padding: 0.7rem 1rem;
+		border-radius: 0.2rem 0.9rem 0.9rem 0.9rem;
+		background: var(--yellow);
+		color: var(--ink);
+		font-weight: 700;
+		line-height: 1.35;
+		overflow-wrap: anywhere;
+	}
+	.reporting {
+		width: min(31rem, calc(100vw - 2.5rem));
+		font-size: 1.15rem;
+	}
+	.reporting .title {
+		font-size: 2rem;
+		overflow-wrap: anywhere;
+	}
+	.reporting blockquote {
+		width: auto;
+		margin: 0.8rem 0 0.9rem;
+	}
+	fieldset {
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	fieldset .check {
+		margin: 0;
+		font-weight: 600;
 	}
 	.check input {
 		flex: none;

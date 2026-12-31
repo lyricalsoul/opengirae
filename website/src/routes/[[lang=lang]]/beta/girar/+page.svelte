@@ -10,6 +10,6 @@
 </script>
 
 <Meta title={t.title} description={t.description} preview="home" />
-<Frame name={data.name} {purse} message={data.message}>
+<Frame name={data.name} {purse} ban={data.ban}>
 	{#if data.game && purse}<Girar game={data.game} bind:purse />{/if}
 </Frame>

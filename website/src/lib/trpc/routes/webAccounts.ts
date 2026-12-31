@@ -1,15 +1,13 @@
 import { t } from '#lib/trpc/t.ts';
 import { z } from 'zod';
 import { adminProcedure } from '#lib/trpc/middleware/auth.ts';
+import { nameOf } from '#lib/trpc/staff.ts';
 import { EconomyDB } from '@girae/database/economy';
 import { riskOf } from '@girae/database/webAccountRules';
 import { WebAccountsDB } from '@girae/database/webAccounts';
 
 const byId = z.object({ id: z.uuid() });
 const PAGE = { limit: z.number().int().min(1).max(100).default(50), offset: z.number().int().min(0).default(0) };
-
-// the staff's login has no player behind it, so the audit log of the bot has nobody to point at
-const nameOf = (ctx: { user?: { email?: string; name?: string } }) => ctx.user?.email ?? ctx.user?.name ?? 'staff';
 
 export const webAccountsRouter = t.router({
 	list: adminProcedure.input(z.object({ status: z.enum(['pending', 'approved', 'rejected']), ...PAGE })).query(async ({ input }) => {

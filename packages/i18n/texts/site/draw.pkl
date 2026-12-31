@@ -12,7 +12,14 @@ profile = new Text.Text { pt = "Perfil"; en = "Profile" }
 signOut = new Text.Text { pt = "Sair"; en = "Sign out" }
 signOutFailed = new Text.Text { pt = "Não foi possível sair. Tente de novo."; en = "Couldn't sign you out. Try again." }
 coins = new Text.Text { pt = "{coins} moedas"; en = "{coins} coins" }
-banned = new Text.Text { pt = "Você está banido de usar a Giraê."; en = "You're banned from using Giraê." }
+banned = new Dynamic {
+  title = new Text.Text { pt = "Sua conta foi banida"; en = "Your account was banned" }
+  reason = new Text.Text { pt = "Motivo"; en = "Reason" }
+  since = new Text.Text { pt = "Desde"; en = "Since" }
+  about = new Text.Text { pt = "Você não poderá jogar no site nem na bot."; en = "You can't play on the site or with the bot." }
+  mistake = new Text.Text { pt = "Se foi um engano, escreva para"; en = "If this was a mistake, write to" }
+  signOut = new Text.Text { pt = "Sair desta conta"; en = "Sign out" }
+}
 draws = new Text.Plural {
   one { pt = "{count} giro"; en = "{count} draw" }
   other { pt = "{count} giros"; en = "{count} draws" }

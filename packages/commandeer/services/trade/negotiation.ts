@@ -1,5 +1,6 @@
 import { DBOS } from '@dbos-inc/dbos-sdk'
 import { UsersDB } from '@girae/database/users'
+import { BlocksDB } from '@girae/database/blocks'
 import { DEFAULT_AVATAR_URL, MAX_ITEMS_PER_TRADE_SIDE, TRADE_TIMEOUT_SECONDS } from '@girae/database/constants'
 import { rawClient } from '@girae/common/queue'
 import { reply, deleteMsg, awaitMultiPartyChoice, type ButtonSpec } from '@girae/common/dbos/messaging'
@@ -76,6 +77,10 @@ export async function resolveTraders(ctx: IncomingCommand, targetTelegramId: str
   const targetUser = await UsersDB.getUserByPlatformAccount(platform, targetTelegramId)
   if (!targetUser || proposerUser.isBanned || targetUser.isBanned) {
     await reply(ctx, targetUser || proposerUser.isBanned ? t.trade.banned : t.common.targetNeverUsed)
+    return null
+  }
+  if (await BlocksDB.areBlocked(proposerUser.id, targetUser.id)) {
+    await reply(ctx, t.common.unreachable)
     return null
   }
   const parties: Record<Side, TradeParty> = {

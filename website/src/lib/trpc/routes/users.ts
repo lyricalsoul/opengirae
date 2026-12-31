@@ -3,6 +3,7 @@ import { adminProcedure } from '#lib/trpc/middleware/auth.ts';
 import { UsersDB } from '@girae/database/users';
 import { AuditDB } from '@girae/database/audit';
 import { z } from 'zod';
+import { banReasonInput } from './reports';
 
 export const usersRouter = t.router({
 	list: adminProcedure
@@ -29,8 +30,11 @@ export const usersRouter = t.router({
 		.query(({ input }) => AuditDB.getDonationHistory(input.userId, input)),
 
 	setBanned: adminProcedure
-		.input(z.object({ userId: z.number(), isBanned: z.boolean(), banMessage: z.string().optional() }))
-		.mutation(({ input }) => UsersDB.setBanned(input.userId, input.isBanned, input.banMessage)),
+		.input(z.discriminatedUnion('isBanned', [
+			z.object({ userId: z.number(), isBanned: z.literal(true), banMessage: banReasonInput }),
+			z.object({ userId: z.number(), isBanned: z.literal(false) }),
+		]))
+		.mutation(({ input }) => UsersDB.setBanned(input.userId, input.isBanned, input.isBanned ? input.banMessage : undefined)),
 
 	setIsAdmin: adminProcedure
 		.input(z.object({ userId: z.number(), isAdmin: z.boolean() }))

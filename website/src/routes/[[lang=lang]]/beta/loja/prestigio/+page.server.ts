@@ -8,7 +8,7 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const { player, ban } = await signedIn(event);
-	if (!player) return { name: ban.name, message: ban.message, shown: null };
+	if (!player) return { name: ban.name, ban, shown: null };
 	if (!(await SettingsDB.isPrestigeEnabled())) redirect(303, localized('/beta/loja', event.params.lang === 'en' ? 'en' : 'pt'));
 	const { user } = player;
 	const [shop, ascension] = await Promise.all([prestigeShop(user), ascensionOf(user)]);

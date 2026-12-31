@@ -10,6 +10,7 @@ import { DiscotecaDB } from '@girae/database/discoteca'
 import { LiveDB } from '@girae/database/live'
 import { NotificationsDB } from '@girae/database/notifications'
 import { PlayerSessionsDB } from '@girae/database/playerSessions'
+import { ReportsDB } from '@girae/database/reports'
 import { WantedDB } from '@girae/database/wanted'
 import { WebAccountsDB } from '@girae/database/webAccounts'
 import { error, info } from '@girae/common/logger'
@@ -38,6 +39,7 @@ export class CronJobs {
     await PlayerSessionsDB.deleteExpired()
     await WebAccountsDB.purge()
     await NotificationsDB.purge()
+    await ReportsDB.purge()
     await LiveDB.purge()
   }
 

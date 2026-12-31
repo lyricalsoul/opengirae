@@ -17,6 +17,7 @@
 	const act = changes(() => site.profile.failed);
 	const { inventory, notices } = telegramTrpc.telegram;
 	const setVisible = (visible: boolean) => act.run(async () => void (await inventory.saveSettings.mutate({ isPrivate: !visible })));
+	const setMessages = (messages: boolean) => act.run(async () => void (await inventory.saveSettings.mutate({ messages })));
 	const setAlert = (drawsFull: boolean) => act.run(async () => void (await notices.setAlerts.mutate({ drawsFull })));
 	const setLanguage = (language: Locale) => act.run(async () => {
 		await inventory.saveSettings.mutate({ language });
@@ -61,6 +62,10 @@
 	<div class="group">
 		<h2>{t.privacy}</h2>
 		<label>{t.visible}<input type="checkbox" role="switch" checked={!shown.isPrivate} disabled={act.busy} onchange={(e) => setVisible(e.currentTarget.checked)} /></label>
+		<label>{t.messages}<input type="checkbox" role="switch" checked={shown.messages} disabled={act.busy} onchange={(e) => setMessages(e.currentTarget.checked)} /></label>
+		<a href={localized('/beta/perfil/configuracoes/bloqueados', locale)}>{t.blocked}
+			<b>{shown.blocked.toLocaleString(HTML_LANG[locale])}<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><path d="M2 2l8 8-8 8" /></svg></b>
+		</a>
 	</div>
 	<div class="group">
 		<h2>{t.siteAndBot}</h2>
@@ -116,7 +121,19 @@
 		margin-bottom: 0.4rem;
 		font-size: 1.5rem;
 	}
-	.group > :is(label, p) {
+	.group > a {
+		text-decoration: none;
+	}
+	.group > a:hover {
+		text-decoration: underline;
+	}
+	.group b {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+		font-weight: 800;
+	}
+	.group > :is(label, p, a) {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;

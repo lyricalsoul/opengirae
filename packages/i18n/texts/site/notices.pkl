@@ -49,6 +49,23 @@ actions = new Dynamic {
   cancel = new Text.Text { pt = "Cancelar"; en = "Cancel" }
 }
 
+reporting = new Dynamic {
+  start = new Text.Text { pt = "Denunciar"; en = "Report" }
+  title = new Text.Text { pt = "Denunciar {name}"; en = "Report {name}" }
+  why = new Text.Text { pt = "Motivo"; en = "Reason" }
+  reasons = new Dynamic {
+    scam = new Text.Text { pt = "Golpe ou spam"; en = "Scam or spam" }
+    offense = new Text.Text { pt = "Ofensa ou ameaça"; en = "Insult or threat" }
+    sexual = new Text.Text { pt = "Conteúdo sexual"; en = "Sexual content" }
+    other = new Text.Text { pt = "Outro motivo"; en = "Something else" }
+  }
+  block = new Text.Text { pt = "Bloquear {name} também"; en = "Block {name} too" }
+  sent = new Text.Text { pt = "Denúncia enviada para a staff."; en = "Report sent to the staff." }
+  done = new Text.Text { pt = "Você denunciou esta mensagem."; en = "You reported this message." }
+  limit = new Text.Text { pt = "Você já fez muitas denúncias hoje. Tente de novo amanhã."; en = "You've sent too many reports today. Try again tomorrow." }
+  gone = new Text.Text { pt = "Essa mensagem não existe mais."; en = "That message no longer exists." }
+}
+
 // what the page says after an answer
 answers = new Dynamic {
   ok = new Text.Text { pt = "As contas estão conectadas."; en = "The accounts are connected." }

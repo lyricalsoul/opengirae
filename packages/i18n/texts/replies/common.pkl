@@ -36,6 +36,11 @@ targetNeverUsed = new Text.Text {
   pt = "Essa pessoa nunca usou a bot! Será que você marcou a pessoa errada?"
   en = "That person has never used the bot! Maybe you tagged the wrong one?"
 }
+// one of the two blocked the other, and it doesn't say which
+unreachable = new Text.Text {
+  pt = "Não será possível fazer isso com essa pessoa."
+  en = "You won't be able to do that with this person."
+}
 skipped = new Text.Text { pt = "⚠️ Ignorados (você não tem): {ids}"; en = "⚠️ Skipped (you don't have them): {ids}" }
 skippedCopies = new Text.Text {
   pt = "⚠️ Ignorados (você não tem em quantidade suficiente): {ids}"

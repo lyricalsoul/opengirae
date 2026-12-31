@@ -12,6 +12,7 @@ const HANDLED_INLINE = new Set([
   'audit_logs.actorUserId', 'card_draw_history.userId', 'trades.user1Id', 'trades.user2Id', 'user_cards.userId',
   'wishlist.userId', 'linked_accounts.userId', 'user_profiles.userId', 'user_profiles.partnerId', 'bought_items.userId',
   'user_discoteca.userId', 'past_connections.userId', 'past_connections.pastUserId',
+  'user_blocks.blockerId', 'user_blocks.blockedId',
 ]);
 
 describe("UsersDB.mergeUsers FK coverage", () => {

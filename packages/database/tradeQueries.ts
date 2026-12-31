@@ -1,3 +1,4 @@
+import { isBlocked } from "./blocks";
 import { sql, type SQL } from "drizzle-orm";
 import { unrevealedCards } from "./eventQueries";
 
@@ -19,7 +20,7 @@ const holds = (userId: SQL) => sql`(CASE WHEN i."cardId" IS NOT NULL
 const weightOf = sql`(SELECT r.weight FROM rarities r WHERE r.id = COALESCE((SELECT "rarityId" FROM cards WHERE id = i."cardId"), (SELECT "rarityId" FROM discoteca_entries WHERE id = i."entryId")))`;
 
 // players this one can find: never themselves, nor their other accounts
-const reachable = (userId: number) => sql`(NOT u."isBanned" AND NOT u."privacyMode" AND u.id <> ${userId}
+const reachable = (userId: number) => sql`(NOT u."isBanned" AND NOT u."privacyMode" AND u.id <> ${userId} AND NOT ${isBlocked(sql`u.id`, userId)}
   AND (u."connectionId" IS NULL OR u."connectionId" IS DISTINCT FROM (SELECT "connectionId" FROM users WHERE id = ${userId})))`;
 const isOpen = () => sql`(l.status = 'open' AND l."expiresAt" > ${utc(new Date())})`;
 const visible = (userId: number) => sql`

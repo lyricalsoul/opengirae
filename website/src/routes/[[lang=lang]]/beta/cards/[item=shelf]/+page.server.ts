@@ -7,7 +7,7 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const { player, ban } = await signedIn(event);
-	if (!player) return { name: ban.name, message: ban.message, shown: null };
+	if (!player) return { name: ban.name, ban, shown: null };
 	const shown = await collectionPage(player.user, parseKey(event.params.item)!, event.url);
 	if (!shown) error(404);
 	return { name: player.user.displayName, purse: purseOf(player.user), shown };

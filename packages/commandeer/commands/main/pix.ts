@@ -1,6 +1,7 @@
 import { Command, CommandArgument, CommandArgumentType } from '@girae/common/commands'
 import { DBOS } from '@dbos-inc/dbos-sdk'
 import { UsersDB } from '@girae/database/users'
+import { BlocksDB } from '@girae/database/blocks'
 import { MIN_PIX_COINS } from '@girae/database/constants'
 import { AuditDB } from '@girae/database/audit'
 import { NotificationsDB } from '@girae/database/notifications'
@@ -51,6 +52,11 @@ export default class PixCommand extends Command {
     const recipient = await UsersDB.getUserByPlatformAccount(platform, args.target)
     if (!recipient || recipient.isBanned) {
       await reply(ctx, t.pix.declined)
+      return
+    }
+
+    if (await BlocksDB.areBlocked(sender.id, recipient.id)) {
+      await reply(ctx, t.common.unreachable)
       return
     }
 

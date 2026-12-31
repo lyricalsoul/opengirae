@@ -4,6 +4,8 @@
 	import { fill, plural, type Locale } from '@girae/i18n';
 	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
 	import type { Purse } from '#lib/server/player/draws.ts';
+	import type { Ban } from '#lib/server/player/page.ts';
+	import Banned from './Banned.svelte';
 	import mark from '../art/mark.svg?url';
 	import star from '../art/star.svg?url';
 	import coin from '../art/coin.svg?url';
@@ -15,8 +17,8 @@
 	import './play.css';
 
 	// what is around every page of the web app
-	// without a purse the player is banned, and `message` says why
-	let { name, purse, message, children }: { name: string; purse?: Purse; message?: string | null; children: Snippet } = $props();
+	// without a purse the player is banned, and `ban` says why
+	let { name, purse, ban, children }: { name: string; purse?: Purse; ban?: Ban | null; children: Snippet } = $props();
 	const locale = $derived(page.data.locale as Locale);
 	const site = $derived(page.data.site as SiteTexts);
 	const t = $derived(site.draw);
@@ -68,10 +70,10 @@
 <div class="app">
 	<header class="top">
 		<a class="mark ink" href={localized('/beta/girar', locale)} aria-label="giraê"><img src={mark} alt="" width="619" height="301" /></a>
-		<nav aria-label={site.header.nav}>
-			{#each [girar, ...sections] as s (s.href)}<a href={s.href} aria-current={current(s.here)}>{s.text}</a>{/each}
-		</nav>
 		{#if purse}
+			<nav aria-label={site.header.nav}>
+				{#each [girar, ...sections] as s (s.href)}<a href={s.href} aria-current={current(s.here)}>{s.text}</a>{/each}
+			</nav>
 			<div class="purse">
 				{#each amounts as { icon, n, text } (icon)}
 					<b class={{ big: n >= 100_000, huge: n >= 1_000_000 }} title={text}>
@@ -85,7 +87,7 @@
 				{#if unread}<b>{unread > 99 ? '99+' : unread}</b>{/if}
 			</a>
 		{/if}
-		<details bind:this={menu}>
+		<details class={{ alone: !purse }} bind:this={menu}>
 			<summary>
 				<span class="face" aria-hidden="true">{#if face}<img src={face} alt="" onerror={() => (failed = face)} />{:else}{[...name.trim()][0]?.toUpperCase()}{/if}</span>
 				<span class="name">{name}</span>
@@ -98,23 +100,18 @@
 			</div>
 		</details>
 	</header>
-	<main>{#if purse}{#key page.url.pathname}{@render children()}{/key}{:else}<p class="banned">{message || t.banned}</p>{/if}</main>
-	<nav class="bottom" aria-label={site.header.nav}>
+	<main>{#if purse}{#key page.url.pathname}{@render children()}{/key}{:else}<Banned {ban} {leave} {problem} />{/if}</main>
+	{#if purse}<nav class="bottom" aria-label={site.header.nav}>
 		{#each [sections[0], sections[1], girar, sections[2], sections[3]] as s (s.href)}
 			<a class={{ lever: s === girar }} href={s.href} aria-current={current(s.here)}>
 				<svg viewBox={s === girar ? '0 0 59 54' : '0 0 24 24'} fill="none" stroke="currentColor" stroke-width={s === girar ? 3.5 : 2.4} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{@render s.icon()}</svg>
 				<span>{s.text}</span>
 			</a>
 		{/each}
-	</nav>
+	</nav>{/if}
 </div>
 
 <style>
-	.banned {
-		padding: 3rem var(--gut);
-		font-size: 1.5rem;
-		font-weight: 700;
-	}
 	/* what gets the focus doesn't stop under the bars */
 	:global(html:has(.app)) {
 		scroll-padding: 5rem 0;
@@ -201,6 +198,9 @@
 		position: relative;
 		min-width: 0;
 	}
+	.alone {
+		margin-left: auto;
+	}
 	summary {
 		position: relative;
 		display: flex;
@@ -269,7 +269,7 @@
 		.app {
 			--bottom: 4.1rem;
 		}
-		main {
+		main:not(:last-child) {
 			padding-bottom: var(--bottom);
 		}
 		.bottom {

@@ -27,6 +27,9 @@ export const users = pgTable("users", {
   handleChangedAt: timestamp(),
   isBanned: boolean().notNull().default(false),
   banMessage: text(),
+  bannedAt: timestamp({ withTimezone: true }), // empty in bans from before it was saved
+  mutedUntil: timestamp({ withTimezone: true }), // can play, but not write to anyone
+  receiveMessages: boolean().notNull().default(true),
   obscureMode: boolean().notNull().default(false),
   isAdmin: boolean().notNull().default(false),
   specialUser: boolean().notNull().default(false),
@@ -134,6 +137,17 @@ export const playerSessions = pgTable("player_sessions", {
   index("player_sessions_linked_account_idx").on(t.linkedAccountId),
   index("player_sessions_expires_idx").on(t.expiresAt),
   check("player_sessions_token_is_hashed", sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`),
+]);
+
+// works both ways: neither can send the other anything. see blocks.ts
+export const userBlocks = pgTable("user_blocks", {
+  blockerId: integer().notNull().references(() => users.id, { onDelete: "cascade" }),
+  blockedId: integer().notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.blockerId, t.blockedId] }),
+  index("user_blocks_blocked_idx").on(t.blockedId),
+  check("user_blocks_not_yourself", sql`${t.blockerId} <> ${t.blockedId}`),
 ]);
 
 // who an account was connected to with /conectar and no longer is. one row for each side

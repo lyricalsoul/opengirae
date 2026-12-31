@@ -59,6 +59,14 @@ settings = new Dynamic {
     taken = new Text.Text { pt = "Alguém já usa este nome. Escolha outro."; en = "Someone already uses this name. Choose another one." }
     too_soon = new Text.Text { pt = "Você poderá trocar o seu @ a partir de {date}."; en = "You'll be able to change your @ from {date}." }
   }
+  messages = new Text.Text { pt = "Receber mensagens junto com presentes"; en = "Get messages along with gifts" }
+  blocked = new Text.Text { pt = "Jogadores bloqueados"; en = "Blocked players" }
+  back = new Text.Text { pt = "Voltar às configurações"; en = "Back to settings" }
+  findBlocked = new Text.Text { pt = "Buscar jogador"; en = "Find a player" }
+  unblock = new Text.Text { pt = "Desbloquear"; en = "Unblock" }
+  unblockOne = new Text.Text { pt = "Desbloquear {name}"; en = "Unblock {name}" }
+  noneBlocked = new Text.Text { pt = "Você não bloqueou ninguém."; en = "You haven't blocked anyone." }
+  noneFound = new Text.Text { pt = "Nenhum jogador bloqueado com esse nome."; en = "No blocked player with that name." }
   visible = new Text.Text { pt = "Deixar outros jogadores verem meu perfil"; en = "Let other players see my profile" }
   drawsFull = new Text.Text { pt = "Avisar quando meus giros voltarem"; en = "Tell me when my draws are back" }
   language = new Text.Text { pt = "Idioma do site e da bot"; en = "Language of the site and the bot" }

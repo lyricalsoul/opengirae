@@ -8,10 +8,12 @@
 	<li>Seu ID, nome, foto e idioma do Telegram ou do Discord, que o aplicativo nos envia quando você usa a bot ou entra com ele.</li>
 	<li>O que você coloca no perfil, como sua bio, suas cores e seu @.</li>
 	<li>Seu jogo: cards, moedas, wishlist, metas, trocas, leilões, compras e o histórico dos seus giros.</li>
+	<li>As mensagens que você manda a outros jogadores com um presente, quem você bloqueou e as denúncias que você fez ou recebeu.</li>
 	<li>Os comandos e as mensagens que você manda para a bot, pelo tempo necessário para responder e investigar erros.</li>
 	<li>Quais contas você conectou entre si e quais já estiveram conectadas.</li>
-	<li>Banimentos e o que a equipe fez na sua conta.</li>
+	<li>Banimentos, silenciamentos e o que a equipe fez na sua conta.</li>
 </ul>
+<p>Quando alguém denuncia uma mensagem, a equipe lê as mensagens entre as duas pessoas e vê para quem mais o mesmo texto foi enviado. Quem recebeu a denúncia não fica sabendo quem denunciou.</p>
 <h3>Se você criar uma conta com seu e-mail</h3>
 <ul>
 	<li>Seu e-mail, o nome que você escolheu, seu idioma e o tipo de aparelho em que você criou a conta, como &quot;Chrome, Windows&quot;.</li>
@@ -35,6 +37,8 @@
 	<li>Comandos e mensagens que você mandou para a bot: cerca de uma semana.</li>
 	<li>Logins no site: 30 dias.</li>
 	<li>Notificações do site: 90 dias.</li>
+	<li>Mensagens enviadas com presentes: 90 dias, ou até a equipe responder, se alguém denunciar.</li>
+	<li>Denúncias, com uma cópia da mensagem: 1 ano depois de respondidas.</li>
 	<li>Os códigos que enviamos por e-mail: 1 dia.</li>
 	<li>O card que você girou antes de criar a conta: 30 dias se você não criar a conta, ou 180 dias depois de criar.</li>
 	<li>Os códigos feitos do seu IP e do seu navegador: 180 dias depois da última vez em que apareceram. Enquanto sua conta espera uma resposta, eles ficam guardados.</li>

@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { blockedBetween } from "./blocks";
 import { CardsDB } from "./cards";
 import { maybeTransaction, type DrizzleClient } from "./decorators";
 import { EconomyDB } from "./economy";
@@ -146,6 +147,8 @@ async function sendOffer(client: DrizzleClient, userId: number, { toUserId, give
   const other = await playerState(client, toUserId);
   // someone private who sent an offer can still get the answer to it
   if (other.isBanned || (other.privacyMode && previousOfferId === undefined)) return refuse('gone');
+
+  if (await blockedBetween(client, userId, toUserId)) return refuse('gone');
 
   // an answer always goes through: it takes the place of the offer it closes
   if (previousOfferId === undefined) {
