@@ -270,7 +270,8 @@ describe("WebAccountsDB", () => {
       expect((await UsersDB.getUserById((done as { userId: number }).userId))!.handle).toBe(handle);
       expect((await WebAccountsDB.find(one.id))!.handle).toBeNull();
       expect(await UsersDB.setHandle(player, handle)).toEqual({ ok: false, reason: "taken" });
-      expect([await WebAccountsDB.welcome(one.id), await WebAccountsDB.welcome(one.id)]).toEqual([(await WebAccountsDB.find(one.id))!.firstCardId, null]);
+      const { firstCardId, displayName } = (await WebAccountsDB.find(one.id))!;
+      expect([await WebAccountsDB.welcome(one.id), await WebAccountsDB.welcome(one.id)]).toMatchObject([{ cardId: firstCardId, name: displayName }, null]);
 
       await WebAccountsDB.reject(two.id, "staff");
       expect(await UsersDB.setHandle(player, other)).toEqual({ ok: true });

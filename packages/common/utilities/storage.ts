@@ -12,6 +12,11 @@ export async function uploadBytes(bytes: Uint8Array, keyPrefix: string, ext: str
   return `${process.env.S3_PUBLIC_URL}/${key}`
 }
 
+export async function deleteFile(url: string): Promise<void> {
+  const root = `${process.env.S3_PUBLIC_URL}/`
+  if (url.startsWith(root)) await bucket.delete(url.slice(root.length))
+}
+
 const EXT_MIME: Record<string, string> = {
   jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
   mp4: "video/mp4", webm: "video/webm",

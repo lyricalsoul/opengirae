@@ -6,7 +6,7 @@
 <h3>De todo mundo que joga</h3>
 <ul>
 	<li>Seu ID, nome, foto e idioma do Telegram ou do Discord, que o aplicativo nos envia quando você usa a bot ou entra com ele.</li>
-	<li>O que você coloca no perfil, como sua bio, suas cores e seu @.</li>
+	<li>O que você coloca no perfil, como sua bio, suas cores, seu @ e a foto que você enviar pelo site. Só recebemos o recorte que você escolheu, e apagamos a foto anterior quando você troca.</li>
 	<li>Seu jogo: cards, moedas, wishlist, metas, trocas, leilões, compras e o histórico dos seus giros.</li>
 	<li>As mensagens que você manda a outros jogadores com um presente, quem você bloqueou e as denúncias que você fez ou recebeu.</li>
 	<li>Os comandos e as mensagens que você manda para a bot, pelo tempo necessário para responder e investigar erros.</li>

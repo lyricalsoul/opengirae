@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -17,6 +17,10 @@ export async function handleFiles(req: Request): Promise<Response> {
   if (req.method === 'PUT') {
     await saveFile(pathname, req)
     return new Response(null, { headers: { etag: '"local"' } })
+  }
+  if (req.method === 'DELETE') {
+    rmSync(join(FOLDER, basename(pathname)), { force: true })
+    return new Response(null, { status: 204 })
   }
   const file = local(pathname)
   if (!await file.exists()) return new Response(null, { status: 404 })

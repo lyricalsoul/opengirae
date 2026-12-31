@@ -60,6 +60,7 @@ settings = new Dynamic {
     too_soon = new Text.Text { pt = "Você poderá trocar o seu @ a partir de {date}."; en = "You'll be able to change your @ from {date}." }
   }
   messages = new Text.Text { pt = "Receber mensagens junto com presentes"; en = "Get messages along with gifts" }
+  photo = new Text.Text { pt = "Trocar a foto"; en = "Change your photo" }
   blocked = new Text.Text { pt = "Jogadores bloqueados"; en = "Blocked players" }
   back = new Text.Text { pt = "Voltar às configurações"; en = "Back to settings" }
   findBlocked = new Text.Text { pt = "Buscar jogador"; en = "Find a player" }

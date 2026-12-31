@@ -11,6 +11,7 @@ enter: Screen = new { heading { pt = "Ah, é você."; en = "Oh, it's you." } }
 check: Screen = new { heading { pt = "Abra seu e-mail."; en = "Check your email." } }
 name: Screen = new { heading { pt = "Quem é você?"; en = "Who are you?" } }
 handle: Screen = new { heading { pt = "Escolha seu @."; en = "Pick your @." } }
+photo: Screen = new { heading { pt = "Escolha sua foto."; en = "Pick your photo." } }
 pending: Screen = new { heading { pt = "Na fila."; en = "In line." } }
 ready: Screen = new { heading { pt = "Pode girar."; en = "You're in." } }
 rejected: Screen = new { heading { pt = "Desta vez não."; en = "Not this time." } }
@@ -67,6 +68,15 @@ address = new Text.Text { pt = "O endereço do seu perfil"; en = "The address of
 useHandle = new Text.Text { pt = "Usar este @"; en = "Use this @" }
 later = new Text.Text { pt = "Agora não"; en = "Not now" }
 
+photoFirst = new Text.Text { pt = "Você está com a foto do seu primeiro card."; en = "Your photo is your first card for now." }
+photoSend = new Text.Text { pt = "Enviar uma foto"; en = "Upload a photo" }
+photoTypes = new Text.Text { pt = "JPG, PNG ou WebP de até {mb} MB."; en = "JPG, PNG or WebP, up to {mb} MB." }
+photoZoom = new Text.Text { pt = "Zoom"; en = "Zoom" }
+photoDrag = new Text.Text { pt = "Arraste a foto para ajustar."; en = "Drag the photo to adjust it." }
+photoMove = new Text.Text { pt = "Posição da foto. Use as setas do teclado para mover."; en = "Photo position. Use the arrow keys to move it." }
+photoUse = new Text.Text { pt = "Usar esta foto"; en = "Use this photo" }
+photoOther = new Text.Text { pt = "Escolher outra"; en = "Pick another" }
+
 waiting = new Text.Text {
   pt = "A equipe vai conferir a sua conta e mandar a resposta para {email}."
   en = "The staff will check your account and send the answer to {email}."
@@ -100,6 +110,10 @@ errors = new Dynamic {
   gone = new Text.Text { pt = "Este código não vale mais. Peça outro."; en = "This code doesn't work anymore. Ask for another." }
   bad_name = new Text.Text { pt = "Escreva um nome de até {max} letras."; en = "Write a name of up to {max} characters." }
   too_young = new Text.Text { pt = "Para criar uma conta, você precisa ter 13 anos ou mais."; en = "You need to be 13 or older to make an account." }
+  photo_type = new Text.Text { pt = "Escolha uma foto JPG, PNG ou WebP."; en = "Pick a JPG, PNG or WebP photo." }
+  photo_big = new Text.Text { pt = "Esta foto tem mais de {mb} MB. Escolha outra."; en = "This photo is over {mb} MB. Pick another." }
+  photo_small = new Text.Text { pt = "Esta foto é pequena demais. Escolha uma com pelo menos {side} por {side} pixels."; en = "This photo is too small. Pick one that's at least {side} by {side} pixels." }
+  photo_limit = new Text.Text { pt = "Você já trocou de foto {count} vezes nas últimas 24 horas. Tente de novo mais tarde."; en = "You've changed your photo {count} times in the last 24 hours. Try again later." }
   exists = new Text.Text { pt = "Este e-mail já tem uma conta. Entre com ele."; en = "This email already has an account. Sign in with it." }
   unverified = new Text.Text { pt = "O seu código venceu. Peça outro."; en = "Your code expired. Ask for another." }
   // coming back from telegram or discord

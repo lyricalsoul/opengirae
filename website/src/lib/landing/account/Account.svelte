@@ -4,7 +4,7 @@
 	import type { Locale } from '@girae/i18n';
 	import { fill, plural } from '@girae/i18n';
 	import { CODE_LENGTH, CODE_MINUTES, CODE_WAIT_SECONDS, MAX_WEB_NAME, cleanWebName, normalizeEmail } from '@girae/database/webAccountRules';
-	import { DRAWS_PER_HOUR, STARTING_DRAWS } from '@girae/database/constants';
+	import { DRAWS_PER_HOUR, PHOTO, STARTING_DRAWS } from '@girae/database/constants';
 	import { cleanHandle, handleProblem } from '@girae/database/handleRules';
 	import { localized, type SiteTexts } from '#lib/i18n.ts';
 	import button from '../art/btn.svg?url';
@@ -13,14 +13,17 @@
 	import Lettering from '../Lettering.svelte';
 	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import { keyOf } from '../play/keys';
+	import Face from '../play/Face.svelte';
 	import Handle from './Handle.svelte';
-	import { ask, type Answer, type FirstCard } from './api';
+	import Photo, { open as openPhoto, type Picked } from './Photo.svelte';
+	import { ask, sendPhoto, type Answer, type FirstCard, type Me } from './api';
 
-	type Step = 'loading' | 'card' | 'email' | 'code' | 'name' | 'handle' | 'ready' | 'pending' | 'rejected' | 'closed';
+	type Step = 'loading' | 'card' | 'email' | 'code' | 'name' | 'handle' | 'photo' | 'ready' | 'pending' | 'rejected' | 'closed';
 	type ErrorName = keyof SiteTexts['account']['errors'];
 
 	// `player`: someone who already plays and has no @, for only that step
-	let { isNew = false, open = false, providers = [], player }: { isNew?: boolean; open?: boolean; providers?: string[]; player?: { card?: FirstCard } } = $props();
+	// `me`: someone who wants another photo, for only that one
+	let { isNew = false, open = false, providers = [], player, me }: { isNew?: boolean; open?: boolean; providers?: string[]; player?: { card?: FirstCard }; me?: Me } = $props();
 
 	// what there is to get, until there is a card to show
 	const SAMPLE = [13658, 14719, 13568];
@@ -33,7 +36,7 @@
 	const rarities = $derived(site.landing.machine.rarities as Record<string, string>);
 
 	// svelte-ignore state_referenced_locally
-	let step = $state<Step>(player ? 'handle' : 'loading');
+	let step = $state<Step>(player ? 'handle' : me ? 'photo' : 'loading');
 	let busy = $state(false);
 	let problem = $state('');
 	let said = $state('');
@@ -50,17 +53,21 @@
 	let waitUntil = $state(0);
 	let now = $state(0);
 	let form = $state<HTMLElement>();
+	// svelte-ignore state_referenced_locally
+	let who = $state(me);
+	let files = $state<HTMLInputElement>();
+	let photo = $state<Picked>();
+	let zoom = $state(1);
+	let cropper = $state<Photo>();
 
 	const left = $derived(Math.max(0, Math.ceil((waitUntil - now) / 1000)));
 	const heading = $derived(
-		step === 'code' ? t.check.heading : step === 'name' ? t.name.heading : step === 'handle' ? t.handle.heading : step === 'ready' ? t.ready.heading : step === 'pending' ? t.pending.heading : step === 'rejected' ? t.rejected.heading : isNew ? t.create.heading : t.enter.heading
+		step === 'code' ? t.check.heading : step === 'name' ? t.name.heading : step === 'handle' ? t.handle.heading : step === 'photo' ? t.photo.heading : step === 'ready' ? t.ready.heading : step === 'pending' ? t.pending.heading : step === 'rejected' ? t.rejected.heading : isNew ? t.create.heading : t.enter.heading
 	);
 
 	const explain = (state: string) =>
-		state === 'bad_handle' ? site.profile.settings.handleProblems[handleProblem(cleanHandle(handle)) ?? 'letters'] :
-		state === 'bad_code' ? fill(t.errors.bad_code, { digits: CODE_LENGTH })
-		: state === 'bad_name' ? fill(t.errors.bad_name, { max: MAX_WEB_NAME })
-		: t.errors[(state in t.errors ? state : 'failed') as Exclude<ErrorName, 'bad_code' | 'bad_name'>];
+		state === 'bad_handle' ? site.profile.settings.handleProblems[handleProblem(cleanHandle(handle)) ?? 'letters']
+		: fill(t.errors[(state in t.errors ? state : 'failed') as ErrorName], { digits: CODE_LENGTH, max: MAX_WEB_NAME, mb: PHOTO.maxMb, side: PHOTO.minSide, count: PHOTO.perDay, provider: '' });
 
 	async function go(next: Step) {
 		step = next;
@@ -74,7 +81,8 @@
 	async function follow(answer: Answer): Promise<boolean> {
 		if (answer.state === 'in' && answer.card) {
 			card = answer.card;
-			await go('ready');
+			who = answer.me;
+			await go('photo');
 			return true;
 		}
 		if (answer.state === 'in') {
@@ -102,7 +110,7 @@
 	}
 
 	onMount(() => {
-		if (player) return;
+		if (player || me) return;
 		void (async () => {
 			if (await follow(await ask('status'))) return;
 			if (isNew && !open) return go('closed');
@@ -229,6 +237,30 @@
 		problem = explain(answer.state);
 	});
 
+	const pickPhoto = (e: Event & { currentTarget: HTMLInputElement }) => {
+		const file = e.currentTarget.files?.[0];
+		// or picking the same one again would say nothing
+		e.currentTarget.value = '';
+		if (!file) return;
+		void run(async () => {
+			const opened = await openPhoto(file);
+			if (typeof opened === 'string') {
+				problem = explain(opened);
+				return;
+			}
+			if (photo) URL.revokeObjectURL(photo.src);
+			photo = opened;
+			zoom = 1;
+		});
+	};
+	const usePhoto = () => run(async () => {
+		const blob = await cropper?.cut();
+		const answer = blob ? await sendPhoto(blob) : 'failed';
+		if (answer !== 'saved') problem = explain(answer === 'limit' ? 'photo_limit' : 'failed');
+		else if (me) location.assign(localized('/beta/perfil', locale));
+		else await go('ready');
+	});
+
 	const leave = () => run(async () => {
 		const answer = await ask('leave');
 		// saying they left when the cookie is still there would be worse on someone else's computer
@@ -272,7 +304,7 @@
 
 <div class="field1">
 	<Header links={[]} lights={false} />
-	<main>
+	<main class={{ picking: step === 'photo' }}>
 		<div bind:this={form}>
 			<h1><Lettering text={heading} /></h1>
 
@@ -322,6 +354,26 @@
 						{#if player}<a class="link" href={localized('/beta/girar', locale)}>{t.later}</a>{/if}
 					</div>
 				</form>
+			{:else if step === 'photo'}
+				{#if !me && !photo && who?.face}<p>{t.photoFirst}</p>{/if}
+				<div class="controls">
+					{#if photo}
+						<label>{t.photoZoom}<input class="zoom" type="range" min="1" max="4" step="0.01" bind:value={zoom} /></label>
+						<p class="notice">{t.photoDrag}</p>
+					{/if}
+					{@render alert()}
+					<div class="row">
+						{#if photo}
+							{@render cta(t.photoUse, usePhoto)}
+							<button class="link" disabled={busy} onclick={() => files?.click()}>{t.photoOther}</button>
+						{:else}
+							{@render cta(t.photoSend, () => files?.click())}
+							{#if me}<a class="link" href={localized('/beta/perfil/configuracoes', locale)}>{t.later}</a>{:else}<button class="link" disabled={busy} onclick={() => go('ready')}>{t.later}</button>{/if}
+						{/if}
+					</div>
+					{#if !photo}<p class="notice">{fill(t.photoTypes, { mb: PHOTO.maxMb })}</p>{/if}
+					<input bind:this={files} type="file" accept="image/jpeg,image/png,image/webp" hidden onchange={pickPhoto} />
+				</div>
 			{:else if step === 'ready' && card}
 				<p>{fill(t.readyAbout, { name: card.name, draws: STARTING_DRAWS, perHour: DRAWS_PER_HOUR })}</p>
 				<div class="actions">
@@ -347,7 +399,17 @@
 
 		</div>
 
-		{#if step === 'handle'}
+		{#if step === 'photo'}
+			<div class={['photo', { cutting: photo }]}>
+				{#if photo}
+					{#key photo}<Photo bind:this={cropper} {photo} {zoom} label={t.photoMove} />{/key}
+				{:else if who}
+					<Face name={who.name} face={who.face} />
+					<b>{who.name}</b>
+					{#if who.handle}<span>@{who.handle}</span>{/if}
+				{/if}
+			</div>
+		{:else if step === 'handle'}
 			<figure>
 				<Card id={card?.id ?? SAMPLE[1]!} src={card?.imageUrl ?? undefined} name={card?.name} />
 				<figcaption class="address"><b>girae.io/<wbr />@{cleanHandle(handle)}</b>{t.address}</figcaption>
@@ -409,6 +471,9 @@
 		font: inherit;
 		font-size: 1.1875rem;
 	}
+	input[hidden] {
+		display: none;
+	}
 	.age {
 		display: flex;
 		align-items: center;
@@ -420,6 +485,42 @@
 		height: 1.5rem;
 		margin: 0;
 		accent-color: var(--ink);
+	}
+	.controls {
+		margin-top: 1.25rem;
+	}
+	.controls .problem {
+		margin-top: 0.75rem;
+	}
+	.zoom {
+		padding: 0;
+		border: 0;
+		min-height: 2.75rem;
+		background: none;
+		accent-color: var(--ink);
+	}
+	/* everything on this screen is dark on yellow */
+	.photo {
+		--face: 15rem;
+		--fg: var(--ink);
+		display: grid;
+		justify-items: center;
+		justify-self: center;
+		max-width: 100%;
+		font-weight: 800;
+		overflow-wrap: anywhere;
+	}
+	.photo.cutting {
+		width: min(100%, 21rem);
+	}
+	.photo b {
+		max-width: 21rem;
+		margin-top: 0.75rem;
+		font-weight: 900;
+		font-size: 2.25rem;
+		letter-spacing: -0.03em;
+		line-height: 1.1;
+		text-align: center;
 	}
 	.kept {
 		margin-top: 0.75rem;
@@ -566,6 +667,26 @@
 		}
 		h1 {
 			width: 78%;
+		}
+		/* the photo goes between the title and the buttons */
+		.picking > div:first-child {
+			display: contents;
+		}
+		.picking .controls {
+			order: 1;
+			margin: 0;
+		}
+		.photo {
+			--face: 11rem;
+			justify-self: start;
+			justify-items: start;
+		}
+		.photo.cutting {
+			justify-self: center;
+		}
+		.photo b {
+			font-size: 1.6rem;
+			text-align: start;
 		}
 		.sample {
 			display: none;

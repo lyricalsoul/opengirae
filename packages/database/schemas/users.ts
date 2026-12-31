@@ -48,6 +48,7 @@ export const users = pgTable("users", {
   displayName: text().notNull(),
   avatarUrl: text().notNull(),
   avatarUpdatedAt: timestamp(),
+  ownPhoto: boolean().notNull().default(false), // avatarUrl was uploaded on the site, so telegram and discord don't replace it
 
   maxDraws: integer().notNull().default(STARTING_DRAWS),
   usedDraws: integer().notNull().default(0),

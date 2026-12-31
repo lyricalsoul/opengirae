@@ -8,6 +8,7 @@ import { UsersDB } from '@girae/database/users';
 import { CODE_LENGTH, cleanWebName, normalizeEmail } from '@girae/database/webAccountRules';
 import { WebAccountsDB, type WebAccount } from '@girae/database/webAccounts';
 import { toLocale } from '@girae/i18n';
+import { faceOf } from '../draws';
 import { cookieToken, setSessionCookie } from '../request';
 import { answer, dropToken, hashOf, identify, keepToken, newToken, readBody, readToken, signUpsOpen, webAccountsReady, type Event } from './request';
 import { describeDevice, keyed } from './signals';
@@ -86,8 +87,9 @@ async function enter(event: Event, account: Pick<WebAccount, 'id' | 'status'>): 
 			const pending = readToken(event, 'pending');
 			if (pending) await WebAccountsDB.endPending(hashOf(pending));
 			dropToken(event, 'pending');
-			// the card is only there the first time
-			return answer({ state: 'in', card: await show(await WebAccountsDB.welcome(account.id)) });
+			// the rest is only there the first time
+			const first = await WebAccountsDB.welcome(account.id);
+			return answer({ state: 'in', ...(first && { card: await show(first.cardId), me: { name: first.name, handle: first.handle, face: faceOf(first.avatarUrl) } }) });
 		}
 		// /unlink and the deletion of an account can leave the request without its player
 		warn('web-account', `approved account ${account.id} has no player`);

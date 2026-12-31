@@ -7,6 +7,8 @@ export const PROFILE_THEMES = ['flip3d_profile', 'letreiro_profile', 'frase_prof
 export type ProfileTheme = (typeof PROFILE_THEMES)[number];
 
 export const MAX_BIO_LENGTH = 100;
+// a photo uploaded on the site. the browser cuts it down to `side` before sending
+export const PHOTO = { maxMb: 5, minSide: 200, side: 512, perDay: 5 } as const;
 // what a new player has. the site shows it as no bio, since it's about a command
 export const DEFAULT_BIO = "Eu ainda não defini minha bio usando /bio!";
 

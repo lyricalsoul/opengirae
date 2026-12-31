@@ -107,6 +107,13 @@
 		toast.success('A pessoa pode mandar mensagens de novo.');
 		await read(detail.user.id, withId);
 	}, 'Não foi possível tirar o silêncio');
+
+	const removePhoto = () => run(async () => {
+		if (!detail) return;
+		await trpc().users.removePhoto.mutate({ userId: detail.user.id });
+		toast.success('Foto removida.');
+		await read(detail.user.id, withId);
+	}, 'Não foi possível remover a foto');
 </script>
 
 {#snippet fact(name: string, value: string)}
@@ -147,7 +154,7 @@
 				<div class="min-w-0 flex-1">
 					<h2 class="text-ink text-xl font-bold break-words">{user.name}</h2>
 					<p class="text-ink-dim">
-						Conta {user.id}, <a class="underline" href="/admin/users?q={encodeURIComponent(user.name)}">ver em Usuários</a>
+						Conta {user.id}, <a class="underline" href="/admin/users?q={encodeURIComponent(user.name)}">ver em Usuários</a>{#if user.ownPhoto}, <button class="underline" disabled={busy} onclick={removePhoto}>remover a foto</button>{/if}
 					</p>
 					{#if user.isBanned}<p class="text-magenta">Banida{user.bannedAt ? ` desde ${day(user.bannedAt)}` : ''}</p>{/if}
 					{#if user.mutedUntil}<p class="text-yellow">Sem poder mandar mensagens até {day(user.mutedUntil)}. <button class="underline" disabled={busy} onclick={unmute}>Liberar</button></p>{/if}

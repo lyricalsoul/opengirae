@@ -10,7 +10,7 @@ import { notifications } from "./schemas/notifications";
 import { auditLogs } from "./schemas/audit";
 import { EconomyDB } from "./economy";
 import { economy } from "./schemas/economy";
-import { MAX_CONNECTED_ACCOUNTS } from "./constants";
+import { MAX_CONNECTED_ACCOUNTS, PHOTO } from "./constants";
 import { maybeTransaction } from "./decorators";
 import { db } from "./index";
 import { closeForMerge } from "./tradeCleanup";
@@ -271,7 +271,11 @@ export class UsersDB {
     const changed = [];
     if (username) { set.username = username; changed.push(sql`${users.username} IS DISTINCT FROM ${username}`); }
     if (displayName) { set.displayName = displayName; changed.push(sql`${users.displayName} IS DISTINCT FROM ${displayName}`); }
-    if (avatarUrl) { set.avatarUrl = avatarUrl; changed.push(sql`${users.avatarUrl} IS DISTINCT FROM ${avatarUrl}`); }
+    if (avatarUrl) {
+      const next = sql`CASE WHEN ${users.ownPhoto} THEN ${users.avatarUrl} ELSE ${avatarUrl} END`;
+      set.avatarUrl = next as never;
+      changed.push(sql`${users.avatarUrl} IS DISTINCT FROM ${next}`);
+    }
     if (changed.length === 0 && !language) return;
 
     const [link] = await client
@@ -457,9 +461,26 @@ export class UsersDB {
     return await client
       .update(users)
       .set({ avatarUrl, avatarUpdatedAt: new Date() })
-      .where(eq(users.id, userId))
+      .where(and(eq(users.id, userId), eq(users.ownPhoto, false)))
       .returning()
       .then(rows => rows[0]);
+  })
+
+  // counted before anything is stored, so many at once can't get past the limit
+  static claimPhotoChange = maybeTransaction('claimPhotoChange', async (client, userId: number): Promise<boolean> => {
+    await client.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
+    const today = await client.$count(auditLogs, and(eq(auditLogs.action, 'users.photo'), eq(auditLogs.actorUserId, userId), sql`${auditLogs.createdAt} > now() - interval '1 day'`));
+    if (today >= PHOTO.perDay) return false;
+    await client.insert(auditLogs).values({ actorUserId: userId, action: 'users.photo', metadata: {} });
+    return true;
+  })
+
+  // null: back to none, and telegram or discord bring theirs. gives the uploaded one it replaces, whose file has to go
+  static setPhoto = maybeTransaction('setPhoto', async (client, userId: number, url: string | null): Promise<string | null> => {
+    const [old] = await client.select({ url: users.avatarUrl, ownPhoto: users.ownPhoto }).from(users).where(eq(users.id, userId)).for('update');
+    if (!old || (url === null && !old.ownPhoto)) return null;
+    await client.update(users).set({ avatarUrl: url ?? '', ownPhoto: url !== null }).where(eq(users.id, userId));
+    return old.ownPhoto ? old.url : null;
   })
 
   static updateUserProfile = maybeTransaction('updateUserProfile', async (client, userId: number, data: Partial<typeof userProfiles.$inferInsert>) => {

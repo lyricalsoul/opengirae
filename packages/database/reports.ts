@@ -113,7 +113,7 @@ export class ReportsDB {
     // a message that was already deleted is still in the report
     const lost = mine.filter(r => !talk.some(m => m.id === r.messageId)).map(r => ({ id: -r.id, text: r.text, at: r.at, theirs: false, reported: true, coins: null, cards: [] }));
     return {
-      user: { id: user.id, name: user.displayName, avatarUrl: user.avatarUrl, isBanned: user.isBanned, bannedAt: user.bannedAt, mutedUntil: user.mutedUntil && user.mutedUntil > new Date() ? user.mutedUntil : null },
+      user: { id: user.id, name: user.displayName, avatarUrl: user.avatarUrl, ownPhoto: user.ownPhoto, isBanned: user.isBanned, bannedAt: user.bannedAt, mutedUntil: user.mutedUntil && user.mutedUntil > new Date() ? user.mutedUntil : null },
       isOpen: open.length > 0,
       newest: shown[0]?.id ?? 0,
       reporters: reporterIds.map(id => {

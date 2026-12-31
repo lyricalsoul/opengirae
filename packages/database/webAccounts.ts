@@ -187,10 +187,13 @@ export class WebAccountsDB {
     return card;
   }
 
-  // the first card, only the first time they get in
-  static welcome = maybeTransaction('welcomeWebAccount', async (client, id: string): Promise<number | null> => {
+  // the first card and who they are, only the first time they get in
+  static welcome = maybeTransaction('welcomeWebAccount', async (client, id: string): Promise<{ cardId: number; name: string; handle: string | null; avatarUrl: string } | null> => {
     const [row] = await client.update(webAccounts).set({ welcomedAt: sql`now()` }).where(and(eq(webAccounts.id, id), eq(webAccounts.status, 'approved'), isNull(webAccounts.welcomedAt))).returning({ cardId: webAccounts.firstCardId });
-    return row?.cardId ?? null;
+    if (!row?.cardId) return null;
+    const [user] = await client.select({ name: users.displayName, handle: users.handle, avatarUrl: users.avatarUrl }).from(linkedAccounts).innerJoin(users, eq(users.id, linkedAccounts.userId))
+      .where(and(eq(linkedAccounts.platform, 'web'), eq(linkedAccounts.platformId, id)));
+    return user ? { cardId: row.cardId, ...user } : null;
   })
 
   // ---- staff
@@ -253,7 +256,9 @@ export class WebAccountsDB {
     // deleted or merged since it was drawn: they still get one
     const cardId = account.firstCardId ?? await GachaLogic.rollAnyCard(client);
     const [card] = cardId === undefined ? [] : await client.select({ imageUrl: cards.imageUrl }).from(cards).where(eq(cards.id, cardId));
-    const user = await UsersDB.ensureUserWithClient(client, { platform: 'web', platformId: id, displayName: account.displayName, avatarUrl: card?.imageUrl ?? '', language: account.language });
+    // some cards are videos, and a photo can't be one
+    const avatarUrl = card?.imageUrl && !card.imageUrl.endsWith('.mp4') ? card.imageUrl : '';
+    const user = await UsersDB.ensureUserWithClient(client, { platform: 'web', platformId: id, displayName: account.displayName, avatarUrl, language: account.language });
     if (!user) throw new Error(`could not create the player of web account ${id}`);
     if (card) await CardsDB.addUserCardWithClient(client, user.id, cardId!, incomeInflationRate);
     if (account.handle) await client.update(users).set({ handle: account.handle, handleChangedAt: sql`now()` }).where(eq(users.id, user.id));

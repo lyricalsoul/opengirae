@@ -645,6 +645,13 @@
       "when": 1798754630668,
       "tag": "0091_small_moira_mactaggert",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1798756173144,
+      "tag": "0092_own_photo",
+      "breakpoints": true
     }
   ]
 }

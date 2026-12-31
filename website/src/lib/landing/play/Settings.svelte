@@ -80,6 +80,9 @@
 	</div>
 	<div class="group">
 		<h2>{t.account}</h2>
+		<a href={localized('/beta/foto', locale)}>{t.photo}
+			<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><path d="M2 2l8 8-8 8" /></svg>
+		</a>
 		<p>{t.signIn}<span>{signsInWith}</span></p>
 		<div class="out">
 			<button class="btn red" onclick={() => leave(false)}>{t.signOut}</button>

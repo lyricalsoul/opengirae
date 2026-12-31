@@ -21,6 +21,7 @@
 		id: number;
 		displayName: string;
 		avatarUrl: string;
+		ownPhoto: boolean;
 		coins: number;
 		usedDraws: number;
 		maxDraws: number;
@@ -98,6 +99,17 @@
 		}
 	}
 
+	async function removePhoto(userId: number) {
+		try {
+			await trpc().users.removePhoto.mutate({ userId });
+			const rowNode = gridApi?.getRowNode(String(userId));
+			if (rowNode?.data) rowNode.setData({ ...rowNode.data, avatarUrl: '', ownPhoto: false });
+			toast.success('Foto removida');
+		} catch {
+			toast.error('Não foi possível remover a foto');
+		}
+	}
+
 	function userCellRenderer(params: ICellRendererParams<UserRow>) {
 		const wrap = document.createElement('div');
 		wrap.className = 'flex h-full items-center gap-2';
@@ -132,6 +144,7 @@
 
 	const ActionsCell = actionsCell<UserRow>((row) => [
 		{ label: 'Ver histórico de doações', onSelect: () => openHistory(row.id, row.displayName) },
+		...(row.ownPhoto ? [{ label: 'Remover foto', onSelect: () => removePhoto(row.id), danger: true }] : []),
 		row.isBanned
 			? { label: 'Desbanir', onSelect: () => unban(row.id) }
 			: { label: 'Banir', onSelect: () => openBanDialog(row.id), danger: true },

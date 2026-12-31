@@ -37,7 +37,7 @@ for (const [locale, { landing, commandsPage, guidePage, account }] of Object.ent
 		});
 		test('every drawn text has a drawing (if not, run website/scripts/lettering.py)', () => {
 			const { hero, captivity, trade, profile, end, cardsOf, topics } = landing;
-			const drawn = [...[hero, captivity, trade, profile, end, commandsPage, guidePage, account.create, account.enter, account.check, account.name, account.handle, account.ready, account.pending, account.rejected].map((t) => t.heading), cardsOf, ...topics.map((t) => t.word)];
+			const drawn = [...[hero, captivity, trade, profile, end, commandsPage, guidePage, account.create, account.enter, account.check, account.name, account.handle, account.photo, account.ready, account.pending, account.rejected].map((t) => t.heading), cardsOf, ...topics.map((t) => t.word)];
 			const missing = drawn.filter((text) => !(slug(text) in boxes) || !existsSync(`${import.meta.dir}/lettering/${slug(text)}.svg`));
 			expect(missing).toEqual([]);
 		});

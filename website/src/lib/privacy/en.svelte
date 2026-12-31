@@ -5,7 +5,7 @@
 <h3>Everyone who plays</h3>
 <ul>
 	<li>Your Telegram or Discord ID, name, picture and language, which the app sends us when you use the bot or sign in with it.</li>
-	<li>What you put on your profile, such as your bio, your colors and your @.</li>
+	<li>What you put on your profile, such as your bio, your colors, your @ and the photo you upload on the site. We only receive the part you cropped, and we delete the previous photo when you change it.</li>
 	<li>Your game: cards, coins, wishlist, goals, trades, auctions, purchases and the history of your draws.</li>
 	<li>The messages you send other players with a gift, who you blocked, and the reports you made or received.</li>
 	<li>The commands and messages you send to the bot, for as long as it takes to answer them and look into errors.</li>

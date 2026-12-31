@@ -17,6 +17,8 @@ export async function refreshAvatar(
   const user = await UsersDB.ensureUser({ platform: 'telegram', platformId: telegramId, displayName, avatarUrl: '', language: opts.language })
   if (!user) return null
 
+  if (user.ownPhoto) return user
+
   const isStale = opts.force
     || !user.avatarUrl
     || !user.avatarUpdatedAt
@@ -34,8 +36,7 @@ export async function refreshAvatar(
     const avatarUrl = await uploadFromUrl(file.url, 'avatars')
     if (!avatarUrl) return user
 
-    await UsersDB.updateAvatar(user.id, avatarUrl)
-    return { ...user, avatarUrl }
+    return await UsersDB.updateAvatar(user.id, avatarUrl) ?? user
   } catch (e) {
     error('avatarRefresh', `failed to refresh avatar for ${telegramId}: ${e}`)
     return user

@@ -356,7 +356,11 @@ First card, email (with a box for being 13 or older, which the server requires t
   gives one away calls `UsersDB.lockHandle` first and looks in the two. Approving moves it to the player, and refusing frees it.
 - **Nobody's @ comes from Telegram or Discord.** Players from there pick their own at `/beta/usuario`, the same screen (`account/Handle.svelte`).
   `/beta/girar`, where every sign-in ends, sends them there once per browser (`girae_at` cookie). After that it's in the settings.
-- **"Pode girar." shows once**, the first time they get in after being approved (`web_accounts.welcomedAt`).
+- **The photo and "Pode girar." show once**, the first time they get in after being approved (`web_accounts.welcomedAt`).
+- **Photos** (`server/player/photo.ts`, also at `/beta/foto` from the settings) are for any player, with the limits in `PHOTO` (`constants.ts`). The browser
+  crops, and the server makes the file again from its pixels. `users.ownPhoto` keeps the one from Telegram or Discord from replacing it, so
+  whatever writes `avatarUrl` has to respect it. Staff remove one in `/admin/users` or `/admin/denuncias`. When a player is deleted, delete the file too.
+  Uploading needs Bun: run the site with `bun --bun run dev` to try it, and point `S3_*` at the playground (`http://localhost:<port>/s3`), not at the real bucket.
 - **The server draws and keeps the first card.** The browser gets a picture and a random token. The same device, or a browser
   that looks the same on the same network, gets the same card again. One card can be shown to two people that way, and
   `isCopy` is what stops one of them from taking it from the other.
