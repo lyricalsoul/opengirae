@@ -375,11 +375,36 @@
 		.panel {
 			width: 100%;
 		}
-		/* covers what hangs from the picture, as the end of the page does on a computer */
+		/* stickers may hang over the other half and over what comes after, but not over the bar above */
+		.outside,
+		.top {
+			overflow: clip visible;
+		}
+		.outside {
+			z-index: 1;
+			clip-path: inset(0 0 -100vh);
+		}
+		/* one order for both halves: the pictures, the words, the stickers */
+		.top {
+			isolation: isolate;
+		}
+		.panel,
+		.open {
+			z-index: auto;
+		}
+		.words {
+			position: relative;
+			z-index: 1;
+		}
+		.sticker {
+			z-index: 2;
+		}
+		.sticker.chosen {
+			z-index: 3;
+		}
 		.wallpaper .panel::before {
 			content: '';
 			position: absolute;
-			z-index: -1;
 			inset: 0 calc(-1 * var(--side));
 			border-top: 4px solid var(--ink);
 			background: var(--color);
@@ -404,9 +429,6 @@
 			inset: 0 -8.7% 0 auto;
 			width: 217.4%;
 			background: var(--wall) center / cover;
-		}
-		.open:has(.chosen) {
-			z-index: 2;
 		}
 		.bare {
 			aspect-ratio: auto;

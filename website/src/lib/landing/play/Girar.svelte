@@ -357,7 +357,7 @@
 		flex-direction: column;
 	}
 	.bands button {
-		flex: 1 1 0;
+		flex: 1 0 auto;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -368,6 +368,9 @@
 		background: var(--cat);
 		color: var(--on);
 		text-align: left;
+	}
+	.bands .title {
+		padding-block: 1rem;
 	}
 	.bands button:focus-visible {
 		outline-color: var(--on);
