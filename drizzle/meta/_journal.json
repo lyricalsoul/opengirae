@@ -652,6 +652,20 @@
       "when": 1798756173144,
       "tag": "0092_own_photo",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1798758505801,
+      "tag": "0093_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1798808309730,
+      "tag": "0094_adult",
+      "breakpoints": true
     }
   ]
 }

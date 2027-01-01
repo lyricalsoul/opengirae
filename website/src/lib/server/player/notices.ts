@@ -33,6 +33,8 @@ export type NoticeRow = {
 	from?: { name: string; face: string | null; href?: string };
 	// a gift, that can be thanked for once
 	gift?: { thanked: boolean };
+	// who was reported and can still be blocked
+	block?: number;
 };
 
 const STEPS = [[60, 'hour'], [24, 'day'], [30, 'month']] as const;
@@ -153,9 +155,10 @@ function describe({ id, notice, createdAt, readAt }: SavedNotice, locale: Locale
 	const written = 'messageId' in notice ? found.messages.find((m) => m.id === notice.messageId) : undefined;
 	const message = written && { ...written, by: values.by };
 	const gift = notice.kind === 'pix' || notice.kind === 'donation' ? { thanked: !!notice.thanked } : undefined;
-	const from = notice.kind === 'pix' || notice.kind === 'donation' || notice.kind === 'thanks'
+	const from = notice.kind === 'pix' || notice.kind === 'donation' || notice.kind === 'thanks' || notice.kind === 'reportUpheld' || notice.kind === 'reportDismissed'
 		? { name: values.by, face: found.face(notice.by), href: found.visible.includes(notice.by) ? to(`/beta/jogador/${notice.by}`) : undefined } : undefined;
-	return { ...base(), message, gift, from, title: sentence(fill(text.title, values)), body: [text.body && !empty && fill(text.body, values), ...extra].filter((line) => !!line) as string[], picture, href, link, ask };
+	const block = (notice.kind === 'reportUpheld' || notice.kind === 'reportDismissed') && found.visible.includes(notice.by) ? notice.by : undefined;
+	return { ...base(), message, gift, from, block, title: sentence(fill(text.title, values)), body: [text.body && !empty && fill(text.body, values), ...extra].filter((line) => !!line) as string[], picture, href, link, ask };
 
 	function base() {
 		return { id, isNew: readAt === null, ago: agoOf(createdAt, locale), at: createdAt.toISOString() };

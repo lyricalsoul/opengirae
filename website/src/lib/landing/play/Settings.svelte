@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { CHAT_FROM, type ChatFrom } from '@girae/database/chatRules';
 	import { cleanHandle, HANDLE_LENGTH } from '@girae/database/handleRules';
 	import { fill, LOCALES, type Locale } from '@girae/i18n';
 	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
@@ -16,9 +17,10 @@
 	const signsInWith = $derived(new Intl.ListFormat(HTML_LANG[locale]).format(shown.platforms.map((p) => t.platforms[p])));
 
 	const act = changes(() => site.profile.failed);
-	const { inventory, notices } = telegramTrpc.telegram;
+	const { chat, inventory, notices } = telegramTrpc.telegram;
 	const setVisible = (visible: boolean) => act.run(async () => void (await inventory.saveSettings.mutate({ isPrivate: !visible })));
 	const setMessages = (messages: boolean) => act.run(async () => void (await inventory.saveSettings.mutate({ messages })));
+	const setChatFrom = (from: ChatFrom) => act.run(async () => void (await chat.setFrom.mutate({ from })));
 	const setAlert = (drawsFull: boolean) => act.run(async () => void (await notices.setAlerts.mutate({ drawsFull })));
 	const setLanguage = (language: Locale) => act.run(async () => {
 		await inventory.saveSettings.mutate({ language });
@@ -64,6 +66,13 @@
 		<h2>{t.privacy}</h2>
 		<label>{t.visible}<input type="checkbox" role="switch" checked={!shown.isPrivate} disabled={act.busy} onchange={(e) => setVisible(e.currentTarget.checked)} /></label>
 		<label>{t.messages}<input type="checkbox" role="switch" checked={shown.messages} disabled={act.busy} onchange={(e) => setMessages(e.currentTarget.checked)} /></label>
+		{#if page.data.chats !== null}
+			<label>{t.chatFrom}
+				<select value={shown.chatFrom} disabled={act.busy} onchange={(e) => setChatFrom(e.currentTarget.value as ChatFrom)}>
+					{#each CHAT_FROM as who (who)}<option value={who}>{t.chatFromWho[who]}</option>{/each}
+				</select>
+			</label>
+		{/if}
 		<a href={localized('/beta/perfil/configuracoes/bloqueados', locale)}>{t.blocked}
 			<b>{shown.blocked.toLocaleString(HTML_LANG[locale])}<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><path d="M2 2l8 8-8 8" /></svg></b>
 		</a>

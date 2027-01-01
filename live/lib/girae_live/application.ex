@@ -5,7 +5,9 @@ defmodule GiraeLive.Application do
   def start(_type, _args) do
     children = [
       GiraeLive.Database,
+      {GiraeLive.Limits, key_older_than: :timer.minutes(10)},
       {Registry, keys: :duplicate, name: GiraeLive.Pages},
+      {Registry, keys: :duplicate, name: GiraeLive.Rooms},
       GiraeLive.Watcher,
       GiraeLive.Endpoint
     ]

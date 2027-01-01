@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "isAdult" boolean DEFAULT false NOT NULL;

@@ -174,6 +174,9 @@ export const telegramInventoryRouter = t.router({
 		return problem ? { ok: false as const, reason: problem } : UsersDB.setHandle(ctx.player.user.id, input.handle);
 	}),
 
+	// the box at /beta/idade. `literal` so nothing else can be taken for a yes
+	confirmAdult: playerProcedure.input(z.object({ adult: z.literal(true) })).mutation(({ ctx }) => UsersDB.setAdult(ctx.player.user.id)),
+
 	saveProfile: playerProcedure
 		.input(z.object({
 			bio: z.string().max(MAX_BIO_LENGTH).optional(),

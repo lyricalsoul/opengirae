@@ -7,6 +7,7 @@
 	import { HTML_LANG, localized, type SiteTexts } from '#lib/i18n.ts';
 	import type { PlayerPage } from '#lib/server/player/player.ts';
 	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import Blocking from './Blocking.svelte';
 	import Item from './market/Item.svelte';
 	import { deals, news, rowKey, type Thing } from './market/items.svelte';
 	import Message from './Message.svelte';
@@ -57,6 +58,10 @@
 		});
 	};
 
+	const talk = () => act.run(async () => {
+		const room = await telegramTrpc.telegram.chat.open.mutate({ id: player.id });
+		return room ? { said: '', to: to(`bate-papo/${room}`) } : { said: fill(site.chat.cantTalk, { name }) };
+	});
 	const giveReputation = () => act.run(async () => ({ said: (await players.giveReputation.mutate({ id: player.id })) ? fill(t.reputation.given, { name }) : t.failed }));
 
 	let menu = $state<HTMLDetailsElement>();
@@ -68,10 +73,9 @@
 		await navigator.clipboard.writeText(`${page.url.origin}${localized(`/@${player.handle}`, locale)}`);
 		return { said: t.menu.copied };
 	});
-	let blocking = $state<HTMLDialogElement>();
+	let blocking = $state<Blocking>();
 	const blockedList = $derived(to('perfil/configuracoes/bloqueados'));
 	const block = () => {
-		blocking?.close();
 		// their page doesn't open anymore
 		void act.run(async () => (await players.block.mutate({ id: player.id })) ? { said: '', to: blockedList } : { said: t.failed });
 	};
@@ -79,7 +83,7 @@
 	const report = (asked: { reason: ReportReason; block: boolean }) => act.run(async () => {
 		const result = await players.reportPlayer.mutate({ id: player.id, ...asked });
 		if (result === 'gone') return { said: t.none };
-		return { said: site.notices.reporting[result], to: result === 'sent' && asked.block ? blockedList : undefined };
+		return { said: site.notices.reporting[result], to: asked.block ? blockedList : undefined };
 	});
 </script>
 
@@ -91,14 +95,17 @@
 
 <Profile shown={player.shown} {name} face={player.face} handle={player.handle} mine={false}>
 	<div class="under">
-		<details bind:this={menu}>
-			<summary class="btn" aria-label={t.menu.more}><svg viewBox="0 0 24 6" aria-hidden="true"><circle cx="3" cy="3" r="2.6" /><circle cx="12" cy="3" r="2.6" /><circle cx="21" cy="3" r="2.6" /></svg></summary>
-			<div>
-				{#if player.handle}<button onclick={() => choose(copy)}>{t.menu.copy}</button>{/if}
-				<button onclick={() => choose(() => reporting?.open())}>{t.menu.report}</button>
-				<button class="red" onclick={() => choose(() => blocking?.showModal())}>{t.menu.block}</button>
-			</div>
-		</details>
+		<div class="tools">
+			{#if page.data.chats !== null}<button class="btn" disabled={act.busy} onclick={talk}>{site.chat.menu.short}</button>{/if}
+			<details bind:this={menu}>
+				<summary class="btn" aria-label={t.menu.more}><svg viewBox="0 0 24 6" aria-hidden="true"><circle cx="3" cy="3" r="2.6" /><circle cx="12" cy="3" r="2.6" /><circle cx="21" cy="3" r="2.6" /></svg></summary>
+				<div>
+					{#if player.handle}<button onclick={() => choose(copy)}>{t.menu.copy}</button>{/if}
+					<button onclick={() => choose(() => reporting?.open())}>{t.menu.report}</button>
+					<button class="red" onclick={() => choose(() => blocking?.open())}>{t.menu.block}</button>
+				</div>
+			</details>
+		</div>
 		<p class="said" role="status">{news.said}</p>
 		<div class={['blocks', { two: !pair }]}>
 			{#if pair}<section class="match">
@@ -144,15 +151,7 @@
 	</form>
 </dialog>
 
-<dialog bind:this={blocking} aria-labelledby="blocking">
-	<h2 class="title" id="blocking">{fill(t.blocking.title, { name })}</h2>
-	<p>{fill(t.blocking.about, { name })}</p>
-	<p>{t.blocking.undo}</p>
-	<div class="row">
-		<button class="btn red" onclick={block}>{t.menu.block}</button>
-		<button class="link" onclick={() => blocking?.close()}>{t.cancel}</button>
-	</div>
-</dialog>
+<Blocking bind:this={blocking} {name} onblock={block} />
 
 <Reporting bind:this={reporting} {name} onreport={report} />
 
@@ -161,10 +160,19 @@
 		position: relative;
 		z-index: 2;
 	}
-	details {
+	.tools {
 		position: absolute;
 		right: var(--gut);
 		bottom: calc(100% + 1.1rem);
+		display: flex;
+		gap: 0.7rem;
+	}
+	.tools > .btn {
+		min-height: 2.9rem;
+		padding: 0 1.1rem;
+	}
+	details {
+		position: relative;
 	}
 	summary {
 		padding: 0 1rem;
@@ -338,8 +346,16 @@
 		opacity: 0.55;
 	}
 	@media (max-width: 820px) {
-		details {
-			bottom: calc(100% + 0.9rem);
+		/* a row of its own, or it covers the numbers */
+		.tools {
+			position: static;
+			padding: 0.9rem var(--gut);
+			border-bottom: 4px solid var(--ink);
+			background: var(--paper);
+		}
+		.tools > .btn {
+			flex: 1;
+			justify-content: center;
 		}
 		summary {
 			min-height: 2.75rem;

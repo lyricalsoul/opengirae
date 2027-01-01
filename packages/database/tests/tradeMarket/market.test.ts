@@ -90,7 +90,7 @@ describe("the market", () => {
     test("a trade opened for an item brings it only while they have it up for trade", async () => {
       const [listingId, locked] = [await list(ana), await card()];
       await db.insert(userCards).values({ userId: ana, cardId: locked, count: 1, tradable: false });
-      const wantOf = async (cardId: number) => (await TradeBrowseDB.getTrade(me, { listingId, want: { cardId, entryId: null } }))!.want.map(i => [i.cardId, i.owned]);
+      const wantOf = async (cardId: number) => (await TradeBrowseDB.getTrade(me, { listingId, want: [{ cardId, entryId: null }] }))!.want.map(i => [i.cardId, i.owned]);
       expect(await wantOf(wish)).toEqual([[wish, 1]]);
       expect(await wantOf(locked)).toEqual([]);
     });
@@ -101,7 +101,9 @@ describe("the market", () => {
       const seen = async (userId: number) => (({ box, mine, theirs }) => [box, mine[0]!.cardId, mine[0]!.owned, theirs[0]!.cardId])((await TradeBrowseDB.getOffer(userId, sent.offerId))!);
       expect(await seen(me)).toEqual(["sent", theirWish, 1, wish]);
       expect(await seen(ana)).toEqual(["received", wish, 1, theirWish]);
-      expect(await TradeBrowseDB.getOffer(await player("Test Pages Bia"), sent.offerId)).toBeNull();
+      const bia = await player("Test Pages Bia");
+      expect(await TradeBrowseDB.getOffer(bia, sent.offerId)).toBeNull();
+      expect([await TradeBrowseDB.waitingBetween(me, ana), await TradeBrowseDB.waitingBetween(ana, me), await TradeBrowseDB.waitingBetween(me, bia)]).toEqual([sent.offerId, sent.offerId, null]);
     });
 
     test("whoever has the most comes first, but only when it can be traded at once", async () => {

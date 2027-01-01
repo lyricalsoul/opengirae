@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { TestFixtures } from "../../../../../packages/tests";
+import { BlocksDB } from "@girae/database/blocks";
 import { db } from "@girae/database/index";
 import { type Notice, NotificationsDB } from "@girae/database/notifications";
 import { notifications } from "@girae/database/schemas/notifications";
@@ -91,4 +92,12 @@ test("older ones are on the next page, and a made up address is the first", asyn
 	for (const bad of ["x", "-1", "0", "1.5", "99999999999", ""]) expect((await noticesPage(me, at(`?antes=${bad}`), "pt")).isFirst).toBe(true);
 	const { rows } = await noticesPage(other, at(), "pt");
 	expect(rows).toEqual([]);
+});
+
+test("whoever was reported can be blocked from the answer, until they are", async () => {
+	await tell({ kind: "reportDismissed", by: other.id });
+	expect(await newest()).toMatchObject({ block: other.id, from: { name: "$& {id} Test" }, title: "Respondemos à sua denúncia sobre $& {id} Test", body: ["Não encontramos nada contra as regras."] });
+	await BlocksDB.block(me.id, other.id);
+	expect((await newest()).block).toBeUndefined();
+	await BlocksDB.unblock(me.id, other.id);
 });

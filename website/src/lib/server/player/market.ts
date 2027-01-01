@@ -1,4 +1,5 @@
 import { AuctionsDB } from '@girae/database/auctions';
+import { MAX_ITEMS_PER_TRADE_SIDE } from '@girae/database/constants';
 import { SettingsDB } from '@girae/database/settings';
 import { TradeBrowseDB } from '@girae/database/tradeBrowse';
 import { TradeMarketDB } from '@girae/database/tradeMarket';
@@ -63,9 +64,12 @@ export async function pairOf(userId: number, partnerId: number) {
 
 // a trade being put together: from a listing, with a player, or as an answer to an offer
 async function composePage(user: User, url: URL) {
-	const key = parseKey(url.searchParams.get('quer') ?? '');
-	const want = key && { cardId: key.kind === 'cards' ? key.id : null, entryId: key.kind === 'cards' ? null : key.id };
-	const trade = await TradeBrowseDB.getTrade(user.id, { listingId: numberIn(url, 'anuncio'), partnerId: numberIn(url, 'jogador'), offerId: numberIn(url, 'proposta'), want });
+	// one or more, as in 344,d12. `dou` is what this player gives, when it comes from a message in the chat
+	const itemsIn = (name: string) => (url.searchParams.get(name) ?? '').split(',').slice(0, MAX_ITEMS_PER_TRADE_SIDE).flatMap((text) => {
+		const key = parseKey(text);
+		return key ? [{ cardId: key.kind === 'cards' ? key.id : null, entryId: key.kind === 'cards' ? null : key.id }] : [];
+	});
+	const trade = await TradeBrowseDB.getTrade(user.id, { listingId: numberIn(url, 'anuncio'), partnerId: numberIn(url, 'jogador'), offerId: numberIn(url, 'proposta'), want: itemsIn('quer'), give: itemsIn('dou') });
 	if (!trade) return { view: 'compose' as const, trade: null, given: [], picked: [] };
 	const { offer, listing, partner } = trade;
 	if (offer) return { view: 'compose' as const, trade, given: offer.mine, picked: offer.theirs };
@@ -73,6 +77,7 @@ async function composePage(user: User, url: URL) {
 		const { give, get } = await pairOf(user.id, partner.id);
 		return { view: 'compose' as const, trade, given: give, picked: get };
 	}
+	if (trade.give.length) return { view: 'compose' as const, trade, given: trade.give, picked: trade.want };
 	// what they'd take from me, when there is only one thing
 	const sets = listing?.options.filter((option) => option.every((i) => i.owned >= i.count)) ?? [];
 	const wished = !listing || listing.wantsWishlist ? await TradeBrowseDB.getItems({ troco: user.id }, { wishedBy: partner.id, onlyWished: true, limit: 1, offset: 0 }) : { rows: [], total: 0 };

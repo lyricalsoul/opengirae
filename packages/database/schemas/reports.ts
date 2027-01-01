@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, jsonb, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
 import { REPORT_REASONS } from "../reportRules";
+import { chatMessages } from "./chat";
 import { users } from "./users";
 
 // what goes with a message. a pair is a card and how many of it
@@ -38,12 +39,15 @@ export const reports = pgTable("reports", {
   reporterId: integer().notNull().references(() => users.id, { onDelete: "cascade" }),
   reportedId: integer().notNull().references(() => users.id, { onDelete: "cascade" }),
   messageId: integer().references(() => giftMessages.id, { onDelete: "set null" }),
+  chatMessageId: integer().references(() => chatMessages.id, { onDelete: "set null" }),
   text: text().notNull(), // a copy, since messages are deleted earlier
   reason: text({ enum: REPORT_REASONS }).notNull(),
   decisionId: integer().references(() => reportDecisions.id, { onDelete: "cascade" }), // empty while it's open
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   unique("reports_once_per_message").on(t.reporterId, t.messageId),
+  unique("reports_once_per_chat_message").on(t.reporterId, t.chatMessageId),
+  index("reports_chat_message_idx").on(t.chatMessageId),
   index("reports_reported_idx").on(t.reportedId),
   index("reports_message_idx").on(t.messageId),
   index("reports_decision_idx").on(t.decisionId),

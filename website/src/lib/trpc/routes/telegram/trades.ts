@@ -26,7 +26,7 @@ const tradeProcedure = playerProcedure.use(async ({ ctx, next }) => {
 	return next({ ctx: { ...ctx, user: ctx.player.user } });
 });
 
-const itemList = z.object({ list: z.enum(['mine', 'theirs', 'wishlist', 'everything']), partnerId: id.optional(), onlyWished: z.boolean().optional(), query: z.string().trim().max(100).optional() });
+const itemList = z.object({ list: z.enum(['mine', 'theirs', 'wishlist', 'everything']), partnerId: id.optional(), onlyWished: z.boolean().optional(), onlyCards: z.boolean().optional(), query: z.string().trim().max(100).optional() });
 
 async function listOf(mine: number, { list, partnerId, ...where }: z.infer<typeof itemList>) {
 	if (partnerId !== undefined && !(await TradeBrowseDB.canTrade(mine, partnerId))) throw forbidden();

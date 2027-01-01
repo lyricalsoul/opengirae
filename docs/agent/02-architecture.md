@@ -348,7 +348,7 @@ told to stay out, but whoever has the address can use it. Closed until the varia
 New accounts also need the switch in `/admin/settings` (`settings.enableWebSignUps`, off by default). It doesn't stop anyone who has an account from signing in. `WebAccountsDB` (`packages/database/webAccounts.ts`) has the queries, `webAccountRules.ts` the limits and the risk
 levels, `website/src/lib/server/player/web/` the endpoints, and `lib/landing/account/` the page.
 
-First card, email (with a box for being 13 or older, which the server requires too), code, name, @, then it waits until staff approves it in `/admin/contas`.
+First card, email (with a box for being 18 or older, which the server requires too.), code, name, @, then it waits until staff approves it in `/admin/contas`.
 
 - **Before approval there is no `users` row.** `approve` creates the player, with platform `web` and the account's uuid as
   `platformId`. So nothing in the game has to know about pending accounts. Don't create the player earlier.
@@ -356,6 +356,8 @@ First card, email (with a box for being 13 or older, which the server requires t
   gives one away calls `UsersDB.lockHandle` first and looks in the two. Approving moves it to the player, and refusing frees it.
 - **Nobody's @ comes from Telegram or Discord.** Players from there pick their own at `/beta/usuario`, the same screen (`account/Handle.svelte`).
   `/beta/girar`, where every sign-in ends, sends them there once per browser (`girae_at` cookie). After that it's in the settings.
+- **Telegram and Discord players check the 18+ box once**, at `/beta/idade`, where `signedIn` sends them before any other page (`users.isAdult`). The bot and
+  `/app` don't ask. Sessions with platform `web` skip it, because they checked it when signing up.
 - **The photo and "Pode girar." show once**, the first time they get in after being approved (`web_accounts.welcomedAt`).
 - **Photos** (`server/player/photo.ts`, also at `/beta/foto` from the settings) are for any player, with the limits in `PHOTO` (`constants.ts`). The browser
   crops, and the server makes the file again from its pixels. `users.ownPhoto` keeps the one from Telegram or Discord from replacing it, so
@@ -398,7 +400,7 @@ Kept 90 days (`NOTICE_DAYS`).
 
 - **"Limpar tudo" deletes**, up to the newest one the player saw. A question still waiting for an answer stays (`NotificationsDB.clear`), so a new kind of question has to be added there.
 - **Saving is part of sending.** `dmUser` takes the notice first, then the message. `NoticeData` in `packages/database/notifications.ts`
-  has every kind. What must not be lost is saved in the same transaction as what it's about, like being outbid (`placeBidTx`).
+  has every kind. Whoever reported someone is told what the staff found (`ReportsDB.decide`), and never which punishment. What must not be lost is saved in the same transaction as what it's about, like being outbid (`placeBidTx`).
 - **A notice has ids and numbers, never names or text.** `noticesPage` (`website/src/lib/server/player/notices.ts`) looks up names and
   pictures and writes it in the reader's language, so it must also work after the card or the player was deleted. A new kind needs its text in
   `texts/site/notices.pkl`; the type check fails without it.
@@ -407,11 +409,41 @@ Kept 90 days (`NOTICE_DAYS`).
   only a row, so the site calls `PrestigeDB` and the every-minute job tells whoever asked.
 - **Live is extra.** Without it the number on the bell changes when a page is opened. With it: the page asks `POST /api/player/live` for a
   ticket (works once, 30 seconds), opens `wss://girae.io/live/websocket` and sends it. `live/` trades it for a key, and once a second asks Postgres about
-  every key at once (`live.look`). The page gets `{unread, newest}` and loads the rest from the site.
+  every key at once (`live.see`). The page gets `{unread, newest, chats}` and loads the rest from the site.
 - **The live service can't read anything.** Its database user (`scripts/liveUser.ts`) only runs the functions of the `live` schema, which
-  are in migration `0086`. None takes a player's id. A new function there gets `SECURITY DEFINER`, an empty `search_path`, a `REVOKE` from
-  `PUBLIC`, and needs `scripts/liveUser.ts` again. Don't give the service the bot's `.env`.
+  are in migrations `0086` and `0093`. None takes a player's id. A new function there gets `SECURITY DEFINER`, an empty `search_path`, a `REVOKE` from
+  `PUBLIC`, and the block at the end of `0093` that lets the service call it. Don't give the service the bot's `.env`.
 - Signing out, a ban, or the switch in `/admin/settings` end the connection within a second.
+
+## Chat (Bate-papo)
+
+Private conversations, and public rooms: one for everybody and one for each category. On by default (`settings.enableChat`, and `enableChatRooms` for
+the rooms). Staff can turn either off. It needs the live service, and without it (or `LIVE_URL`) the page is a 404 and
+the icon isn't there. The page is `/beta/bate-papo` (`website/src/lib/landing/play/chat/`): `Chat.svelte` has the list, `Room.svelte` one room or conversation.
+
+- **`live.say` (migration `0093`) is the only thing that writes a message**, and it checks every rule in the same step: ban, silence, block, who can write to whom,
+  5 new people a day, links, and cards the player has. Its numbers are repeated in `packages/database/chatRules.ts` for the page. To change a
+  rule, a new migration replaces the function. `chat_has_link` and `hasLink` are the same rule twice, and a test compares them.
+- **How a message goes**: page, live service, `live.say`, and from there to every page in the room. What pages can send is described in `live/lib/girae_live/page.ex`.
+  The page makes a `ref` for each message, so sending it again after a bad connection doesn't make a second one. `ChatDB` and `telegram.chat` only read,
+  open and answer, and pages use them again after reconnecting.
+- **Speed is limited in the live service** (`limits.ex`, with Hammer): 5 in a row, then one every 3 seconds, for the player and not the tab. Keep the `:atomic`
+  backend, because with `:ets` two tabs at the same moment both go through.
+- **The first message to someone is a request.** Up to 3 go before an answer. Whoever is declined gets the same answers as someone still waiting: never let them tell the two apart.
+- **The page asks for what it missed**: each time the service answers `{"room"}`, `Room.svelte` loads the last page of messages and sends what was still waiting, with the same `ref`.
+  Conversations and rooms share one connection with the bell (`live.svelte.ts`), and a page is in one room at a time.
+- **The service never tells a page something the player shouldn't learn.** How many people are there is only for public rooms (`counted`), since in a
+  private one it would say that a request was opened. `without` (who blocked whom) comes with each message and is taken out before it goes to pages.
+- **Older messages load by scrolling up**: the button above them presses itself when it gets near (`onnear`), and stays for when that fails.
+- **`chats` counts messages, not conversations**, so a second message from the same person also moves the list.
+- **A trade post is only a message.** "Propor troca" goes to `/beta/mercado?jogador=…&quer=…&dou=…`, which puts in the trade what both still have up for trade.
+- **Typing** is told by the live service and never saved. The page repeats `typing` every 3 seconds, and the service says `stopped` after a message, after leaving, or 6 seconds after
+  the last one. `live.typing` keeps quiet about a request nobody accepted, for the same reason as above. A page also takes the name down by itself after 10 seconds, in case the service stopped.
+- **`chat_can_read` decides who reads a room**, and everything asks it. A block hides both sides, including in public rooms, where the service filters by itself.
+- **The staff only see a private conversation through a report**, with up to 10 messages before and after the reported one. A ban takes the person's messages out of the public rooms.
+- Messages are kept for 90 days, or until the report about them is answered. An event's room is open only while the event is.
+- **Never put what someone wrote in a log.** A crash prints what it was holding, which is why `live.say` is read as text and decoded in our code.
+- With a second copy of the live service, each would only tell its own pages. See the `ponytail:` note in `page.ex`.
 
 ## Cards on the site
 

@@ -1,10 +1,13 @@
 import { NotificationsDB } from '@girae/database/notifications';
+import { chatsOf } from '#lib/server/player/chat.ts';
 import { readCredentials } from '#lib/server/player/request.ts';
 import { resolvePlayer } from '#lib/server/player/resolve.ts';
 import type { LayoutServerLoad } from './$types';
 
-// the number on the bell, on every page
+// the numbers on the bell and on the chat, on every page. `chats` is null while there is no chat
 export const load: LayoutServerLoad = async (event) => {
 	const player = await resolvePlayer(readCredentials(event));
-	return { unread: player.state === 'ready' ? await NotificationsDB.countUnread(player.user.id) : 0 };
+	if (player.state !== 'ready') return { unread: 0, chats: null };
+	const [unread, chats] = await Promise.all([NotificationsDB.countUnread(player.user.id), chatsOf(player.user.id)]);
+	return { unread, chats };
 };

@@ -19,9 +19,6 @@ const CURRENT_WAIT_MS = 2_500;
 // the hosts player pictures are kept on. any other address shows the letter
 export const faceOf = (url: string) => (/^https:\/\/cdn\.(girae\.io|discordapp\.com)\//.test(url) ? url : null);
 
-// some names have only characters that don't show, and then the player is a number
-export const nameOf = ({ id, displayName }: { id: number; displayName: string }) => (/[\p{L}\p{N}\p{P}\p{S}]/u.test(displayName.replace(/[\u115f\u1160\u2800\u3164\uffa0]/g, '')) ? displayName : `#${id}`);
-
 export const purseOf = (user: User) => ({ left: Math.max(0, user.maxDraws - user.usedDraws), max: user.maxDraws, coins: user.coins, face: faceOf(user.avatarUrl) });
 
 export type Purse = ReturnType<typeof purseOf>;

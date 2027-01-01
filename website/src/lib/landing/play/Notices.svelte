@@ -2,11 +2,12 @@
 	import { onMount, tick } from 'svelte';
 	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import type { Locale } from '@girae/i18n';
+	import { fill, type Locale } from '@girae/i18n';
 	import { localized, type SiteTexts } from '#lib/i18n.ts';
 	import type { NoticeRow, NoticesPage } from '#lib/server/player/notices.ts';
 	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
 	import { changes } from './act.svelte';
+	import Blocking from './Blocking.svelte';
 	import Face from './Face.svelte';
 	import { news } from './live.svelte';
 	import Picture from './Picture.svelte';
@@ -30,7 +31,7 @@
 	async function seen() {
 		if (document.hidden || !notices.isFirst || !notices.rows.some((r) => r.isNew)) return;
 		await telegramTrpc.telegram.notices.markRead.mutate({ id: newest }).catch(() => {});
-		news.now = { unread: 0, newest: Math.max(newest, news.now?.newest ?? 0) };
+		news.now = { ...news.now, unread: 0, newest: Math.max(newest, news.now?.newest ?? 0) };
 	}
 	onMount(() => {
 		document.addEventListener('visibilitychange', seen);
@@ -63,7 +64,7 @@
 		void act.run(async () => {
 			await telegramTrpc.telegram.notices.clear.mutate({ id });
 			// the newest one known is gone, and waiting for it would load the page forever
-			news.now = { unread: 0, newest: 0 };
+			news.now = { ...news.now, unread: 0, newest: 0 };
 			return t.clearing.done;
 		});
 	};
@@ -75,6 +76,14 @@
 		await tick();
 		reporting?.open();
 	};
+	let blocking = $state<Blocking>();
+	let toBlock = $state<NoticeRow>();
+	const startBlock = async (row: NoticeRow) => {
+		toBlock = row;
+		await tick();
+		blocking?.open();
+	};
+	const block = () => act.run(async () => ((await telegramTrpc.telegram.players.block.mutate({ id: toBlock!.block! })) ? fill(t.actions.blocked, { name: toBlock!.from!.name }) : t.failed));
 	const thank = (row: NoticeRow) => act.run(async () => (await telegramTrpc.telegram.notices.thank.mutate({ id: row.id })) ? undefined : t.failed);
 
 	let choosing = $state<HTMLDialogElement>();
@@ -120,6 +129,8 @@
 								{#if row.message && !row.message.reported}<button class="link" disabled={act.busy} onclick={() => startReport(row.message)}>{t.reporting.start}</button>{/if}
 							</div>
 							{#if row.message?.reported}<p>{t.reporting.done}</p>{/if}
+						{:else if row.block}
+							<div class="answer"><button class="link" disabled={act.busy} onclick={() => startBlock(row)}>{fill(t.actions.block, { name: row.from!.name })}</button></div>
 						{:else if row.link}
 							<div class="answer"><a class={{ btn: true, pink: row.link.strong }} href={row.link.href}>{row.link.text}</a></div>
 						{/if}
@@ -156,6 +167,8 @@
 
 <Reporting bind:this={reporting} name={reported?.by ?? ''} text={reported?.text}
 	onreport={(asked) => act.run(async () => (reported ? t.reporting[await telegramTrpc.telegram.players.report.mutate({ id: reported.id, ...asked })] : undefined))} />
+
+<Blocking bind:this={blocking} name={toBlock?.from?.name ?? ''} onblock={block} />
 
 <dialog bind:this={choosing} aria-labelledby="choosing">
 	<h2 id="choosing">{t.switches.title}</h2>

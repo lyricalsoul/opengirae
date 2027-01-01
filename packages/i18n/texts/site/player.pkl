@@ -43,7 +43,7 @@ menu = new Dynamic {
 }
 blocking = new Dynamic {
   title = new Text.Text { pt = "Bloquear {name}?"; en = "Block {name}?" }
-  about = new Text.Text { pt = "Vocês não poderão mandar trocas, presentes ou reputação um para o outro. Não avisaremos {name}."; en = "You won't be able to send each other trades, gifts or reputation. We won't tell {name}." }
+  about = new Text.Text { pt = "Vocês não poderão conversar nem mandar trocas, presentes ou reputação um para o outro. Não avisaremos {name}."; en = "You won't be able to message each other or send trades, gifts or reputation. We won't tell {name}." }
   undo = new Text.Text { pt = "Para desbloquear, vá às configurações."; en = "To unblock, go to settings." }
 }
 

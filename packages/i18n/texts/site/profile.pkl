@@ -60,6 +60,12 @@ settings = new Dynamic {
     too_soon = new Text.Text { pt = "Você poderá trocar o seu @ a partir de {date}."; en = "You'll be able to change your @ from {date}." }
   }
   messages = new Text.Text { pt = "Receber mensagens junto com presentes"; en = "Get messages along with gifts" }
+  chatFrom = new Text.Text { pt = "Quem pode começar uma conversa comigo"; en = "Who can start a conversation with me" }
+  chatFromWho = new Dynamic {
+    everyone = new Text.Text { pt = "Todo mundo"; en = "Everyone" }
+    traded = new Text.Text { pt = "Quem já trocou comigo"; en = "People I've traded with" }
+    nobody = new Text.Text { pt = "Ninguém"; en = "Nobody" }
+  }
   photo = new Text.Text { pt = "Trocar a foto"; en = "Change your photo" }
   blocked = new Text.Text { pt = "Jogadores bloqueados"; en = "Blocked players" }
   back = new Text.Text { pt = "Voltar às configurações"; en = "Back to settings" }

@@ -109,7 +109,7 @@ describe("the live service's side of the database", () => {
     test("can't become someone else, make tables or use what only the functions use", async () => {
       for (const query of [
         "SET ROLE pg_read_all_data", `SET ROLE ${admin.escapeIdentifier(decodeURIComponent(new URL(process.env.DATABASE_URL!).username))}`, "CREATE TABLE public.test_live (a int)", "CREATE SCHEMA test_live", "CREATE ROLE test_live",
-        "COPY (SELECT 1) TO PROGRAM 'true'", "SELECT pg_read_file('/etc/passwd')", "SELECT public.live_login_is_good(1, NULL)",
+        "COPY (SELECT 1) TO PROGRAM 'true'", "SELECT pg_read_file('/etc/passwd')", "SELECT public.live_login_is_good(1, NULL)", "SELECT public.live_player('x')", "SELECT public.chat_person(1)", "SELECT public.chat_message_json(1)", "SELECT public.chat_can_read(1, 1)",
         "CREATE OR REPLACE FUNCTION live.close(connection_key text) RETURNS void LANGUAGE sql AS ''",
       ]) expect(await refused(query), query).toBe("42501");
     });
@@ -119,7 +119,10 @@ describe("the live service's side of the database", () => {
         SELECT p.oid::regprocedure::text AS f, p.prosecdef, p.proconfig, has_function_privilege('public', p.oid, 'EXECUTE') AS everyone
         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'live'`);
       // none takes a player's id. one that did would let the service pick who to be
-      expect(rows.map(r => r.f).sort()).toEqual(["live.close(text)", "live.look(text[])", "live.open(text)"]);
+      expect(rows.map(r => r.f).sort()).toEqual([
+        "live.close(text)", "live.enter(text,integer)", "live.look(text[])", "live.open(text)", "live.read(text,integer)",
+        "live.say(text,integer,uuid,text,integer[],integer[])", "live.see(text[])", "live.taken_down()", "live.typing(text,integer)",
+      ]);
       for (const f of rows) expect(f).toMatchObject({ prosecdef: true, proconfig: ['search_path=""'], everyone: false });
     });
 

@@ -49,6 +49,8 @@ actions = new Dynamic {
   cancel = new Text.Text { pt = "Cancelar"; en = "Cancel" }
   thank = new Text.Text { pt = "Agradecer"; en = "Say thanks" }
   thanked = new Text.Text { pt = "Você agradeceu."; en = "You said thanks." }
+  block = new Text.Text { pt = "Bloquear {name}"; en = "Block {name}" }
+  blocked = new Text.Text { pt = "Você bloqueou {name}."; en = "You blocked {name}." }
   giveBack = new Text.Text { pt = "Retribuir"; en = "Give back" }
 }
 
@@ -187,6 +189,14 @@ kinds = new Dynamic {
   }
   connectRefused = new Dynamic { title = new Text.Text { pt = "{by} recusou se conectar à sua conta"; en = "{by} declined to connect to your account" } }
   disconnected = new Dynamic { title = new Text.Text { pt = "Esta conta não está mais conectada a {by}"; en = "This account is no longer connected to {by}" } }
+  reportUpheld = new Dynamic {
+    title = new Text.Text { pt = "Respondemos à sua denúncia sobre {by}"; en = "We answered your report about {by}" }
+    body = new Text.Text { pt = "Vimos algo contra as regras e já tomamos uma atitude."; en = "We found something against the rules and took action." }
+  }
+  reportDismissed = new Dynamic {
+    title = new Text.Text { pt = "Respondemos à sua denúncia sobre {by}"; en = "We answered your report about {by}" }
+    body = new Text.Text { pt = "Não encontramos nada contra as regras."; en = "We didn't find anything against the rules." }
+  }
   ascendAsk = new Dynamic {
     title = new Text.Text { pt = "{by} (conta {id}) quer ascender"; en = "{by} (account {id}) wants to ascend" }
     body = new Text.Text { pt = "As duas contas já foram conectadas, então esta também voltará ao zero: você perderá suas moedas, seus cards e seus discos. Só os cards de eventos ficarão. O prestígio irá para {by}."; en = "The two accounts have been connected, so this one goes back to zero too: you'll lose your coins, cards and records. Only event cards stay. The prestige goes to {by}." }

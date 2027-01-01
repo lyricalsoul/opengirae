@@ -12,18 +12,20 @@
 	import Header from '../Header.svelte';
 	import Lettering from '../Lettering.svelte';
 	import { telegramTrpc } from '#lib/trpc/telegramClient.ts';
+	import { signOut } from '../play/act.svelte';
 	import { keyOf } from '../play/keys';
 	import Face from '../play/Face.svelte';
 	import Handle from './Handle.svelte';
 	import Photo, { open as openPhoto, type Picked } from './Photo.svelte';
 	import { ask, sendPhoto, type Answer, type FirstCard, type Me } from './api';
 
-	type Step = 'loading' | 'card' | 'email' | 'code' | 'name' | 'handle' | 'photo' | 'ready' | 'pending' | 'rejected' | 'closed';
+	type Step = 'loading' | 'card' | 'email' | 'code' | 'age' | 'name' | 'handle' | 'photo' | 'ready' | 'pending' | 'rejected' | 'closed';
 	type ErrorName = keyof SiteTexts['account']['errors'];
 
 	// `player`: someone who already plays and has no @, for only that step
 	// `me`: someone who wants another photo, for only that one
-	let { isNew = false, open = false, providers = [], player, me }: { isNew?: boolean; open?: boolean; providers?: string[]; player?: { card?: FirstCard }; me?: Me } = $props();
+	// `asking`: someone from the bot, here for the first time
+	let { isNew = false, open = false, providers = [], player, me, asking = false }: { asking?: boolean; isNew?: boolean; open?: boolean; providers?: string[]; player?: { card?: FirstCard }; me?: Me } = $props();
 
 	// what there is to get, until there is a card to show
 	const SAMPLE = [13658, 14719, 13568];
@@ -36,7 +38,7 @@
 	const rarities = $derived(site.landing.machine.rarities as Record<string, string>);
 
 	// svelte-ignore state_referenced_locally
-	let step = $state<Step>(player ? 'handle' : me ? 'photo' : 'loading');
+	let step = $state<Step>(asking ? 'age' : player ? 'handle' : me ? 'photo' : 'loading');
 	let busy = $state(false);
 	let problem = $state('');
 	let said = $state('');
@@ -62,7 +64,7 @@
 
 	const left = $derived(Math.max(0, Math.ceil((waitUntil - now) / 1000)));
 	const heading = $derived(
-		step === 'code' ? t.check.heading : step === 'name' ? t.name.heading : step === 'handle' ? t.handle.heading : step === 'photo' ? t.photo.heading : step === 'ready' ? t.ready.heading : step === 'pending' ? t.pending.heading : step === 'rejected' ? t.rejected.heading : isNew ? t.create.heading : t.enter.heading
+		step === 'code' ? t.check.heading : step === 'age' ? t.age.heading : step === 'name' ? t.name.heading : step === 'handle' ? t.handle.heading : step === 'photo' ? t.photo.heading : step === 'ready' ? t.ready.heading : step === 'pending' ? t.pending.heading : step === 'rejected' ? t.rejected.heading : isNew ? t.create.heading : t.enter.heading
 	);
 
 	const explain = (state: string) =>
@@ -110,7 +112,7 @@
 	}
 
 	onMount(() => {
-		if (player || me) return;
+		if (player || me || asking) return;
 		void (async () => {
 			if (await follow(await ask('status'))) return;
 			if (isNew && !open) return go('closed');
@@ -191,6 +193,15 @@
 			return;
 		}
 		if (!(await follow(answer))) problem = explain(answer.state);
+	});
+
+	const confirmAge = () => run(async () => {
+		if (!adult) problem = explain('not_adult');
+		else if (await telegramTrpc.telegram.inventory.confirmAdult.mutate({ adult }).then(() => true, () => false)) location.assign(localized('/beta/girar', locale));
+		else problem = explain('failed');
+	});
+	const signOutHere = () => run(async () => {
+		if (!(await signOut(localized('/beta/entrar', locale)))) problem = site.draw.signOutFailed;
 	});
 
 	const named = () => run(async () => {
@@ -338,6 +349,16 @@
 					<button class="link" disabled={busy} onclick={() => go('email')}>{t.otherEmail}</button>
 				</div>
 				<p role="status">{said}</p>
+			{:else if step === 'age'}
+				<p>{t.ageAbout}</p>
+				<form onsubmit={submit(confirmAge)} novalidate>
+					{@render age()}
+					{@render alert()}
+					<div class="row">
+						{@render cta(t.next)}
+						<button type="button" class="link" disabled={busy} onclick={signOutHere}>{t.leave}</button>
+					</div>
+				</form>
 			{:else if step === 'name'}
 				<form onsubmit={submit(named)} novalidate>
 					<label>{t.yourName}<input autocomplete="nickname" maxlength="60" bind:value={name} aria-invalid={!!problem} aria-describedby="problem" /></label>

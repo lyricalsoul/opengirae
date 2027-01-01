@@ -9,6 +9,7 @@ class Screen {
 create: Screen = new { heading { pt = "Crie sua conta."; en = "Make your account." } }
 enter: Screen = new { heading { pt = "Ah, é você."; en = "Oh, it's you." } }
 check: Screen = new { heading { pt = "Abra seu e-mail."; en = "Check your email." } }
+age: Screen = new { heading { pt = "Só mais uma coisa."; en = "One more thing." } }
 name: Screen = new { heading { pt = "Quem é você?"; en = "Who are you?" } }
 handle: Screen = new { heading { pt = "Escolha seu @."; en = "Pick your @." } }
 photo: Screen = new { heading { pt = "Escolha sua foto."; en = "Pick your photo." } }
@@ -37,7 +38,8 @@ reviewed = new Text.Text {
   en = "The staff checks each new account before it can play."
 }
 email = new Text.Text { pt = "Seu e-mail"; en = "Your email" }
-adult = new Text.Text { pt = "Tenho 13 anos ou mais"; en = "I'm 13 or older" }
+ageAbout = new Text.Text { pt = "Para usar a versão web da Giraê, você precisa ter 18 anos ou mais."; en = "You need to be 18 or older to use Giraê on the web." }
+adult = new Text.Text { pt = "Tenho 18 anos ou mais"; en = "I'm 18 or older" }
 notice = new Text.Text {
   pt = "Para barrar contas repetidas, a Giraê guarda códigos feitos do seu IP e do seu navegador."
   en = "To keep out repeated accounts, Giraê stores codes made from your IP and your browser."
@@ -109,7 +111,8 @@ errors = new Dynamic {
   bad_code = new Text.Text { pt = "O código tem {digits} números."; en = "The code has {digits} digits." }
   gone = new Text.Text { pt = "Este código não vale mais. Peça outro."; en = "This code doesn't work anymore. Ask for another." }
   bad_name = new Text.Text { pt = "Escreva um nome de até {max} letras."; en = "Write a name of up to {max} characters." }
-  too_young = new Text.Text { pt = "Para criar uma conta, você precisa ter 13 anos ou mais."; en = "You need to be 13 or older to make an account." }
+  too_young = new Text.Text { pt = "Para criar uma conta, você precisa ter 18 anos ou mais."; en = "You need to be 18 or older to make an account." }
+  not_adult = new Text.Text { pt = "Marque a caixa para continuar."; en = "Check the box to continue." }
   photo_type = new Text.Text { pt = "Escolha uma foto JPG, PNG ou WebP."; en = "Pick a JPG, PNG or WebP photo." }
   photo_big = new Text.Text { pt = "Esta foto tem mais de {mb} MB. Escolha outra."; en = "This photo is over {mb} MB. Pick another." }
   photo_small = new Text.Text { pt = "Esta foto é pequena demais. Escolha uma com pelo menos {side} por {side} pixels."; en = "This photo is too small. Pick one that's at least {side} by {side} pixels." }

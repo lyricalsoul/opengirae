@@ -53,3 +53,6 @@ export type Rank = (typeof RANKS)[number];
 
 export type StoreSection = keyof typeof STORE;
 export const isStoreSection = (name: string): name is StoreSection => Object.hasOwn(STORE, name);
+
+// some names have only characters that don't show, and then the player is a number
+export const nameOf = ({ id, displayName }: { id: number; displayName: string }) => (/[\p{L}\p{N}\p{P}\p{S}]/u.test(displayName.replace(/[\u115f\u1160\u2800\u3164\uffa0]/g, '')) ? displayName : `#${id}`);

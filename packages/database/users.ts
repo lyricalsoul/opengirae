@@ -15,6 +15,7 @@ import { maybeTransaction } from "./decorators";
 import { db } from "./index";
 import { closeForMerge } from "./tradeCleanup";
 import { isBlocked, mergeBlocks } from "./blocks";
+import type { ChatFrom } from "./chatRules";
 import { renameClashingFolders } from "./folders";
 import { HANDLE_DAYS, similarHandles } from "./handleRules";
 import { isUniqueViolation } from "./errors";
@@ -92,6 +93,7 @@ export const MERGE_KEYED_TABLES: ReadonlyArray<{ table: string; keys: readonly s
   { table: 'hipoteca_sessions', keys: [] },
   { table: 'wanted_claims', keys: ['wantedId'] },
   { table: 'ascension_accounts', keys: ['ascensionId'] },
+  { table: 'chat_members', keys: ['roomId'] },
 ];
 export const MERGE_PLAIN_REFS: ReadonlyArray<{ table: string; column: string }> = [
   { table: 'auctions', column: 'sellerId' },
@@ -113,6 +115,8 @@ export const MERGE_PLAIN_REFS: ReadonlyArray<{ table: string; column: string }> 
   { table: 'reports', column: 'reporterId' },
   { table: 'reports', column: 'reportedId' },
   { table: 'report_decisions', column: 'userId' },
+  { table: 'chat_rooms', column: 'startedById' },
+  { table: 'chat_messages', column: 'userId' },
 ];
 // the snapshot has its own lists for these
 const RESTORED_APART = ['folders', 'notifications'];
@@ -162,6 +166,14 @@ export class UsersDB {
 
   static setReceiveMessages = maybeTransaction('setReceiveMessages', async (client, userId: number, receiveMessages: boolean) => {
     await client.update(users).set({ receiveMessages }).where(eq(users.id, userId));
+  })
+
+  static setAdult = maybeTransaction('setAdult', async (client, userId: number) => {
+    await client.update(users).set({ isAdult: true }).where(eq(users.id, userId));
+  })
+
+  static setChatFrom = maybeTransaction('setChatFrom', async (client, userId: number, chatFrom: ChatFrom) => {
+    await client.update(users).set({ chatFrom }).where(eq(users.id, userId));
   })
 
   static setIsAdmin = maybeTransaction('setIsAdmin', async (client, userId: number, isAdmin: boolean) => {

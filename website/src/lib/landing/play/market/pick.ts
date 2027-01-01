@@ -19,4 +19,4 @@ export function toggled(chosen: Chosen[], item: Pickable): Chosen[] | undefined 
 export const recounted = (chosen: Chosen[], item: Chosen, count: number) => chosen.map((c) => (isSame(c, item) ? { ...c, count } : c));
 
 type Asked = Parameters<typeof telegramTrpc.telegram.trades.items.query>[0];
-export const itemsFrom = (where: Pick<Asked, 'list' | 'partnerId' | 'onlyWished'>) => (asked: { query?: string; offset: number }) => telegramTrpc.telegram.trades.items.query({ ...where, ...asked });
+export const itemsFrom = (where: Pick<Asked, 'list' | 'partnerId' | 'onlyWished' | 'onlyCards' | 'category'>) => (asked: { query?: string; offset: number }) => telegramTrpc.telegram.trades.items.query({ ...where, ...asked });

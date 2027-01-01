@@ -4,6 +4,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db } from "../../index";
 import { BlocksDB } from "../../blocks";
 import { REPORTS_PER_DAY } from "../../reportRules";
+import { NotificationsDB } from "../../notifications";
 import { MessagesDB, ReportsDB } from "../../reports";
 import { auditLogs } from "../../schemas/audit";
 import { giftMessages, reportDecisions, reports } from "../../schemas/reports";
@@ -47,7 +48,7 @@ describe("reports", () => {
     const more: number[] = [];
     for (let i = 0; i < REPORTS_PER_DAY; i++) more.push((await send(caio, bia, `outra ${i}`))!);
     const results = await Promise.all(more.map(m => ReportsDB.create(bia, m, 'scam')));
-    expect(results.filter(r => r === 'limit')).toHaveLength(1);
+    expect(results.filter(r => r !== 'gone' && r.result === 'limit')).toHaveLength(1);
   });
 
   test("the staff sees the messages with who reported, and nobody else's", async () => {
@@ -95,6 +96,17 @@ describe("reports", () => {
     const third = (await send(bia, caio, "de novo"))!;
     await ReportsDB.create(caio, third, 'other');
     expect((await ReportsDB.detail(bia))!.reporters).toMatchObject([{ before: 1, accepted: 0 }]);
+  });
+
+  test("whoever reported is told what was found, once, and nothing about the punishment", async () => {
+    await ReportsDB.create(bia, (await send(caio, bia))!, 'scam');
+    await ReportsDB.create(bia, (await send(caio, bia, "de novo"))!, 'scam');
+    await ReportsDB.create(nina, (await send(caio, nina))!, 'scam');
+    await ReportsDB.decide(caio, { action: 'mute', days: 7 }, (await ReportsDB.detail(caio))!.newest, "renan");
+    await ReportsDB.create(nina, (await send(bia, nina, "oi"))!, 'other');
+    await ReportsDB.decide(bia, { action: 'ignore' }, (await ReportsDB.detail(bia))!.newest, "renan");
+    const told = async (id: number) => (await NotificationsDB.list(id, 9)).map(n => n.notice);
+    expect([await told(bia), await told(nina), await told(caio)]).toEqual([[{ kind: 'reportUpheld', by: caio }], [{ kind: 'reportDismissed', by: bia }, { kind: 'reportUpheld', by: caio }], []]);
   });
 
   test("banning saves the reason and the date, and lifting it clears both", async () => {

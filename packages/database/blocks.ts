@@ -27,6 +27,9 @@ export class BlocksDB {
     await cancelOffers(client, or(
       and(eq(tradeOffers.fromUserId, blockerId), eq(tradeOffers.toUserId, blockedId)),
       and(eq(tradeOffers.fromUserId, blockedId), eq(tradeOffers.toUserId, blockerId)))!);
+    // nothing they wrote shows anymore, so it can't count as new either
+    await client.execute(sql`UPDATE chat_members m SET unread = 0 FROM chat_members o WHERE o."roomId" = m."roomId" AND m.unread > 0
+      AND ((m."userId" = ${blockerId} AND o."userId" = ${blockedId}) OR (m."userId" = ${blockedId} AND o."userId" = ${blockerId}))`);
     return made.length > 0;
   })
 

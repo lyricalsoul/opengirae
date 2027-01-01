@@ -8,4 +8,6 @@ export const settings = pgTable("settings", {
   enablePrestige: boolean().notNull().default(false),
   enableWebSignUps: boolean().notNull().default(false),
   enableLive: boolean().notNull().default(false),
+  enableChat: boolean().notNull().default(true),
+  enableChatRooms: boolean().notNull().default(true), // the public ones, which also need enableChat
 });

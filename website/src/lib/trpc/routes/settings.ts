@@ -22,6 +22,14 @@ export const settingsRouter = t.router({
 		.input(z.object({ enabled: z.boolean() }))
 		.mutation(({ input }) => SettingsDB.setWebSignUpsEnabled(input.enabled)),
 
+	setChatEnabled: adminProcedure
+		.input(z.object({ enabled: z.boolean() }))
+		.mutation(({ input }) => SettingsDB.setChatEnabled(input.enabled)),
+
+	setChatRoomsEnabled: adminProcedure
+		.input(z.object({ enabled: z.boolean() }))
+		.mutation(({ input }) => SettingsDB.setChatRoomsEnabled(input.enabled)),
+
 	setLiveEnabled: adminProcedure
 		.input(z.object({ enabled: z.boolean() }))
 		.mutation(({ input }) => SettingsDB.setLiveEnabled(input.enabled)),

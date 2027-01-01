@@ -47,16 +47,16 @@ export const telegramPlayersRouter = t.router({
 		const { id: userId } = ctx.player.user;
 		if (!(await UsersDB.getVisible(userId, input.id))) return 'gone' as const;
 		const result = await ReportsDB.createAboutPlayer(userId, input.id, input.reason);
-		if (result === 'sent' && input.block) await BlocksDB.block(userId, input.id);
+		if (result !== 'gone' && input.block) await BlocksDB.block(userId, input.id);
 		return result;
 	}),
 
 	// `id` is of a message this player received. who wrote it comes from there
 	report: playerProcedure.input(idInput.extend({ reason: z.enum(REPORT_REASONS), block: z.boolean() })).mutation(async ({ ctx, input }) => {
 		const { id: userId } = ctx.player.user;
-		const result = await ReportsDB.create(userId, input.id, input.reason);
-		if (result === 'gone' || result === 'limit') return result;
-		if (input.block) await BlocksDB.block(userId, result.reportedId);
-		return 'sent' as const;
+		const made = await ReportsDB.create(userId, input.id, input.reason);
+		if (made === 'gone') return made;
+		if (input.block) await BlocksDB.block(userId, made.reportedId);
+		return made.result;
 	}),
 });

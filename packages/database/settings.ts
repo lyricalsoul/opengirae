@@ -39,6 +39,14 @@ export class SettingsDB {
     return await client.update(settings).set({ enableWebSignUps: enabled }).returning().then(rows => rows[0]);
   })
 
+  static setChatEnabled = maybeTransaction('setChatEnabled', async (client, enabled: boolean) => {
+    return await client.update(settings).set({ enableChat: enabled }).returning().then(rows => rows[0]);
+  })
+
+  static setChatRoomsEnabled = maybeTransaction('setChatRoomsEnabled', async (client, enabled: boolean) => {
+    return await client.update(settings).set({ enableChatRooms: enabled }).returning().then(rows => rows[0]);
+  })
+
   static setLiveEnabled = maybeTransaction('setLiveEnabled', async (client, enabled: boolean) => {
     return await client.update(settings).set({ enableLive: enabled }).returning().then(rows => rows[0]);
   })

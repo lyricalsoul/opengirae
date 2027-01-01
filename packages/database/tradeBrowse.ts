@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, ne, or, sql } from "drizzle-orm";
 import { maybeTransaction, type DrizzleClient } from "./decorators";
 import { tradeOffers } from "./schemas/tradeMarket";
 import { copiesOf, TradeMarketDB, waitingOffer, type Listing } from "./tradeMarket";
@@ -105,7 +105,7 @@ export class TradeBrowseDB {
     (await partnerOf(client, userId, partnerId)) !== null)
 
   // what the trade screen opens with: from a listing, from an offer i received, or only a player
-  static getTrade = maybeTransaction('getTradeWith', async (client, userId: number, about: { partnerId?: number; listingId?: number; offerId?: number; want?: Pick<TradeItem, 'cardId' | 'entryId'> }) => {
+  static getTrade = maybeTransaction('getTradeWith', async (client, userId: number, about: { partnerId?: number; listingId?: number; offerId?: number; want?: Pick<TradeItem, 'cardId' | 'entryId'>[]; give?: Pick<TradeItem, 'cardId' | 'entryId'>[] }) => {
     const offer = about.offerId === undefined ? null : (await client.select().from(tradeOffers).where(and(eq(tradeOffers.id, about.offerId), eq(tradeOffers.toUserId, userId), waitingOffer())))[0];
     if (offer === undefined) return null;
     const listingId = offer?.listingId ?? about.listingId;
@@ -120,17 +120,22 @@ export class TradeBrowseDB {
 
     const sideOf = offer ? await TradeMarketDB.offerItemsWithClient(client, [offer.id]) : null;
     const [from, to] = offer ? [sideOf!(offer.id, 'from'), sideOf!(offer.id, 'to')] : [[], []];
-    // what they came for, if this player still has it up for trade
-    const wanted = about.want && (await copiesOf(client, other.id, [about.want], { onlyTradable: true }))(about.want) ? [{ cardId: about.want.cardId, entryId: about.want.entryId, count: 1 }] : [];
-    const items = [...wanted, ...(theirs ? [...theirs.give, ...theirs.options.flat()] : []), ...from, ...to];
+    // what they came for and what they came with, if whoever has it still has it up for trade
+    const stillThere = async (owner: number, asked: Pick<TradeItem, 'cardId' | 'entryId'>[] = []) => {
+      const tradable = asked.length ? await copiesOf(client, owner, asked, { onlyTradable: true }) : () => 0;
+      return asked.filter(tradable).map(({ cardId, entryId }) => ({ cardId, entryId, count: 1 }));
+    };
+    const [wanted, given] = [await stillThere(other.id, about.want), await stillThere(userId, about.give)];
+    const items = [...wanted, ...given, ...(theirs ? [...theirs.give, ...theirs.options.flat()] : []), ...from, ...to];
     const describe = await describer(client, items);
-    const owned = await copiesOf(client, userId, [...(theirs?.options.flat() ?? []), ...to]);
+    const owned = await copiesOf(client, userId, [...given, ...(theirs?.options.flat() ?? []), ...to]);
     const mine = (some: TradeItem[]) => describe(some).map(i => ({ ...i, owned: owned(i) }));
     const theirCopies = await copiesOf(client, other.id, [...wanted, ...(theirs?.give ?? []), ...from]);
     const ofTheirs = (some: TradeItem[]) => describe(some).map(i => ({ ...i, owned: theirCopies(i) }));
     return {
       partner: other,
       want: ofTheirs(wanted),
+      give: mine(given),
       listing: theirs && { id: theirs.id, wantsWishlist: theirs.wantsWishlist, give: theirs.givesTroco ? null : ofTheirs(theirs.give), options: theirs.options.map(mine) },
       offer: offer && { id: offer.id, kind: offer.kind, theirs: ofTheirs(from), mine: mine(to) },
     };
@@ -155,6 +160,14 @@ export class TradeBrowseDB {
       return { ...row, box, mine: describe(mine).map(i => ({ ...i, owned: owned(i) })), theirs: describe(theirs) };
     }
     return null;
+  })
+
+  // the newest one waiting for an answer between two players
+  static waitingBetween = maybeTransaction('waitingTradeOfferBetween', async (client, userId: number, otherId: number): Promise<number | null> => {
+    // what the bot suggested shows only to who can still say yes to it
+    const [row] = await client.select({ id: tradeOffers.id }).from(tradeOffers).where(and(waitingOffer(), or(and(eq(tradeOffers.toUserId, userId), eq(tradeOffers.fromUserId, otherId)),
+      and(eq(tradeOffers.fromUserId, userId), eq(tradeOffers.toUserId, otherId), ne(tradeOffers.kind, 'match'))))).orderBy(desc(tradeOffers.id)).limit(1);
+    return row?.id ?? null;
   })
 
   static getOffers = maybeTransaction('browseTradeOffers', async (client, userId: number, box: 'received' | 'sent', page: Page) => {

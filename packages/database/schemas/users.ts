@@ -16,6 +16,7 @@ import { sql } from "drizzle-orm";
 import { cards, subcategories } from "./cards";
 import { storeItems } from "./vanities";
 import { discotecaEntries } from "./discoteca";
+import { CHAT_FROM } from "../chatRules";
 import { DEFAULT_BIO, STARTING_DRAWS } from "../constants";
 import type { PageStyle } from "../pageStyle";
 
@@ -30,6 +31,8 @@ export const users = pgTable("users", {
   bannedAt: timestamp({ withTimezone: true }), // empty in bans from before it was saved
   mutedUntil: timestamp({ withTimezone: true }), // can play, but not write to anyone
   receiveMessages: boolean().notNull().default(true),
+  chatFrom: text({ enum: CHAT_FROM }).notNull().default("everyone"), // who can start a conversation. with privacyMode it's never everyone
+  isAdult: boolean().notNull().default(false), // said so on the site. web accounts said it when they signed up
   obscureMode: boolean().notNull().default(false),
   isAdmin: boolean().notNull().default(false),
   specialUser: boolean().notNull().default(false),

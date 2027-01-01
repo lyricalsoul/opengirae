@@ -1,0 +1,85 @@
+// /beta/bate-papo: private conversations, and the rooms everyone can read
+import "../../types/Text.pkl"
+import "player.pkl" as player
+
+title = new Text.Text { pt = "Bate-papo"; en = "Chat" }
+description = new Text.Text { pt = "Converse com outros jogadores da Giraê."; en = "Talk with other Giraê players." }
+failed = player.failed
+// on the icon at the top
+icon = new Text.Plural { one { pt = "Bate-papo, {count} mensagem nova"; en = "Chat, {count} new message" } other { pt = "Bate-papo, {count} mensagens novas"; en = "Chat, {count} new messages" } }
+
+rooms = new Text.Text { pt = "Salas"; en = "Rooms" }
+everyone = new Text.Text { pt = "Todo mundo"; en = "Everyone" }
+here = new Text.Plural { one { pt = "{count} pessoa agora"; en = "{count} person here" } other { pt = "{count} pessoas agora"; en = "{count} people here" } }
+
+requests = new Text.Plural { one { pt = "{count} pedido de conversa"; en = "{count} message request" } other { pt = "{count} pedidos de conversa"; en = "{count} message requests" } }
+back = new Text.Text { pt = "Voltar às conversas"; en = "Back to conversations" }
+none = new Text.Text { pt = "Suas conversas aparecerão aqui."; en = "Your conversations will show up here." }
+pick = new Text.Text { pt = "Escolha uma sala ou uma conversa."; en = "Pick a room or a conversation." }
+you = new Text.Text { pt = "Você: {text}"; en = "You: {text}" }
+more = new Text.Text { pt = "Ver mais"; en = "See more" }
+older = new Text.Text { pt = "Ver mensagens mais antigas"; en = "See older messages" }
+fresh = new Text.Plural { one { pt = "{count} mensagem nova"; en = "{count} new message" } other { pt = "{count} mensagens novas"; en = "{count} new messages" } }
+today = new Text.Text { pt = "Hoje"; en = "Today" }
+yesterday = new Text.Text { pt = "Ontem"; en = "Yesterday" }
+
+write = new Text.Text { pt = "Mensagem para {name}"; en = "Message {name}" }
+send = new Text.Text { pt = "Enviar"; en = "Send" }
+typing = new Dynamic {
+  one = new Text.Text { pt = "{name} está digitando"; en = "{name} is typing" }
+  two = new Text.Text { pt = "{first} e {last} estão digitando"; en = "{first} and {last} are typing" }
+  many = new Text.Text { pt = "{count} pessoas estão digitando"; en = "{count} people are typing" }
+}
+offline = new Text.Text { pt = "Sem conexão. Tentando de novo..."; en = "No connection. Trying again..." }
+emptyRoom = new Text.Text { pt = "Ninguém escreveu aqui ainda."; en = "Nobody has written here yet." }
+gone = new Text.Text { pt = "Esta sala ou conversa não está disponível."; en = "This room or conversation isn't available." }
+
+asks = new Text.Text { pt = "{name} quer conversar com você."; en = "{name} wants to talk with you." }
+asksNote = new Text.Text { pt = "Se você recusar, não avisaremos {name}."; en = "If you decline, we won't tell {name}." }
+accept = new Text.Text { pt = "Aceitar"; en = "Accept" }
+decline = new Text.Text { pt = "Recusar"; en = "Decline" }
+
+menu = new Dynamic {
+  more = new Text.Text { pt = "Opções da mensagem de {name}"; en = "Options for {name}'s message" }
+  talk = new Text.Text { pt = "Conversar com {name}"; en = "Message {name}" }
+  short = new Text.Text { pt = "Conversar"; en = "Message" }
+  profile = new Text.Text { pt = "Ver o perfil"; en = "See profile" }
+  report = new Text.Text { pt = "Denunciar mensagem"; en = "Report message" }
+}
+// the player doesn't take messages, or not from this one. never why
+cantTalk = new Text.Text { pt = "Não é possível conversar com {name}."; en = "You can't message {name}." }
+
+post = new Dynamic {
+  title = new Text.Text { pt = "Postar troca"; en = "Post a trade" }
+  offers = new Text.Text { pt = "Ofereço"; en = "Offering" }
+  wants = new Text.Text { pt = "Procuro"; en = "Looking for" }
+  cancel = player.cancel
+  search = new Text.Text { pt = "Buscar cards"; en = "Search cards" }
+  submit = new Text.Text { pt = "Postar em {name}"; en = "Post in {name}" }
+  submitTo = new Text.Text { pt = "Mandar para {name}"; en = "Send to {name}" }
+  noneOffered = new Text.Text { pt = "Você não tem cards para trocar aqui."; en = "You don't have cards to trade here." }
+  noneWished = new Text.Text { pt = "Nada da sua wishlist combina com esta sala."; en = "Nothing on your wish list fits this room." }
+  max = new Text.Text { pt = "Escolha até {max} cards de cada lado."; en = "Pick up to {max} cards on each side." }
+  have = new Text.Text { pt = "Você tem {names}"; en = "You have {names}" }
+  propose = new Text.Text { pt = "Propor troca"; en = "Offer a trade" }
+}
+offer = new Dynamic {
+  title = new Text.Text { pt = "Troca aberta"; en = "Trade waiting" }
+  theirs = new Text.Text { pt = "{name} não respondeu"; en = "{name} hasn't answered" }
+  mine = new Text.Text { pt = "{name} espera sua resposta"; en = "{name} is waiting for your answer" }
+  see = new Text.Text { pt = "Ver"; en = "See" }
+}
+
+// why a message didn't go
+refused = new Dynamic {
+  slow = new Text.Plural { one { pt = "Espere {count} segundo para mandar outra."; en = "Wait {count} second to send another one." } other { pt = "Espere {count} segundos para mandar outra."; en = "Wait {count} seconds to send another one." } }
+  silenced = player.message.silenced
+  closed = new Text.Text { pt = "Não é possível mandar mensagens aqui."; en = "You can't send messages here." }
+  text = new Text.Text { pt = "Não foi possível mandar essa mensagem. Escreva até 400 caracteres."; en = "Couldn't send that message. Write up to 400 characters." }
+  link = player.message.link
+  cards = new Text.Text { pt = "Um desses cards não pode ser postado aqui."; en = "One of those cards can't be posted here." }
+  waiting = new Text.Text { pt = "Espere {name} responder para mandar mais."; en = "Wait for {name} to answer before sending more." }
+  limit = new Text.Text { pt = "Você já escreveu para 5 pessoas novas hoje. Tente de novo amanhã."; en = "You've already written to 5 new people today. Try again tomorrow." }
+  error = new Text.Text { pt = "Não foi possível enviar. Tente de novo."; en = "Couldn't send it. Try again." }
+}
+closed = new Text.Text { pt = "Esta sala fechou."; en = "This room is closed." }

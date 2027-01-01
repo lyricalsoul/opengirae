@@ -52,8 +52,37 @@
 			save: (enabled: boolean) => trpc().settings.setLiveEnabled.mutate({ enabled }),
 			on: 'Notificações na hora ativadas',
 			off: 'Notificações na hora desativadas'
+		},
+		{
+			title: 'Ativar bate-papo',
+			help: 'Abre as conversas entre jogadores em /beta/bate-papo. Precisa de "Atualizar notificações na hora". Quando desativado, as conversas ficam guardadas.',
+			enabled: data.state.enableChat,
+			save: (enabled: boolean) => trpc().settings.setChatEnabled.mutate({ enabled }),
+			on: 'Bate-papo ativado',
+			off: 'Bate-papo desativado'
+		},
+		{
+			title: 'Ativar salas do bate-papo',
+			help: 'Uma sala para todo mundo e uma para cada categoria. Só funciona com o bate-papo ativado.',
+			enabled: data.state.enableChatRooms,
+			save: (enabled: boolean) => trpc().settings.setChatRoomsEnabled.mutate({ enabled }),
+			on: 'Salas ativadas',
+			off: 'Salas desativadas'
 		}
 	]);
+
+	// svelte-ignore state_referenced_locally
+	const rooms = $state(data.rooms);
+	async function toggleRoom(room: (typeof rooms)[number]) {
+		const isClosed = !room.isClosed;
+		try {
+			await trpc().chat.setClosed.mutate({ id: room.id, isClosed });
+			room.isClosed = isClosed;
+			toast.success(isClosed ? 'Sala fechada' : 'Sala aberta');
+		} catch {
+			toast.error('Não foi possível mudar a sala');
+		}
+	}
 
 	async function toggle(option: (typeof switches)[number]) {
 		const next = !option.enabled;
@@ -81,3 +110,18 @@
 		</div>
 	{/each}
 </div>
+
+{#if rooms.length}
+	<h2 class="text-ink mt-10 mb-3 text-lg font-bold">Salas do bate-papo</h2>
+	<div class="border-line bg-panel max-w-md rounded-xl border px-5 py-2">
+		{#each rooms as room (room.id)}
+			<div class="flex items-center justify-between gap-4 py-2 text-sm">
+				<div class="min-w-0">
+					<p class="text-ink font-medium break-words">{room.name ?? 'Todo mundo'}</p>
+					<p class="text-ink-dim text-xs">{room.isClosed ? 'Fechada' : `${room.today.toLocaleString('pt-BR')} ${room.today === 1 ? 'mensagem' : 'mensagens'} em 24 horas`}</p>
+				</div>
+				<button class={['btn', room.isClosed ? 'btn-ghost' : 'btn-danger']} onclick={() => toggleRoom(room)}>{room.isClosed ? 'Abrir' : 'Fechar'}</button>
+			</div>
+		{/each}
+	</div>
+{/if}

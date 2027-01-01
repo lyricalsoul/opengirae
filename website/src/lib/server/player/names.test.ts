@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { nameOf } from './draws';
+import { nameOf } from '../../landing/play/keys';
 
 test('a name nobody can see becomes the number of the player', () => {
 	const shown = (displayName: string) => nameOf({ id: 8097, displayName });

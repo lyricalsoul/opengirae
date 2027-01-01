@@ -49,6 +49,9 @@ export type NoticeData = {
   ascendRefused: { by: number };
   ascendExpired: { by: number };
   ascendChanged: object;
+  // the answer to a report about `by`
+  reportUpheld: { by: number };
+  reportDismissed: { by: number };
 };
 
 export type NoticeKind = keyof NoticeData;

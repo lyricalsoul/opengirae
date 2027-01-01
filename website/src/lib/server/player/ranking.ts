@@ -1,8 +1,8 @@
 import { RankDB, type RankPosition } from '@girae/database/rank';
 import { SettingsDB } from '@girae/database/settings';
 import { UsersDB } from '@girae/database/users';
-import { RANKS, type Rank } from '../../landing/play/keys';
-import { faceOf, nameOf } from './draws';
+import { nameOf, RANKS, type Rank } from '../../landing/play/keys';
+import { faceOf } from './draws';
 import type { Player } from './resolve';
 
 // what /beta/ranking shows, the same numbers as /rank

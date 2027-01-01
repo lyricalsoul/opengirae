@@ -8,6 +8,7 @@ export async function bootstrapCommandeerWorkers(name = 'openGIRAÊ-test') {
     await import("@girae/database/storefront")
     await import("@girae/database/tradeBrowse")
     await import("@girae/database/reports")
+    await import("@girae/database/chat")
     await import("@girae/database/stats")
     await import("@girae/database/playerSessions")
     await import("@girae/database/webAccounts")

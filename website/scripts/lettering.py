@@ -109,6 +109,7 @@ TITLES=[
     (["Crie sua","conta."],PINK|BIG), (["Make your","account."],PINK|BIG),
     (["Ah, é você."],CYAN|BIG), (["Oh, it's you."],CYAN|BIG),
     (["Abra seu","e-mail."],CYAN|BIG), (["Check your","email."],CYAN|BIG),
+    (["Só mais","uma coisa."],CYAN|BIG), (["One more","thing."],CYAN|BIG),
     (["Quem é","você?"],CYAN|BIG), (["Who are","you?"],CYAN|BIG),
     (["Escolha","seu @."],PINK|BIG), (["Pick","your @."],PINK|BIG),
     (["Escolha","sua foto."],PINK|BIG), (["Pick your","photo."],PINK|BIG),

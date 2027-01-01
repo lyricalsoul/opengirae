@@ -84,7 +84,7 @@ export async function publicPage(handle: string) {
 
 export async function settingsPage({ user }: Player) {
 	const [platforms, blocked] = await Promise.all([UsersDB.getPlatforms(user.id), BlocksDB.count(user.id)]);
-	return { blocked, messages: user.receiveMessages, platforms: platforms.filter((p) => p !== 'none'), isPrivate: user.privacyMode, drawsFull: user.notifyDrawsFull, handle: user.handle };
+	return { blocked, messages: user.receiveMessages, chatFrom: user.chatFrom, platforms: platforms.filter((p) => p !== 'none'), isPrivate: user.privacyMode, drawsFull: user.notifyDrawsFull, handle: user.handle };
 }
 export type SettingsPage = Awaited<ReturnType<typeof settingsPage>>;
 

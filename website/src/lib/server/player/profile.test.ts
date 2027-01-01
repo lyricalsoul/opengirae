@@ -3,6 +3,7 @@ import { sign } from "@tma.js/init-data-node";
 import { eq, inArray } from "drizzle-orm";
 import { TestFixtures } from "../../../../../packages/tests";
 import { db } from "@girae/database/index";
+import { PlayerSessionsDB } from "@girae/database/playerSessions";
 import { CardsDB } from "@girae/database/cards";
 import { users } from "@girae/database/schemas/users";
 import { boughtItems, storeItems } from "@girae/database/schemas/vanities";
@@ -139,4 +140,19 @@ test("the @ has rules, one owner and a wait, and its page respects who wants to 
 	await db.update(users).set({ handleChangedAt: new Date(Date.now() - 31 * 86_400_000) }).where(eq(users.id, userId));
 	expect(await inventory.saveHandle({ handle: `${handle}x` })).toEqual({ ok: true });
 	expect(await publicPage(handle)).toBeUndefined();
+});
+
+test("players from the bot say once that they are 18, before any page of the site", async () => {
+	const { signedIn } = await import("./page");
+	const token = await PlayerSessionsDB.create("telegram", platformId);
+	const open = (asking?: boolean) => signedIn({ setHeaders() {}, params: {}, url: new URL("https://girae.io/beta/girar"), request: new Request("https://girae.io/beta/girar", { headers: { "x-player-session": token! } }), cookies: {} } as never, asking);
+	await expect(open()).rejects.toMatchObject({ status: 303, location: "/beta/idade" });
+	expect((await open(true)).player!.user.id).toBe(userId);
+	await expect(inventory.confirmAdult({ adult: false } as never)).rejects.toThrow();
+	await expect(open()).rejects.toMatchObject({ location: "/beta/idade" });
+	await inventory.confirmAdult({ adult: true });
+	expect((await open()).player!.user.id).toBe(userId);
+	// web accounts said it when they signed up
+	const { needsAge } = await import("./page");
+	expect([needsAge({ platform: "web", user: { isAdult: false } } as never), needsAge({ platform: "discord", user: { isAdult: false } } as never)]).toEqual([false, true]);
 });

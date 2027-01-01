@@ -343,7 +343,8 @@ describe("WebAccountsDB", () => {
       expect(done.ok).toBe(true);
       const player = (await UsersDB.findAccount("web", id))!;
       expect(player).toMatchObject({ displayName: "Test Web", coins: player.coins, isBanned: false, usedDraws: 0 });
-      expect(player.avatarUrl).toStartWith("https://cdn.girae.io/");
+      // empty when the card is a video
+      expect(player.avatarUrl).toMatch(/^$|^https:\/\/cdn\.girae\.io\/.+(?<!\.mp4)$/);
       expect(await db.select({ cardId: userCards.cardId, count: userCards.count }).from(userCards).where(eq(userCards.userId, player.id))).toEqual([{ cardId: account.firstCardId!, count: 1 }]);
       expect(await WebAccountsDB.find(id)).toMatchObject({ status: "approved", decidedBy: "staff@girae.io", decisionEmailedAt: null });
       expect(await UsersDB.getLocale("web", id)).toBe("pt");

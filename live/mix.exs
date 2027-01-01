@@ -10,6 +10,7 @@ defmodule GiraeLive.MixProject do
       deps: [
         {:phoenix, "~> 1.8.19"},
         {:bandit, "~> 1.16"},
+        {:hammer, "~> 7.6"},
         {:postgrex, "~> 0.23.1"}
       ]
     ]

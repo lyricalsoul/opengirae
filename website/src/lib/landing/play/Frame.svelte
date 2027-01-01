@@ -8,8 +8,8 @@
 	import Banned from './Banned.svelte';
 	import Face from './Face.svelte';
 	import mark from '../art/mark.svg?url';
-	import star from '../art/star.svg?url';
 	import coin from '../art/coin.svg?url';
+	import talkIcon from '../art/talk.svg?url';
 	import bellIcon from '../art/bell.svg?url';
 	import Lights from '../Lights.svelte';
 	import { signOut } from './act.svelte';
@@ -26,13 +26,11 @@
 	const other = $derived<Locale>(locale === 'pt' ? 'en' : 'pt');
 	const num = (n: number) => n.toLocaleString(HTML_LANG[locale]);
 	const coins = $derived(purse && fill(t.coins, { coins: num(purse.coins) }));
-	const draws = $derived(purse && fill(plural(locale, t.draws, purse.left), { count: num(purse.left) }));
 
 	// phones have less room for a big number, and the smallest ones even less
 	const short = (n: number) => n.toLocaleString(HTML_LANG[locale], { notation: 'compact' });
-	const amounts = $derived(purse ? [{ icon: star, n: purse.left, text: draws }, { icon: coin, n: purse.coins, text: coins }] : []);
 
-	const at = $derived(/\/beta\/(card|loja|mercado|notificacoes|perfil|ranking|jogador)?/.exec(page.url.pathname)?.[1]);
+	const at = $derived(/\/beta\/(bate-papo|card|loja|mercado|notificacoes|perfil|ranking|jogador)?/.exec(page.url.pathname)?.[1]);
 	const current = (here?: boolean) => (here ? 'page' : undefined);
 
 	type Section = { href: string; text: string; here?: boolean; icon: Snippet };
@@ -47,6 +45,8 @@
 
 	const unread = $derived(news.now?.unread ?? (page.data.unread as number));
 	const bell = $derived(unread ? fill(plural(locale, site.notices.bell, unread), { count: num(unread) }) : site.notices.title);
+	const chats = $derived(page.data.chats === null ? null : (news.now?.chats ?? (page.data.chats as number)));
+	const chatText = $derived(chats ? fill(plural(locale, site.chat.icon, chats), { count: num(chats) }) : site.chat.title);
 	$effect(() => (purse ? listen() : undefined));
 
 	let menu = $state<HTMLDetailsElement>();
@@ -74,14 +74,14 @@
 			<nav aria-label={site.header.nav}>
 				{#each [girar, ...sections, profile] as s (s.href)}<a href={s.href} aria-current={current(s.here)}>{s.text}</a>{/each}
 			</nav>
-			<div class="purse">
-				{#each amounts as { icon, n, text } (icon)}
-					<b class={{ big: n >= 100_000, huge: n >= 1_000_000 }} title={text}>
-						<img class="icon" src={icon} alt="" width="400" height="400" />
-						<span class="full" aria-hidden="true">{num(n)}</span><span class="short" aria-hidden="true">{short(n)}</span><span class="sr">{text}</span>
-					</b>
-				{/each}
-			</div>
+			<b class={{ purse: true, big: purse.coins >= 100_000, huge: purse.coins >= 1_000_000 }} title={coins}>
+				<img class="icon" src={coin} alt="" width="400" height="400" />
+				<span class="full" aria-hidden="true">{num(purse.coins)}</span><span class="short" aria-hidden="true">{short(purse.coins)}</span><span class="sr">{coins}</span>
+			</b>
+			{#if chats !== null}<a class="bell" href={localized('/beta/bate-papo', locale)} aria-label={chatText} aria-current={current(at === 'bate-papo')}>
+				<img class="icon" src={talkIcon} alt="" width="28" height="28" />
+				{#if chats}<b>{chats > 99 ? '99+' : chats}</b>{/if}
+			</a>{/if}
 			<a class="bell" href={localized('/beta/notificacoes', locale)} aria-label={bell} aria-current={current(at === 'notificacoes')}>
 				<img class="icon" src={bellIcon} alt="" width="400" height="400" />
 				{#if unread}<b>{unread > 99 ? '99+' : unread}</b>{/if}
@@ -102,7 +102,7 @@
 			</div>
 		</details>
 	</header>
-	<main>{#if purse}{#key page.url.pathname}{@render children()}{/key}{:else}<Banned {ban} {leave} {problem} />{/if}</main>
+	<main>{#if purse}{#key at === 'bate-papo' ? at : page.url.pathname}{@render children()}{/key}{:else}<Banned {ban} {leave} {problem} />{/if}</main>
 	{#if purse}<nav class="bottom" aria-label={site.header.nav}>
 		{#each [sections[0], sections[1], girar, sections[2], sections[3]] as s (s.href)}
 			<a class={{ lever: s === girar }} href={s.href} aria-current={current(s.here)}>
@@ -148,14 +148,10 @@
 		background: var(--magenta);
 		color: var(--ink);
 	}
-	.purse {
-		display: flex;
-		gap: 1.5rem;
-	}
 	.top b {
 		white-space: nowrap;
 	}
-	.purse b {
+	.purse {
 		position: relative;
 		display: flex;
 		align-items: center;
@@ -333,9 +329,6 @@
 			width: 4rem;
 		}
 		.purse {
-			gap: 0.7rem;
-		}
-		.purse b {
 			gap: 0.25rem;
 		}
 		.purse .icon {
@@ -343,6 +336,7 @@
 		}
 		.top .bell {
 			position: relative;
+			min-width: 2.25rem;
 		}
 		.bell b {
 			position: absolute;
@@ -379,7 +373,7 @@
 			width: 3.4rem;
 		}
 		.top .bell {
-			min-width: 2.25rem;
+			min-width: 2rem;
 		}
 		.big .full {
 			display: none;

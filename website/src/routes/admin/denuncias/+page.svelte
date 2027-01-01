@@ -108,6 +108,13 @@
 		await read(detail.user.id, withId);
 	}, 'Não foi possível tirar o silêncio');
 
+	const takeDown = (id: number) => run(async () => {
+		if (!detail) return;
+		await trpc().chat.takeDown.mutate({ id });
+		toast.success('Mensagem apagada.');
+		await read(detail.user.id, withId);
+	}, 'Não foi possível apagar a mensagem');
+
 	const removePhoto = () => run(async () => {
 		if (!detail) return;
 		await trpc().users.removePhoto.mutate({ userId: detail.user.id });
@@ -170,6 +177,21 @@
 
 			<div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
 				<div class="grid gap-5">
+					{#each detail.chats as chat (chat.id)}
+						<section class="box">
+							<h3>{chat.isPrivate ? 'Conversa privada' : `Sala ${chat.room ?? 'Todo mundo'}`}<span>10 antes e 10 depois da denunciada</span></h3>
+							{#each chat.messages as m (m.id)}
+								<div class="mb-3">
+									<p class="text-ink-dim mb-1 text-xs">{#if m.reported}<b class="text-magenta">Denunciada.</b>{' '}{/if}{m.name}, {when(m.at)}{m.hidden ? ', apagada' : ''}</p>
+									<div class="flex items-center gap-3">
+										<p class={['bg-bg-soft min-w-0 flex-1 rounded-lg px-3 py-2.5 break-words', m.hidden ? 'text-ink-dim' : 'text-ink', m.reported && 'outline-magenta outline-2']}>{m.text}{#if m.cards.length}{m.text ? ' ' : ''}<span class="text-ink-dim">[{m.cards.join(', ')}]</span>{/if}</p>
+										{#if m.userId === user.id && !m.hidden}<button class="btn btn-danger flex-none" disabled={busy} onclick={() => takeDown(m.id)}>Apagar</button>{/if}
+									</div>
+								</div>
+							{/each}
+						</section>
+					{/each}
+					{#if detail.talk.length}
 					<section class="box">
 						<h3>Mensagens entre {user.name} e {other?.name}<span>{num(detail.talk.length)} no total</span></h3>
 						{#each detail.talk as m (m.id)}
@@ -179,6 +201,7 @@
 							</div>
 						{/each}
 					</section>
+					{/if}
 					{#if detail.same.length}
 						<section class="box">
 							<h3>Mesma mensagem enviada a<span>{n(detail.same.length, 'pessoa', 'pessoas')} em 24 horas</span></h3>

@@ -6,6 +6,8 @@ import { cardDrawHistory, cards, userCards } from "./schemas/cards";
 import { giftMessages, reportDecisions, reports, type Gift } from "./schemas/reports";
 import { linkedAccounts, userBlocks, userProfiles, users } from "./schemas/users";
 import { isBlocked } from "./blocks";
+import { saveNotice } from "./notifications";
+import { chatMessages } from "./schemas/chat";
 import { UsersDB } from "./users";
 
 const PAGE = 50;
@@ -37,14 +39,16 @@ async function reportsToday(client: DrizzleClient, reporterId: number): Promise<
   return client.$count(reports, and(eq(reports.reporterId, reporterId), gt(reports.createdAt, sql`now() - interval '1 day'`)));
 }
 
+type Reported = { reportedId: number; result: 'sent' | 'limit' };
+
 export class ReportsDB {
-  // the id of whoever wrote the message. 'gone' = it isn't theirs to report, or doesn't exist anymore
-  static create = maybeTransaction('createReport', async (client, reporterId: number, messageId: number, reason: ReportReason): Promise<{ reportedId: number } | 'limit' | 'gone'> => {
+  // with the id of whoever wrote the message, so they can be blocked even after too many reports. 'gone' = it isn't theirs to report, or doesn't exist anymore
+  static create = maybeTransaction('createReport', async (client, reporterId: number, messageId: number, reason: ReportReason): Promise<Reported | 'gone'> => {
     const [message] = await client.select().from(giftMessages).where(and(eq(giftMessages.id, messageId), eq(giftMessages.toUserId, reporterId), ne(giftMessages.fromUserId, reporterId)));
     if (!message) return 'gone';
-    if (await reportsToday(client, reporterId) >= REPORTS_PER_DAY) return 'limit';
+    if (await reportsToday(client, reporterId) >= REPORTS_PER_DAY) return { reportedId: message.fromUserId, result: 'limit' };
     await client.insert(reports).values({ reporterId, reportedId: message.fromUserId, messageId, text: message.text, reason }).onConflictDoNothing();
-    return { reportedId: message.fromUserId };
+    return { reportedId: message.fromUserId, result: 'sent' };
   })
 
   // a player's page, without a message. what it said is copied, since they can change it. a second one while the first is open changes nothing
@@ -52,10 +56,35 @@ export class ReportsDB {
     const [seen] = await client.select({ name: users.displayName, bio: userProfiles.bio }).from(users).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(eq(users.id, reportedId), ne(users.id, reporterId)));
     if (!seen) return 'gone';
     if (await reportsToday(client, reporterId) >= REPORTS_PER_DAY) return 'limit';
-    const waiting = await client.$count(reports, and(eq(reports.reporterId, reporterId), eq(reports.reportedId, reportedId), isNull(reports.messageId), isNull(reports.decisionId)));
+    const waiting = await client.$count(reports, and(eq(reports.reporterId, reporterId), eq(reports.reportedId, reportedId), isNull(reports.messageId), isNull(reports.chatMessageId), isNull(reports.decisionId)));
     if (!waiting) await client.insert(reports).values({ reporterId, reportedId, messageId: null, text: `Perfil: ${seen.name}. ${seen.bio}`, reason });
     return 'sent';
   })
+
+  // a message of a room they can read. who wrote it comes from there
+  static createAboutChat = maybeTransaction('createChatReport', async (client, reporterId: number, chatMessageId: number, reason: ReportReason): Promise<Reported | 'gone'> => {
+    const [message] = await client.select().from(chatMessages).where(and(eq(chatMessages.id, chatMessageId), ne(chatMessages.userId, reporterId), isNull(chatMessages.hiddenAt), sql`public.chat_can_read(${reporterId}, ${chatMessages.roomId})`));
+    if (!message) return 'gone';
+    if (await reportsToday(client, reporterId) >= REPORTS_PER_DAY) return { reportedId: message.userId, result: 'limit' };
+    await client.insert(reports).values({ reporterId, reportedId: message.userId, chatMessageId, text: message.text, reason }).onConflictDoNothing();
+    return { reportedId: message.userId, result: 'sent' };
+  })
+
+  // what was said around the reported messages, up to 10 before and 10 after each, and nothing else of the conversation
+  private static async chatAround(ids: number[]) {
+    if (!ids.length) return [];
+    const { rows } = await db.execute<{ id: number; room: string | null; isPrivate: boolean; userId: number; name: string; text: string; cards: string[]; at: string; hidden: boolean; about: number }>(sql`
+      SELECT DISTINCT ON (near.id, about.id) near.id, cat.name AS room, r.kind = 'private' AS "isPrivate", near."userId", u."displayName" AS name, near.text, about.id AS about,
+        ARRAY(SELECT c.name FROM cards c WHERE c.id = ANY(near.offers || near.wants)) AS cards, to_jsonb(near."createdAt") AS at, near."hiddenAt" IS NOT NULL AS hidden
+      FROM chat_messages about JOIN chat_rooms r ON r.id = about."roomId" LEFT JOIN categories cat ON cat.id = r."categoryId"
+      CROSS JOIN LATERAL ((SELECT * FROM chat_messages m WHERE m."roomId" = about."roomId" AND m.id <= about.id ORDER BY m.id DESC LIMIT 11)
+        UNION (SELECT * FROM chat_messages m WHERE m."roomId" = about."roomId" AND m.id > about.id ORDER BY m.id LIMIT 10)) near
+      JOIN users u ON u.id = near."userId" WHERE about.id IN ${ids} ORDER BY near.id, about.id`);
+    return ids.map(id => {
+      const messages = rows.filter(m => m.about === id);
+      return { id, room: messages[0]?.room ?? null, isPrivate: messages[0]?.isPrivate ?? false, messages: messages.map(({ about, room, isPrivate, ...m }) => ({ ...m, reported: m.id === id })) };
+    });
+  }
 
   static async countOpen(): Promise<number> {
     const [row] = await db.select({ n: sql<number>`count(DISTINCT ${reports.reportedId})::int` }).from(reports).where(isNull(reports.decisionId));
@@ -79,7 +108,7 @@ export class ReportsDB {
     const [user] = await db.select().from(users).where(eq(users.id, userId));
     if (!user) return null;
     const all = await db.select({
-      id: reports.id, messageId: reports.messageId, text: reports.text, reason: reports.reason, decisionId: reports.decisionId, at: reports.createdAt, reporterId: reports.reporterId, name: users.displayName,
+      id: reports.id, messageId: reports.messageId, chatMessageId: reports.chatMessageId, text: reports.text, reason: reports.reason, decisionId: reports.decisionId, at: reports.createdAt, reporterId: reports.reporterId, name: users.displayName,
     }).from(reports).innerJoin(users, eq(users.id, reports.reporterId)).where(eq(reports.reportedId, userId)).orderBy(desc(reports.id)).limit(200);
     const open = all.filter(r => r.decisionId === null);
     const shown = open.length ? open : all.filter(r => r.decisionId === all[0]!.decisionId);
@@ -109,9 +138,10 @@ export class ReportsDB {
 
     const cardIds = [...new Set(talk.flatMap(m => ('cards' in m.gift ? m.gift.cards.map(([id]) => id) : [])))];
     const names = new Map(cardIds.length ? (await db.select({ id: cards.id, name: cards.name }).from(cards).where(inArray(cards.id, cardIds))).map(c => [c.id, c.name]) : []);
+    const chats = await ReportsDB.chatAround([...new Set(shown.flatMap(r => r.chatMessageId ?? []))].slice(0, 10));
     const mine = shown.filter(r => r.reporterId === other?.reporterId);
     // a message that was already deleted is still in the report
-    const lost = mine.filter(r => !talk.some(m => m.id === r.messageId)).map(r => ({ id: -r.id, text: r.text, at: r.at, theirs: false, reported: true, coins: null, cards: [] }));
+    const lost = mine.filter(r => !r.chatMessageId && !talk.some(m => m.id === r.messageId)).map(r => ({ id: -r.id, text: r.text, at: r.at, theirs: false, reported: true, coins: null, cards: [] }));
     return {
       user: { id: user.id, name: user.displayName, avatarUrl: user.avatarUrl, ownPhoto: user.ownPhoto, isBanned: user.isBanned, bannedAt: user.bannedAt, mutedUntil: user.mutedUntil && user.mutedUntil > new Date() ? user.mutedUntil : null },
       isOpen: open.length > 0,
@@ -126,6 +156,7 @@ export class ReportsDB {
         id, text, at: createdAt, theirs: fromUserId !== userId, reported: mine.some(r => r.messageId === id),
         coins: 'coins' in gift ? gift.coins : null, cards: 'cards' in gift ? gift.cards.map(([cardId, count]) => ({ name: names.get(cardId) ?? `card ${cardId}`, count })) : [],
       }))],
+      chats,
       same,
       about: { createdAt: user.createdAt, platforms: platforms.map(p => p.platform), drawnAt: drawn?.at ?? null, cards: owned!.n, coins: user.coins, ...sent!, blockedBy },
       history: history.map(h => ({ ...h, reasons: [...new Set(all.filter(r => r.decisionId === h.id).map(r => r.reason))] })),
@@ -139,10 +170,15 @@ export class ReportsDB {
     if (!(await client.$count(reports, open))) return false;
     const days = decision.action === 'mute' ? decision.days : null;
     const [made] = await client.insert(reportDecisions).values({ userId, action: decision.action, days, decidedBy }).returning({ id: reportDecisions.id });
-    await client.update(reports).set({ decisionId: made!.id }).where(open);
+    const answered = await client.update(reports).set({ decisionId: made!.id }).where(open).returning({ id: reports.reporterId });
+    for (const id of new Set(answered.map(r => r.id))) await saveNotice(client, id, { kind: decision.action === 'ignore' ? 'reportDismissed' : 'reportUpheld', by: userId });
     // a shorter one doesn't cut a longer one
     if (decision.action === 'mute') await client.update(users).set({ mutedUntil: sql`greatest(${users.mutedUntil}, now() + make_interval(days => ${days}))` }).where(eq(users.id, userId));
-    if (decision.action === 'ban') await UsersDB.setBannedWithClient(client, userId, true, decision.reason);
+    if (decision.action === 'ban') {
+      await UsersDB.setBannedWithClient(client, userId, true, decision.reason);
+      // everyone still reads the public rooms
+      await client.update(chatMessages).set({ hiddenAt: sql`now()` }).where(and(eq(chatMessages.userId, userId), isNull(chatMessages.hiddenAt), sql`${chatMessages.roomId} IN (SELECT id FROM chat_rooms WHERE kind <> 'private')`));
+    }
     return true;
   })
 

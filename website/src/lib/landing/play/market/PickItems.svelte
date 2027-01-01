@@ -18,11 +18,13 @@
 	import { isSame, rowKey } from './items.svelte';
 
 	// the list to pick from. it starts over when it's put on the page again, so whoever uses it gives each list a {#key}
-	let { title, search, sources, chosen, ontoggle, oncount, done, children }: {
+	let { title, search, sources, chosen, ontoggle, oncount, done, copies = false, children }: {
 		title: string; search: string; sources: Source[]; chosen: Chosen[]; ontoggle: (item: Pickable) => void;
 		// undefined: one copy of each and nothing to change
 		oncount?: { max: (item: Chosen) => number; set: (item: Chosen, count: number) => void };
-		done?: { text: string; run: () => void }; children?: Snippet;
+		done?: { text: string; run: () => void };
+		// says how many the player has
+		copies?: boolean; children?: Snippet;
 	} = $props();
 	const locale = $derived(page.data.locale as Locale);
 	const t = $derived((page.data.site as SiteTexts).market);
@@ -63,7 +65,7 @@
 	{/if}
 	<ul class="grid" aria-busy={list.loading}>
 		{#each list.items as item (rowKey(item))}
-			<li><button aria-pressed={chosen.some((c) => isSame(c, item))} onclick={() => ontoggle(item)}><Item {item} />{item.name}</button></li>
+			<li><button aria-pressed={chosen.some((c) => isSame(c, item))} onclick={() => ontoggle(item)}><Item {item} />{item.name}{#if copies}<small>{item.owned}x</small>{/if}</button></li>
 		{/each}
 	</ul>
 	{#if list.error}<p role="alert">{t.failed}</p>
@@ -143,6 +145,11 @@
 		line-height: 1.15;
 		text-align: left;
 		overflow-wrap: anywhere;
+	}
+	small {
+		display: block;
+		font-weight: 600;
+		font-size: inherit;
 	}
 	.grid button > :global(.item) {
 		margin-bottom: 0.35rem;

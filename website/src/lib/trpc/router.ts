@@ -24,6 +24,8 @@ import { promoCodesRouter } from '#lib/trpc/routes/promoCodes.ts';
 import { economyRouter } from '#lib/trpc/routes/economy.ts';
 import { settingsRouter } from '#lib/trpc/routes/settings.ts';
 import { reportsRouter } from '#lib/trpc/routes/reports.ts';
+import { chatRouter } from '#lib/trpc/routes/chat.ts';
+import { telegramChatRouter } from '#lib/trpc/routes/telegram/chat.ts';
 import { telegramPlayersRouter } from '#lib/trpc/routes/telegram/players.ts';
 import { webAccountsRouter } from '#lib/trpc/routes/webAccounts.ts';
 
@@ -41,6 +43,7 @@ export const router = t.router({
 	settings: settingsRouter,
 	webAccounts: webAccountsRouter,
 	reports: reportsRouter,
+	chat: chatRouter,
 	telegram: t.router({
 		cards: telegramCardsRouter,
 		folders: telegramFoldersRouter,
@@ -55,6 +58,7 @@ export const router = t.router({
 		draws: telegramDrawsRouter,
 		notices: telegramNoticesRouter,
 		players: telegramPlayersRouter,
+		chat: telegramChatRouter,
 	}),
 });
 
