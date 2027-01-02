@@ -5,7 +5,7 @@ import { buildBulkDrawSummary, renderBulkDrawSummaryPage } from "../../services/
 
 function result(overrides: Partial<BulkDrawResult> & { id: number; rarityWeight: number }): BulkDrawResult {
   return {
-    card: { id: overrides.id, name: `Card ${overrides.id}`, rarityModifier: 100, rarityWeight: overrides.rarityWeight, rarityEmoji: '🃏', imageUrl: null, rank: 1 },
+    card: { id: overrides.id, name: `Card ${overrides.id}`, rarityModifier: 100, rarityWeight: overrides.rarityWeight, rarityName: "Comum", rarityEmoji: '🃏', imageUrl: null, rank: 1 },
     categoryId: 1,
     categoryName: 'Test Category',
     categoryEmoji: '🎨',

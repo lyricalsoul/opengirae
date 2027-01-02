@@ -6,7 +6,7 @@ function card(overrides: Partial<CardForDraw> & { id: number }): CardForDraw {
     name: `Card ${overrides.id}`,
     rarityModifier: 100,
     rarityWeight: 100,
-    rarityEmoji: '🃏',
+    rarityName: "Comum", rarityEmoji: '🃏',
     imageUrl: null,
     rank: 1,
     ...overrides,

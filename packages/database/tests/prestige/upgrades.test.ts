@@ -17,7 +17,7 @@ describe("what the prestige upgrades change", () => {
   beforeEach(() => { fx = new TestFixtures(); });
   afterEach(() => fx.cleanup());
 
-  const card = (id: number, rank: number, rarityWeight: number): CardForDraw => ({ id, name: `${id}`, rank, rarityWeight, rarityModifier: 100, rarityEmoji: '', imageUrl: null });
+  const card = (id: number, rank: number, rarityWeight: number): CardForDraw => ({ id, name: `${id}`, rank, rarityWeight, rarityModifier: 100, rarityName: "Comum", rarityEmoji: '', imageUrl: null });
   const pool = [card(1, 0, 100), card(2, 1, 25), card(3, 2, 5)];
   const chance = (id: number, upgrades: Partial<typeof none>) => share(() => GachaLogic.selectCard(pool, 100, { ...none, ...upgrades })!.id === id);
 
