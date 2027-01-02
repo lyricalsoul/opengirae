@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS "card_draw_history_user_id_idx" ON "card_draw_history" USING btree ("userId","id" DESC NULLS FIRST);

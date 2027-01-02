@@ -288,6 +288,8 @@ export const cardDrawHistory = pgTable(
     index("card_draw_history_card_idx").on(table.cardId),
     index("card_draw_history_drawn_at_idx").on(table.drawnAt),
     index("card_draw_history_user_idx").on(table.userId),
+    // a player's last draws. without it, postgres walks the whole table from the end
+    index("card_draw_history_user_id_idx").on(table.userId, table.id.desc().nullsFirst()),
   ],
 );
 
