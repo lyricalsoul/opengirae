@@ -26,14 +26,14 @@ const tradeProcedure = playerProcedure.use(async ({ ctx, next }) => {
 	return next({ ctx: { ...ctx, user: ctx.player.user } });
 });
 
-const itemList = z.object({ list: z.enum(['mine', 'theirs', 'wishlist', 'everything']), partnerId: id.optional(), onlyWished: z.boolean().optional(), onlyCards: z.boolean().optional(), query: z.string().trim().max(100).optional() });
+const itemList = z.object({ list: z.enum(['mine', 'owned', 'theirs', 'wishlist', 'everything']), partnerId: id.optional(), onlyWished: z.boolean().optional(), onlyCards: z.boolean().optional(), query: z.string().trim().max(100).optional() });
 
 async function listOf(mine: number, { list, partnerId, ...where }: z.infer<typeof itemList>) {
 	if (partnerId !== undefined && !(await TradeBrowseDB.canTrade(mine, partnerId))) throw forbidden();
 	if (list === 'theirs' && partnerId === undefined) throw new TRPCError({ code: 'BAD_REQUEST' });
-	const source = list === 'everything' ? list : list === 'wishlist' ? { wishlist: mine } : { troco: list === 'theirs' ? partnerId! : mine };
+	const source = list === 'everything' ? list : list === 'wishlist' ? { wishlist: mine } : list === 'owned' ? { owned: mine } : { troco: list === 'theirs' ? partnerId! : mine };
 	// in my own list what counts is what the other player wants
-	return { source, where: { ...where, wishedBy: list === 'mine' ? partnerId : mine } };
+	return { source, where: { ...where, wishedBy: list === 'mine' || list === 'owned' ? partnerId : mine } };
 }
 
 export const telegramTradesRouter = t.router({

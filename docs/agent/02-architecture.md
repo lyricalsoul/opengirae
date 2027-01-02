@@ -464,6 +464,8 @@ the icon isn't there. The page is `/beta/bate-papo` (`website/src/lib/landing/pl
   page do have it, like `/card` in the chats.
 - **Lists use small pictures**: `/api/thumb/<file>.webp` (`lib/server/thumbs.ts`) makes a 360 px copy the first time and keeps it in the temp folder.
   It only accepts names of card pictures from our CDN. Use `<Picture small>`.
+- **`<Picture rarity={…}>` draws the medal**, and the burst in its color when a link or button around it is pointed at. It takes the rarity's name as in the database.
+  Pass it wherever someone looks at or picks a card, trades above all. Leave it out of covers and decoration, and while Girar's reel spins: it would tell the result.
 - Every page under `/beta` that needs a player starts with `signedIn` (`lib/server/player/page.ts`).
 - Buttons for what can't be undone, or signs the player out, are red: `btn red` here, `btn-danger` in `/admin`, `bg-red-600!` in `/app`.
 
@@ -490,6 +492,8 @@ the icon isn't there. The page is `/beta/bate-papo` (`website/src/lib/landing/pl
 - **`quer` goes through `itemPage`**, so an item of an event nobody has seen yet isn't there.
 - **`TradeBrowseDB.getWished` is one row for each wishlist item**, not for each listing. An item in several listings comes from the best one.
 - **A yes to a bot's suggestion (`kind: 'match'`) only sends an offer**, so only a real offer asks to confirm.
+- **What the player gives can be anything they own**, and offering it marks it as tradable. Most players have nothing marked, so the picker skips the lists
+  that are empty until it gets to everything they have.
 - On a phone the list to pick from is a screen over the trade, in `page.state.picking`, so the phone's back button closes it (`market/pick.ts`).
 - **A new listing asks for anything on the wishlist and gives anything on the trade list**, until something is picked on that side. What is
   picked on a side goes together. The site makes no second option ("ou"), but shows the ones made in `/app`.

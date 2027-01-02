@@ -64,7 +64,7 @@
 </script>
 
 <div class="lot">
-	<div class="photo-of"><Picture id={lot.cardId} name={lot.name} src={lot.imageUrl} /></div>
+	<div class="photo-of"><Picture id={lot.cardId} name={lot.name} src={lot.imageUrl} rarity={lot.rarityName} /></div>
 	<div class="facts">
 		<h2>{lot.name}</h2>
 		<p>{fill(t.seller, { name: lot.seller })}</p>

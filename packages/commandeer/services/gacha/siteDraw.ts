@@ -158,8 +158,8 @@ async function many(userId: number, quantity: number, where: Extract<SiteAsk, { 
   const cards: DrawnMany['cards'] = [...Map.groupBy(draws, d => `${d.entryType ? 'e' : 'c'}${d.card.id}`)]
     .sort(([, [a]], [, [b]]) => a!.card.rarityWeight - b!.card.rarityWeight)
     .map(([key, same]) => {
-      const { card: { id, name, imageUrl }, subcategoryName, entryType } = same[0]!
-      return { id, name, imageUrl, collection: subcategoryName, entryType, count: same.length, isNew: isNew.has(key) }
+      const { card: { id, name, imageUrl, rarityName }, subcategoryName, entryType } = same[0]!
+      return { id, name, imageUrl, collection: subcategoryName, entryType, rarity: rarityName, count: same.length, isNew: isNew.has(key) }
     })
   const wanted = await wantedAmong(userId, draws.filter(d => !d.entryType).map(d => d.card))
   // not awaited: the page shouldn't wait for a chat

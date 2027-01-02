@@ -88,6 +88,8 @@ fromWishlist = new Text.Text { pt = "Da wishlist"; en = "Wish list" }
 everything = new Text.Text { pt = "Todos"; en = "All" }
 theyWant = app.theyWant
 yourList = app.yourList
+allYours = new Text.Text { pt = "Todos os seus"; en = "All yours" }
+haveNone = new Text.Text { pt = "Você ainda não tem nada para trocar."; en = "You have nothing to trade yet." }
 youLack = app.youLack
 emptyTroco = app.emptyTroco
 nothingTheyWant = app.nothingTheyWant

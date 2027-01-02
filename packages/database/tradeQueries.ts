@@ -127,12 +127,12 @@ export type ItemWhere = { wishedBy?: number; onlyWished?: boolean; onlyCards?: b
 export type ItemFilter = ItemWhere & { limit: number; offset: number };
 export type TradeCard = {
   cardId: number | null; entryId: number | null; name: string; imageUrl: string | null;
-  rarityEmoji: string; weight: number; type: 'album' | 'single' | null; artistName: string | null;
+  rarityName: string; rarityEmoji: string; weight: number; type: 'album' | 'single' | null; artistName: string | null;
 };
 
 // names and images for rows that have a "cardId" or an "entryId"
 const described = (rows: SQL) => sql`
-  SELECT x.*, COALESCE(c.name, e.name) AS name, COALESCE(c."imageUrl", e."artworkUrl") AS "imageUrl", r.emoji AS "rarityEmoji", r.weight, e.type, a.name AS "artistName"
+  SELECT x.*, COALESCE(c.name, e.name) AS name, COALESCE(c."imageUrl", e."artworkUrl") AS "imageUrl", r.name AS "rarityName", r.emoji AS "rarityEmoji", r.weight, e.type, a.name AS "artistName"
   FROM (${rows}) x LEFT JOIN cards c ON c.id = x."cardId" LEFT JOIN discoteca_entries e ON e.id = x."entryId" LEFT JOIN discoteca_artists a ON a.id = e."artistId"
   JOIN rarities r ON r.id = COALESCE(c."rarityId", e."rarityId")`;
 

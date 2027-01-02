@@ -73,6 +73,15 @@ describe("the trade market on the mini app", () => {
 		expect(await ana.caller.answer({ offerId: sent.offerId, accept: false })).toEqual({ ok: true, sent: false });
 	});
 
+	test("a card that isn't marked can be offered, and offering it marks it", async () => {
+		const mine = (await fx.card({ name: "Test App Card Caio" })).id;
+		await db.insert(userCards).values({ userId: caio.id, cardId: mine, count: 1, tradable: false });
+		expect((await caio.caller.items({ list: 'mine' })).rows).toEqual([]);
+		expect((await caio.caller.items({ list: 'owned', partnerId: ana.id })).rows).toMatchObject([{ cardId: mine, owned: 1, rarityName: expect.any(String) }]);
+		expect(await caio.caller.send({ toUserId: ana.id, given: [c(mine)], picked: [c(anas)] })).toMatchObject({ ok: true });
+		expect((await caio.caller.items({ list: 'mine' })).rows).toMatchObject([{ cardId: mine }]);
+	});
+
 	test("a private player's list can't be opened by id", async () => {
 		await db.update(users).set({ privacyMode: true }).where(eq(users.id, ana.id));
 		await expect(caio.caller.items({ list: 'theirs', partnerId: ana.id })).rejects.toThrow('FORBIDDEN');

@@ -20,7 +20,7 @@
 					<span class={{ slot: true, square: item.square }}>{item.name}</span><span class="sr">{t.missing}</span>
 				{:else}
 					<span class={{ held: true, square: item.square, faded: !item.count }}>
-						<Picture id={item.id} name={item.name} src={item.imageUrl} square={item.square} small />
+						<Picture id={item.id} name={item.name} src={item.imageUrl} square={item.square} rarity={item.rarity} small />
 						{#if item.count > 1}<em>{num(item.count)}×</em>{/if}
 					</span>
 					<b>{item.name}</b>
@@ -47,10 +47,6 @@
 	.held {
 		position: relative;
 		display: block;
-		transition: translate 0.15s ease-out;
-	}
-	a:hover .held {
-		translate: 0 -0.3rem;
 	}
 	.faded {
 		opacity: 0.45;
@@ -113,11 +109,6 @@
 		small,
 		.slot {
 			font-size: 0.875rem;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.held {
-			transition: none;
 		}
 	}
 </style>

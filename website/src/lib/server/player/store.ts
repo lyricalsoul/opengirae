@@ -66,8 +66,8 @@ export async function storePage(user: User) {
 		next: user.giroPackagesBoughtToday,
 		packsResetAt: nextMidnightUTC().getTime(),
 		legendaries: [
-			...front.cards.map((c) => ({ id: c.id, name: c.name, imageUrl: c.imageUrl, from: c.subcategoryName, price: c.price, bought: c.alreadyBought, square: false })),
-			...front.entries.map((e) => ({ id: e.id, name: e.name, imageUrl: e.imageUrl, from: e.artistName, price: e.price, bought: e.alreadyBought, square: true })),
+			...front.cards.map((c) => ({ id: c.id, name: c.name, imageUrl: c.imageUrl, rarity: c.rarityName, from: c.subcategoryName, price: c.price, bought: c.alreadyBought, square: false })),
+			...front.entries.map((e) => ({ id: e.id, name: e.name, imageUrl: e.imageUrl, rarity: e.rarityName, from: e.artistName, price: e.price, bought: e.alreadyBought, square: true })),
 		],
 		legendariesResetAt: Date.parse(front.resetsAt),
 		sections,

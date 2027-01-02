@@ -4,7 +4,7 @@ import { fill } from '@girae/i18n';
 import { keyOf } from '../keys';
 
 type Ids = Pick<TradeItem, 'cardId' | 'entryId'>;
-export type Thing = Ids & { name: string; imageUrl: string | null };
+export type Thing = Ids & { name: string; imageUrl: string | null; rarityName: string };
 // owned is how many copies whoever gives it has
 export type Chosen = Thing & { count: number; owned: number };
 

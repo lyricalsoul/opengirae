@@ -43,6 +43,7 @@
 		: [
 			{ text: fill(t.theyWant, { name: partner.name }), empty: fill(t.nothingTheyWant, { name: partner.name }), load: itemsFrom({ list: 'mine', partnerId: partner.id, onlyWished: true }) },
 			{ text: t.yourList, empty: t.emptyTroco, load: itemsFrom({ list: 'mine', partnerId: partner.id }) },
+			{ text: t.allYours, empty: t.haveNone, load: itemsFrom({ list: 'owned', partnerId: partner.id }) },
 		]);
 
 	const act = deals(() => t.failed);

@@ -21,6 +21,7 @@ export interface CardForDraw {
   name: string;
   rarityModifier: number;
   rarityWeight: number;
+  rarityName: string;
   rarityEmoji: string;
   imageUrl: string | null;
   rank: number;
@@ -63,6 +64,7 @@ async function loadDiscotecaPools(client: DrizzleClient, types: EntryType[]) {
       name: discotecaEntries.name,
       rarityModifier: discotecaEntries.rarityModifier,
       rarityWeight: rarities.weight,
+      rarityName: rarities.name,
       rarityEmoji: rarities.emoji,
       imageUrl: discotecaEntries.artworkUrl,
       rank: RARITY_RANK_SQL,
@@ -205,6 +207,7 @@ export class GachaLogic {
         name: cards.name,
         rarityModifier: cards.rarityModifier,
         rarityWeight: rarities.weight,
+        rarityName: rarities.name,
         rarityEmoji: rarities.emoji,
         imageUrl: cards.imageUrl,
         rank: RARITY_RANK_SQL,
@@ -236,6 +239,7 @@ export class GachaLogic {
         name: discotecaEntries.name,
         rarityModifier: discotecaEntries.rarityModifier,
         rarityWeight: rarities.weight,
+        rarityName: rarities.name,
         rarityEmoji: rarities.emoji,
         imageUrl: discotecaEntries.artworkUrl,
         rank: RARITY_RANK_SQL,
@@ -294,6 +298,7 @@ export class GachaLogic {
         name: cards.name,
         rarityModifier: cards.rarityModifier,
         rarityWeight: rarities.weight,
+        rarityName: rarities.name,
         rarityEmoji: rarities.emoji,
         imageUrl: cards.imageUrl,
         rank: RARITY_RANK_SQL,

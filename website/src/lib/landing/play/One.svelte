@@ -78,7 +78,7 @@
 </script>
 
 <section class="room" style="--cat:{bg};--on:{on};--small:{small}">
-	<div class={{ picture: true, square, faded: !has && !item.inAuction }}><Picture id={item.id} name={item.name} src={item.imageUrl} {square} label /></div>
+	<div class={{ picture: true, square, faded: !has && !item.inAuction }}><Picture id={item.id} name={item.name} src={item.imageUrl} {square} rarity={item.rarity} label /></div>
 	<div>
 		{#if item.from}<a href={localized(`/beta/cards/${item.from.key}`, locale)}>{item.from.name}</a>{/if}
 		<h1 class="title">{item.name}</h1>

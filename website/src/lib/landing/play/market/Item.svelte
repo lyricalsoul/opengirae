@@ -5,7 +5,7 @@
 	let { item, count = 1, label = false }: { item: Thing; count?: number; label?: boolean } = $props();
 </script>
 
-<span class="item"><Picture id={item.cardId ?? item.entryId!} name={item.name} src={item.imageUrl} square={item.entryId !== null} small {label} />{#if count > 1}<em>{count}×</em>{/if}</span>
+<span class="item"><Picture id={item.cardId ?? item.entryId!} name={item.name} src={item.imageUrl} square={item.entryId !== null} rarity={item.rarityName} small {label} />{#if count > 1}<em>{count}×</em>{/if}</span>
 
 <style>
 	.item {

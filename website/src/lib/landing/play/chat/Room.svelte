@@ -319,9 +319,9 @@
 	</header>
 	{#if offer && other}
 		<div class="deal">
-			<span class="swapped">{#each offer.mine as c (c.cardId ?? -c.entryId!)}<Picture id={c.cardId ?? c.entryId!} name={c.name} src={c.imageUrl} square={c.entryId !== null} small label />{/each}</span>
+			<span class="swapped">{#each offer.mine as c (c.cardId ?? -c.entryId!)}<Picture id={c.cardId ?? c.entryId!} name={c.name} src={c.imageUrl} square={c.entryId !== null} rarity={c.rarityName} small label />{/each}</span>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h15M15 4.5l4 4-4 4M20 16H5M9 12l-4 4 4 4" /></svg>
-			<span class="swapped">{#each offer.theirs as c (c.cardId ?? -c.entryId!)}<Picture id={c.cardId ?? c.entryId!} name={c.name} src={c.imageUrl} square={c.entryId !== null} small label />{/each}</span>
+			<span class="swapped">{#each offer.theirs as c (c.cardId ?? -c.entryId!)}<Picture id={c.cardId ?? c.entryId!} name={c.name} src={c.imageUrl} square={c.entryId !== null} rarity={c.rarityName} small label />{/each}</span>
 			<div><b>{t.offer.title}</b><span>{fill(offer.box === 'sent' ? t.offer.theirs : t.offer.mine, { name: title })}</span></div>
 			<a href={to(`mercado/propostas?${offer.box === 'sent' ? 'caixa=enviadas&' : ''}proposta=${offer.id}`)}>{t.offer.see}</a>
 		</div>

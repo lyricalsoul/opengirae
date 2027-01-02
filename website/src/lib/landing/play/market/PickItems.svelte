@@ -29,11 +29,16 @@
 	const locale = $derived(page.data.locale as Locale);
 	const t = $derived((page.data.site as SiteTexts).market);
 
-	let at = $state(0);
+	// undefined until a list is chosen: then it's the first one that has something
+	let asked = $state<number>();
+	let empty = $state(0);
+	const at = $derived(asked ?? empty);
 	let query = $state('');
 	const settled = debounced(() => query.trim());
 	const source = $derived(sources[at]!);
-	const list = createPaginatedList<Pickable, { rows: Pickable[]; total: number }>((offset) => source.load({ query: settled.current || undefined, offset }), rowKey);
+	const list = createPaginatedList<Pickable, { rows: Pickable[]; total: number }>((offset) => source.load({ query: settled.current || undefined, offset }), rowKey, ({ rows }) => {
+		if (!rows.length && !settled.current && asked === undefined && empty < sources.length - 1) empty++;
+	});
 	$effect(() => {
 		void [settled.current, at];
 		void list.reset();
@@ -61,7 +66,7 @@
 	{/if}
 	<input type="search" maxlength="100" placeholder={search} aria-label={search} bind:value={query} />
 	{#if sources.length > 1}
-		<div class="kinds">{#each sources as { text }, i (i)}<button aria-pressed={i === at} onclick={() => (at = i)}>{text}</button>{/each}</div>
+		<div class="kinds">{#each sources as { text }, i (i)}<button aria-pressed={i === at} onclick={() => (asked = i)}>{text}</button>{/each}</div>
 	{/if}
 	<ul class="grid" aria-busy={list.loading}>
 		{#each list.items as item (rowKey(item))}
@@ -132,9 +137,10 @@
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: 1rem 0.8rem;
-		margin: 1rem 0;
+		/* room for the medals and the burst, which a list that scrolls cuts off */
+		margin: 0 -1.2rem;
 		max-height: 36rem;
-		padding: 0.4rem;
+		padding: 1.4rem 1.6rem;
 		overflow-y: auto;
 	}
 	.grid button {
@@ -174,6 +180,7 @@
 		.grid {
 			max-height: none;
 			overflow: visible;
+			margin: 1rem 0;
 			padding: 0;
 		}
 		.done-here {

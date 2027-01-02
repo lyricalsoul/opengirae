@@ -100,7 +100,7 @@
 		<ul>
 			{#each store.legendaries as card (`${card.square}${card.id}`)}
 				<li class={{ square: card.square, bought: card.bought }}>
-					<button onclick={() => ask(card)} disabled={act.busy}><Picture id={card.id} name={card.name} src={card.imageUrl} square={card.square} small label /></button>
+					<button onclick={() => ask(card)} disabled={act.busy}><Picture id={card.id} name={card.name} src={card.imageUrl} square={card.square} rarity={card.rarity} small label /></button>
 				</li>
 			{/each}
 		</ul>
@@ -121,7 +121,7 @@
 	{#if asked}
 		{const bought = $derived('name' in asked && asked.bought)}
 		<form onsubmit={buy}>
-			{#if 'name' in asked}<div class={{ shown: true, square: asked.square }}><Picture id={asked.id} name={asked.name} src={asked.imageUrl} square={asked.square} /></div>{/if}
+			{#if 'name' in asked}<div class={{ shown: true, square: asked.square }}><Picture id={asked.id} name={asked.name} src={asked.imageUrl} square={asked.square} rarity={asked.rarity} /></div>{/if}
 			<h2 id="ask">{'name' in asked ? (bought ? asked.name : fill(t.ask, { name: asked.name })) : fill(t.packs.ask, { count: num(asked.giros) })}</h2>
 			{#if 'name' in asked && asked.from}<p>{asked.from}</p>{/if}
 			{#if bought}<p>{fill(t.legendaries.bought, { time: time(store.legendariesResetAt) })}</p>

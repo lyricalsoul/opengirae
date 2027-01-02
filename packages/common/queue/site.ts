@@ -12,7 +12,7 @@ export type OpenDraw = { state: 'open'; drawId: string; categoryId: number; miss
 export type SiteCard = { id: number; name: string; imageUrl: string | null; collection: string; entryType?: 'album' | 'single' }
 type Extras = { completed: { name: string; coins: number }[]; wanted?: { name: string; reward: number } }
 export type DrawnOne = { state: 'drawn'; card: SiteCard & { count: number; rarity: string; tags: string[]; threshold: number | null }; from: SiteCollection } & Extras
-export type DrawnMany = { state: 'many'; used: number; cards: (SiteCard & { count: number; isNew: boolean })[] } & Extras
+export type DrawnMany = { state: 'many'; used: number; cards: (SiteCard & { count: number; rarity: string; isNew: boolean })[] } & Extras
 export type NoDraw = { state: 'over'; name: string } | { state: 'none' | 'spent' | 'expired' | 'empty' | 'failed' | 'unavailable' | 'noFavorites' | 'favoritesUnavailable' }
 
 export type SiteAsk =

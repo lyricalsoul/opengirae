@@ -28,7 +28,7 @@ async function wantedIn(user: User, url: URL) {
 	const key = parseKey(url.searchParams.get('quer') ?? '');
 	const item = key && (await itemPage(user, key));
 	if (!key || !item) return undefined;
-	return { cardId: key.kind === 'cards' ? key.id : null, entryId: key.kind === 'cards' ? null : key.id, name: item.name, imageUrl: item.imageUrl };
+	return { cardId: key.kind === 'cards' ? key.id : null, entryId: key.kind === 'cards' ? null : key.id, name: item.name, imageUrl: item.imageUrl, rarityName: item.rarity };
 }
 
 async function homePage(user: User, url: URL) {
@@ -98,8 +98,8 @@ async function offersPage(user: User, url: URL) {
 const outdated = <T extends { status: string; expiresAt: Date }>(offer: T): T => (offer.status === 'waiting' && offer.expiresAt <= new Date() ? { ...offer, status: 'expired' } : offer);
 
 type AuctionRow = Awaited<ReturnType<typeof AuctionsDB.listActiveAuctions>>['rows'][number];
-const lotOf = (user: User, { auction, cardName, cardImageUrl, sellerName }: AuctionRow, bidOn: number[]) => ({
-	id: auction.id, cardId: auction.cardId, name: cardName, imageUrl: cardImageUrl, seller: sellerName,
+const lotOf = (user: User, { auction, cardName, cardImageUrl, rarityName, sellerName }: AuctionRow, bidOn: number[]) => ({
+	id: auction.id, cardId: auction.cardId, name: cardName, imageUrl: cardImageUrl, rarityName, seller: sellerName,
 	price: auction.currentBid ?? auction.startingBid, expiresAt: auction.expiresAt, status: auction.status, mine: auction.sellerId === user.id,
 	standing: auction.currentBidderId === user.id ? (auction.status === 'active' ? 'leading' as const : 'won' as const) : auction.status === 'active' && bidOn.includes(auction.id) ? ('outbid' as const) : null,
 });

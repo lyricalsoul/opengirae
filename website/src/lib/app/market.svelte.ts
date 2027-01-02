@@ -7,7 +7,7 @@ import { fill, t } from '#lib/app/texts.ts';
 
 export type Trades = inferRouterOutputs<Router>['telegram']['trades'];
 export type Pickable = Trades['items']['rows'][number];
-export type Counted = Trades['listings'][number]['give'][number];
+export type Counted = Omit<Trades['listings'][number]['give'][number], 'rarityName'>;
 // owned is how many copies whoever gives it has
 export type Chosen = Counted & { owned: number; wished?: boolean };
 

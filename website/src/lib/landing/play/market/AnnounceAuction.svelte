@@ -19,7 +19,7 @@
 
 	const mine: Source['load'] = async (asked) => {
 		const { rows, total } = await cards.mine.query({ ...asked, limit: 40 });
-		return { rows: rows.map((c) => ({ cardId: c.id, entryId: null, name: c.name, imageUrl: c.imageUrl, owned: c.ownedCount })), total };
+		return { rows: rows.map((c) => ({ cardId: c.id, entryId: null, name: c.name, imageUrl: c.imageUrl, rarityName: c.rarityName, owned: c.ownedCount })), total };
 	};
 	type Terms = Awaited<ReturnType<typeof auctions.previewTerms.query>>;
 	let card = $state.raw<Chosen>();

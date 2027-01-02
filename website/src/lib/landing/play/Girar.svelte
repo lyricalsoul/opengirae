@@ -193,7 +193,7 @@
 	<section class={{ field: true, rolling }} style={field}>
 		<div class="result">
 			<div class={{ prize: true, square }}>
-				<Picture id={card.id} name={card.name} src={card.imageUrl} {square} />
+				<Picture id={card.id} name={card.name} src={card.imageUrl} {square} rarity={rolling ? undefined : card.rarity} live />
 				{#if rolling}
 					<div class="reel" style="--n:{strip.length}" onanimationend={() => (rolling = false)}>
 						{#each [...strip, card.imageUrl!] as src, i (i)}<div><Picture id={i === strip.length ? card.id : i} name="" {src} {square} /></div>{/each}
@@ -236,7 +236,7 @@
 		<ul>
 			{#each view.cards as card (`${card.entryType}${card.id}`)}
 				<li>
-					<Picture id={card.id} name={card.name} src={card.imageUrl} square={!!card.entryType} small />
+					<Picture id={card.id} name={card.name} src={card.imageUrl} square={!!card.entryType} rarity={card.rarity} small />
 					{#if card.count > 1}<em>{num(card.count)}×</em>{/if}
 					<b>{card.name}</b>
 					{#if card.isNew}<strong>{t.many.isNew}</strong>{/if}
@@ -472,7 +472,8 @@
 	.result {
 		display: grid;
 		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-		gap: 2rem 4.5rem;
+		/* the burst's rays fit beside the name */
+		gap: 2rem 8.5rem;
 		align-items: center;
 	}
 	.prize {
@@ -507,6 +508,10 @@
 			translate: calc(var(--n) * (-100% - 1.4rem)) 0;
 		}
 	}
+	.got {
+		position: relative;
+		z-index: 1;
+	}
 	.got h1 {
 		margin: 0.4rem 0 0.5rem;
 		font-size: clamp(1.9rem, 4vw, 3.2rem);
@@ -521,7 +526,8 @@
 		height: 1.3rem;
 		margin-top: 0.4rem;
 		overflow: hidden;
-		border: 3px solid var(--ink);
+		/* an event's page is black */
+		border: 3px solid var(--on);
 		border-radius: 0.6rem;
 		background: #fff;
 	}
@@ -567,7 +573,6 @@
 	}
 	li {
 		position: relative;
-		align-self: end;
 	}
 	li b {
 		display: block;
@@ -592,8 +597,11 @@
 		background: var(--yellow);
 	}
 	li strong {
-		left: -0.3rem;
+		right: -0.3rem;
 		background: var(--cyan);
+	}
+	li em ~ strong {
+		top: 1.5rem;
 	}
 
 	.over {

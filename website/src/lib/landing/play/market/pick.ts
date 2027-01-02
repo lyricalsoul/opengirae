@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { MAX_ITEMS_PER_TRADE_SIDE } from '@girae/database/constants';
@@ -7,7 +8,12 @@ import type { Pickable } from './PickItems.svelte';
 
 // on a phone the list is a screen of its own, and the phone's back button leaves it
 export function openPicker() {
-	if (matchMedia('(max-width: 820px)').matches && !page.state.picking) void goto(page.url.href, { state: { picking: true }, shallow: true });
+	if (matchMedia('(max-width: 820px)').matches) {
+		if (!page.state.picking) void goto(page.url.href, { state: { picking: true }, shallow: true });
+		return;
+	}
+	// on a computer it's already on the page, so it's pointed at
+	void tick().then(() => document.querySelector<HTMLInputElement>('.picker input')?.focus());
 }
 export const closePicker = () => { if (page.state.picking) history.back(); };
 

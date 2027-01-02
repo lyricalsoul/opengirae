@@ -90,6 +90,7 @@ export class AuctionsDB {
         auction: auctions,
         cardName: cards.name,
         cardImageUrl: cards.imageUrl,
+        rarityName: rarities.name,
         rarityEmoji: rarities.emoji,
         sellerName: users.displayName,
         categoryName: categories.name,
@@ -164,6 +165,7 @@ export class AuctionsDB {
           auction: auctions,
           cardName: cards.name,
           cardImageUrl: cards.imageUrl,
+          rarityName: rarities.name,
           rarityEmoji: rarities.emoji,
           sellerName: users.displayName,
         })
@@ -249,6 +251,7 @@ export class AuctionsDB {
           auction: auctions,
           cardName: cards.name,
           cardImageUrl: cards.imageUrl,
+          rarityName: rarities.name,
           rarityEmoji: rarities.emoji,
           sellerName: users.displayName,
         })

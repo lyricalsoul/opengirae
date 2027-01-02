@@ -36,7 +36,7 @@
 		if (next) set(next);
 	};
 	const sources = $derived(filling === 'give'
-		? [{ text: t.yourList, empty: t.emptyTroco, load: itemsFrom({ list: 'mine' }) }]
+		? [{ text: t.yourList, empty: t.emptyTroco, load: itemsFrom({ list: 'mine' }) }, { text: t.allYours, empty: t.haveNone, load: itemsFrom({ list: 'owned' }) }]
 		: [
 			{ text: t.fromWishlist, empty: t.making.emptyWishlist, load: itemsFrom({ list: 'wishlist' }) },
 			{ text: t.everything, empty: t.typeToSearch, search: t.typeToSearch, load: itemsFrom({ list: 'everything' }) },

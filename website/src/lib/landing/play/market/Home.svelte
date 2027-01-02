@@ -162,6 +162,10 @@
 		width: 3.3rem;
 		flex: none;
 	}
+	/* only the card on offer bursts */
+	.for :global(.burst) {
+		display: none;
+	}
 	.holders {
 		display: grid;
 		grid-template-columns: 14rem minmax(0, 1fr);
