@@ -70,6 +70,7 @@ cp .env.example .env
 | `GENERATED_MEDIA_DIR` | faster image replies | optional: the folder where the generator's results are mounted. Set only on the answerer in production; without it Telegram downloads the images by URL |
 | `S3_*` | avatar/card image uploads | optional locally for the same reason — uploads just fail, don't block command logic |
 | `ANNOUNCEMENT_CHAT_ID` / `ANNOUNCEMENT_THREAD_ID` | new-content announcement cron | optional — unset means `CronJobs.announceNewContent` no-ops, same degrade-gracefully shape as Ditto/S3/Mistral |
+| `TOMBO_URL` / `TOMBO_SERVER_URL` | the website's errors, sent to Tombo | `website/.env` only. The first has the public key and goes to every page, the second has the private one. Unset: they're only in the log. See "Errors go to Tombo" in `02-architecture.md` |
 
 **Nothing above is required to get commands responding** except `DATABASE_URL`,
 `DBOS_SYSTEM_DATABASE_URL`, `REDIS_URL`, and whichever platform token

@@ -20,4 +20,8 @@ export const variables = defineEnvVars({
 	TELEGRAM_OIDC_CLIENT_ID: optional,
 	TELEGRAM_OIDC_CLIENT_SECRET: optional,
 	TELEGRAM_TOKEN: optional,
+	// where the server's errors go. its key is private
+	TOMBO_SERVER_URL: optional,
+	// where the pages' errors go, so it's in the browser too. its key can't read anything, and only works from our site
+	TOMBO_URL: { ...optional, public: true },
 });

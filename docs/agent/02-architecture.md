@@ -70,6 +70,13 @@ file imports may open a connection or a listener at import time either: the repl
 - **better-auth waits for the staff sign-in server when the site starts**, so `hooks.server.ts` only asks it for a session when there is a staff cookie.
   Without that, every page would hang when that server does.
 
+- **Errors go to Tombo**, a separate error server. `hooks.client.ts` sends what nobody caught in a page, when `TOMBO_URL` is set,
+  and `hooks.server.ts` what failed in a `load` or in tRPC, when `TOMBO_SERVER_URL` is. Tombo only takes the pages' key from `girae.io`, so a new domain has to be added there. The code is in `lib/errors/`: `tombo.js` is Tombo's own `client.js`, so copy it
+  again instead of changing it, and a server error goes through `clean()`, because a failed query has its values in the message.
+  Send the route and never the address, which can have an @, and ids and never what someone wrote: `ids()` only lets numbers through. Each error says its version, from `GIT_COMMIT_SHA` in the build. To see the
+  written code and not the built one, build with `SOURCE_MAPS=1` and run Tombo's `upload.js` with the services `site` (`build/client`, with `--delete`)
+  and `site-server` (`build/server`). The Docker build doesn't do that yet. If what is sent changes, change the privacy policy too.
+
 - **Rules shared with the server live in `@girae/database/auctionRules`** (pure, no db
   imports, safe in the browser bundle): `computeMinimumBid` is what `placeBid`, `/leilao lance`
   and the site's "lance mínimo" button all use. Don't re-implement a server rule in a `.svelte`

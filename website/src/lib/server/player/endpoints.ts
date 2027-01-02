@@ -16,7 +16,7 @@ export async function describeSession(event: Event) {
 	if (!('user' in player)) return answer({ state: player.state });
 
 	const { state, platform, user } = player;
-	if (state === 'ready') return answer({ state, platform, name: user.displayName, language: user.language });
+	if (state === 'ready') return answer({ state, platform, id: user.id, name: user.displayName, language: user.language });
 
 	// told once, then signed out: that screen has no way out, and the browser may be shared
 	const cookie = cookieToken(event);

@@ -2,6 +2,7 @@ import { toast } from '#lib/stores/toast.svelte.ts';
 import { t, useLanguage } from '#lib/app/texts.ts';
 import { mapAssets, type HostMapping } from '#lib/app/assets.ts';
 import { credentialHeaders, detectSurface, onRefused, setDiscordToken, type Surface } from '#lib/app/credentials.ts';
+import { who } from '#lib/errors/who.ts';
 import { signInWithActivity } from '#lib/app/discord.ts';
 
 export type ProviderId = 'telegram' | 'discord';
@@ -12,7 +13,7 @@ export type Gate =
 export type LoginConfig = { providers: ProviderId[]; discordClientId: string | null; activityHosts: HostMapping[] };
 
 type Session =
-	| { state: 'ready'; platform: string; name: string; language: string | null }
+	| { state: 'ready'; platform: string; id: number; name: string; language: string | null }
 	| { state: 'banned'; message: string | null; language: string | null }
 	| { state: 'signed_out' | 'expired' | 'stale' | 'invalid' | 'never_played' };
 
@@ -47,7 +48,10 @@ function show(session: Session | undefined) {
 	}
 	// before the screen is drawn: texts don't change once they are on it
 	if ('language' in session && session.language) useLanguage(session.language);
-	if (session.state === 'ready') auth.player = { name: session.name, platform: session.platform };
+	if (session.state === 'ready') {
+		auth.player = { name: session.name, platform: session.platform };
+		who.id = session.id;
+	}
 	if (session.state === 'banned') auth.banMessage = session.message;
 	// init data that doesn't check out is also fixed by opening the app again
 	auth.gate = session.state === 'invalid' ? 'stale' : session.state;
@@ -95,6 +99,7 @@ export function chooseAccount() {
 // `login` and `with` are what the provider's callback left in the address
 export async function startAuth(config: LoginConfig, login: string | null, provider: string | null) {
 	auth.surface = detectSurface();
+	who.openedIn = auth.surface;
 	auth.providers = config.providers;
 	auth.discordClientId = config.discordClientId;
 	auth.provider = provider === 'telegram' || provider === 'discord' ? provider : undefined;
@@ -124,6 +129,7 @@ export async function signOut(everywhere: boolean) {
 		const res = await fetch(`/api/player/logout${everywhere ? '?everywhere' : ''}`, { method: 'POST' });
 		if (!res.ok) throw new Error(String(res.status));
 		auth.player = undefined;
+		who.id = undefined;
 		auth.gate = 'signed_out';
 	} catch {
 		toast.error(t.login.signOutFailed);

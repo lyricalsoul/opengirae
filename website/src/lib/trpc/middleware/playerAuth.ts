@@ -18,6 +18,7 @@ export const playerProcedure = t.procedure.use(async ({ ctx, next }) => {
 	const found = await resolvePlayer(ctx);
 	if (found.state !== 'ready') throw new TRPCError({ code: CODES[found.state], message: found.state });
 
+	ctx.playerId = found.user.id;
 	const player: Player = { user: found.user, platform: found.platform, platformId: found.platformId };
 	return next({ ctx: { ...ctx, player } });
 });

@@ -1,5 +1,5 @@
 <h1>Política de Privacidade</h1>
-<p>Última atualização: 1º de janeiro de 2027</p>
+<p>Última atualização: 2 de janeiro de 2027</p>
 <p>Esta é uma tradução. Se houver diferença entre as duas versões, vale a <a href="/en/privacy" data-sveltekit-reload>versão em inglês</a>.</p>
 <p>A Giraê é um jogo de colecionar cards que você joga por uma bot no Telegram ou no Discord e pelo girae.io. Esta página diz o que guardamos sobre você, para que usamos e quando apagamos. Se tiver qualquer dúvida, escreva para <a href="mailto:hello@girae.io">hello@girae.io</a>.</p>
 <h2>1. O que guardamos</h2>
@@ -12,6 +12,7 @@
 	<li>Os comandos e as mensagens que você manda para a bot, pelo tempo necessário para responder e investigar erros.</li>
 	<li>Quais contas você conectou entre si e quais já estiveram conectadas.</li>
 	<li>Se você confirmou no site que tem 18 anos ou mais.</li>
+	<li>Quando algo falha no site: o erro, a tela em que aconteceu, seu ID da Giraê, seu navegador e idioma, e os números do que você estava usando, como o ID de um card ou de uma mensagem. Não enviamos o que você escreve, mas um erro pode conter um trecho.</li>
 	<li>Banimentos, silenciamentos e o que a equipe fez na sua conta.</li>
 </ul>
 <p>Quando alguém denuncia uma mensagem enviada com um presente, a equipe lê as mensagens entre as duas pessoas e vê para quem mais o mesmo texto foi enviado. No bate-papo, a equipe lê a mensagem denunciada, as 10 anteriores e as 10 seguintes. A equipe só lê uma conversa privada quando alguém dela denuncia uma mensagem. Quem recebeu a denúncia não fica sabendo quem denunciou.</p>
@@ -30,6 +31,7 @@
 	<li>Criar imagens, como as do seu perfil e das suas trocas.</li>
 	<li>Avisar você sobre o jogo, pela bot e pelas notificações do site.</li>
 	<li>Enviar por e-mail o código para entrar ou a resposta sobre sua conta nova. Não enviamos propaganda.</li>
+	<li>Encontrar e corrigir erros do site.</li>
 	<li>Encontrar contas repetidas e outros abusos, resolver disputas e manter o serviço seguro.</li>
 </ul>
 <h2>3. Por quanto tempo guardamos</h2>
@@ -38,6 +40,7 @@
 	<li>Comandos e mensagens que você mandou para a bot: cerca de uma semana.</li>
 	<li>Logins no site: 30 dias.</li>
 	<li>Notificações do site: 90 dias.</li>
+	<li>Erros do site: 90 dias.</li>
 	<li>Mensagens enviadas com presentes ou no bate-papo: 90 dias, ou até a equipe responder, se alguém denunciar.</li>
 	<li>Denúncias, com uma cópia da mensagem, ou do nome e da bio de quem foi denunciado: 1 ano depois de respondidas.</li>
 	<li>Os códigos que enviamos por e-mail: 1 dia.</li>

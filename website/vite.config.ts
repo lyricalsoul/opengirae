@@ -10,6 +10,8 @@ export default defineConfig({
 	ssr: {
 		noExternal: ['framework7-icons']
 	},
+	// 11 MB more, so only the build that sends them to tombo makes them. hidden: no page says where they are
+	build: { sourcemap: process.env.SOURCE_MAPS === '1' && 'hidden' },
 	plugins: [
 		tailwindcss(),
 		sveltekit({
@@ -19,7 +21,10 @@ export default defineConfig({
 			},
 
 			// runs as a plain Node/Bun server in Docker, see website/Dockerfile
-			adapter: adapter()
+			adapter: adapter(),
+
+			// what each error says it came from. without it, kit uses the time of the build
+			...(process.env.GIT_COMMIT_SHA && { version: { name: process.env.GIT_COMMIT_SHA } })
 		})
 	],
 });

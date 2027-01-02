@@ -1,5 +1,5 @@
 <h1>Privacy Policy</h1>
-<p>Last updated: January 1, 2027</p>
+<p>Last updated: January 2, 2027</p>
 <p>Giraê is a card-collecting game you play through a Telegram or Discord bot and on girae.io. This page says what we store about you, what we use it for and when we delete it. Write to <a href="mailto:hello@girae.io">hello@girae.io</a> with any question.</p>
 <h2>1. What we store</h2>
 <h3>Everyone who plays</h3>
@@ -11,6 +11,7 @@
 	<li>The commands and messages you send to the bot, for as long as it takes to answer them and look into errors.</li>
 	<li>Which accounts you connected to each other, and which ones you used to have connected.</li>
 	<li>Whether you confirmed on the site that you're 18 or older.</li>
+	<li>When something fails on the site: the error, the screen it happened on, your Giraê ID, your browser and language, and the numbers of what you were using, such as the ID of a card or a message. We don't send what you write, but an error can contain part of it.</li>
 	<li>Bans, times you were silenced, and what staff did on your account.</li>
 </ul>
 <p>When someone reports a message sent with a gift, our staff read the messages between the two people and see who else got the same text. In the chat, they read the reported message, the 10 before it and the 10 after it. Staff only read a private conversation when someone in it reports a message. We don't tell the person who was reported who did it.</p>
@@ -29,6 +30,7 @@
 	<li>Making pictures such as your profile and your trades.</li>
 	<li>Telling you about your game, through the bot and the notifications on the site.</li>
 	<li>Emailing you a sign-in code, or our answer about your new account. We don't send marketing emails.</li>
+	<li>Finding and fixing errors on the site.</li>
 	<li>Finding repeated accounts and other abuse, settling disputes and keeping the service secure.</li>
 </ul>
 <h2>3. How long we keep it</h2>
@@ -37,6 +39,7 @@
 	<li>Commands and messages you sent to the bot: about a week.</li>
 	<li>Sign-ins on the site: 30 days.</li>
 	<li>Notifications on the site: 90 days.</li>
+	<li>Errors on the site: 90 days.</li>
 	<li>Messages sent with gifts or in the chat: 90 days, or until staff answer if someone reports one.</li>
 	<li>Reports, with a copy of the message, or of the name and bio of who was reported: 1 year after staff answer.</li>
 	<li>The codes we email you: 1 day.</li>

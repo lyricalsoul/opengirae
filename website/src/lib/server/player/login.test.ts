@@ -393,9 +393,9 @@ describe("player sign-in", () => {
 		const session = async (jar: Jar, headers: Record<string, string> = {}) => (await describeSession(eventAt("/api/player/session", { jar, headers }))).json();
 		const leave = (jar: Jar, query = "", origin = ORIGIN) => signOut(eventAt(`/api/player/logout${query}`, { jar, method: "POST", headers: { origin } }));
 
-		test("says who, and nothing more about them", async () => {
+		test("says who, with their own id, and nothing more about them", async () => {
 			const { jar } = await signIn("discord");
-			expect(await session(jar)).toEqual({ state: "ready", platform: "discord", name: "Test Sign In", language: null });
+			expect(await session(jar)).toEqual({ state: "ready", platform: "discord", id: userId, name: "Test Sign In", language: null });
 		});
 
 		test("signed out and expired differ", async () => {

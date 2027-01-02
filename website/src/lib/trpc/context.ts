@@ -6,6 +6,8 @@ export async function createContext(event: RequestEvent) {
 		session: event.locals.session,
 		user: event.locals.user,
 		...readCredentials(event),
+		// playerProcedure writes it here, for an error to say who it happened to
+		playerId: undefined as number | undefined,
 	};
 }
 

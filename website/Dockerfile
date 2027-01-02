@@ -28,6 +28,9 @@ COPY packages/database packages/database
 COPY packages/common packages/common
 COPY --from=i18n /app/packages/i18n packages/i18n
 COPY website website
+# each error says the version it came from
+ARG GIT_COMMIT_SHA
+ENV GIT_COMMIT_SHA=$GIT_COMMIT_SHA
 RUN bun run --cwd website build
 
 FROM base AS runtime
