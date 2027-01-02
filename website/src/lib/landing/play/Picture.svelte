@@ -21,24 +21,31 @@
 	<!-- `label`: false where the name is already written beside it -->
 	<Card {id} class={medal ? 'pops' : ''} src={shown} lazy={small} name={label ? name : ''} style={square ? 'aspect-ratio: 1' : ''} onerrorcapture={() => (broken = src)} children={won} />
 {:else}
-	<div class={{ card: true, square, pops: medal }}><span class="none">{name}</span>{@render won()}</div>
+	<div class={{ card: true, unseen: true, square, pops: medal }}><span class="none">{name}</span>{@render won()}</div>
 {/if}
 
 <style>
+	.unseen {
+		container-type: inline-size;
+	}
 	.none {
 		position: absolute;
 		inset: 0;
 		display: grid;
 		place-items: center;
-		padding: 0.6rem;
+		overflow: hidden;
+		padding: 6%;
 		border: 4px solid var(--ink);
 		border-radius: 0.8rem;
 		background: #fff;
 		color: var(--ink);
 		font-weight: 800;
+		/* as big as the card lets it be */
+		font-size: clamp(0.7rem, 13cqi, 1.6rem);
 		line-height: 1.1;
 		text-align: center;
 		overflow-wrap: anywhere;
+		hyphens: auto;
 	}
 	.square {
 		aspect-ratio: 1;
